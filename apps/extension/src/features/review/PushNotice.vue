@@ -113,14 +113,14 @@ const hasUpdated = computed(() => (after?.updated ?? 0) + (after?.added ?? 0) > 
     </div>
     <Button
       size="sm"
-      class="shrink-0 gap-2 bg-attention text-background hover:bg-attention/90"
+      class="shrink-0 gap-2 bg-attention-emphasis text-attention-emphasis-foreground hover:bg-attention-emphasis/90"
       :disabled="refreshing"
       aria-keyshortcuts="R"
       @click="emit('refresh')"
     >
       <RefreshCw :class="refreshing ? 'animate-spin' : ''" />
       {{ refreshing ? 'Refreshing' : 'Refresh' }}
-      <kbd class="rounded-[3px] border border-background/40 px-1 font-sans text-[10px] leading-4">R</kbd>
+      <kbd class="rounded-[3px] border border-attention-emphasis-foreground/40 px-1 font-sans text-[10px] leading-4">R</kbd>
     </Button>
   </div>
 

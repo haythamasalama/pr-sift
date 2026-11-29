@@ -109,6 +109,9 @@
   --primary-foreground: #ffffff;
   --sidebar: #f6f8fa;
   --accent: #eff2f5;
+  /* Primer attention.emphasis: filled warning surfaces such as the Refresh button. */
+  --attention-emphasis: #9a6700;
+  --attention-emphasis-foreground: #ffffff;
 }
 
 .ps-root.dark[data-style='github'] {
@@ -116,6 +119,8 @@
   --primary-foreground: #ffffff;
   --sidebar: #010409;
   --accent: #262c36;
+  --attention-emphasis: #9e6a03;
+  --attention-emphasis-foreground: #ffffff;
 }
 
 /* PR Sift: our own brand. Paper and ink with neutral greys (not GitHub's blue-greys), IBM Plex, thin lines,
