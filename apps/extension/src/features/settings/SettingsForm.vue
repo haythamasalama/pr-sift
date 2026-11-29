@@ -14,7 +14,7 @@ import DiffUnifiedIcon from '@/components/DiffUnifiedIcon.vue'
 import BrandIcon from '../../components/BrandIcon.vue'
 import GithubMark from '../../components/GithubMark.vue'
 import type { DiffMode, MergeMethod, PrFile, ThemeMode } from '../../lib/types'
-import { CODE_SIZES, THEME_STYLES, UI_SCALES, useAppearance } from '../appearance/useAppearance'
+import { CODE_SIZES, UI_SCALES, useAppearance } from '../appearance/useAppearance'
 import SizeStops from './SizeStops.vue'
 import { DEFAULTS } from '../../lib/settings'
 import AboutSection from './AboutSection.vue'
@@ -46,12 +46,6 @@ const THEMES: { value: ThemeMode; label: string; icon: Component }[] = [
   { value: 'dark', label: 'Dark', icon: Moon },
 ]
 
-const MODE_HINTS: Record<ThemeMode, string> = {
-  system: 'Follows your computer.',
-  light: 'Always light.',
-  dark: 'Always dark.',
-}
-
 const DIFF_VIEWS: { value: DiffMode; label: string; hint: string; icon: Component }[] = [
   { value: 'unified', label: 'Unified', hint: 'Removed and added lines in one column.', icon: DiffUnifiedIcon },
   { value: 'split', label: 'Split', hint: 'Old on the left, new on the right. Small windows use Unified.', icon: DiffSplitIcon },
@@ -73,7 +67,6 @@ const shows = (id: SettingsTab) => layout === 'page' || tab.value === id
 
 const { theme, setTheme, themeStyle, setThemeStyle, codeTheme, setCodeTheme, dark, uiScale, setUiScale, codeSize, setCodeSize } =
   useAppearance()
-const themeHint = computed(() => THEME_STYLES.find((t) => t.value === themeStyle.value)?.hint ?? '')
 const { settings, load, update, reset } = useSettingsState()
 const { isNew, markSeen } = useNewMarks()
 const root = useTemplateRef<HTMLElement>('root')
@@ -324,28 +317,23 @@ defineExpose({ scrollToSection })
       area="all"
     >
       <div class="pb-5" :class="layout === 'page' ? 'pt-4' : 'pt-3'"><AppearancePreview /></div>
-      <SettingsRow label="Mode" :description="MODE_HINTS[theme]">
+      <SettingsRow label="Mode">
         <SegmentedControl :model-value="theme" :options="THEMES" name="settings-theme" label="Mode" @update:model-value="setTheme" />
       </SettingsRow>
-      <SettingsRow id="settings-section-style" data-section="style" label="Theme" :description="themeHint">
+      <SettingsRow id="settings-section-style" data-section="style" label="Theme">
         <ThemeSwatches :model-value="themeStyle" :dark="dark" @update:model-value="setThemeStyle" />
       </SettingsRow>
-      <SettingsRow
-        id="settings-section-ui-size"
-        data-section="ui-size"
-        label="Interface size"
-        description="Text, icons and spacing grow together, so nothing gets cramped."
-      >
-        <div class="flex min-w-[260px] flex-1 flex-col gap-2.5">
+      <SettingsRow id="settings-section-ui-size" data-section="ui-size" label="Interface size">
+        <div class="flex items-start gap-3">
           <SizeStops :model-value="uiScale" :stops="UI_SCALES" unit="%" label="Interface size" @update:model-value="setUiScale">
-            <template #small><span class="text-xs text-muted-foreground" aria-hidden="true">A</span></template>
-            <template #large><span class="text-lg text-muted-foreground" aria-hidden="true">A</span></template>
+            <template #small><span class="text-[11px] text-muted-foreground" aria-hidden="true">A</span></template>
+            <template #large><span class="text-base text-muted-foreground" aria-hidden="true">A</span></template>
           </SizeStops>
-          <div class="flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <div class="h-4 w-9 shrink-0 text-right">
             <button
               v-if="uiScale !== DEFAULTS.uiScale"
               type="button"
-              class="ml-auto text-xs text-muted-foreground hover:text-foreground"
+              class="text-xs leading-4 text-muted-foreground hover:text-foreground"
               @click="setUiScale(DEFAULTS.uiScale)"
             >
               Reset
@@ -353,22 +341,17 @@ defineExpose({ scrollToSection })
           </div>
         </div>
       </SettingsRow>
-      <SettingsRow
-        id="settings-section-code-size"
-        data-section="code-size"
-        label="Code size"
-        description="Only the code in reviews and changes."
-      >
-        <div class="flex min-w-[260px] flex-1 flex-col gap-2.5">
+      <SettingsRow id="settings-section-code-size" data-section="code-size" label="Code size">
+        <div class="flex items-start gap-3">
           <SizeStops :model-value="codeSize" :stops="CODE_SIZES" unit=" px" label="Code size" @update:model-value="setCodeSize">
-            <template #small><span class="font-mono text-[11px] text-muted-foreground" aria-hidden="true">{ }</span></template>
-            <template #large><span class="font-mono text-base text-muted-foreground" aria-hidden="true">{ }</span></template>
+            <template #small><span class="font-mono text-[10px] text-muted-foreground" aria-hidden="true">{}</span></template>
+            <template #large><span class="font-mono text-sm text-muted-foreground" aria-hidden="true">{}</span></template>
           </SizeStops>
-          <div class="flex min-h-5 justify-end">
+          <div class="h-4 w-9 shrink-0 text-right">
             <button
               v-if="codeSize !== DEFAULTS.codeSize"
               type="button"
-              class="text-xs text-muted-foreground hover:text-foreground"
+              class="text-xs leading-4 text-muted-foreground hover:text-foreground"
               @click="setCodeSize(DEFAULTS.codeSize)"
             >
               Reset
@@ -376,23 +359,14 @@ defineExpose({ scrollToSection })
           </div>
         </div>
       </SettingsRow>
-      <SettingsRow
-        id="settings-section-code-colors"
-        data-section="code-colors"
-        label="Code colors"
-        description="How code is coloured in the diff."
-      >
+      <SettingsRow id="settings-section-code-colors" data-section="code-colors" label="Code colors">
         <CodeThemeSelect :model-value="codeTheme" :dark="dark" @update:model-value="setCodeTheme" />
       </SettingsRow>
-      <SettingsRow
-        id="settings-section-tree"
-        data-section="tree"
-        label="Folder indentation"
-        description="How far each folder is pushed in."
-      >
-        <div class="flex flex-col items-end gap-2">
-          <div class="flex items-center gap-4">
-            <div class="flex w-36 items-center gap-2">
+      <SettingsRow id="settings-section-tree" data-section="tree" label="Folder indentation" stacked>
+        <div class="flex flex-wrap items-start gap-x-6 gap-y-3">
+          <TreePreview :indent="treeIndent" :guides="settings.treeGuides" />
+          <div class="flex items-center gap-4 pt-1">
+            <div class="flex w-40 items-center gap-2">
               <Slider
                 :model-value="[treeIndent]"
                 :min="0"
@@ -414,7 +388,6 @@ defineExpose({ scrollToSection })
               <FieldLabel for="settings-tree-guides" class="text-xs font-normal">Guide lines</FieldLabel>
             </div>
           </div>
-          <TreePreview :indent="treeIndent" :guides="settings.treeGuides" />
         </div>
       </SettingsRow>
     </SettingsSection>
