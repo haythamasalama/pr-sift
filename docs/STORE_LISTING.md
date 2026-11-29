@@ -35,13 +35,16 @@ Show only the files you want
 
 Never read a file twice
 • Mark files or whole folders as viewed and they leave the list. The ring shows what is left.
-• Files changed by a new push come back on their own.
+• When someone pushes while you review, a bar counts what changed: changed since your last view, modified, added and deleted. Refresh, then step through only those files.
+• Files changed by a new push come back on their own, labelled Changed since last view.
 
 Everything else in one place
 • GitHub comment threads under their lines, and the conversation above the files.
 • Unified or split diffs, for every file or just one.
 • The pull request description one click away.
-• Light, dark or your system's theme, with GitHub's colors.
+• Pick commits or a range of commits to review only what changed there.
+• Themes (GitHub, PR Sift, Minimal, Soft, Mono) in light, dark or system mode, with seven code color schemes.
+• Interface size and Code size to make the whole review, or only the code, larger or smaller.
 • Open every pull request straight in PR Sift, if you want.
 
 Private by design
