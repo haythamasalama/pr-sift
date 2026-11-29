@@ -140,6 +140,8 @@ watch(project, (path) => path && markOpened(path))
 // Drag any project to put it where you want; the others slide out of the way, and the order switches to Custom.
 const projectList = useTemplateRef<HTMLElement>('projectList')
 // A repository with several folders moves as one block.
+// Focus also gives a branch's or a worktree's changes the whole window, like a pull request's review.
+const changesFocus = computed(() => view.value === 'worktree' && !review.value && reviewFocus.value)
 const groupByKey = computed(() => new Map(groups.value.map((g) => [g.key, g])))
 const drag = useDragSort({
   items: () => groups.value.map((g) => g.key),
@@ -409,11 +411,11 @@ function onMenu(command: MenuCommand) {
     case 'refresh':
       return refreshNow()
     case 'toggle-sidebar':
-      if (review.value && reviewFocus.value) reviewFocus.value = false
+      if ((review.value || view.value === 'worktree') && reviewFocus.value) reviewFocus.value = false
       else collapsed.value = !collapsed.value
       return
     case 'focus':
-      if (review.value) reviewFocus.value = !reviewFocus.value
+      if (review.value || view.value === 'worktree') reviewFocus.value = !reviewFocus.value
       return
     case 'back':
       if (typing()) return
@@ -477,6 +479,7 @@ function onAdded(paths: string[]) {
       <Onboarding v-else-if="!status.signedIn || !onboarded" />
       <div v-else class="ps-app flex h-full">
         <nav
+          v-show="!changesFocus"
           class="relative flex shrink-0 flex-col gap-0.5 border-r border-border bg-background py-4"
           :class="[collapsed ? 'w-[56px] px-2' : 'px-3', resizing ? '' : 'transition-[width] duration-150']"
           :style="collapsed ? undefined : { width: `${sidebarWidth}px` }"

@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { useRefresh } from '~/useLive'
 import { usePathText } from '~/useProjectFolders'
-import { computed, onMounted, shallowRef, watch } from 'vue'
+import { computed, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import {
   ArrowDownUp,
   ArrowRightLeft,
   Check,
+  ChevronDown,
   CircleAlert,
   Copy,
   ChevronRight,
   Ellipsis,
   SlidersHorizontal,
   ExternalLink,
+  FolderGit2,
   GitMerge,
   GitPullRequest,
   Lock,
@@ -173,13 +175,38 @@ const ORDER = computed<Filter[]>(() =>
   many.value ? ['all', 'merged', 'stale', 'nopr', 'mine'] : ['all', 'mine', 'merged', 'stale', 'local'],
 )
 const SORTS: Record<Sort, string> = { recent: 'Last commit', oldest: 'Oldest commit', name: 'Name' }
+// With several repositories, one can be picked to show only its branches.
+const repoFilter = shallowRef('')
+const repoQuery = shallowRef('')
+watch(list, (all) => {
+  if (repoFilter.value && !all.some((x) => x.path === repoFilter.value)) repoFilter.value = ''
+})
+const repoName = (x: BranchSource) => (x.github ? `${x.github.owner}/${x.github.repo}` : x.name || short(x.path))
+const repoChoices = computed(() => {
+  const q = repoQuery.value.trim().toLowerCase()
+  return list.value.filter((x) => !q || repoName(x).toLowerCase().includes(q)).sort((a, b) => repoName(a).localeCompare(repoName(b)))
+})
+const repoLabel = computed(() => {
+  const x = sourceOf.value.get(repoFilter.value)
+  return x ? repoName(x) : 'All repositories'
+})
+const repoInput = useTemplateRef<HTMLInputElement>('repoInput')
+function focusRepo(e: Event) {
+  e.preventDefault()
+  repoInput.value?.focus()
+}
+function onRepoKey(e: KeyboardEvent) {
+  if (['Escape', 'ArrowDown', 'ArrowUp', 'Tab'].includes(e.key)) return
+  e.stopPropagation()
+}
+const scoped = computed(() => (branches.value ?? []).filter((b) => !repoFilter.value || b.src === repoFilter.value))
 const counts = computed(() => {
-  const all = branches.value ?? []
+  const all = scoped.value
   return Object.fromEntries(Object.entries(TESTS).map(([k, t]) => [k, all.filter(t).length])) as Record<Filter, number>
 })
 const shown = computed(() => {
   const q = query.value.trim().toLowerCase()
-  const found = (branches.value ?? []).filter(
+  const found = scoped.value.filter(
     (b) => TESTS[filter.value](b) && (!q || [b.name, b.subject, b.author ?? ''].some((x) => x.toLowerCase().includes(q))),
   )
   // The main branch stays on top; the rest follow the chosen sort.
@@ -305,9 +332,11 @@ async function switchTo(b: Row) {
 
 // The picker at the top: every branch by name, to switch to one. With several repositories, each is a heading.
 const pickItems = computed<PickItem[]>(() =>
-  rows.value.map((b) => ({ ...b, repo: b.src, repoName: many.value ? sourceName(b) || short(b.src) : undefined })),
+  rows.value
+    .filter((b) => !many.value || b.src === repoFilter.value)
+    .map((b) => ({ ...b, repo: b.src, repoName: many.value ? sourceName(b) || short(b.src) : undefined })),
 )
-const pickLabel = computed(() => (many.value ? 'Switch branch' : (rows.value.find((b) => b.current)?.name ?? 'Switch branch')))
+const pickLabel = computed(() => pickItems.value.find((b) => b.current)?.name ?? 'Switch branch')
 function pick(item: PickItem) {
   const row = rows.value.find((b) => b.src === item.repo && b.name === item.name)
   if (row) void switchTo(row)
@@ -391,11 +420,42 @@ useRefresh(load)
 <template>
   <div class="flex flex-col gap-3">
     <div class="flex flex-wrap items-center gap-3">
-      <BranchPicker :items="pickItems" :label="pickLabel" :busy="switching" :loading="!branches" @pick="pick" />
       <InputGroup class="w-[280px] max-w-full">
         <InputGroupAddon><Search /></InputGroupAddon>
         <InputGroupInput v-model="query" placeholder="Filter branches" aria-label="Filter branches" />
       </InputGroup>
+      <DropdownMenu v-if="many" @update:open="(o) => o && (repoQuery = '')">
+        <DropdownMenuTrigger as-child>
+          <Button size="sm" variant="outline" class="max-w-[260px]" aria-label="Repository">
+            <FolderGit2 /><span class="truncate">{{ repoLabel }}</span
+            ><ChevronDown class="text-muted-foreground" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" class="w-72 p-0" @open-auto-focus="focusRepo">
+          <div class="border-b border-border p-1.5">
+            <input
+              ref="repoInput"
+              v-model="repoQuery"
+              aria-label="Find a repository"
+              placeholder="Find a repository"
+              class="h-8 w-full rounded-md bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground"
+              @keydown="onRepoKey"
+            />
+          </div>
+          <div class="max-h-[340px] overflow-y-auto p-1">
+            <DropdownMenuRadioGroup v-model="repoFilter">
+              <DropdownMenuRadioItem v-if="!repoQuery" value="">All repositories</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem v-for="x in repoChoices" :key="x.path" :value="x.path">
+                <ProjectIcon :project="{ name: x.name, github: x.github }" :size="16" />
+                <span class="min-w-0 flex-1 truncate">{{ repoName(x) }}</span>
+                <span class="text-xs text-muted-foreground tabular-nums">{{ byRepo[x.path]?.length ?? '' }}</span>
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+            <p v-if="!repoChoices.length" class="px-2 py-3 text-sm text-muted-foreground">No repository matches.</p>
+          </div>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <BranchPicker v-if="!many || repoFilter" :items="pickItems" :label="pickLabel" :busy="switching" :loading="!branches" @pick="pick" />
       <Segmented v-model="filter" :options="FILTERS" label="Show" />
       <slot name="toolbar" />
       <span class="ml-auto flex shrink-0 items-center gap-2">

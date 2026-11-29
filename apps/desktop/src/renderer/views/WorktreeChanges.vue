@@ -56,6 +56,7 @@ import { goBack, openPullLink, openWorktree, project } from '~/navigation'
 import { useProjects } from '~/useProjects'
 import type { Commit, PatchMode, WorktreePatch } from '#shared/ipc'
 import ConfirmDialog from '~/components/ConfirmDialog.vue'
+import ReviewNav from '~/components/ReviewNav.vue'
 import Hint from '~/components/Hint.vue'
 import PathText from '~/components/PathText.vue'
 import Segmented from '~/components/Segmented.vue'
@@ -415,6 +416,7 @@ useRefresh(load)
           </template>
         </div>
       </template>
+      <template #tools><ReviewNav /></template>
       <template #actions>
         <Transition
           enter-from-class="opacity-0"
