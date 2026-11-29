@@ -417,6 +417,29 @@ await page.getByRole('button', { name: /Files changed/ }).waitFor()
 if (await page.getByText('notes.txt').count()) throw new Error('the branch view shows uncommitted files')
 await page.waitForTimeout(600)
 await page.screenshot({ path: join(shots, '9d-branch-like-pr.png') })
+// The code around a change opens up, read from git, as in a pull request.
+await page
+  .getByRole('button', { name: /^Show (\d+ hidden lines|more lines above)$/ })
+  .first()
+  .click()
+await page.getByText('export const v5 = 5', { exact: true }).waitFor()
+// Private notes work here too. They stay on this computer, so there is nothing to post them to.
+{
+  const row = page.locator('tr', { hasText: 'export const v20 = 2000' }).first()
+  await row.hover()
+  await row.getByRole('button', { name: 'Add a private note' }).focus()
+  await page.keyboard.press('Enter')
+  await page.getByPlaceholder(/Private note/).fill('Why 2000 here?')
+  await page.getByRole('button', { name: 'Save note' }).click()
+  await page.getByText('Why 2000 here?').first().waitFor()
+  if (await page.getByRole('button', { name: 'Post to GitHub' }).count()) throw new Error('a local note offers to post to GitHub')
+  await page.getByRole('button', { name: 'Notes, 1 open' }).click()
+  await page.getByRole('dialog').getByText('Why 2000 here?').waitFor()
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: join(shots, '9e-branch-notes.png') })
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
+}
 await page.getByRole('button', { name: 'Back' }).first().click()
 await page.getByText('old-merged').waitFor()
 // The main branch stays on top and can't be deleted; other branches, develop included, can.

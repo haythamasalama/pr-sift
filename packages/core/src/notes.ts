@@ -45,14 +45,18 @@ export function noteCode(patch: string | undefined, note: Note): string {
     .replace(/^\n+|\n+$/g, '')
 }
 
-export function buildReviewPrompt(pr: PrRef, title: string, notes: Note[], files: PrFile[]): string {
+// `pr` is the pull request, or for changes that are not one (a branch or worktree in the desktop app) a few words
+// that say what is being reviewed, such as "the branch feature/cart of acme/shop".
+export function buildReviewPrompt(pr: PrRef | string, title: string, notes: Note[], files: PrFile[]): string {
   const byFile = new Map<string, Note[]>()
   for (const n of [...notes].filter((n) => !n.resolved).sort((a, b) => a.file.localeCompare(b.file) || startOf(a) - startOf(b))) {
     byFile.set(n.file, [...(byFile.get(n.file) ?? []), n])
   }
   const patches = new Map(files.map((f) => [f.filename, f.patch]))
   const out: string[] = [
-    `I'm reviewing https://github.com/${pr.owner}/${pr.repo}/pull/${pr.number} ("${title}").`,
+    typeof pr === 'string'
+      ? `I'm reviewing ${pr}${title ? ` ("${title}")` : ''}.`
+      : `I'm reviewing https://github.com/${pr.owner}/${pr.repo}/pull/${pr.number} ("${title}").`,
     `These are my private review notes. For each one, look at the code and tell me what you find or propose a fix. Do not post anything to GitHub.`,
   ]
   for (const [file, list] of byFile) {

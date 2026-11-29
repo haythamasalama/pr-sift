@@ -251,6 +251,27 @@ describe('WorktreeService changes like a pull request', () => {
     await expect(service.branchPatch(shop, 'gone', 'branch')).rejects.toThrow(/no longer here/)
   })
 
+  it('reads the lines around a change from the folder, a commit or a branch', async () => {
+    const shop = makeRepo(root, 'shop')
+    const cart = join(root, 'shop-cart')
+    sh(shop, 'worktree', 'add', '-q', cart, '-b', 'cart')
+    write(join(cart, 'cart.txt'), 'one\ntwo\n')
+    sh(cart, 'add', '.')
+    sh(cart, 'commit', '-q', '-m', 'Add the cart')
+    write(join(cart, 'cart.txt'), 'one\ntwo\nthree\n')
+    await service.scan()
+
+    const { commits } = await service.patch(cart, 'uncommitted')
+    expect(await service.lines(cart, 'cart.txt')).toEqual(['one', 'two', 'three'])
+    expect(await service.lines(cart, 'cart.txt', commits[0]!.sha)).toEqual(['one', 'two'])
+    await expect(service.lines(cart, 'README.md')).rejects.toThrow(/not in the list/)
+    await expect(service.lines(cart, '../shop/README.md', commits[0]!.sha)).rejects.toThrow(/not a file/)
+    await expect(service.lines(cart, 'cart.txt', 'HEAD')).rejects.toThrow(/not a commit/)
+
+    expect(await service.branchLines(shop, 'cart', 'cart.txt')).toEqual(['one', 'two'])
+    await expect(service.branchLines(shop, '--all', 'cart.txt')).rejects.toThrow(/not a branch name/)
+  })
+
   it('makes a worktree next to the project and says when its branch is merged', async () => {
     const shop = makeRepo(root, 'shop')
     await service.scan()

@@ -35,6 +35,7 @@ import FileTree from '@/features/tree/FileTree.vue'
 import FilterBar from '@/features/filters/FilterBar.vue'
 import SmartFiltersMenu from '@/features/filters/SmartFiltersMenu.vue'
 import Toolbar from '@/features/review/Toolbar.vue'
+import NotesDialog from '@/features/notes/NotesDialog.vue'
 import SettingsSheet from '@/features/settings/SettingsSheet.vue'
 import type { SettingsSectionId } from '@/features/settings/sections'
 import { settingsOpenerKey } from '@/features/settings/useSettingsOpener'
@@ -183,9 +184,33 @@ const files = computed<PrFile[]>(() =>
 const viewedKey = computed(
   () => `${opened ? `branch:${opened}:` : ''}worktree:${path}:${mode.value === 'commit' ? `commit:${commitSha.value}` : mode.value}`,
 )
-const { viewed, isViewed, setViewed, setMany, clearAll } = useViewed(viewedKey)
+const { viewed, isViewed, setViewed, setMany, clearAll, undo } = useViewed(viewedKey)
 const notesStore = useNotes(computed(() => (opened ? `branch:${path}:${opened}` : `worktree:${path}`)))
-const filter = useFileFilter(files, settings, isViewed)
+const openNotes = computed(() => notesStore.notes.value.filter((n) => !n.resolved))
+const filter = useFileFilter(
+  files,
+  settings,
+  isViewed,
+  computed(() => {
+    const counts = new Map<string, number>()
+    for (const n of openNotes.value) counts.set(n.file, (counts.get(n.file) ?? 0) + 1)
+    return counts
+  }),
+)
+const notesOpen = shallowRef(false)
+const showResolved = shallowRef(false)
+watch(showResolved, (value) => saveSetting('showResolved', value))
+// What the notes are about, in the words the copied prompt gives your AI: the repository and branch, never a folder.
+const repoName = computed(() => {
+  const gh = github.value
+  return gh ? `${gh.owner}/${gh.repo}` : (data.value?.repo.split(/[\\/]/).pop() ?? '')
+})
+const notesSubject = computed(() => {
+  const where = `${branch.value ? `the branch ${branch.value}` : 'a detached HEAD'}${repoName.value ? ` of ${repoName.value}` : ''}`
+  if (current.value) return `commit ${current.value.sha.slice(0, 7)} on ${where}`
+  if (opened || mode.value === 'branch') return opened ? where : `${where}, with its uncommitted changes`
+  return `the uncommitted changes on ${where}`
+})
 const tree = computed(() => buildTree(filter.pool.value))
 
 const list = useTemplateRef<InstanceType<typeof FileList>>('list')
@@ -233,19 +258,37 @@ provide(settingsOpenerKey, (section) => {
   settingsOpen.value = true
 })
 
+// Notes here stay on this computer: there is no pull request to post them to.
 provide(notesKey, {
   notes: notesStore.notes,
   canPost: shallowRef(false),
-  showResolved: shallowRef(false),
+  showResolved,
   post: async () => {},
   add: notesStore.add,
   update: notesStore.update,
   remove: notesStore.remove,
   openOnGithub: async () => {},
+  local: true,
 })
+// The code around a change comes from the folder itself, or from git for a branch or a commit.
+const fileLines = new Map<string, Promise<string[]>>()
+function readLines(filename: string) {
+  const sha = current.value?.sha
+  return opened ? bridge.invoke('branches:lines', path, opened, filename, sha) : bridge.invoke('worktrees:lines', path, filename, sha)
+}
+watch(data, () => fileLines.clear())
 provide(fileContextKey, {
-  canExpand: shallowRef(false),
-  loadLines: async () => [],
+  canExpand: computed(() => !!data.value && !loading.value),
+  loadLines: (filename) => {
+    const key = `${mode.value}:${current.value?.sha ?? ''}:${filename}`
+    let pending = fileLines.get(key)
+    if (!pending) {
+      pending = readLines(filename)
+      pending.catch(() => fileLines.delete(key))
+      fileLines.set(key, pending)
+    }
+    return pending
+  },
   githubUrl: async (filename) => {
     const gh = github.value
     const ref = current.value?.sha ?? branch.value
@@ -313,9 +356,30 @@ function addExtension(raw: string) {
 const removeExtension = (ext: string) => setCustomExtensions(settings.value.customExtensions.filter((e) => e !== ext))
 const allReviewed = computed(() => filter.inScope.value.length === 0 && filter.viewedInView.value.length > 0)
 
+function isEditable(target: EventTarget | undefined) {
+  return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+}
+// Ctrl/⌘+Z brings back what was just marked as viewed, like in a pull request's review.
+async function onUndoKey(e: KeyboardEvent) {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return
+  if (isEditable(e.composedPath()[0]) || notesOpen.value) return
+  const restored = undo()
+  if (!restored) return
+  e.preventDefault()
+  if (restored.length !== 1) return
+  await nextTick()
+  if (filter.inScope.value.some((f) => f.filename === restored[0])) await list.value?.scrollTo(restored[0]!)
+}
+onMounted(() => window.addEventListener('keydown', onUndoKey, true))
+onBeforeUnmount(() => window.removeEventListener('keydown', onUndoKey, true))
+
 onMounted(async () => {
-  stopWatchingSettings = onSettingsChange((next) => (settings.value = next))
+  stopWatchingSettings = onSettingsChange((next) => {
+    settings.value = next
+    showResolved.value = next.showResolved
+  })
   settings.value = await getSettings()
+  showResolved.value = settings.value.showResolved
   collapsed.value = settings.value.sidebarCollapsed
   filter.loadHiddenTypes(settings.value.hiddenTypes)
   filter.reviewMode.value = settings.value.reviewMode
@@ -382,12 +446,12 @@ useRefresh(load)
       :done="filter.progress.value.done"
       :total="filter.progress.value.total"
       :in-view="filter.inScope.value.length"
-      :note-count="0"
+      :note-count="openNotes.length"
       :compact="compact"
       :loading="loading && !data"
       back
-      bare
       @toggle-sidebar="sidebarOpen = !sidebarOpen"
+      @open-notes="notesOpen = true"
       @close="goBack"
     >
       <template #meta>
@@ -817,6 +881,25 @@ useRefresh(load)
       </main>
     </div>
     <SettingsSheet v-model:open="settingsOpen" :section="settingsSection" :files="files" />
+
+    <NotesDialog
+      v-if="notesOpen"
+      v-model:show-resolved="showResolved"
+      :pr="notesSubject"
+      :title="current?.subject ?? ''"
+      :notes="notesStore.notes.value"
+      :files="files"
+      @close="notesOpen = false"
+      @remove="notesStore.remove"
+      @update="notesStore.update"
+      @clear="notesStore.clear"
+      @jump="
+        (file) => {
+          notesOpen = false
+          goToFile(file)
+        }
+      "
+    />
   </div>
 
   <ConfirmDialog

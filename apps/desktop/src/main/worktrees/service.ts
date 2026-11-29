@@ -1,5 +1,5 @@
 import { readFile, rm, stat } from 'node:fs/promises'
-import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import type {
   ChangedFile,
   Commit,
@@ -20,6 +20,26 @@ import type { Store } from '../store'
 import { findRepos } from './discover'
 import { parseGitFile, parseWorktreeList } from './porcelain'
 import { splitPatch } from './patch'
+
+const splitLines = (text: string) => (text.endsWith('\n') ? text.slice(0, -1) : text).split(/\r?\n/)
+
+function checkedSha(value: string) {
+  if (!/^[0-9a-f]{7,40}$/i.test(value)) throw new Error('That is not a commit.')
+  return value.toLowerCase()
+}
+
+// A path inside the repository as git names it: relative, with no way out of it.
+function checkedFile(file: string) {
+  if (!file || file.includes('\0') || isAbsolute(file) || file.split(/[\\/]/).includes('..')) throw new Error('That is not a file here.')
+  return file
+}
+
+async function showLines(cwd: string, rev: string, file: string): Promise<string[]> {
+  const res = await git(cwd, ['show', '--no-color', '--no-textconv', `${rev}:${checkedFile(file)}`])
+  if (res.code !== 0) throw new Error('Could not read this file.')
+  if (res.stdout.length > DIFF_LIMIT) throw new Error('This file is too big to show in full.')
+  return splitLines(res.stdout)
+}
 
 export interface WorktreeDeps {
   store: Store
@@ -294,6 +314,25 @@ export class WorktreeService {
     if (truncated) text = text.slice(0, text.lastIndexOf('\ndiff --git ', DIFF_LIMIT * 4) + 1)
     const files = splitPatch(text).sort((a, b) => a.filename.localeCompare(b.filename))
     return { repo, worktree, github, base, mode: 'branch', files, counts, commits, truncated, checkedOut }
+  }
+
+  // A file's lines on the new side of what is shown, so a diff card can show the code around a change.
+  // Without `commit` that is the file on disk, which only works for a file in the last list of changes.
+  async lines(path: string, file: string, commit?: string): Promise<string[]> {
+    const { worktree } = this.entry(path)
+    if (commit) return showLines(worktree.path, checkedSha(commit), file)
+    if (!this.changed.get(worktree.path)?.has(file)) throw new Error('This file is not in the list of changes. Refresh and try again.')
+    const target = resolve(worktree.path, file)
+    if (!target.startsWith(worktree.path + sep)) throw new Error('That file is outside the worktree.')
+    const info = await stat(target)
+    if (info.size > DIFF_LIMIT) throw new Error('This file is too big to show in full.')
+    return splitLines(await readFile(target, 'utf8'))
+  }
+
+  // The same for a branch read like a pull request: the file as the branch, or one of its commits, has it.
+  async branchLines(repo: string, name: string, file: string, commit?: string): Promise<string[]> {
+    if (!validBranchName(name)) throw new Error('That is not a branch name.')
+    return showLines(repo, commit ? checkedSha(commit) : `refs/heads/${name}`, file)
   }
 
   // One commit's own changes. Only commits on this branch are shown, so a stray value can't name anything else.

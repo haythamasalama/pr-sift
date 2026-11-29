@@ -353,6 +353,7 @@ export interface Channels {
   'worktrees:changes': { args: [path: string]; result: WorktreeChanges }
   'worktrees:diff': { args: [path: string, file: string]; result: string }
   'worktrees:patch': { args: [path: string, mode: PatchMode, commit?: string]; result: WorktreePatch }
+  'worktrees:lines': { args: [path: string, file: string, commit?: string]; result: string[] }
   'worktrees:discard': { args: [path: string, file: string]; result: void }
   'worktrees:add': { args: [repo: string, branch: string]; result: Repo }
   'worktrees:rename': { args: [path: string, name: string]; result: Repo }
@@ -362,6 +363,7 @@ export interface Channels {
   'branches:delete': { args: [repo: string, name: string, force: boolean]; result: { ok: boolean; error?: string } }
   'branches:switch': { args: [repo: string, name: string]; result: { ok: boolean; error?: string } }
   'branches:patch': { args: [repo: string, name: string, mode: 'branch' | 'commit', commit?: string]; result: WorktreePatch }
+  'branches:lines': { args: [repo: string, name: string, file: string, commit?: string]; result: string[] }
   'leftovers:scan': { args: [root?: string]; result: Leftover[] }
   'leftovers:size': { args: [path: string]; result: number }
   'leftovers:trash': { args: [paths: string[]]; result: TrashResult }
@@ -412,6 +414,7 @@ export const CHANNELS = [
   'worktrees:changes',
   'worktrees:diff',
   'worktrees:patch',
+  'worktrees:lines',
   'worktrees:discard',
   'worktrees:add',
   'worktrees:rename',
@@ -421,6 +424,7 @@ export const CHANNELS = [
   'branches:delete',
   'branches:switch',
   'branches:patch',
+  'branches:lines',
   'leftovers:scan',
   'leftovers:size',
   'leftovers:trash',

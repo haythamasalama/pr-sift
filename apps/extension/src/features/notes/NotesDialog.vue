@@ -24,7 +24,8 @@ import CodeQuote from './CodeQuote.vue'
 import { getSettings, saveSetting } from '../../lib/settings'
 import { assistantById, assistantsOfKind, type AssistantId } from './assistants'
 
-const { pr, title, notes, files } = defineProps<{ pr: PrRef; title: string; notes: Note[]; files: PrFile[] }>()
+// `pr` is the pull request; outside one (a branch or worktree in the desktop app) `pr` is a few words naming it.
+const { pr, title, notes, files } = defineProps<{ pr: PrRef | string; title: string; notes: Note[]; files: PrFile[] }>()
 const emit = defineEmits<{ close: []; jump: [file: string]; remove: [id: string]; update: [id: string, patch: NotePatch]; clear: [] }>()
 const showResolved = defineModel<boolean>('showResolved', { default: false })
 

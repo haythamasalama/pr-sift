@@ -78,7 +78,7 @@ async function post() {
       <TooltipProvider :delay-duration="300">
         <div class="flex shrink-0 items-center gap-1">
           <Button
-            v-if="!note.postedUrl"
+            v-if="!note.postedUrl && !ctx.local"
             size="xs"
             variant="outline"
             class="mr-1 shrink-0 border-attention/40 bg-transparent text-attention hover:bg-attention/15 hover:text-attention dark:border-attention/40 dark:bg-transparent dark:hover:bg-attention/15"

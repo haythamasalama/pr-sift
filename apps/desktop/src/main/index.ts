@@ -217,6 +217,7 @@ function registerHandlers() {
   h('worktrees:patch', (_e, path, mode, commit) =>
     worktrees.patch(String(path), mode === 'branch' || mode === 'commit' ? mode : 'uncommitted', commit ? String(commit) : undefined),
   )
+  h('worktrees:lines', (_e, path, file, commit) => worktrees.lines(String(path), String(file), commit ? String(commit) : undefined))
   h('worktrees:discard', (_e, path, file) => worktrees.discard(String(path), String(file)))
   h('worktrees:add', async (_e, repo, branch) => worktrees.add(await projects.require(String(repo)), String(branch)))
   h('worktrees:rename', (_e, path, name) => worktrees.rename(String(path), String(name)))
@@ -238,6 +239,9 @@ function registerHandlers() {
       mode === 'commit' ? 'commit' : 'branch',
       commit ? String(commit) : undefined,
     ),
+  )
+  h('branches:lines', async (_e, repo, name, file, commit) =>
+    worktrees.branchLines(await projects.requireRepo(String(repo)), String(name), String(file), commit ? String(commit) : undefined),
   )
   h('branches:switch', async (_e, repo, name) => switchBranch(await projects.requireRepo(String(repo)), String(name)))
 
