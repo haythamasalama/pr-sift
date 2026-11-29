@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { FieldLabel } from '@/components/ui/field'
-import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import DiffSplitIcon from '@/components/DiffSplitIcon.vue'
 import DiffUnifiedIcon from '@/components/DiffUnifiedIcon.vue'
@@ -15,7 +14,7 @@ import BrandIcon from '../../components/BrandIcon.vue'
 import GithubMark from '../../components/GithubMark.vue'
 import type { DiffMode, MergeMethod, PrFile, ThemeMode } from '../../lib/types'
 import { CODE_SIZES, UI_SCALES, useAppearance } from '../appearance/useAppearance'
-import SizeStops from './SizeStops.vue'
+import SizeStepper from './SizeStepper.vue'
 import { DEFAULTS } from '../../lib/settings'
 import AboutSection from './AboutSection.vue'
 import ConnectionRow from './ConnectionRow.vue'
@@ -27,7 +26,7 @@ import SettingsSection from './SettingsSection.vue'
 import AppearancePreview from './AppearancePreview.vue'
 import CodeThemeSelect from './CodeThemeSelect.vue'
 import SegmentedControl from './SegmentedControl.vue'
-import ThemeSwatches from './ThemeSwatches.vue'
+import ThemeSelect from './ThemeSelect.vue'
 import TreePreview from './TreePreview.vue'
 import { SHEET_TABS, TAB_OF, sectionElementId, type SettingsSectionId, type SettingsTab } from './sections'
 import { useSettingsState } from './useSettingsState'
@@ -40,11 +39,13 @@ const STATUSES = [
   { value: 'renamed', label: 'Renamed' },
 ]
 
-const THEMES: { value: ThemeMode; label: string; icon: Component }[] = [
+const MODES: { value: ThemeMode; label: string; icon: Component }[] = [
   { value: 'system', label: 'System', icon: Monitor },
   { value: 'light', label: 'Light', icon: Sun },
   { value: 'dark', label: 'Dark', icon: Moon },
 ]
+
+const TREE_INDENTS = [0, 2, 4, 6, 8, 10, 12, 16, 20, 24]
 
 const DIFF_VIEWS: { value: DiffMode; label: string; hint: string; icon: Component }[] = [
   { value: 'unified', label: 'Unified', hint: 'Removed and added lines in one column.', icon: DiffUnifiedIcon },
@@ -70,15 +71,30 @@ const { theme, setTheme, themeStyle, setThemeStyle, codeTheme, setCodeTheme, dar
 const { settings, load, update, reset } = useSettingsState()
 const { isNew, markSeen } = useNewMarks()
 const root = useTemplateRef<HTMLElement>('root')
-const treeIndent = shallowRef(settings.value.treeIndent)
 const confirmReset = shallowRef(false)
 const notice = shallowRef('')
 let resetTimer: ReturnType<typeof setTimeout> | undefined
 
-watch(
-  () => settings.value.treeIndent,
-  (value) => (treeIndent.value = value),
+const appearanceIsDefault = computed(
+  () =>
+    theme.value === DEFAULTS.theme &&
+    themeStyle.value === DEFAULTS.themeStyle &&
+    codeTheme.value === DEFAULTS.codeTheme &&
+    uiScale.value === DEFAULTS.uiScale &&
+    codeSize.value === DEFAULTS.codeSize &&
+    settings.value.treeIndent === DEFAULTS.treeIndent &&
+    settings.value.treeGuides === DEFAULTS.treeGuides,
 )
+
+function resetAppearance() {
+  setTheme(DEFAULTS.theme)
+  setThemeStyle(DEFAULTS.themeStyle)
+  setCodeTheme(DEFAULTS.codeTheme)
+  setUiScale(DEFAULTS.uiScale)
+  setCodeSize(DEFAULTS.codeSize)
+  update('treeIndent', DEFAULTS.treeIndent)
+  update('treeGuides', DEFAULTS.treeGuides)
+}
 
 const coAuthorSummary = computed(() => {
   const list = settings.value.removedCoAuthors
@@ -316,80 +332,59 @@ defineExpose({ scrollToSection })
       description="Applies right away, here and in the review."
       area="all"
     >
-      <div class="pb-5" :class="layout === 'page' ? 'pt-4' : 'pt-3'"><AppearancePreview /></div>
       <SettingsRow label="Mode">
-        <SegmentedControl :model-value="theme" :options="THEMES" name="settings-theme" label="Mode" @update:model-value="setTheme" />
+        <SegmentedControl
+          :model-value="theme"
+          :options="MODES"
+          name="settings-theme"
+          label="Mode"
+          class="w-60 *:flex-1"
+          @update:model-value="setTheme"
+        />
       </SettingsRow>
       <SettingsRow id="settings-section-style" data-section="style" label="Theme">
-        <ThemeSwatches :model-value="themeStyle" :dark="dark" @update:model-value="setThemeStyle" />
-      </SettingsRow>
-      <SettingsRow id="settings-section-ui-size" data-section="ui-size" label="Interface size">
-        <div class="flex items-start gap-3">
-          <SizeStops :model-value="uiScale" :stops="UI_SCALES" unit="%" label="Interface size" @update:model-value="setUiScale">
-            <template #small><span class="text-[11px] text-muted-foreground" aria-hidden="true">A</span></template>
-            <template #large><span class="text-base text-muted-foreground" aria-hidden="true">A</span></template>
-          </SizeStops>
-          <div class="h-4 w-9 shrink-0 text-right">
-            <button
-              v-if="uiScale !== DEFAULTS.uiScale"
-              type="button"
-              class="text-xs leading-4 text-muted-foreground hover:text-foreground"
-              @click="setUiScale(DEFAULTS.uiScale)"
-            >
-              Reset
-            </button>
-          </div>
-        </div>
-      </SettingsRow>
-      <SettingsRow id="settings-section-code-size" data-section="code-size" label="Code size">
-        <div class="flex items-start gap-3">
-          <SizeStops :model-value="codeSize" :stops="CODE_SIZES" unit=" px" label="Code size" @update:model-value="setCodeSize">
-            <template #small><span class="font-mono text-[10px] text-muted-foreground" aria-hidden="true">{}</span></template>
-            <template #large><span class="font-mono text-sm text-muted-foreground" aria-hidden="true">{}</span></template>
-          </SizeStops>
-          <div class="h-4 w-9 shrink-0 text-right">
-            <button
-              v-if="codeSize !== DEFAULTS.codeSize"
-              type="button"
-              class="text-xs leading-4 text-muted-foreground hover:text-foreground"
-              @click="setCodeSize(DEFAULTS.codeSize)"
-            >
-              Reset
-            </button>
-          </div>
-        </div>
+        <ThemeSelect :model-value="themeStyle" :dark="dark" @update:model-value="setThemeStyle" />
       </SettingsRow>
       <SettingsRow id="settings-section-code-colors" data-section="code-colors" label="Code colors">
         <CodeThemeSelect :model-value="codeTheme" :dark="dark" @update:model-value="setCodeTheme" />
       </SettingsRow>
-      <SettingsRow id="settings-section-tree" data-section="tree" label="Folder indentation" stacked>
-        <div class="flex flex-wrap items-start gap-x-6 gap-y-3">
-          <TreePreview :indent="treeIndent" :guides="settings.treeGuides" />
-          <div class="flex items-center gap-4 pt-1">
-            <div class="flex w-40 items-center gap-2">
-              <Slider
-                :model-value="[treeIndent]"
-                :min="0"
-                :max="24"
-                :step="2"
-                aria-label="Folder indentation"
-                @update:model-value="(v) => v && (treeIndent = v[0]!)"
-                @value-commit="(v) => update('treeIndent', v[0]!)"
-              />
-              <span class="w-9 shrink-0 text-right text-xs text-muted-foreground tabular-nums">{{ treeIndent }} px</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <Switch
-                id="settings-tree-guides"
-                size="sm"
-                :model-value="settings.treeGuides"
-                @update:model-value="(v) => update('treeGuides', v)"
-              />
-              <FieldLabel for="settings-tree-guides" class="text-xs font-normal">Guide lines</FieldLabel>
-            </div>
-          </div>
-        </div>
+      <SettingsRow id="settings-section-ui-size" data-section="ui-size" label="Interface size">
+        <SizeStepper :model-value="uiScale" :stops="UI_SCALES" unit="%" label="Interface size" @update:model-value="setUiScale" />
       </SettingsRow>
+      <SettingsRow id="settings-section-code-size" data-section="code-size" label="Code size">
+        <SizeStepper :model-value="codeSize" :stops="CODE_SIZES" unit=" px" label="Code size" @update:model-value="setCodeSize" />
+      </SettingsRow>
+      <SettingsRow id="settings-section-tree" data-section="tree" label="Folder indent">
+        <SizeStepper
+          :model-value="settings.treeIndent"
+          :stops="TREE_INDENTS"
+          unit=" px"
+          label="Folder indent"
+          @update:model-value="(v) => update('treeIndent', v)"
+        />
+      </SettingsRow>
+      <SettingsRow label="Guide lines" control-id="settings-tree-guides">
+        <Switch id="settings-tree-guides" :model-value="settings.treeGuides" @update:model-value="(v) => update('treeGuides', v)" />
+      </SettingsRow>
+      <div class="flex flex-col gap-2 pt-5 pb-1">
+        <div class="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)] overflow-hidden rounded-lg border">
+          <div class="border-r bg-muted/40"><TreePreview bare :indent="settings.treeIndent" :guides="settings.treeGuides" /></div>
+          <AppearancePreview bare />
+        </div>
+        <div class="flex justify-end">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            class="text-muted-foreground hover:text-foreground"
+            title="Reset appearance"
+            aria-label="Reset appearance"
+            :disabled="appearanceIsDefault"
+            @click="resetAppearance"
+          >
+            <RotateCcw />
+          </Button>
+        </div>
+      </div>
     </SettingsSection>
 
     <div v-show="shows('about')" data-reset :class="layout === 'page' ? 'rounded-lg border px-4' : 'border-t'">

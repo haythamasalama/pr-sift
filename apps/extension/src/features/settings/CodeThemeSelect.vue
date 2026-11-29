@@ -21,7 +21,7 @@ const DOTS = ['bg-(--hl-keyword)', 'bg-(--hl-entity)', 'bg-(--hl-string)', 'bg-(
 <template>
   <DropdownMenu v-model:open="open">
     <DropdownMenuTrigger as-child>
-      <Button variant="outline" class="w-52 justify-start font-normal" aria-label="Code colors">
+      <Button variant="outline" class="w-60 justify-start font-normal" aria-label="Code colors">
         <span class="ps-root flex gap-[3px]" :class="{ dark }" :data-code="codeFor(model, dark)" aria-hidden="true">
           <span v-for="d in DOTS" :key="d" class="size-2 rounded-full" :class="d" />
         </span>
