@@ -67,7 +67,7 @@ export function featureVisual(id, icon) {
         <div class="flex items-center gap-2.5 border-b border-line px-3.5 py-3">${ring('size-8')}<span class="flex flex-col"><span class="text-sm font-semibold"><span data-left>34</span> left</span><span class="text-xs text-muted"><span data-done-count>5</span> of 39 done</span></span><span class="ms-auto inline-flex items-center gap-1.5 text-xs">${toggle(false, 'data-hide-viewed')}Hide viewed</span></div>
         <div class="px-2 pt-1.5 pb-2 text-[13px]">
           ${file('usage.php', true)}${file('billing.php', true)}${file('GenerateInvoice.php', false)}${file('InvoiceController.php', false)}
-          <div class="mx-1.5 mt-1 flex items-center gap-1.5 rounded-md bg-attention-bg px-2 py-1.5 text-xs text-attention">${icon('git-compare', 'size-[13px] shrink-0')}New push: InvoiceStatus.php is back</div>
+          <div class="mx-1.5 mt-1 flex items-center gap-1.5 rounded-md bg-raised px-2 py-1.5 text-xs">${icon('circle-alert', 'size-[13px] shrink-0 text-attention')}<span class="font-medium whitespace-nowrap">New changes</span><span class="inline-flex items-center gap-1 rounded-[4px] border border-line bg-paper px-1.5 whitespace-nowrap text-muted"><span class="size-1.5 rounded-full bg-attention"></span><strong class="font-semibold text-ink">1</strong> changed</span><span class="ms-auto rounded-[4px] bg-attention px-1.5 py-0.5 text-[11px] font-medium text-paper">Refresh</span></div>
         </div></div>`,
       )
     },
@@ -169,30 +169,34 @@ export function featureVisual(id, icon) {
     },
 
     theme: () => {
-      // The same swatches as Settings > Appearance: each theme's surface, a muted block and its primary colour.
-      const THEMES = [
-        ['GitHub', 'rounded-md', 'rounded-sm', 'bg-[#0969da]', true],
-        ['PR Sift', 'rounded', 'rounded-[2px]', 'bg-ink'],
-        ['Minimal', 'rounded-[10px]', 'rounded-sm', 'bg-ink'],
-        ['Soft', 'rounded-2xl', 'rounded-[5px]', 'bg-ink'],
-        ['Mono', 'rounded-none', 'rounded-none', 'bg-ink'],
-      ]
-      const swatch = ([name, outer, inner, primary, selected]) =>
-        `<button type="button" data-swatch aria-pressed="${selected ? 'true' : 'false'}" class="group flex cursor-pointer flex-col items-center gap-1.5 text-[11px] font-medium text-muted transition-colors hover:text-ink aria-pressed:text-ink"><span class="flex h-[30px] w-11 items-center justify-center gap-1 border border-line bg-paper ring-offset-2 ring-offset-paper transition-shadow group-hover:border-muted group-aria-pressed:ring-2 group-aria-pressed:ring-ink ${outer}"><span class="h-2 w-3 border border-line bg-raised ${inner}"></span><span class="h-2 w-4 ${primary} ${inner}"></span></span>${name}</button>`
+      // The same rows as Settings > Appearance: one line per setting, menus for Theme and Code colors,
+      // − and + steppers for the sizes.
+      const row = (name, control) =>
+        `<div class="flex h-8 items-center justify-between gap-3"><span class="text-ink">${name}</span>${control}</div>`
       const modes = [
-        ['system', 'System'],
-        ['light', 'Light'],
-        ['dark', 'Dark'],
+        ['system', 'monitor', 'System'],
+        ['light', 'sun', 'Light'],
+        ['dark', 'moon', 'Dark'],
       ]
         .map(
-          ([mode, name]) =>
-            `<button type="button" data-theme-mode="${mode}" aria-pressed="false" class="flex-1 cursor-pointer rounded-[5px] py-1 text-center text-muted transition-colors hover:text-ink">${name}</button>`,
+          ([mode, ic, name]) =>
+            `<button type="button" data-theme-mode="${mode}" aria-pressed="false" aria-label="${name}" title="${name}" class="flex h-6 w-8 cursor-pointer items-center justify-center rounded-[5px] text-muted transition-colors hover:text-ink aria-pressed:bg-paper aria-pressed:text-ink aria-pressed:shadow-sm">${icon(ic, 'size-3.5')}</button>`,
         )
         .join('')
+      const menu = (lead, text) =>
+        `<span class="inline-flex h-7 min-w-32 items-center gap-2 rounded-md border border-line bg-paper px-2 text-xs">${lead}${text}${icon('chevrons-up-down', 'ms-auto size-3 text-muted')}</span>`
+      const tile =
+        '<span class="flex h-4 w-7 items-center justify-center gap-0.5 rounded-[3px] border border-line bg-paper"><span class="h-1.5 w-2 rounded-[1px] border border-line bg-raised"></span><span class="h-1.5 w-2.5 rounded-[1px] bg-ink"></span></span>'
+      const stepper = (values, start, unit) =>
+        `<span data-stepper data-values="${values.join(',')}" data-index="${values.indexOf(start)}" data-unit="${unit}" class="inline-flex h-7 items-center rounded-md border border-line bg-paper text-xs"><button type="button" data-step="-1" aria-label="Smaller" class="flex h-full w-7 cursor-pointer items-center justify-center text-muted hover:text-ink">${icon('minus', 'size-3')}</button><span data-value class="w-12 text-center tabular-nums">${start}${unit}</span><button type="button" data-step="1" aria-label="Larger" class="flex h-full w-7 cursor-pointer items-center justify-center text-muted hover:text-ink">${icon('plus', 'size-3')}</button></span>`
       return panel(
-        'flex max-w-[330px] flex-col gap-2.5 px-3.5 pt-3 pb-3.5 text-[12.5px]',
-        `${label('Mode')}<div role="group" aria-label="Mode" class="flex rounded-md bg-raised p-[3px] text-xs">${modes}</div>
-        ${label('Theme', 'mt-1')}<div data-swatches role="group" aria-label="Theme" class="flex justify-between">${THEMES.map(swatch).join('')}</div>`,
+        'flex max-w-[330px] flex-col gap-1 px-3.5 pt-2.5 pb-3 text-[12.5px]',
+        `${label('Appearance', 'mb-1')}
+        ${row('Mode', `<div role="group" aria-label="Mode" class="flex rounded-md bg-raised p-[3px]">${modes}</div>`)}
+        ${row('Theme', menu(tile, 'PR Sift'))}
+        ${row('Code colors', menu('', 'GitHub'))}
+        ${row('Interface size', stepper([80, 90, 100, 110, 125, 150], 100, '%'))}
+        ${row('Code size', stepper([11, 12, 13, 14, 15, 16, 18], 13, ' px'))}`,
       )
     },
 
