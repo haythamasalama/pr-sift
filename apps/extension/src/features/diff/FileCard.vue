@@ -113,7 +113,7 @@ defineExpose({ reveal, flash, el })
   <section
     ref="el"
     :data-file="file.filename"
-    class="mb-3 rounded-lg border bg-background transition-shadow"
+    class="mb-3 scroll-mt-4 rounded-lg border bg-background transition-shadow"
     :class="flashing ? 'border-primary ring-2 ring-primary' : 'border-border'"
   >
     <div class="sticky top-0 z-10 flex items-center gap-2.5 rounded-t-lg border-b bg-muted px-3 py-1.5">
