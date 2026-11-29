@@ -32,19 +32,21 @@ describe('group by status', () => {
     at(5, { decision: 'REVIEW_REQUIRED', checks: 'FAILURE' }),
     at(6, { decision: 'CHANGES_REQUESTED' }),
     at(7, { decision: null }),
-    at(8, { decision: 'REVIEW_REQUIRED' }),
+    at(8, { decision: null, myReview: 'APPROVED' }),
   ]
-  it('puts each pull request where it stands, draft first, then what blocks it', () => {
-    expect(pulls.map((p) => pullStatus(p))).toEqual(['approved', 'draft', 'review', 'blocked', 'blocked', 'changes', 'open', 'review'])
+  it('puts each pull request where it stands, draft first, then what needs work', () => {
+    expect(pulls.map((p) => pullStatus(p))).toEqual(['approved', 'draft', 'review', 'work', 'work', 'work', 'review', 'approved'])
   })
-  it('keeps a fixed order: needs review, approved, what is stuck, drafts last; skips empty groups', () => {
+  it('always runs Needs review, Approved, Needs work, Draft, and skips empty groups', () => {
     expect(groupPulls(pulls, 'status').map((g) => [g.name, g.items.map((p) => p.number)])).toEqual([
-      ['Needs review', [3, 8]],
-      ['Approved', [1]],
-      ['Conflicts or failing checks', [4, 5]],
-      ['Changes asked', [6]],
-      ['No review needed', [7]],
+      ['Needs review', [3, 7]],
+      ['Approved', [1, 8]],
+      ['Needs work', [4, 5, 6]],
       ['Draft', [2]],
+    ])
+    expect(groupPulls([at(9, { draft: true }), at(10, { decision: 'APPROVED' })], 'status').map((g) => g.name)).toEqual([
+      'Approved',
+      'Draft',
     ])
   })
 })
