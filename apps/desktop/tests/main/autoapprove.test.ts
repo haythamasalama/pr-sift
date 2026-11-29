@@ -135,7 +135,11 @@ describe('AutoApproveService', () => {
     const status = await service.status()
     expect(status.log.map((e) => e.action)).toEqual(['would-approve'])
     // The log keeps what its table shows: the author, the base branch and the labels with their colours.
-    expect(status.log[0].pull).toMatchObject({ author: 'dependabot[bot]', base: 'main', labels: [{ name: 'dependencies', color: '0366d6' }] })
+    expect(status.log[0].pull).toMatchObject({
+      author: 'dependabot[bot]',
+      base: 'main',
+      labels: [{ name: 'dependencies', color: '0366d6' }],
+    })
     expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/reviews'))).toBe(false)
     expect(status.nextRun).toBe(NOW + 10 * 60_000)
   })
