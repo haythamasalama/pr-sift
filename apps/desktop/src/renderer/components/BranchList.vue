@@ -41,7 +41,7 @@ import { bridge } from '~/bridge'
 import { readCache, writeCache } from '~/cache'
 import { errorText, formatAgo } from '~/format'
 import { useProjects } from '~/useProjects'
-import { openReview } from '~/navigation'
+import { openBranch, openReview } from '~/navigation'
 import ConfirmDialog from './ConfirmDialog.vue'
 import Segmented from './Segmented.vue'
 import SectionLabel from './SectionLabel.vue'
@@ -50,6 +50,7 @@ import ProjectIcon from './ProjectIcon.vue'
 import { avatars, findAvatars } from '~/authors'
 import TableSkeleton from '~/components/skeletons/TableSkeleton.vue'
 import FoldAllButton from './FoldAllButton.vue'
+import BranchPicker, { type PickItem } from './BranchPicker.vue'
 
 const short = usePathText()
 const broken = shallowRef(new Set<string>())
@@ -289,15 +290,27 @@ function openPicked() {
 // Switching checks the branch out in the project's main folder, like GitHub Desktop's branch picker.
 const { refresh: refreshProjects } = useProjects()
 const switchBlock = (b: Row) => (b.current ? 'Current branch' : b.worktree ? `Checked out in ${short(b.worktree)}` : undefined)
+const switching = shallowRef('')
 async function switchTo(b: Row) {
   error.value = ''
-  const res = await bridge.invoke('branches:switch', b.src, b.name)
+  switching.value = b.id
+  const res = await bridge.invoke('branches:switch', b.src, b.name).finally(() => (switching.value = ''))
   if (!res.ok) {
     error.value = `${b.name}: ${res.error}`
     return
   }
   notice.value = `Switched to ${b.name}`
   await Promise.all([load(), refreshProjects()])
+}
+
+// The picker at the top: every branch by name, to switch to one. With several repositories, each is a heading.
+const pickItems = computed<PickItem[]>(() =>
+  rows.value.map((b) => ({ ...b, repo: b.src, repoName: many.value ? sourceName(b) || short(b.src) : undefined })),
+)
+const pickLabel = computed(() => (many.value ? 'Switch branch' : (rows.value.find((b) => b.current)?.name ?? 'Switch branch')))
+function pick(item: PickItem) {
+  const row = rows.value.find((b) => b.src === item.repo && b.name === item.name)
+  if (row) void switchTo(row)
 }
 
 async function copyName(name: string) {
@@ -378,6 +391,7 @@ useRefresh(load)
 <template>
   <div class="flex flex-col gap-3">
     <div class="flex flex-wrap items-center gap-3">
+      <BranchPicker :items="pickItems" :label="pickLabel" :busy="switching" :loading="!branches" @pick="pick" />
       <InputGroup class="w-[280px] max-w-full">
         <InputGroupAddon><Search /></InputGroupAddon>
         <InputGroupInput v-model="query" placeholder="Filter branches" aria-label="Filter branches" />
@@ -460,9 +474,12 @@ useRefresh(load)
             v-for="b in sec.rows"
             :key="b.id"
             :data-branch="b.name"
-            class="group flex h-12 items-center gap-4 border-t border-accent px-4 transition-colors first:border-t-0"
-            :class="[selected.has(b.id) ? 'bg-emphasis/8' : 'hover:bg-muted/60', locked(b) ? '' : 'cursor-pointer']"
-            @click="!locked(b) && toggle(b.id, !selected.has(b.id))"
+            tabindex="0"
+            :aria-label="`Open ${b.name}`"
+            class="group flex h-12 cursor-pointer items-center gap-4 border-t border-accent px-4 transition-colors outline-none first:border-t-0 focus-visible:bg-muted/60"
+            :class="selected.has(b.id) ? 'bg-emphasis/8' : 'hover:bg-muted/60'"
+            @click="openBranch(b.src, b.name)"
+            @keydown.enter.self="openBranch(b.src, b.name)"
           >
             <Hint :text="locked(b) ? lockedWhy(b) : ''" :disabled="!locked(b)">
               <Checkbox

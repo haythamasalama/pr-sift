@@ -231,6 +231,14 @@ function registerHandlers() {
     deleteBranch(await projects.requireRepo(String(repo)), String(name), force === true),
   )
 
+  h('branches:patch', async (_e, repo, name, mode, commit) =>
+    worktrees.branchPatch(
+      await projects.requireRepo(String(repo)),
+      String(name),
+      mode === 'commit' ? 'commit' : 'branch',
+      commit ? String(commit) : undefined,
+    ),
+  )
   h('branches:switch', async (_e, repo, name) => switchBranch(await projects.requireRepo(String(repo)), String(name)))
 
   h('branches:delete-many', async (_e, repo, names, options) => {

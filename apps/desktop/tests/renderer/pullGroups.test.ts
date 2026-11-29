@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupPulls } from '../../src/renderer/pulls/view'
+import { groupPulls, pullStatus } from '../../src/renderer/pulls/view'
 
 const pr = (owner: string, repo: string, login: string) => ({ owner, repo, author: { login } })
 const list = [pr('globex', 'backend', 'ali'), pr('acme', 'shop', 'sara'), pr('globex', 'business', 'ali'), pr('Globex', 'backend', 'omar')]
@@ -19,5 +19,33 @@ describe('groupPulls', () => {
   })
   it('groups by author', () => {
     expect(groupPulls(list, 'author').map((g) => g.name)).toEqual(['ali', 'omar', 'sara'])
+  })
+})
+
+describe('group by status', () => {
+  const at = (number: number, facts: Partial<Parameters<typeof pullStatus>[0]>) => ({ owner: 'acme', repo: 'shop', number, ...facts })
+  const pulls = [
+    at(1, { decision: 'APPROVED' }),
+    at(2, { draft: true, decision: 'CHANGES_REQUESTED' }),
+    at(3, { decision: 'REVIEW_REQUIRED' }),
+    at(4, { decision: 'APPROVED', mergeable: 'CONFLICTING' }),
+    at(5, { decision: 'REVIEW_REQUIRED', checks: 'FAILURE' }),
+    at(6, { decision: 'CHANGES_REQUESTED' }),
+    at(7, { decision: null }),
+    at(8, { decision: 'REVIEW_REQUIRED' }),
+  ]
+  it('puts each pull request where it stands, draft first, then what blocks it', () => {
+    expect(pulls.map((p) => pullStatus(p))).toEqual(['approved', 'draft', 'review', 'conflicts', 'checks', 'changes', 'open', 'review'])
+  })
+  it('keeps a fixed order from needs review to drafts, and skips empty groups', () => {
+    expect(groupPulls(pulls, 'status').map((g) => [g.name, g.items.map((p) => p.number)])).toEqual([
+      ['Needs review', [3, 8]],
+      ['Changes asked', [6]],
+      ['Conflicts', [4]],
+      ['Checks failing', [5]],
+      ['Approved', [1]],
+      ['No review needed', [7]],
+      ['Draft', [2]],
+    ])
   })
 })

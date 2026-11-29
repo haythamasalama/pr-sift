@@ -220,6 +220,37 @@ describe('WorktreeService changes like a pull request', () => {
     await expect(service.patch(cart, 'commit', 'HEAD~5')).rejects.toThrow(/not on this branch/)
   })
 
+  it('reads a branch that is not checked out like a pull request', async () => {
+    const shop = makeRepo(root, 'shop')
+    sh(shop, 'switch', '-q', '-c', 'feat/pay')
+    write(join(shop, 'pay.txt'), 'pay\n')
+    sh(shop, 'add', '.')
+    sh(shop, 'commit', '-q', '-m', 'Add payment')
+    write(join(shop, 'README.md'), 'changed\n')
+    sh(shop, 'commit', '-q', '-am', 'Say more')
+    sh(shop, 'switch', '-q', 'main')
+    write(join(shop, 'main-only.txt'), 'later\n')
+    sh(shop, 'add', '.')
+    sh(shop, 'commit', '-q', '-m', 'Main moved on')
+    write(join(shop, 'wip.txt'), 'not committed\n')
+
+    const all = await service.branchPatch(shop, 'feat/pay', 'branch')
+    expect(all.base).toBe('main')
+    expect(all.checkedOut).toBeUndefined()
+    expect(all.files.map((f) => f.filename)).toEqual(['pay.txt', 'README.md'])
+    expect(all.counts).toEqual({ uncommitted: 0, branch: 2 })
+    expect(all.commits.map((c) => c.subject)).toEqual(['Say more', 'Add payment'])
+    const one = await service.branchPatch(shop, 'feat/pay', 'commit', all.commits[1]!.sha)
+    expect(one.files.map((f) => f.filename)).toEqual(['pay.txt'])
+
+    const main = await service.branchPatch(shop, 'main', 'branch')
+    expect(main.base).toBeUndefined()
+    expect(main.checkedOut).toBe(shop)
+    expect(main.commits[0]?.subject).toBe('Main moved on')
+    await expect(service.branchPatch(shop, '--all', 'branch')).rejects.toThrow(/not a branch name/)
+    await expect(service.branchPatch(shop, 'gone', 'branch')).rejects.toThrow(/no longer here/)
+  })
+
   it('makes a worktree next to the project and says when its branch is merged', async () => {
     const shop = makeRepo(root, 'shop')
     await service.scan()

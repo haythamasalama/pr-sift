@@ -189,6 +189,8 @@ export interface WorktreePatch {
   // The branch's own commits, newest first: since it left its base, or the latest ones for the main folder.
   commits: Commit[]
   truncated: boolean
+  // For a branch opened on its own: the folder that has it checked out, when one does.
+  checkedOut?: string
 }
 
 export interface WorktreeChanges {
@@ -359,6 +361,7 @@ export interface Channels {
   'branches:list': { args: [repo: string]; result: Branch[] }
   'branches:delete': { args: [repo: string, name: string, force: boolean]; result: { ok: boolean; error?: string } }
   'branches:switch': { args: [repo: string, name: string]; result: { ok: boolean; error?: string } }
+  'branches:patch': { args: [repo: string, name: string, mode: 'branch' | 'commit', commit?: string]; result: WorktreePatch }
   'leftovers:scan': { args: [root?: string]; result: Leftover[] }
   'leftovers:size': { args: [path: string]; result: number }
   'leftovers:trash': { args: [paths: string[]]; result: TrashResult }
@@ -417,6 +420,7 @@ export const CHANNELS = [
   'branches:list',
   'branches:delete',
   'branches:switch',
+  'branches:patch',
   'leftovers:scan',
   'leftovers:size',
   'leftovers:trash',

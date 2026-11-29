@@ -25,6 +25,8 @@ export const project = shallowRef<string | null>(null)
 export const projectTab = shallowRef<ProjectTab>('pulls')
 // The worktree whose changes are open when the view is `worktree`, by folder path.
 export const worktree = shallowRef<string | null>(null)
+// With a worktree view: a branch of that repository read like a pull request, instead of the folder's own changes.
+export const branchOpen = shallowRef<string | null>(null)
 // The auto-approve rule being edited, by id; null shows the list of rules.
 export const autoRule = shallowRef<string | null>(null)
 // The pull request open in the review panel, over everything else.
@@ -47,6 +49,14 @@ export function openProject(path: string, tab?: ProjectTab) {
 
 export function openWorktree(path: string) {
   worktree.value = path
+  branchOpen.value = null
+  view.value = 'worktree'
+}
+
+// A branch opened like a pull request on GitHub: its changes against the default branch, and its commits.
+export function openBranch(repo: string, name: string) {
+  worktree.value = repo
+  branchOpen.value = name
   view.value = 'worktree'
 }
 
@@ -102,14 +112,23 @@ interface Place {
   project: string | null
   tab: ProjectTab
   worktree: string | null
+  branch: string | null
 }
-const here = (): Place => ({ view: view.value, project: project.value, tab: projectTab.value, worktree: worktree.value })
+const here = (): Place => ({
+  view: view.value,
+  project: project.value,
+  tab: projectTab.value,
+  worktree: worktree.value,
+  branch: branchOpen.value,
+})
 const same = (a: Place, b: Place) =>
-  a.view === b.view && (a.view !== 'project' || a.project === b.project) && (a.view !== 'worktree' || a.worktree === b.worktree)
+  a.view === b.view &&
+  (a.view !== 'project' || a.project === b.project) &&
+  (a.view !== 'worktree' || (a.worktree === b.worktree && a.branch === b.branch))
 const trail = shallowRef<Place[]>([])
 let last = here()
 let returning = false
-watch([view, project, worktree], () => {
+watch([view, project, worktree, branchOpen], () => {
   const next = here()
   if (!returning && !same(last, next)) trail.value = [...trail.value, last].slice(-30)
   returning = false
@@ -126,5 +145,6 @@ export function goBack() {
   project.value = prev.project
   projectTab.value = prev.tab
   worktree.value = prev.worktree
+  branchOpen.value = prev.branch
   view.value = prev.view
 }

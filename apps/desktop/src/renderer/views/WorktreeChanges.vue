@@ -3,6 +3,7 @@ import { useRefresh } from '~/useLive'
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import {
+  ArrowRightLeft,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -47,7 +48,8 @@ import { bridge } from '~/bridge'
 import { readCache } from '~/cache'
 import { errorText, formatAgo } from '~/format'
 import type { RepoActivity } from '~/github'
-import { goBack, openPullLink, project } from '~/navigation'
+import { goBack, openPullLink, openWorktree, project } from '~/navigation'
+import { useProjects } from '~/useProjects'
 import type { Commit, PatchMode, WorktreePatch } from '#shared/ipc'
 import ConfirmDialog from '~/components/ConfirmDialog.vue'
 import Hint from '~/components/Hint.vue'
@@ -58,9 +60,11 @@ import LinesSkeleton from '~/components/skeletons/LinesSkeleton.vue'
 
 // A worktree read the way PR Sift reads a pull request: the same header, type filters, tree and diff cards.
 // What is shown is the worktree's own: uncommitted changes, the whole branch, or one of its commits.
-const { path } = defineProps<{ path: string }>()
+// With `branch`, a branch of the repository at `path` is read like a pull request on GitHub instead:
+// what it adds since it left the default branch, or one of its commits. Nothing uncommitted is shown then.
+const { path, branch: opened } = defineProps<{ path: string; branch?: string }>()
 
-const mode = shallowRef<PatchMode>('uncommitted')
+const mode = shallowRef<PatchMode>(opened ? 'branch' : 'uncommitted')
 const commitSha = shallowRef('')
 const data = shallowRef<WorktreePatch | null>(null)
 const loading = shallowRef(false)
@@ -69,6 +73,7 @@ const note = shallowRef('')
 const discarding = shallowRef<string | null>(null)
 const busy = shallowRef(false)
 let noteTimer: ReturnType<typeof setTimeout> | undefined
+const { refresh: refreshProjects } = useProjects()
 
 function flash(text: string) {
   note.value = text
@@ -78,6 +83,7 @@ function flash(text: string) {
 
 async function fetchPatch() {
   const sha = mode.value === 'commit' ? commitSha.value : undefined
+  if (opened) return bridge.invoke('branches:patch', path, opened, mode.value === 'commit' ? 'commit' : 'branch', sha)
   try {
     return await bridge.invoke('worktrees:patch', path, mode.value, sha)
   } catch (e) {
@@ -93,6 +99,9 @@ async function load() {
   error.value = ''
   try {
     data.value = await fetchPatch()
+    // The default branch has nothing to compare with, so its newest commit is shown instead.
+    const first = data.value.commits[0]
+    if (opened && mode.value === 'branch' && !data.value.base && first) showCommit(first)
   } catch (e) {
     error.value = errorText(e)
   } finally {
@@ -102,7 +111,7 @@ async function load() {
 watch([mode, commitSha], load, { immediate: true })
 
 const github = computed(() => data.value?.github)
-const branch = computed(() => data.value?.worktree.branch ?? '')
+const branch = computed(() => opened ?? data.value?.worktree.branch ?? '')
 const title = computed(() => branch.value || (data.value?.worktree.detached ? 'Detached HEAD' : (path.split(/[\\/]/).pop() ?? '')))
 const pull = computed(() => {
   const gh = github.value
@@ -155,9 +164,11 @@ const files = computed<PrFile[]>(() =>
     blob_url: '',
   })),
 )
-const viewedKey = computed(() => `worktree:${path}:${mode.value === 'commit' ? `commit:${commitSha.value}` : mode.value}`)
+const viewedKey = computed(
+  () => `${opened ? `branch:${opened}:` : ''}worktree:${path}:${mode.value === 'commit' ? `commit:${commitSha.value}` : mode.value}`,
+)
 const { viewed, isViewed, setViewed, setMany, clearAll } = useViewed(viewedKey)
-const notesStore = useNotes(computed(() => `worktree:${path}`))
+const notesStore = useNotes(computed(() => (opened ? `branch:${path}:${opened}` : `worktree:${path}`)))
 const filter = useFileFilter(files, settings, isViewed)
 const tree = computed(() => buildTree(filter.pool.value))
 
@@ -218,7 +229,7 @@ provide(fileContextKey, {
   },
   // Only the uncommitted view shows changes that can be thrown away; committed ones stay.
   discard: (filename) => {
-    if (mode.value === 'uncommitted') discarding.value = filename
+    if (mode.value === 'uncommitted' && !opened) discarding.value = filename
     else flash('Only uncommitted changes can be thrown away.')
   },
 })
@@ -314,6 +325,23 @@ async function openIn(target: 'editor' | 'terminal') {
   }
 }
 
+// A branch opened on its own can be checked out from here, or its worktree opened to see what isn't committed.
+async function switchHere() {
+  if (!opened) return
+  busy.value = true
+  try {
+    const res = await bridge.invoke('branches:switch', path, opened)
+    if (!res.ok) {
+      flash(res.error ?? 'Could not switch.')
+      return
+    }
+    flash(`Switched to ${opened}`)
+    await Promise.all([load(), refreshProjects()])
+  } finally {
+    busy.value = false
+  }
+}
+
 async function copy(text: string, what: string) {
   await navigator.clipboard.writeText(text)
   flash(`${what} copied`)
@@ -348,8 +376,19 @@ useRefresh(load)
             <GitPullRequest class="size-3.5" />#{{ pull.number }} {{ pull.draft ? 'Draft' : 'Open' }}
           </button>
           <span v-if="data?.base" class="shrink-0">into {{ data.base }}</span>
-          <span v-if="pull || data?.base" aria-hidden="true">·</span>
-          <PathText :path="path" />
+          <template v-if="!opened">
+            <span v-if="pull || data?.base" aria-hidden="true">·</span>
+            <PathText :path="path" />
+          </template>
+          <template v-else-if="data">
+            <span v-if="pull || data.base" aria-hidden="true">·</span>
+            <span class="shrink-0 tabular-nums">{{ commits.length }} {{ commits.length === 1 ? 'commit' : 'commits' }}</span>
+            <template v-if="data.checkedOut">
+              <span aria-hidden="true">·</span>
+              <span class="shrink-0">checked out in</span>
+              <PathText :path="data.checkedOut" />
+            </template>
+          </template>
         </div>
       </template>
       <template #actions>
@@ -361,30 +400,40 @@ useRefresh(load)
         >
           <span v-if="note" class="text-xs whitespace-nowrap text-muted-foreground">{{ note }}</span>
         </Transition>
+        <template v-if="opened && data">
+          <Button v-if="data.checkedOut" size="sm" variant="outline" class="gap-1.5" @click="openWorktree(data.checkedOut)"
+            ><FolderTree /> Uncommitted changes</Button
+          >
+          <Button v-else size="sm" variant="outline" class="gap-1.5" :disabled="busy" @click="switchHere"
+            ><ArrowRightLeft /> Switch to this branch</Button
+          >
+        </template>
         <div class="flex items-center gap-0.5">
-          <Hint text="Open in your editor">
-            <Button size="icon-sm" variant="ghost" class="text-muted-foreground" aria-label="Open in editor" @click="openIn('editor')"
-              ><Code
-            /></Button>
-          </Hint>
-          <Hint text="Open a terminal here">
+          <template v-if="!opened">
+            <Hint text="Open in your editor">
+              <Button size="icon-sm" variant="ghost" class="text-muted-foreground" aria-label="Open in editor" @click="openIn('editor')"
+                ><Code
+              /></Button>
+            </Hint>
+            <Hint text="Open a terminal here">
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                class="text-muted-foreground"
+                aria-label="Open a terminal here"
+                @click="openIn('terminal')"
+                ><SquareTerminal
+              /></Button>
+            </Hint>
             <Button
               size="icon-sm"
               variant="ghost"
               class="text-muted-foreground"
-              aria-label="Open a terminal here"
-              @click="openIn('terminal')"
-              ><SquareTerminal
+              aria-label="Show the folder"
+              @click="bridge.invoke('shell:reveal', path)"
+              ><FolderOpen
             /></Button>
-          </Hint>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            class="text-muted-foreground"
-            aria-label="Show the folder"
-            @click="bridge.invoke('shell:reveal', path)"
-            ><FolderOpen
-          /></Button>
+          </template>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
               <Button size="icon-sm" variant="ghost" class="text-muted-foreground" aria-label="More"><Ellipsis /></Button>
@@ -412,7 +461,17 @@ useRefresh(load)
     </Toolbar>
 
     <div class="flex h-11 shrink-0 items-center gap-1.5 border-b px-3 sm:px-4" role="toolbar" aria-label="What to show">
-      <Segmented v-model="shownMode" :options="MODES" label="Show" />
+      <Segmented v-if="!opened" v-model="shownMode" :options="MODES" label="Show" />
+      <Button
+        v-else
+        size="sm"
+        :variant="mode === 'branch' ? 'secondary' : 'ghost'"
+        class="gap-1.5 text-xs"
+        :class="mode === 'branch' ? '' : 'text-muted-foreground'"
+        :disabled="!data?.base"
+        @click="shownMode = 'branch'"
+        >Files changed <Badge variant="secondary" class="min-w-5 px-1.5 tabular-nums">{{ data?.counts.branch ?? 0 }}</Badge></Button
+      >
       <Popover v-model:open="commitsOpen">
         <PopoverTrigger as-child>
           <Button
@@ -489,6 +548,7 @@ useRefresh(load)
           variant="ghost"
           class="text-muted-foreground"
           aria-label="Back to the whole branch"
+          :disabled="opened && !data?.base"
           @click="shownMode = 'branch'"
           ><X
         /></Button>

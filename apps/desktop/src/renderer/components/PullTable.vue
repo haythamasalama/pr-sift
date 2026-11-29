@@ -6,11 +6,12 @@ import type { PullItem } from '~/github'
 import { openReview } from '~/navigation'
 import PullRow from './PullRow.vue'
 import ProjectIcon from './ProjectIcon.vue'
-import { groupPulls, useFoldRegistry, usePullFolds, usePullView, type PullScope } from '~/pulls/view'
+import { groupPulls, useFoldRegistry, usePullFolds, usePullView, type PullScope, type PullStatusTone } from '~/pulls/view'
 
 // Groups of pull requests in one quiet card. With `columns`, the first group's header names the columns;
 // later groups get a muted band. With `titles`, a page that names the card itself still gets the column titles.
-// The View menu's Group by splits each of those into folding groups: by owner or repository, or by author in a project.
+// The View menu's Group by splits each of those into folding groups: by owner or repository, by author in a project,
+// or by status anywhere.
 const props = defineProps<{
   groups: { title: string; pulls: PullItem[] }[]
   showRepo?: boolean
@@ -26,6 +27,14 @@ const { folded, toggle } = usePullFolds()
 
 const scope = computed<PullScope>(() => props.scope ?? (props.showRepo ? 'everywhere' : 'project'))
 const how = computed(() => grouping.value[scope.value])
+const DOT: Record<PullStatusTone, string> = {
+  success: 'bg-success-fg',
+  attention: 'bg-attention',
+  danger: 'bg-destructive',
+  info: 'bg-emphasis',
+  merged: 'bg-merged',
+  neutral: 'bg-muted-foreground',
+}
 const where = computed(() => (how.value === 'repo' ? 'number' : how.value === 'owner' ? 'repo' : 'full'))
 
 const sections = computed(() =>
@@ -83,7 +92,8 @@ const open = (p: PullItem) => openReview(p, order.value)
           @click="toggle(part.foldKey)"
         >
           <ChevronRight class="size-3.5 shrink-0 text-muted-foreground transition-transform" :class="part.open ? 'rotate-90' : ''" />
-          <Avatar v-if="how === 'author'" class="size-[18px]"
+          <span v-if="how === 'status'" class="size-2 shrink-0 rounded-full" :class="DOT[part.tone ?? 'neutral']" aria-hidden="true" />
+          <Avatar v-else-if="how === 'author'" class="size-[18px]"
             ><AvatarImage v-if="part.author?.avatarUrl" :src="part.author.avatarUrl" alt="" /><AvatarFallback
               class="text-[10px] uppercase"
               >{{ part.name.slice(0, 1) }}</AvatarFallback

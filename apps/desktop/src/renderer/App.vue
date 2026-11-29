@@ -50,7 +50,19 @@ import { useLive } from './useLive'
 import { useDragSort } from './useDragSort'
 import { bridge } from './bridge'
 import type { AutoApproveStatus } from '#shared/ipc'
-import { goBack, openProject, openReview, project, review, reviewFocus, stepReview, view, worktree, type View } from './navigation'
+import {
+  branchOpen,
+  goBack,
+  openProject,
+  openReview,
+  project,
+  review,
+  reviewFocus,
+  stepReview,
+  view,
+  worktree,
+  type View,
+} from './navigation'
 import { refreshNow } from './useLive'
 import ReviewNav from './components/ReviewNav.vue'
 import OpenLinkDialog from './components/OpenLinkDialog.vue'
@@ -759,7 +771,12 @@ function onAdded(paths: string[]) {
           <main class="@container h-full overflow-y-auto" :inert="!!review || undefined">
             <InboxView v-if="view === 'inbox'" />
             <ProjectView v-else-if="view === 'project'" />
-            <WorktreeChanges v-else-if="view === 'worktree' && worktree" :key="worktree" :path="worktree" />
+            <WorktreeChanges
+              v-else-if="view === 'worktree' && worktree"
+              :key="`${worktree}#${branchOpen ?? ''}`"
+              :path="worktree"
+              :branch="branchOpen ?? undefined"
+            />
             <AutoApprove v-else-if="view === 'autoapprove'" />
             <AllPulls v-else-if="view === 'pulls'" />
             <AllBranches v-else-if="view === 'branches'" />

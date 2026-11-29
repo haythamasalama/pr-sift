@@ -5,7 +5,8 @@ import { shallowRef } from 'vue'
 export type PullDetail = 'labels' | 'author' | 'branch' | 'time' | 'size' | 'comments' | 'ci' | 'review'
 export type PullDensity = 'comfortable' | 'compact'
 // Lists that mix repositories group by owner or repository; a project's list, all one repository, by author.
-export type PullGrouping = 'none' | 'owner' | 'repo' | 'author'
+// Every list can also group by status: needs review, changes asked, approved and so on.
+export type PullGrouping = 'none' | 'owner' | 'repo' | 'author' | 'status'
 // `all` is the All pull requests page, which starts grouped by repository.
 export type PullScope = 'everywhere' | 'project' | 'all'
 
@@ -14,15 +15,18 @@ export const PULL_GROUPINGS: Record<PullScope, { value: PullGrouping; label: str
     { value: 'none', label: 'None', hint: 'One list. Each row says where it lives.' },
     { value: 'owner', label: 'Owner', hint: 'One group per organization or person, biggest first.' },
     { value: 'repo', label: 'Repository', hint: 'One group per repository, biggest first.' },
+    { value: 'status', label: 'Status', hint: 'Needs review, Changes asked, Approved, Draft…' },
   ],
   all: [
     { value: 'none', label: 'None', hint: 'One list. Each row says where it lives.' },
     { value: 'owner', label: 'Owner', hint: 'One group per organization or person, biggest first.' },
     { value: 'repo', label: 'Repository', hint: 'One group per repository, biggest first.' },
+    { value: 'status', label: 'Status', hint: 'Needs review, Changes asked, Approved, Draft…' },
   ],
   project: [
     { value: 'none', label: 'None', hint: 'One list.' },
     { value: 'author', label: 'Author', hint: 'One group per author, biggest first.' },
+    { value: 'status', label: 'Status', hint: 'Needs review, Changes asked, Approved, Draft…' },
   ],
 }
 
@@ -189,14 +193,54 @@ export interface PullGroupOf<T> {
   key: string
   name: string
   items: T[]
+  // With status grouping, the colour of the group's dot.
+  tone?: PullStatusTone
+}
+
+// Where a pull request stands, for Group by Status. The first that fits wins, so a draft is a draft
+// whatever its reviews say, and a pull request that is approved but conflicts shows under Conflicts.
+export type PullStatusTone = 'success' | 'attention' | 'danger' | 'info' | 'merged' | 'neutral'
+export interface StatusFacts {
+  draft?: boolean
+  decision?: 'APPROVED' | 'CHANGES_REQUESTED' | 'REVIEW_REQUIRED' | null
+  mergeable?: 'MERGEABLE' | 'CONFLICTING' | 'UNKNOWN'
+  checks?: string
+}
+export const PULL_STATUSES = [
+  { key: 'review', name: 'Needs review', tone: 'attention' },
+  { key: 'changes', name: 'Changes asked', tone: 'danger' },
+  { key: 'conflicts', name: 'Conflicts', tone: 'danger' },
+  { key: 'checks', name: 'Checks failing', tone: 'danger' },
+  { key: 'approved', name: 'Approved', tone: 'success' },
+  { key: 'open', name: 'No review needed', tone: 'info' },
+  { key: 'draft', name: 'Draft', tone: 'neutral' },
+] as const satisfies readonly { key: string; name: string; tone: PullStatusTone }[]
+export type PullStatus = (typeof PULL_STATUSES)[number]['key']
+export function pullStatus(p: StatusFacts): PullStatus {
+  if (p.draft) return 'draft'
+  if (p.decision === 'CHANGES_REQUESTED') return 'changes'
+  if (p.mergeable === 'CONFLICTING') return 'conflicts'
+  if (p.checks === 'FAILURE' || p.checks === 'ERROR') return 'checks'
+  if (p.decision === 'REVIEW_REQUIRED') return 'review'
+  if (p.decision === 'APPROVED') return 'approved'
+  return 'open'
 }
 
 // Splits a list into groups, biggest first, then A to Z; inside a group the list keeps its order.
-export function groupPulls<T extends { owner: string; repo: string; author?: { login: string } | null }>(
+// Status groups keep a fixed order instead, from what needs a reviewer most to drafts.
+export function groupPulls<T extends { owner: string; repo: string; author?: { login: string } | null } & StatusFacts>(
   list: T[],
   how: PullGrouping,
 ): PullGroupOf<T>[] {
   if (how === 'none') return [{ key: '', name: '', items: list }]
+  if (how === 'status') {
+    const by = new Map<PullStatus, T[]>()
+    for (const p of list) {
+      const key = pullStatus(p)
+      by.set(key, [...(by.get(key) ?? []), p])
+    }
+    return PULL_STATUSES.filter((x) => by.has(x.key)).map((x) => ({ key: x.key, name: x.name, tone: x.tone, items: by.get(x.key)! }))
+  }
   const keyOf = (p: T) => (how === 'owner' ? p.owner : how === 'repo' ? `${p.owner}/${p.repo}` : (p.author?.login ?? 'ghost'))
   const groups = new Map<string, PullGroupOf<T>>()
   for (const p of list) {

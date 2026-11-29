@@ -203,8 +203,8 @@ export class WorktreeService {
 
   // Every changed file with its diff, either what is not committed yet or everything since the branch left its base.
   // The branch's commits, newest first. Since the base when there is one, otherwise the latest few.
-  private async branchCommits(cwd: string, since: string): Promise<Commit[]> {
-    const range = since ? [`${since}..HEAD`] : ['-30', 'HEAD']
+  private async branchCommits(cwd: string, since: string, ref = 'HEAD'): Promise<Commit[]> {
+    const range = since ? [`${since}..${ref}`] : ['-30', ref]
     const log = await git(cwd, ['log', '--no-color', '-200', `--format=%H${SEP}%s${SEP}%an${SEP}%ae${SEP}%ct`, ...range])
     if (log.code !== 0) return []
     return log.stdout
@@ -255,6 +255,45 @@ export class WorktreeService {
     files.sort((a, b) => a.filename.localeCompare(b.filename))
     this.changed.set(worktree.path, new Set(files.map((f) => f.filename)))
     return { repo, worktree, github, base: since ? base : undefined, mode, files, counts, commits, truncated }
+  }
+
+  // A branch read like a pull request: what it adds since it left the default branch, or one of its commits.
+  // Only refs are read, so the branch does not need to be checked out anywhere.
+  async branchPatch(repo: string, name: string, mode: 'branch' | 'commit', commit?: string): Promise<WorktreePatch> {
+    if (!validBranchName(name)) throw new Error('That is not a branch name.')
+    const ref = `refs/heads/${name}`
+    const head = await git(repo, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`])
+    if (head.code !== 0) throw new Error('This branch is no longer here. Refresh and try again.')
+    const remotes = await git(repo, ['remote', '-v'])
+    const github = remotes.code === 0 ? pickGithubRemote(remotes.stdout) : undefined
+    const worktree: Worktree = {
+      path: repo,
+      head: head.stdout.trim(),
+      branch: name,
+      detached: false,
+      bare: false,
+      locked: false,
+      prunable: false,
+      main: true,
+    }
+    const listed = await git(repo, ['worktree', 'list', '--porcelain'])
+    const holder = parseWorktreeList(listed.stdout).find((w) => w.branch === name)
+    const target = await defaultBranch(repo)
+    const isBase = !!target && target.replace(/^origin\//, '') === name
+    const since = target && !isBase ? (await git(repo, ['merge-base', ref, target])).stdout.trim() : ''
+    const base = since ? target : undefined
+    const commits = await this.branchCommits(repo, since, ref)
+    const names = since ? (await git(repo, ['diff', '--name-only', '-z', '-M', since, ref])).stdout.split('\0').filter(Boolean) : []
+    const counts = { uncommitted: 0, branch: names.length }
+    const checkedOut = holder ? norm(holder.path) : undefined
+    if (mode === 'commit') return { ...(await this.commitPatch({ repo, worktree, github, base, commits, counts }, commit)), checkedOut }
+    if (!since) return { repo, worktree, github, base, mode: 'branch', files: [], counts, commits, truncated: false, checkedOut }
+    const res = await git(repo, ['diff', '--no-color', '--no-ext-diff', '-M', since, ref])
+    let text = res.stdout
+    const truncated = text.length > DIFF_LIMIT * 4
+    if (truncated) text = text.slice(0, text.lastIndexOf('\ndiff --git ', DIFF_LIMIT * 4) + 1)
+    const files = splitPatch(text).sort((a, b) => a.filename.localeCompare(b.filename))
+    return { repo, worktree, github, base, mode: 'branch', files, counts, commits, truncated, checkedOut }
   }
 
   // One commit's own changes. Only commits on this branch are shown, so a stray value can't name anything else.

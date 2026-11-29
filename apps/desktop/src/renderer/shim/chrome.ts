@@ -53,6 +53,14 @@ export function createChrome(bridge: Bridge, options: ShimOptions) {
         options.openSection(typeof message.section === 'string' ? message.section : undefined)
         return
       }
+      // The extension's background injects highlight.js into the page; here it is a chunk loaded the first time a diff needs colours.
+      if (message.type === 'highlighter') {
+        import('@/features/diff/highlighterEntry').then(
+          () => reply(true),
+          (e: unknown) => reply(undefined, e instanceof Error ? e.message : String(e)),
+        )
+        return
+      }
       if (message.type === 'update-check') {
         queueMicrotask(() => reply({ status: 'no_update' }))
         return
