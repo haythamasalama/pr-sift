@@ -10,6 +10,7 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
   Eye,
+  History,
   FileText,
   Folder,
   MessageSquareText,
@@ -41,6 +42,7 @@ import { FOLDER_CHIP, NOTES_CHIP, type ScopeItem } from '@pr-sift/core'
 import type { DiffMode, ExtChip, PrFile, Preset } from '../../lib/types'
 import FileStatusIcon from '../diff/FileStatusIcon.vue'
 import { useSettingsOpener } from '../settings/useSettingsOpener'
+import { UPDATED_CHIP } from './useFileFilter'
 
 const {
   chips,
@@ -150,6 +152,7 @@ function clearAll(e: Event) {
 
 const chipVariant = (chip: ExtChip) => (chip.state === 'include' ? 'default' : 'outline')
 const chipTitle = (chip: ExtChip) => {
+  if (chip.ext === UPDATED_CHIP && !chip.state) return 'Changed since you viewed them, or new. Click to show only these'
   const kind = chip.ext.startsWith(FOLDER_CHIP) ? 'folder' : 'type'
   return chip.state === 'include'
     ? `Showing only this ${kind}. Click to undo`
@@ -162,6 +165,9 @@ const chipClass = (chip: ExtChip) => [
   'h-[22px] gap-1 rounded-sm px-2 text-xs font-normal shadow-none',
   chip.ext.includes(':') ? '' : 'font-mono',
   chip.state === 'exclude' ? 'border-destructive/40 text-destructive line-through' : '',
+  chip.ext === UPDATED_CHIP && !chip.state
+    ? 'border-attention/45 bg-attention/10 text-attention hover:bg-attention/15 hover:text-attention'
+    : '',
 ]
 </script>
 
@@ -239,7 +245,8 @@ const chipClass = (chip: ExtChip) => [
           @click="(e: MouseEvent) => emit('toggleExtension', c.ext, isHideGesture(e))"
           @contextmenu.prevent="emit('toggleExtension', c.ext, true)"
         >
-          <MessageSquareText v-if="c.ext === NOTES_CHIP" class="size-3 text-attention" />
+          <span v-if="c.ext === UPDATED_CHIP" class="size-1.5 rounded-full bg-attention" aria-hidden="true" />
+          <MessageSquareText v-else-if="c.ext === NOTES_CHIP" class="size-3 text-attention" />
           <Folder v-else-if="c.ext.startsWith(FOLDER_CHIP)" class="size-3.5 text-muted-foreground" />
           <FileStatusIcon v-else :status="c.ext.slice(7)" decorative class="size-3.5" />
           {{ c.label }} <span class="tabular-nums opacity-60">{{ c.count }}</span>
@@ -443,7 +450,7 @@ const chipClass = (chip: ExtChip) => [
                 class="h-[26px] gap-[5px] rounded-sm px-2 text-xs font-normal"
                 title="Viewed files: mark all, restore one, restore all, or clear"
               >
-                <Eye /> Viewed <span class="tabular-nums text-muted-foreground">{{ viewedInView.length }}</span><ChevronDown />
+                <History /> Viewed <span class="tabular-nums text-muted-foreground">{{ viewedInView.length }}</span><ChevronDown />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="w-80">

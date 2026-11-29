@@ -1,6 +1,7 @@
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SettingsForm from '../../../src/features/settings/SettingsForm.vue'
+import ThemeSelect from '../../../src/features/settings/ThemeSelect.vue'
 import type { SettingsSectionId } from '../../../src/features/settings/sections'
 import { SAVE_DELAY } from '../../../src/features/settings/useDraft'
 import type { PrFile, Settings } from '../../../src/lib/types'
@@ -108,11 +109,22 @@ describe('SettingsForm', () => {
     expect(saved().theme).toBe('dark')
   })
 
-  it('picks a theme and a code colour', async () => {
+  it('picks a theme from the theme menu', async () => {
     const wrapper = await mountForm()
-    await wrapper.find('#settings-style-mono').trigger('click')
+    wrapper.findComponent(ThemeSelect).vm.$emit('update:modelValue', 'mono')
     await flushPromises()
     expect(saved().themeStyle).toBe('mono')
+  })
+
+  it('steps sizes with minus and plus, and stops at the ends', async () => {
+    const wrapper = await mountForm()
+    await wrapper.find('[aria-label="Smaller code size"]').trigger('click')
+    await flushPromises()
+    expect(saved().codeSize).toBe(11)
+    expect(wrapper.find('[aria-label="Smaller code size"]').attributes('disabled')).toBeDefined()
+    await wrapper.find('[aria-label="Larger folder indent"]').trigger('click')
+    await flushPromises()
+    expect(saved().treeIndent).toBe(8)
   })
 
   it('adds and removes hidden paths and co-authors as chips', async () => {
@@ -154,7 +166,7 @@ describe('SettingsForm', () => {
 
   it('previews the folder indentation in a small tree', async () => {
     const wrapper = await mountForm({ settings: { treeIndent: 14, treeGuides: false } })
-    const levels = section(wrapper, 'tree').findAll('.ml-2\\.5')
+    const levels = section(wrapper, 'appearance').findAll('.ml-2\\.5')
     expect(levels).toHaveLength(3)
     expect(levels.every((l) => (l.element as HTMLElement).style.paddingLeft === '14px')).toBe(true)
     expect(levels[0]!.classes()).toContain('border-transparent')

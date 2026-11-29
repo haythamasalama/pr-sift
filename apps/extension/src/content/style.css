@@ -35,6 +35,8 @@
   --color-success-fg: var(--success-fg);
   --color-merged: var(--merged);
   --color-attention: var(--attention);
+  --color-attention-emphasis: var(--attention-emphasis, var(--attention));
+  --color-attention-emphasis-foreground: var(--attention-emphasis-foreground, var(--background));
   --color-add-bg: var(--add-bg);
   --color-del-bg: var(--del-bg);
   --color-add-fg: var(--add-fg);

@@ -7,6 +7,24 @@ export interface RefreshSummary {
   changed: number
   added: number
   removed: number
+  /** Files that are in both versions with different changes. */
+  changedNames: string[]
+  /** Files that only the new version has. */
+  addedNames: string[]
+}
+
+export function compareFiles(before: PrFile[], after: PrFile[]): RefreshSummary {
+  const old = new Map(before.map((f) => [f.filename, f.hash]))
+  const now = new Set(after.map((f) => f.filename))
+  const changedNames = after.filter((f) => old.has(f.filename) && old.get(f.filename) !== f.hash).map((f) => f.filename)
+  const addedNames = after.filter((f) => !old.has(f.filename)).map((f) => f.filename)
+  return {
+    changed: changedNames.length,
+    added: addedNames.length,
+    removed: [...old.keys()].filter((name) => !now.has(name)).length,
+    changedNames,
+    addedNames,
+  }
 }
 
 export function usePullRequest() {
@@ -21,6 +39,9 @@ export function usePullRequest() {
   const outdated = shallowRef(false)
   let current = ''
   let pending: Loaded | null = null
+  let pendingAt = 0
+  // A version loaded ahead of a refresh is reused only while it is fresh, in case more was pushed since.
+  const PENDING_FRESH_MS = 30_000
 
   function apply(result: Loaded) {
     files.value = result.files
@@ -58,6 +79,7 @@ export function usePullRequest() {
       } else {
         info.value = result.info
         pending = result
+        pendingAt = Date.now()
         outdated.value = true
       }
     } catch (e) {
@@ -73,24 +95,33 @@ export function usePullRequest() {
     try {
       const probe = await fetchProbe(pr, via.value)
       if (probe.state && info.value && probe.state !== info.value.state) info.value = { ...info.value, state: probe.state }
-      return probe.signature !== signature.value
+      // The page's head commit catches a push even when the diff answer was served from a cache.
+      const newHead = Boolean(probe.headSha && headSha.value && probe.headSha !== headSha.value)
+      return newHead || probe.signature !== signature.value
     } catch {
       return false
     }
   }
 
+  /** Loads the new version without showing it, so the review can say what a refresh will change. */
+  async function peek(pr: PrRef): Promise<RefreshSummary | null> {
+    try {
+      if (!pending || Date.now() - pendingAt > PENDING_FRESH_MS) {
+        pending = await loadPr(pr)
+        pendingAt = Date.now()
+      }
+      return compareFiles(files.value, pending.files)
+    } catch {
+      return null
+    }
+  }
+
   async function refresh(pr: PrRef): Promise<RefreshSummary | null> {
     try {
-      const result = pending ?? (await loadPr(pr))
+      const result = pending && Date.now() - pendingAt <= PENDING_FRESH_MS ? pending : await loadPr(pr)
       pending = null
       outdated.value = false
-      const before = new Map(files.value.map((f) => [f.filename, f.hash]))
-      const after = new Set(result.files.map((f) => f.filename))
-      const summary: RefreshSummary = {
-        changed: result.files.filter((f) => before.has(f.filename) && before.get(f.filename) !== f.hash).length,
-        added: result.files.filter((f) => !before.has(f.filename)).length,
-        removed: [...before.keys()].filter((name) => !after.has(name)).length,
-      }
+      const summary = compareFiles(files.value, result.files)
       apply(result)
       void cachePr(pr, result)
       return summary
@@ -99,5 +130,5 @@ export function usePullRequest() {
     }
   }
 
-  return { files, info, via, status, error, headSha, outdated, load, hasUpdate, refresh }
+  return { files, info, via, status, error, headSha, outdated, load, hasUpdate, peek, refresh }
 }

@@ -18,7 +18,7 @@ export async function fetchDiff(base: string, fresh = false): Promise<string> {
   // GitHub answers a .diff with a redirect to patch-diff.githubusercontent.com, which a fetch from the page may not
   // follow, so the background worker reads it first and the page fetch is the fallback.
   try {
-    const res = await backgroundText('https://github.com' + base + '.diff')
+    const res = await backgroundText('https://github.com' + base + '.diff', fresh)
     if (res.ok) return res.text
     problems.push(`background fetch: ${res.error ?? res.status} (${res.url})`)
   } catch (e) {
@@ -161,20 +161,24 @@ export function takePrefetched(pr: PrRef): Promise<Loaded> | null {
 export interface Probe {
   signature: string
   state: PrInfo['state']
+  /** The head commit the page names, when it names one. */
+  headSha?: string
 }
 
 export async function fetchProbe(pr: PrRef, via: Via): Promise<Probe> {
   if (via === 'api') {
     const data = await gh<ApiPull>(`/repos/${pr.owner}/${pr.repo}/pulls/${pr.number}`)
-    return { signature: data.head.sha, state: prState(data.state, { merged: data.merged, draft: data.draft }) }
+    return { signature: data.head.sha, headSha: data.head.sha, state: prState(data.state, { merged: data.merged, draft: data.draft }) }
   }
   const base = basePath(pr)
   const [diffText, pageRes] = await Promise.all([
     fetchDiff(base, true),
     fetch(base, { credentials: 'same-origin', cache: 'no-store' }).catch(() => null),
   ])
-  const doc = new DOMParser().parseFromString(pageRes?.ok ? await pageRes.text() : '', 'text/html')
-  return { signature: hashText(diffText), state: pageInfo(doc).state }
+  const html = pageRes?.ok ? await pageRes.text() : ''
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const headSha = /"headSha":"([0-9a-f]{40})"/.exec(html)?.[1]
+  return { signature: hashText(diffText), headSha, state: pageInfo(doc).state }
 }
 
 function decodeBase64(content: string): string {

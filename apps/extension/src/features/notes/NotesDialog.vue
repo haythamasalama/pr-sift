@@ -53,7 +53,7 @@ const counts = computed(() => {
 const resolvedLabel = computed(() => {
   const n = counts.value.resolved
   if (!n) return 'No resolved notes yet'
-  return showResolved.value ? `Showing ${n} resolved in the diff, dimmed` : `Show resolved in the diff (${n})`
+  return `Keep resolved notes visible in the code (${n})`
 })
 
 const splitPath = (file: string) => {

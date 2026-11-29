@@ -3,6 +3,37 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## Unreleased
+
+### Added
+
+- Appearance: Interface size and Code size in Settings make the whole review, or only the code, larger or smaller.
+- Appearance: Settings show one line per appearance option. Theme and Code colors are menus, sizes and Folder indent
+  are − and + steppers, and one preview at the bottom shows the tree beside the code.
+- Review: When someone pushes while you review, a bar says what changed, counted by kind: changed since last view,
+  modified, added and deleted, with who pushed and when. Refresh (or R) loads it.
+- Review: After a refresh the bar says Up to date with the same counts. Show only these lists the files that changed,
+  and Next changed (or U) moves through them. The file filters get a changed chip too.
+- Review: A file that changed after you marked it viewed is labelled Changed since last view, and its tree row gets a
+  small dot. Files the latest push added or changed are labelled Added or Updated.
+- Review: Cmd/Ctrl+Z undoes the last viewed mark, on any keyboard language.
+
+### Changed
+
+- Tree: Viewed checkboxes sit on the left of each row and are square.
+- Review: A file marked viewed while viewed files are hidden fades out instead of vanishing, also when you are scrolled
+  into it.
+- Filters: The Viewed menu has a history icon.
+- Notes: The switch in Private notes is called Keep resolved notes visible in the code, which says what it does.
+- Appearance: The PR Sift theme is listed first. GitHub stays the default.
+
+### Fixed
+
+- Review: New pushes show within 30 seconds, or as soon as you come back to the tab, even when the browser had the diff
+  cached.
+- Review: A file opened from the tree stops a little below the top, and code never shows above a file header that
+  sticks to the top.
+
 ## 1.5.1 - 2026-11-26
 
 ### Changed

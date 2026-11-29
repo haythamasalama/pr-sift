@@ -258,10 +258,11 @@ const problems = () =>
   })
 
 const report = []
-for (const style of ['prsift', 'github', 'mono']) {
+for (const style of ['PR Sift', 'GitHub', 'Mono']) {
   await nav('Settings').click()
   await page.getByRole('tab', { name: 'Appearance' }).click()
-  await page.locator(`#settings-style-${style}`).click()
+  await page.getByRole('button', { name: 'Theme', exact: true }).click()
+  await page.getByRole('menuitemradio', { name: new RegExp(`^${style}`) }).click()
   await page.keyboard.press('Escape')
   for (const width of [760, 960, 1180, 1600]) {
     await page.setViewportSize({ width, height: 800 })

@@ -34,10 +34,10 @@ interface TextResponse {
   error?: string
 }
 
-export function backgroundText(url: string): Promise<TextResponse> {
+export function backgroundText(url: string, fresh = false): Promise<TextResponse> {
   return new Promise((resolve, reject) => {
     if (!alive()) return reject(new Error('The extension was reloaded. Reload this page.'))
-    chrome.runtime.sendMessage({ type: 'text', url }, (res: TextResponse) =>
+    chrome.runtime.sendMessage({ type: 'text', url, fresh }, (res: TextResponse) =>
       chrome.runtime.lastError ? reject(new Error(chrome.runtime.lastError.message)) : resolve(res),
     )
   })

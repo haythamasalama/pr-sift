@@ -11,6 +11,8 @@ interface ApiMessage {
 interface TextMessage {
   type: 'text'
   url: string
+  /** Skip the browser cache, so a check for new pushes sees the current diff. */
+  fresh?: boolean
 }
 
 type Message =
@@ -88,10 +90,10 @@ async function checkForUpdate() {
 
 const READABLE_ORIGINS = ['https://github.com', 'https://patch-diff.githubusercontent.com']
 
-async function fetchText(url: string) {
+async function fetchText(url: string, fresh = false) {
   if (!READABLE_ORIGINS.includes(new URL(url).origin)) return { ok: false, status: 400, url, text: '', error: 'Origin not allowed' }
   try {
-    const res = await fetch(url, { credentials: 'include' })
+    const res = await fetch(url, { credentials: 'include', cache: fresh ? 'no-store' : 'default' })
     return { ok: res.ok, status: res.status, url: res.url, text: await res.text() }
   } catch (e) {
     return { ok: false, status: 0, url, text: '', error: String(e) }
@@ -127,7 +129,7 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, send) => {
     injectHighlighter(sender).then(send, (e: unknown) => send({ ok: false, error: String(e) }))
     return true
   }
-  const task = msg.type === 'gh' ? api(msg) : msg.type === 'text' ? fetchText(msg.url) : null
+  const task = msg.type === 'gh' ? api(msg) : msg.type === 'text' ? fetchText(msg.url, msg.fresh) : null
   if (!task) return
   task.then(send).catch((e) => send({ ok: false, status: 0, data: { message: String(e) } }))
   return true

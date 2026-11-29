@@ -14,8 +14,10 @@ import type { PrFile } from '../../lib/types'
 import DiffTable from './DiffTable.vue'
 import { useFileContext } from './fileContext'
 import FileStatusIcon from './FileStatusIcon.vue'
+import { useFreshness } from '../review/freshness'
 
-const { file, viewed, stale = false } = defineProps<{ file: PrFile; viewed: boolean; stale?: boolean }>()
+const { file, viewed } = defineProps<{ file: PrFile; viewed: boolean }>()
+const fresh = useFreshness(() => file)
 const emit = defineEmits<{ viewed: [value: boolean] }>()
 
 const fileContext = useFileContext()
@@ -113,10 +115,10 @@ defineExpose({ reveal, flash, el })
   <section
     ref="el"
     :data-file="file.filename"
-    class="mb-3 scroll-mt-4 rounded-lg border bg-background transition-shadow"
+    class="mb-3 scroll-mt-4 overflow-clip rounded-lg border bg-background transition-shadow"
     :class="flashing ? 'border-primary ring-2 ring-primary' : 'border-border'"
   >
-    <div class="sticky top-0 z-10 flex items-center gap-2.5 rounded-t-lg border-b bg-muted px-3 py-1.5">
+    <div class="sticky top-3 z-10 flex items-center gap-2.5 border-b bg-muted px-3 py-1.5">
       <Button variant="ghost" size="icon-xs" :aria-label="collapsed ? 'Expand file' : 'Collapse file'" @click="collapsed = !collapsed">
         <ChevronDown class="transition-transform" :class="collapsed ? '-rotate-90' : ''" />
       </Button>
@@ -125,17 +127,34 @@ defineExpose({ reveal, flash, el })
         <Label :for="`viewed-${file.filename}`" class="text-xs font-normal text-muted-foreground">Viewed</Label>
       </div>
       <FileStatusIcon :status="file.status" class="size-4" />
-      <button type="button" class="min-w-0 flex-1 truncate text-left font-mono text-xs" @click="collapsed = !collapsed">
+      <button type="button" class="min-w-0 truncate text-left font-mono text-xs" @click="collapsed = !collapsed">
         {{ file.filename }}
       </button>
       <Badge
-        v-if="stale"
+        v-if="fresh === 'updated'"
         variant="outline"
-        class="border-attention/50 bg-attention/15 text-attention"
+        class="shrink-0 border-attention/50 bg-attention/15 font-semibold text-attention"
         title="This file changed after you marked it viewed"
       >
-        Updated since viewed
+        Changed since last view
       </Badge>
+      <Badge
+        v-else-if="fresh === 'changed'"
+        variant="outline"
+        class="shrink-0 border-attention/50 font-semibold text-attention"
+        title="Changed by the latest push"
+      >
+        Updated
+      </Badge>
+      <Badge
+        v-else-if="fresh === 'new'"
+        variant="outline"
+        class="shrink-0 border-success/50 bg-success/15 font-semibold text-success"
+        title="Added to the pull request since you opened it"
+      >
+        Added
+      </Badge>
+      <span class="flex-1" />
       <button
         v-if="commentCount"
         type="button"

@@ -3,6 +3,9 @@ import { FOLDER_CHIP, NOTES_CHIP, PRESET_CHIP, buildSmartScopes, extensionsOf, m
 import { saveSetting } from '../../lib/settings'
 import type { ExtChip, PrFile, Settings } from '../../lib/types'
 
+/** Files changed since you viewed them, or new, after a push. */
+export const UPDATED_CHIP = 'since:updated'
+
 const STATUS_LABELS: Record<string, string> = { added: 'added', modified: 'modified', removed: 'deleted', renamed: 'renamed' }
 
 export function useFileFilter(
@@ -10,7 +13,10 @@ export function useFileFilter(
   settings: Ref<Settings>,
   isViewed: (f: PrFile) => boolean,
   openNotes: Ref<ReadonlyMap<string, number>> = shallowRef(new Map<string, number>()),
+  isUpdated: Ref<(f: PrFile) => boolean> = shallowRef(() => false),
 ) {
+  const matches = (f: PrFile, key: string) => (key === UPDATED_CHIP ? isUpdated.value(f) : matchesChip(f, key, openNotes.value))
+
   const presetName = shallowRef('')
   const scopes = shallowRef<string[]>([])
   const query = shallowRef('')
@@ -67,7 +73,20 @@ export function useFileFilter(
       state: stateOf(NOTES_CHIP),
       custom: false,
     }
-    return [...extChips, ...statusChips, ...folderChips, ...(notesChip.count > 0 || notesChip.state ? [notesChip] : [])]
+    const updatedChip = {
+      ext: UPDATED_CHIP,
+      label: 'changed',
+      count: presetFiles.value.filter((f) => isUpdated.value(f)).length,
+      state: stateOf(UPDATED_CHIP),
+      custom: false,
+    }
+    return [
+      ...extChips,
+      ...(updatedChip.count > 0 || updatedChip.state ? [updatedChip] : []),
+      ...statusChips,
+      ...folderChips,
+      ...(notesChip.count > 0 || notesChip.state ? [notesChip] : []),
+    ]
   })
 
   const shownGroups = computed(() => {
@@ -87,8 +106,8 @@ export function useFileFilter(
   const byChip = computed(() =>
     presetFiles.value.filter((f) => {
       if (inHiddenPreset.value(f.filename)) return false
-      if (alwaysHidden.value.some((k) => !k.startsWith(PRESET_CHIP) && matchesChip(f, k, openNotes.value))) return false
-      return shownGroups.value.every((keys) => keys.some((k) => matchesChip(f, k, openNotes.value)))
+      if (alwaysHidden.value.some((k) => !k.startsWith(PRESET_CHIP) && matches(f, k))) return false
+      return shownGroups.value.every((keys) => keys.some((k) => matches(f, k)))
     }),
   )
 
@@ -99,7 +118,7 @@ export function useFileFilter(
     return (f: PrFile) => !presetShowsHidden && (byGlob(f.filename) || statuses.has(f.status))
   })
 
-  const isHidden = computed(() => (f: PrFile) => !shownOnly.value.some((k) => matchesChip(f, k, openNotes.value)) && hiddenByRules.value(f))
+  const isHidden = computed(() => (f: PrFile) => !shownOnly.value.some((k) => matches(f, k)) && hiddenByRules.value(f))
 
   const hiddenCount = computed(() => byChip.value.filter(isHidden.value).length)
   const candidates = computed(() => (showHidden.value ? byChip.value : byChip.value.filter((f) => !isHidden.value(f))))

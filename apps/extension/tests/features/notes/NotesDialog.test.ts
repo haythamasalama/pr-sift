@@ -89,9 +89,9 @@ describe('NotesDialog', () => {
       global: { provide: { [portalTargetKey as symbol]: shallowRef(target) } },
       attachTo: document.body,
     })
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Show resolved in the diff (1)'))
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Keep resolved notes visible in the code (1)'))
     await wrapper.setProps({ showResolved: true })
-    expect(document.body.textContent).toContain('Showing 1 resolved in the diff, dimmed')
+    expect(document.body.textContent).toContain('Keep resolved notes visible in the code (1)')
   })
 
   it('says when there are no resolved notes to show', async () => {
