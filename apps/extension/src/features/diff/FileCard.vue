@@ -116,21 +116,16 @@ defineExpose({ reveal, flash, el })
     ref="el"
     :data-file="file.filename"
     class="mb-3 scroll-mt-4 rounded-lg border bg-background transition-shadow"
-    :class="flashing ? 'border-primary ring-2 ring-primary' : fresh === 'updated' ? 'border-attention/60' : 'border-border'"
+    :class="flashing ? 'border-primary ring-2 ring-primary' : 'border-border'"
   >
     <div
-      class="sticky top-3 z-10 flex items-center gap-2.5 rounded-t-lg border-b bg-muted px-3 py-1.5 before:pointer-events-none before:absolute before:inset-x-[-1px] before:-top-[13px] before:h-3 before:bg-background"
+      class="sticky top-3 z-10 flex items-center gap-2.5 rounded-t-lg border-b bg-muted px-3 py-1.5 before:pointer-events-none before:absolute before:inset-x-[-1px] before:-top-[13px] before:h-[13px] before:bg-background sticky-corners"
     >
       <Button variant="ghost" size="icon-xs" :aria-label="collapsed ? 'Expand file' : 'Collapse file'" @click="collapsed = !collapsed">
         <ChevronDown class="transition-transform" :class="collapsed ? '-rotate-90' : ''" />
       </Button>
       <div class="flex items-center gap-1.5" title="Mark as viewed">
-        <Checkbox
-          :id="`viewed-${file.filename}`"
-          :class="fresh === 'updated' ? 'border-attention' : ''"
-          :model-value="viewed"
-          @update:model-value="(value) => emit('viewed', value === true)"
-        />
+        <Checkbox :id="`viewed-${file.filename}`" :model-value="viewed" @update:model-value="(value) => emit('viewed', value === true)" />
         <Label :for="`viewed-${file.filename}`" class="text-xs font-normal text-muted-foreground">Viewed</Label>
       </div>
       <FileStatusIcon :status="file.status" class="size-4" />
