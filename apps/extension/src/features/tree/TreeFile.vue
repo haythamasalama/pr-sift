@@ -38,13 +38,6 @@ function select() {
     <button type="button" class="flex min-w-0 flex-1 items-center gap-1.5 text-left" :title="file.filename" @click="select">
       <FileStatusIcon :status="file.status" decorative class="size-3" />
       <span class="truncate">{{ file.filename.split('/').pop() }}</span>
-      <span
-        v-if="fresh"
-        class="shrink-0 rounded-[3px] px-1 text-[10px] leading-4 font-semibold"
-        :class="fresh === 'updated' ? 'bg-attention/15 text-attention' : 'bg-success/15 text-success'"
-        :title="fresh === 'updated' ? 'Changed since you viewed it' : 'Added to the pull request since you opened it'"
-        >{{ fresh === 'updated' ? 'Changed' : 'Added' }}</span
-      >
     </button>
   </div>
 </template>

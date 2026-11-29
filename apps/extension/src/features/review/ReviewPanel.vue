@@ -113,10 +113,19 @@ const commitBanner = computed(() => {
 const { viewed, isViewed, isStale, setViewed, setMany, clearAll, undo } = useViewed(computed(() => prKey(pr)))
 // Files a refresh brought in during this visit. Files changed since you viewed them come from the viewed marks themselves.
 const newFiles = shallowRef<ReadonlySet<string>>(new Set())
+const changedFiles = shallowRef<ReadonlySet<string>>(new Set())
 const freshness = computed(
   () =>
     (f: PrFile): Freshness =>
-      isStale(f) ? 'updated' : newFiles.value.has(f.filename) && !isViewed(f) ? 'new' : null,
+      isStale(f)
+        ? 'updated'
+        : isViewed(f)
+          ? null
+          : newFiles.value.has(f.filename)
+            ? 'new'
+            : changedFiles.value.has(f.filename)
+              ? 'changed'
+              : null,
 )
 provide(freshnessKey, freshness)
 const isUpdated = computed(() => (f: PrFile) => freshness.value(f) !== null)
@@ -344,7 +353,9 @@ async function doRefresh() {
     setTimeout(() => (refreshNote.value = ''), 10_000)
     return
   }
-  newFiles.value = new Set([...newFiles.value, ...summary.addedNames])
+  // Labels describe the latest push only, so older pushes stop marking files.
+  newFiles.value = new Set(summary.addedNames)
+  changedFiles.value = new Set(summary.changedNames)
   afterRefresh.value = {
     updated: prFiles.value.filter(isStale).length,
     modified: summary.changedNames.filter((name) => viewed.value[name] === undefined).length,

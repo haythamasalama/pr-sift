@@ -146,6 +146,14 @@ defineExpose({ reveal, flash, el })
         Changed since last view
       </Badge>
       <Badge
+        v-else-if="fresh === 'changed'"
+        variant="outline"
+        class="shrink-0 border-attention/50 font-semibold text-attention"
+        title="Changed by the latest push"
+      >
+        Updated
+      </Badge>
+      <Badge
         v-else-if="fresh === 'new'"
         variant="outline"
         class="shrink-0 border-success/50 bg-success/15 font-semibold text-success"
