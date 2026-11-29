@@ -67,7 +67,7 @@ const hasUpdated = computed(() => (after?.updated ?? 0) + (after?.added ?? 0) > 
 
 <template>
   <div v-if="incoming" role="status" class="flex items-center gap-3 border-b bg-accent px-3 py-2 text-xs sm:px-4">
-    <RefreshCw class="size-4 shrink-0 text-foreground" :class="refreshing ? 'animate-spin' : ''" aria-hidden="true" />
+    <RefreshCw class="size-4 shrink-0 text-attention" :class="refreshing ? 'animate-spin' : ''" aria-hidden="true" />
     <p class="min-w-0 flex-1 truncate leading-5">
       <span class="font-medium text-foreground">{{ headline }}</span>
       <template v-if="byline"
@@ -77,9 +77,13 @@ const hasUpdated = computed(() => (after?.updated ?? 0) + (after?.added ?? 0) > 
         ><span class="mx-2 text-border" aria-hidden="true">|</span><span class="text-foreground">{{ incomingCounts }}</span></template
       >
     </p>
-    <Button size="sm" class="shrink-0 gap-2" :disabled="refreshing" aria-keyshortcuts="R" @click="emit('refresh')">
+    <Button size="sm" variant="outline" class="shrink-0 gap-2" :disabled="refreshing" aria-keyshortcuts="R" @click="emit('refresh')">
+      <span class="relative flex size-2" aria-hidden="true"
+        ><span class="absolute inline-flex size-full rounded-full bg-success opacity-60 motion-safe:animate-ping" /><span
+          class="relative inline-flex size-2 rounded-full bg-success"
+      /></span>
       Refresh
-      <kbd class="rounded-[3px] border border-current/40 px-1 font-sans text-[10px] leading-4 opacity-70">R</kbd>
+      <kbd class="rounded-[3px] border px-1 font-sans text-[10px] leading-4 text-muted-foreground">R</kbd>
     </Button>
   </div>
 
