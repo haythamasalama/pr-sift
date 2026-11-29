@@ -70,14 +70,21 @@ async function markViewed(file: PrFile, value: boolean) {
     fading.add(file.filename)
     setTimeout(() => fading.delete(file.filename), 1000)
   }
+  // Scrolled into the card: fade what is on screen first, so it doesn't just blink away.
+  const fade = value && above && !reduceMotion && typeof el.animate === 'function'
+  if (fade) await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-out', fill: 'forwards' }).finished
   emit('setViewed', file, value)
   if (!value || !el || !scroller || !above) return
   await nextTick()
-  const target = files.some((f) => f.filename === file.filename) ? file.filename : next
+  const stays = files.some((f) => f.filename === file.filename)
+  if (stays && fade) el.getAnimations().forEach((a) => a.cancel())
+  const target = stays ? file.filename : next
   const targetEl = target ? cardFor(target)?.el : null
   if (!targetEl) return
   const padding = parseFloat(getComputedStyle(scroller).paddingTop) || 0
   scroller.scrollTop += targetEl.getBoundingClientRect().top - scroller.getBoundingClientRect().top - padding
+  // ...and bring the next file in the same way.
+  if (fade) targetEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-in' })
 }
 
 async function scrollTo(filename: string) {
