@@ -24,6 +24,7 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Review: A file marked viewed while viewed files are hidden fades out instead of vanishing, also when you are scrolled
   into it.
 - Filters: The Viewed menu has a history icon.
+- Notes: The switch in Private notes is called Keep resolved notes visible in the code, which says what it does.
 - Appearance: The PR Sift theme is listed first. GitHub stays the default.
 
 ### Fixed
