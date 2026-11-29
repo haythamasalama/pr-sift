@@ -342,8 +342,11 @@ function isEditable(target: EventTarget | undefined) {
   return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
 }
 
+// Cmd/Ctrl+Z whatever the keyboard language: a Latin layout is read by letter, any other (Arabic, Hebrew…) by the key's place.
+const isUndoLetter = (e: KeyboardEvent) => (/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === 'z' : e.code === 'KeyZ')
+
 async function onUndoKey(e: KeyboardEvent) {
-  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || !isUndoLetter(e)) return
   if (isEditable(e.composedPath()[0]) || notesOpen.value) return
   const restored = undo()
   if (!restored) return
