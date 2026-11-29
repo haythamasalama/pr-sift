@@ -113,9 +113,13 @@ if (features) {
       setTimeout(() => delete merge.dataset.done, 1800)
       return
     }
-    const swatch = target.closest('[data-swatch]')
-    if (swatch) {
-      for (const s of swatch.parentElement.querySelectorAll('[data-swatch]')) s.setAttribute('aria-pressed', String(s === swatch))
+    const step = target.closest('[data-step]')
+    if (step) {
+      const stepper = step.closest('[data-stepper]')
+      const values = stepper.dataset.values.split(',')
+      const index = Math.min(values.length - 1, Math.max(0, Number(stepper.dataset.index) + Number(step.dataset.step)))
+      stepper.dataset.index = String(index)
+      stepper.querySelector('[data-value]').textContent = values[index] + stepper.dataset.unit
       return
     }
     const press = target.closest('[data-press]')
