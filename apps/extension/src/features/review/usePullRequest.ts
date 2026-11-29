@@ -95,7 +95,9 @@ export function usePullRequest() {
     try {
       const probe = await fetchProbe(pr, via.value)
       if (probe.state && info.value && probe.state !== info.value.state) info.value = { ...info.value, state: probe.state }
-      return probe.signature !== signature.value
+      // The page's head commit catches a push even when the diff answer was served from a cache.
+      const newHead = Boolean(probe.headSha && headSha.value && probe.headSha !== headSha.value)
+      return newHead || probe.signature !== signature.value
     } catch {
       return false
     }
