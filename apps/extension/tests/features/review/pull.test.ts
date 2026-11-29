@@ -201,6 +201,6 @@ describe('fetchProbe', () => {
 
   it('uses the head commit and the state when reading through the API', async () => {
     installChrome(() => ({ ok: true, status: 200, data: { head: { sha: 'abc' }, state: 'closed', merged: true } }))
-    expect(await fetchProbe(PR, 'api')).toEqual({ signature: 'abc', state: 'merged' })
+    expect(await fetchProbe(PR, 'api')).toEqual({ signature: 'abc', headSha: 'abc', state: 'merged' })
   })
 })

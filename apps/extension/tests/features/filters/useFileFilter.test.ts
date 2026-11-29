@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { nextTick, shallowRef } from 'vue'
-import { useFileFilter } from '../../../src/features/filters/useFileFilter'
+import { UPDATED_CHIP, useFileFilter } from '../../../src/features/filters/useFileFilter'
 import { DEFAULTS } from '../../../src/lib/settings'
 import type { PrFile, Settings } from '../../../src/lib/types'
 import { installChrome } from '../../helpers/chrome'
@@ -231,5 +231,30 @@ describe('useFileFilter', () => {
     await filter.toggleChip('.php')
     await filter.toggleChip('.ts')
     expect(names(filter.candidates.value)).toEqual(['a.php', 'b.ts'])
+  })
+})
+
+describe('updated files after a push', () => {
+  it('offers an updated chip that lists only the files changed since viewed or new', async () => {
+    installChrome()
+    const files = shallowRef([file('src/a.php'), file('src/b.php'), file('src/c.php')])
+    const updated = shallowRef(new Set(['src/b.php', 'src/c.php']))
+    const filter = useFileFilter(
+      files,
+      shallowRef<Settings>({ ...DEFAULTS }),
+      () => false,
+      undefined,
+      shallowRef((f: PrFile) => updated.value.has(f.filename)),
+    )
+    filter.reviewMode.value = false
+    const chip = filter.chips.value.find((c) => c.ext === UPDATED_CHIP)
+    expect(chip?.count).toBe(2)
+    await filter.toggleChip(UPDATED_CHIP)
+    expect(names(filter.inScope.value)).toEqual(['src/b.php', 'src/c.php'])
+  })
+
+  it('has no updated chip when nothing changed', () => {
+    const { filter } = setup([file('src/a.php')])
+    expect(filter.chips.value.some((c) => c.ext === UPDATED_CHIP)).toBe(false)
   })
 })

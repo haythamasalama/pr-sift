@@ -2,6 +2,8 @@
 import { Check } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 
+const { bare = false } = defineProps<{ bare?: boolean }>()
+
 type Token = [text: string, tone?: string]
 const LINES: { sign: string; tone: string; tokens: Token[] }[] = [
   { sign: ' ', tone: '', tokens: [['// Approve when every check passes', 'text-(--hl-comment)']] },
@@ -51,12 +53,12 @@ const LINES: { sign: string; tone: string; tokens: Token[] }[] = [
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-lg border bg-background" aria-label="Preview" role="img">
+  <div class="min-w-0 overflow-hidden bg-background" :class="bare ? '' : 'rounded-lg border'" aria-label="Preview" role="img">
     <div class="flex h-10 items-center justify-between gap-3 border-b bg-muted pr-1.5 pl-3">
       <span class="truncate font-mono text-xs text-muted-foreground">src/review/approve.ts</span>
       <Button size="sm" tabindex="-1" aria-hidden="true"><Check /> Approve</Button>
     </div>
-    <div class="py-1.5 font-mono text-xs leading-5" aria-hidden="true">
+    <div class="py-1.5 font-mono text-[length:var(--ps-code-size,12px)] leading-[1.6]" aria-hidden="true">
       <div v-for="(line, i) in LINES" :key="i" class="flex px-3 whitespace-pre" :class="line.tone">
         <span class="sign w-4 shrink-0 text-muted-foreground">{{ line.sign }}</span>
         <span

@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
-import { shallowRef } from 'vue'
+import { computed, shallowRef } from 'vue'
+import { freshnessKey, type Freshness } from '../../../src/features/review/freshness'
 import { describe, expect, it } from 'vitest'
 import FileCard from '../../../src/features/diff/FileCard.vue'
 import { fileContextKey } from '../../../src/features/diff/fileContext'
@@ -7,10 +8,10 @@ import { cardsExpandKey, type ExpandCommand } from '../../../src/features/tree/e
 import { notesContext, provideContext } from '../../helpers/context'
 import { file } from '@pr-sift/core/testing'
 
-const mountCard = (props: { viewed?: boolean; stale?: boolean } = {}) =>
+const mountCard = ({ fresh = null, ...props }: { viewed?: boolean; fresh?: Freshness } = {}) =>
   mount(FileCard, {
     props: { file: file('src/Domain/Order/A.php', { additions: 4, deletions: 2 }), viewed: false, ...props },
-    global: { provide: provideContext(notesContext()) },
+    global: { provide: { ...provideContext(notesContext()), [freshnessKey as symbol]: computed(() => () => fresh) } },
   })
 
 describe('FileCard', () => {
@@ -33,9 +34,11 @@ describe('FileCard', () => {
     expect(mountCard({ viewed: true }).find('[role=checkbox]').attributes('aria-checked')).toBe('true')
   })
 
-  it('warns when the file changed after it was viewed', () => {
-    expect(mountCard({ stale: true }).text()).toContain('Updated since viewed')
-    expect(mountCard().text()).not.toContain('Updated since viewed')
+  it('warns when the file changed after it was viewed, and marks new files', () => {
+    expect(mountCard({ fresh: 'updated' }).text()).toContain('Changed since last view')
+    expect(mountCard({ fresh: 'new' }).text()).toContain('Added')
+    expect(mountCard({ fresh: 'changed' }).text()).toContain('Updated')
+    expect(mountCard().text()).not.toContain('Changed since last view')
   })
 
   it('collapses the body of a viewed file and restores it when unmarked', async () => {

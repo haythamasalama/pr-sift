@@ -7,6 +7,7 @@ import { collectFiles, compactTree } from '@pr-sift/core'
 import type { PrFile, TreeNode } from '../../lib/types'
 import TreeFile from './TreeFile.vue'
 import TreeNodeView from './TreeNode.vue'
+import { fadeOut, markLeaving } from './fadeOut'
 
 const {
   tree,
@@ -54,6 +55,16 @@ function showAll() {
   emit('jumpFolder', '')
 }
 
+function toggleViewed(path: string, value: boolean) {
+  if (value) markLeaving(path)
+  emit('toggleViewed', path, value)
+}
+
+function toggleFile(file: PrFile, value: boolean) {
+  if (value) markLeaving(file.filename)
+  emit('toggleFile', file, value)
+}
+
 const compact = computed(() => compactTree(tree))
 const viewedCount = computed(() => collectFiles(tree).filter(isViewed).length)
 </script>
@@ -93,26 +104,28 @@ const viewedCount = computed(() => collectFiles(tree).filter(isViewed).length)
       /></Button>
     </div>
 
-    <TreeNodeView
-      v-for="d in compact.dirs"
-      :key="d.path"
-      :node="d"
-      :depth="0"
-      :selected="selected"
-      :is-viewed="isViewed"
-      @jump-folder="emit('jumpFolder', $event)"
-      @select-file="emit('selectFile', $event)"
-      @toggle-viewed="(path, value) => emit('toggleViewed', path, value)"
-      @toggle-file="(file, value) => emit('toggleFile', file, value)"
-      @hide-folder="emit('hideFolder', $event)"
-    />
-    <TreeFile
-      v-for="f in compact.files"
-      :key="f.filename"
-      :file="f"
-      :viewed="isViewed(f)"
-      @select="emit('selectFile', f.filename)"
-      @toggle="(value) => emit('toggleFile', f, value)"
-    />
+    <TransitionGroup :css="false" @leave="fadeOut">
+      <TreeNodeView
+        v-for="d in compact.dirs"
+        :key="d.path"
+        :node="d"
+        :depth="0"
+        :selected="selected"
+        :is-viewed="isViewed"
+        @jump-folder="emit('jumpFolder', $event)"
+        @select-file="emit('selectFile', $event)"
+        @toggle-viewed="toggleViewed"
+        @toggle-file="toggleFile"
+        @hide-folder="emit('hideFolder', $event)"
+      />
+      <TreeFile
+        v-for="f in compact.files"
+        :key="f.filename"
+        :file="f"
+        :viewed="isViewed(f)"
+        @select="emit('selectFile', f.filename)"
+        @toggle="(value) => toggleFile(f, value)"
+      />
+    </TransitionGroup>
   </nav>
 </template>

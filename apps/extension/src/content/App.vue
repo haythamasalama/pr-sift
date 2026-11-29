@@ -22,7 +22,7 @@ let timer = 0
 const pr = shallowRef<PrRef | null>(null)
 const open = shallowRef(false)
 const dead = shallowRef(false)
-const { dark, rootAttrs } = useAppearance()
+const { dark, rootAttrs, zoomStyle } = useAppearance()
 const githubDark = useGithubDark()
 const rootEl = useTemplateRef<HTMLElement>('root')
 const portalEl = useTemplateRef<HTMLElement>('portal')
@@ -95,7 +95,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="root" class="ps-root" :class="{ dark }" v-bind="rootAttrs">
+  <div ref="root" class="ps-root" :class="{ dark }" v-bind="rootAttrs" :style="zoomStyle">
     <div v-if="pr && (dead || !open)" class="ps-root" :class="{ dark: githubDark }">
       <Button
         variant="outline"

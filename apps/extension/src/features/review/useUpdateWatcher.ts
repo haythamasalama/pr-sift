@@ -1,6 +1,6 @@
 import { onScopeDispose, shallowRef } from 'vue'
 
-export function useUpdateWatcher(check: () => Promise<boolean>, intervalMs = 90_000) {
+export function useUpdateWatcher(check: () => Promise<boolean>, intervalMs = 30_000) {
   const available = shallowRef(false)
   let busy = false
 
@@ -17,11 +17,14 @@ export function useUpdateWatcher(check: () => Promise<boolean>, intervalMs = 90_
   const onVisible = () => {
     if (!document.hidden) void tick()
   }
+  // Coming back to the tab or the window checks at once, so a push made meanwhile shows without waiting.
   const timer = window.setInterval(tick, intervalMs)
   document.addEventListener('visibilitychange', onVisible)
+  window.addEventListener('focus', onVisible)
   onScopeDispose(() => {
     clearInterval(timer)
     document.removeEventListener('visibilitychange', onVisible)
+    window.removeEventListener('focus', onVisible)
   })
 
   return { available, dismiss: () => (available.value = false) }

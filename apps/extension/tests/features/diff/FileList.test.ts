@@ -57,6 +57,8 @@ const topOf = (scroller: HTMLElement, name: string) =>
 
 async function markViewed(wrapper: ReturnType<typeof mountReview>['wrapper'], name: string) {
   await wrapper.get(`section[data-file="${name}"] [role=checkbox]`).trigger('click')
+  // A card marked viewed from inside fades for 150ms before it goes.
+  await new Promise((resolve) => setTimeout(resolve, 200))
   await flushPromises()
 }
 

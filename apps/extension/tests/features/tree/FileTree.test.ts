@@ -79,9 +79,8 @@ describe('FileTree', () => {
     expect(wrapper.emitted('toggleViewed')).toBeUndefined()
   })
 
-  it('marks a whole folder as viewed from its row, with no checkbox taking up space', async () => {
+  it('marks a whole folder as viewed from the checkbox on its row', async () => {
     const wrapper = mountTree()
-    expect(wrapper.find('[role=checkbox]').exists()).toBe(false)
     await wrapper.find('[aria-label="Mark the whole folder as viewed"]').trigger('click')
     expect(wrapper.emitted('toggleViewed')).toEqual([['src/Domain', true]])
   })
@@ -113,8 +112,8 @@ describe('FileTree', () => {
     const wrapper = mountTree(['src/Domain/Core/C.php'])
     const core = wrapper.findAll('button').find((b) => b.text().startsWith('Core'))!
     const row = core.element.parentElement!
-    expect(row.querySelector('[aria-label="All viewed"]')).not.toBeNull()
-    expect(row.querySelector('[aria-label="Mark the whole folder as not viewed"]')).not.toBeNull()
+    const check = row.querySelector('[aria-label="Mark the whole folder as not viewed"]')
+    expect(check?.getAttribute('data-state')).toBe('checked')
   })
 
   it('asks to hide a folder on right-click', async () => {
