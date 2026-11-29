@@ -15,7 +15,6 @@ import {
   FileX,
   FolderGit2,
   GitBranch,
-  History,
   Pencil,
   Plus,
   RefreshCw,
@@ -42,7 +41,6 @@ import {
 import { Input } from '@/components/ui/input'
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item'
 import { Label } from '@/components/ui/label'
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
@@ -55,6 +53,7 @@ import { useProjects } from '~/useProjects'
 import { BOTS, COMMON_PATHS, hintsFor, searchPeople, type RepoHints } from '~/autoapproveHints'
 import ConfirmDialog from '~/components/ConfirmDialog.vue'
 import CountBadge from '~/components/CountBadge.vue'
+import LabelChip from '~/components/LabelChip.vue'
 import PageHeader from '~/components/PageHeader.vue'
 import Segmented from '~/components/Segmented.vue'
 import Hint from '~/components/Hint.vue'
@@ -73,7 +72,9 @@ const error = shallowRef('')
 const savedNote = shallowRef('')
 const goingLive = shallowRef(false)
 const moreOpen = shallowRef(false)
-const historyOpen = shallowRef(false)
+const logQuery = shallowRef('')
+const logRule = shallowRef('')
+const logShown = shallowRef(50)
 const renaming = shallowRef(false)
 const leaving = shallowRef(false)
 const deleting = shallowRef(false)
@@ -297,13 +298,39 @@ const avatarOf = (login: string) => `https://avatars.githubusercontent.com/${enc
 const initial = (login: string) => (login.replace(/\[bot\]$/, '')[0] ?? '?').toUpperCase()
 
 const openPull = (e: Evaluation) => openReview({ owner: e.pull.owner, repo: e.pull.repo, number: e.pull.number })
-// A pull request in "What it approved" opens in the review here; the panel closes so the review is in view.
-// Focus doesn't go back to the panel's button, so its tooltip doesn't sit on top of the review.
-let toReview = false
-function openFromLog(entry: { pull: { owner: string; repo: string; number: number } }) {
-  toReview = true
-  historyOpen.value = false
+// ── What it approved: a table under the rules, newest first. ──
+const LOG_PAGE = 50
+const logRules = computed(() => [...new Set((status.value?.log ?? []).map((e) => e.rule))])
+const filteredLog = computed(() => {
+  const q = logQuery.value.trim().toLowerCase()
+  return (status.value?.log ?? []).filter((e) => {
+    if (logRule.value && e.rule !== logRule.value) return false
+    if (!q) return true
+    const text = [
+      e.pull.title,
+      e.pull.author,
+      `${e.pull.owner}/${e.pull.repo}`,
+      `#${e.pull.number}`,
+      e.rule,
+      ...(e.pull.labels ?? []).map((l) => l.name),
+    ]
+    return text.some((t) => t.toLowerCase().includes(q))
+  })
+})
+watch([logQuery, logRule], () => (logShown.value = LOG_PAGE))
+const openFromLog = (entry: { pull: { owner: string; repo: string; number: number } }) =>
   openReview({ owner: entry.pull.owner, repo: entry.pull.repo, number: entry.pull.number })
+// Up and down move between rows, Enter opens the pull request.
+function logKey(e: KeyboardEvent, entry: { pull: { owner: string; repo: string; number: number } }) {
+  const row = e.currentTarget as HTMLElement
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault()
+    openFromLog(entry)
+  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault()
+    const next = (e.key === 'ArrowDown' ? row.nextElementSibling : row.previousElementSibling) as HTMLElement | null
+    next?.focus()
+  }
 }
 
 // ── Suggestions from the repositories the rule is about. ──
@@ -678,11 +705,6 @@ useRefresh(async () => {
   <template v-else>
     <PageHeader title="Auto-approve">
       <Segmented v-model="modeModel" :options="MODES" label="Mode" />
-      <Hint text="What it approved">
-        <Button size="icon" variant="ghost" class="text-muted-foreground" aria-label="What it approved" @click="historyOpen = true"
-          ><History
-        /></Button>
-      </Hint>
     </PageHeader>
 
     <Alert v-if="error || status?.lastError" variant="destructive" class="mx-8 mt-4 w-auto max-w-[960px]"
@@ -738,7 +760,7 @@ useRefresh(async () => {
       </div>
     </section>
 
-    <div v-else class="flex w-full max-w-[960px] flex-col gap-3 px-8 py-6">
+    <div v-else class="flex w-full max-w-[1200px] flex-col gap-3 px-8 py-6">
       <div class="flex items-center gap-2">
         <SectionLabel>Rules</SectionLabel>
         <CountBadge>{{ draft.rules.length }}</CountBadge>
@@ -840,26 +862,31 @@ useRefresh(async () => {
         while PR Sift is open. Your own pull requests and drafts are never approved.
         <template v-if="status?.lastRun">Last look {{ formatAgo(status.lastRun) }}.</template>
       </p>
-    </div>
-  </template>
 
-  <Sheet v-model:open="historyOpen">
-    <SheetContent
-      class="w-[min(520px,94vw)] gap-0 p-0 sm:max-w-none"
-      @close-auto-focus="(e: Event) => (toReview ? e.preventDefault() : undefined, (toReview = false))"
-    >
-      <SheetHeader class="border-b border-border p-5 pr-12">
-        <SheetTitle>What it approved</SheetTitle>
-        <SheetDescription>{{
-          mode === 'dry'
-            ? 'In a dry run, what it would have approved. Nothing was sent to GitHub.'
-            : 'Approvals sent under your name, newest first.'
-        }}</SheetDescription>
-        <div class="flex items-center gap-2 pt-2">
+      <!-- What it approved, always in view under the rules: whose pull request, what it carried, and which rule let it through. -->
+      <section aria-label="What it approved" class="@container mt-6 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <SectionLabel>What it approved</SectionLabel>
+          <CountBadge>{{ filteredLog.length }}</CountBadge>
+          <span class="flex-1" />
+          <Input v-model="logQuery" placeholder="Filter by title, author, label" aria-label="Filter what it approved" class="h-8 w-56" />
+          <DropdownMenu v-if="logRules.length > 1">
+            <DropdownMenuTrigger as-child>
+              <Button variant="outline" size="sm" aria-label="Rule"
+                ><span class="max-w-[140px] truncate">{{ logRule || 'All rules' }}</span
+                ><ChevronDown
+              /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" class="w-56">
+              <DropdownMenuRadioGroup v-model="logRule">
+                <DropdownMenuRadioItem value="">All rules</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem v-for="r in logRules" :key="r" :value="r">{{ r }}</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button size="sm" variant="outline" :disabled="status?.running || !draft.enabled" @click="runNow"
             ><RefreshCw :class="{ 'animate-spin': status?.running }" /> Look now</Button
           >
-          <span class="flex-1" />
           <Button
             v-if="status?.log.length"
             size="sm"
@@ -869,33 +896,92 @@ useRefresh(async () => {
             >Clear</Button
           >
         </div>
-      </SheetHeader>
-      <p v-if="!status?.log.length" class="p-5 text-muted-foreground">
-        Nothing yet. Approvals, and in a dry run what would be approved, show up here.
-      </p>
-      <ul v-else class="overflow-y-auto">
-        <li v-for="entry in status.log" :key="entry.id" class="border-b border-accent">
-          <button
-            type="button"
-            class="flex w-full items-center gap-3 px-5 py-2.5 text-left hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:outline-none"
-            :title="`Open #${entry.pull.number} in the review`"
-            @click="openFromLog(entry)"
-          >
-            <Badge variant="secondary" class="w-[104px] shrink-0 justify-center font-normal" :class="TONE[ACTION[entry.action].tone]">{{
-              ACTION[entry.action].label
-            }}</Badge>
-            <div class="flex min-w-0 flex-1 flex-col">
-              <span class="truncate">{{ entry.pull.title }}</span>
-              <span class="truncate text-xs text-muted-foreground"
-                >{{ entry.pull.owner }}/{{ entry.pull.repo }} #{{ entry.pull.number }} · {{ entry.rule }} · {{ formatAgo(entry.at)
-                }}<template v-if="entry.error"> · {{ entry.error }}</template></span
+        <p v-if="!status?.log.length" class="rounded-lg border border-border p-4 text-muted-foreground">
+          Nothing yet. Approvals, and in a dry run what would be approved, show up here.
+        </p>
+        <p v-else-if="!filteredLog.length" class="rounded-lg border border-border p-4 text-muted-foreground">Nothing matches.</p>
+        <div v-else class="overflow-hidden rounded-lg border border-border">
+          <table class="w-full table-fixed text-left text-sm">
+            <thead class="border-b border-border text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              <tr>
+                <th scope="col" class="px-4 py-2.5 font-medium">Pull request</th>
+                <th scope="col" class="w-[168px] px-3 py-2.5 font-medium">Author</th>
+                <th scope="col" class="hidden w-[200px] px-3 py-2.5 font-medium @min-[860px]:table-cell">Labels</th>
+                <th scope="col" class="hidden w-[150px] px-3 py-2.5 font-medium @min-[680px]:table-cell">Rule</th>
+                <th scope="col" class="w-[120px] px-4 py-2.5 text-right font-medium">When</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="entry in filteredLog.slice(0, logShown)"
+                :key="entry.id"
+                tabindex="0"
+                class="cursor-pointer border-t border-accent align-top first:border-t-0 hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:outline-none"
+                :aria-label="`${entry.pull.title}, #${entry.pull.number} by ${entry.pull.author}, ${ACTION[entry.action].label}`"
+                @click="openFromLog(entry)"
+                @keydown="logKey($event, entry)"
               >
-            </div>
+                <td class="min-w-0 px-4 py-2.5">
+                  <div class="truncate font-medium" :title="entry.pull.title">{{ entry.pull.title }}</div>
+                  <div class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                    <span class="truncate"
+                      >{{ entry.pull.owner }}/{{ entry.pull.repo }}#{{ entry.pull.number
+                      }}<template v-if="entry.pull.base"> · into {{ entry.pull.base }}</template></span
+                    >
+                  </div>
+                </td>
+                <td class="px-3 py-2.5">
+                  <span class="flex min-w-0 items-center gap-1.5"
+                    ><img :src="avatarOf(entry.pull.author)" alt="" class="size-5 shrink-0 rounded-full bg-muted" /><span
+                      class="truncate"
+                      >{{ entry.pull.author }}</span
+                    ></span
+                  >
+                </td>
+                <td class="hidden px-3 py-2.5 @min-[860px]:table-cell">
+                  <span v-if="entry.pull.labels?.length" class="flex flex-wrap gap-1"
+                    ><LabelChip v-for="l in entry.pull.labels.slice(0, 3)" :key="l.name" :label="l" /><span
+                      v-if="entry.pull.labels.length > 3"
+                      class="self-center text-xs text-muted-foreground"
+                      :title="
+                        entry.pull.labels
+                          .slice(3)
+                          .map((l) => l.name)
+                          .join(', ')
+                      "
+                      >+{{ entry.pull.labels.length - 3 }}</span
+                    ></span
+                  >
+                  <span v-else class="text-muted-foreground">—</span>
+                </td>
+                <td class="hidden px-3 py-2.5 @min-[680px]:table-cell">
+                  <span class="block truncate" :title="entry.rule">{{ entry.rule }}</span>
+                </td>
+                <td class="px-4 py-2.5 text-right whitespace-nowrap text-muted-foreground">
+                  <div :title="new Date(entry.at).toLocaleString()">{{ formatAgo(entry.at) }}</div>
+                  <span
+                    v-if="entry.action !== 'approved'"
+                    class="mt-0.5 inline-block rounded px-1.5 py-px text-[11px]"
+                    :class="TONE[ACTION[entry.action].tone]"
+                    :title="entry.error"
+                    >{{ ACTION[entry.action].label }}</span
+                  >
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <button
+            v-if="filteredLog.length > logShown"
+            type="button"
+            class="w-full border-t border-border py-2 text-sm text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+            @click="logShown += LOG_PAGE"
+          >
+            Show {{ Math.min(LOG_PAGE, filteredLog.length - logShown) }} more
           </button>
-        </li>
-      </ul>
-    </SheetContent>
-  </Sheet>
+        </div>
+      </section>
+    </div>
+  </template>
 
   <ConfirmDialog
     :open="goingLive"

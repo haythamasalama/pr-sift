@@ -103,7 +103,7 @@ describe('AutoApproveService', () => {
     mergeable: 'MERGEABLE',
     repository: { name: 'shop', owner: { login: 'acme' } },
     author: { login: 'dependabot[bot]' },
-    labels: { nodes: [] },
+    labels: { nodes: [{ name: 'dependencies', color: '0366d6' }] },
     files: { nodes: [{ path: 'package.json' }] },
     latestReviews: { nodes: [] },
     commits: { nodes: [{ commit: { pushedDate: null, committedDate: '2026-11-25T10:00:00Z', statusCheckRollup: { state: 'SUCCESS' } } }] },
@@ -134,6 +134,8 @@ describe('AutoApproveService', () => {
     await service.run()
     const status = await service.status()
     expect(status.log.map((e) => e.action)).toEqual(['would-approve'])
+    // The log keeps what its table shows: the author, the base branch and the labels with their colours.
+    expect(status.log[0].pull).toMatchObject({ author: 'dependabot[bot]', base: 'main', labels: [{ name: 'dependencies', color: '0366d6' }] })
     expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/reviews'))).toBe(false)
     expect(status.nextRun).toBe(NOW + 10 * 60_000)
   })

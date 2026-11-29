@@ -258,6 +258,8 @@ export interface PullFacts {
   // When the last commit was pushed, or the pull request updated if unknown.
   pushedAt: number
   labels: string[]
+  // Each label's colour as GitHub gives it (hex, no #), when known.
+  labelColors?: Record<string, string>
   files: string[]
   // Total changed files; can be more than `files` when GitHub caps the list.
   changedFiles: number
@@ -293,7 +295,8 @@ export interface AutoApproveLogEntry {
   at: number
   action: AutoApproveAction
   rule: string
-  pull: Evaluation['pull']
+  // Entries saved before labels were kept have none.
+  pull: Evaluation['pull'] & { labels?: { name: string; color: string }[]; base?: string }
   error?: string
 }
 

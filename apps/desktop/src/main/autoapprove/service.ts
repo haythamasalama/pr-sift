@@ -10,7 +10,7 @@ const PULL_FIELDS = `nodes { ... on PullRequest {
       number title url isDraft updatedAt baseRefName headRefOid additions deletions changedFiles mergeable
       repository { name owner { login } }
       author { login }
-      labels(first: 20) { nodes { name } }
+      labels(first: 20) { nodes { name color } }
       files(first: 100) { nodes { path } }
       latestReviews(first: 30) { nodes { state author { login } commit { oid } } }
       commits(last: 1) { nodes { commit { pushedDate committedDate statusCheckRollup { state } } } }
@@ -55,7 +55,7 @@ interface RawPull {
   mergeable?: PullFacts['mergeable']
   repository?: { name: string; owner: { login: string } }
   author: { login: string } | null
-  labels: { nodes: { name: string }[] }
+  labels: { nodes: { name: string; color?: string }[] }
   files: { nodes: { path: string }[] } | null
   latestReviews: { nodes: { state: string; author: { login: string } | null; commit: { oid: string } | null }[] }
   commits: {
@@ -78,6 +78,7 @@ export function toFacts(p: RawPull, me: string): PullFacts {
     headSha: p.headRefOid,
     pushedAt: Date.parse(last?.pushedDate ?? last?.committedDate ?? p.updatedAt),
     labels: p.labels.nodes.map((l) => l.name),
+    labelColors: Object.fromEntries(p.labels.nodes.map((l) => [l.name, l.color ?? ''])),
     files: p.files?.nodes.map((f) => f.path) ?? [],
     changedFiles: p.changedFiles,
     additions: p.additions,
@@ -227,7 +228,14 @@ export class AutoApproveService {
         const ruleId = result.checks.find((c) => !c.failed.length)!.ruleId
         const rule = config.rules.find((r) => r.id === ruleId)!
         const key = `${pull.url}@${pull.headSha}`
-        const entry = { id: `${this.now()}-${entries.length}`, at: this.now(), rule: rule.name, pull: result.pull }
+        // The log keeps what the table shows later: the labels with their colours and the base branch.
+        const labels = pull.labels.map((name) => ({ name, color: pull.labelColors?.[name] || '8b949e' }))
+        const entry = {
+          id: `${this.now()}-${entries.length}`,
+          at: this.now(),
+          rule: rule.name,
+          pull: { ...result.pull, labels, base: pull.base },
+        }
         if (config.dryRun) {
           if (this.seen.has(key)) continue
           this.seen.add(key)
