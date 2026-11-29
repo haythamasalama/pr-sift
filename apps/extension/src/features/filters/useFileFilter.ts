@@ -75,7 +75,7 @@ export function useFileFilter(
     }
     const updatedChip = {
       ext: UPDATED_CHIP,
-      label: 'updated',
+      label: 'changed',
       count: presetFiles.value.filter((f) => isUpdated.value(f)).length,
       state: stateOf(UPDATED_CHIP),
       custom: false,

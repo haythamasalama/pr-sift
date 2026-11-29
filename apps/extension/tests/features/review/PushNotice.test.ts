@@ -16,29 +16,35 @@ describe('PushNotice', () => {
         },
       },
     })
-    expect(wrapper.text()).toContain('2 new commits')
-    expect(wrapper.text()).toContain('by alexrivera · 2 minutes ago')
-    expect(wrapper.text()).toContain('2 updated · 1 modified · 1 new')
+    expect(wrapper.text()).toContain('alexrivera pushed 2 commits · 2 minutes ago')
+    const counts = wrapper.findAll('[data-count]').map((c) => c.text())
+    expect(counts).toEqual(['2 changed since last view', '1 modified', '1 added'])
+  })
+
+  it('shows skeletons while the push loads', () => {
+    const wrapper = mount(PushNotice, { props: { incoming: { pending: true } } })
+    expect(wrapper.find('[data-slot="skeleton"]').exists()).toBe(true)
   })
 
   it('still asks for a refresh when nothing is known yet', async () => {
     const wrapper = mount(PushNotice, { props: { incoming: {} } })
-    expect(wrapper.text()).toContain('New changes pushed')
+    expect(wrapper.text()).toContain('New changes')
     await wrapper.get('button').trigger('click')
     expect(wrapper.emitted('refresh')).toHaveLength(1)
   })
 
   it('after a refresh, sums up and offers to list only the updated files', async () => {
-    const wrapper = mount(PushNotice, { props: { after: { updated: 2, added: 1, removed: 0 } } })
-    expect(wrapper.text()).toContain('2 updated · 1 new')
+    const wrapper = mount(PushNotice, { props: { after: { updated: 2, modified: 1, added: 1, removed: 1 } } })
+    const counts = wrapper.findAll('[data-count]').map((c) => c.text())
+    expect(counts).toEqual(['2 changed since last view', '1 modified', '1 added', '1 deleted'])
     await wrapper.get('button[aria-pressed]').trigger('click')
     expect(wrapper.emitted('showOnly')).toHaveLength(1)
   })
 
   it('says so when nothing viewed changed', () => {
     const wrapper = mount(PushNotice, { props: { after: { updated: 0, added: 0, removed: 0 } } })
-    expect(wrapper.text()).toContain('nothing you viewed changed')
-    expect(wrapper.text()).not.toContain('Next updated')
+    expect(wrapper.text()).toContain('Nothing changed in files you viewed')
+    expect(wrapper.text()).not.toContain('Next changed')
   })
 })
 

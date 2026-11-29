@@ -134,25 +134,26 @@ defineExpose({ reveal, flash, el })
         <Label :for="`viewed-${file.filename}`" class="text-xs font-normal text-muted-foreground">Viewed</Label>
       </div>
       <FileStatusIcon :status="file.status" class="size-4" />
-      <button type="button" class="min-w-0 flex-1 truncate text-left font-mono text-xs" @click="collapsed = !collapsed">
+      <button type="button" class="min-w-0 truncate text-left font-mono text-xs" @click="collapsed = !collapsed">
         {{ file.filename }}
       </button>
       <Badge
         v-if="fresh === 'updated'"
         variant="outline"
-        class="border-attention/50 bg-attention/15 text-attention"
+        class="shrink-0 border-attention/50 bg-attention/15 font-semibold text-attention"
         title="This file changed after you marked it viewed"
       >
-        Changed since you viewed
+        Changed since last view
       </Badge>
       <Badge
         v-else-if="fresh === 'new'"
         variant="outline"
-        class="border-success/50 text-success"
-        title="New in this pull request since you opened it"
+        class="shrink-0 border-success/50 bg-success/15 font-semibold text-success"
+        title="Added to the pull request since you opened it"
       >
-        New
+        Added
       </Badge>
+      <span class="flex-1" />
       <button
         v-if="commentCount"
         type="button"

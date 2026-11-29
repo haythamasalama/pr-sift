@@ -35,9 +35,9 @@ describe('FileCard', () => {
   })
 
   it('warns when the file changed after it was viewed, and marks new files', () => {
-    expect(mountCard({ fresh: 'updated' }).text()).toContain('Changed since you viewed')
-    expect(mountCard({ fresh: 'new' }).text()).toContain('New')
-    expect(mountCard().text()).not.toContain('Changed since you viewed')
+    expect(mountCard({ fresh: 'updated' }).text()).toContain('Changed since last view')
+    expect(mountCard({ fresh: 'new' }).text()).toContain('Added')
+    expect(mountCard().text()).not.toContain('Changed since last view')
   })
 
   it('collapses the body of a viewed file and restores it when unmarked', async () => {

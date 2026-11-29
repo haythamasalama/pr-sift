@@ -304,7 +304,7 @@ watch(
   pushWaiting,
   async (waiting) => {
     if (!waiting) return (incoming.value = null)
-    incoming.value = {}
+    incoming.value = { pending: true }
     const known = headSha.value
     const [summary, commits] = await Promise.all([
       peek(pr),
@@ -347,6 +347,7 @@ async function doRefresh() {
   newFiles.value = new Set([...newFiles.value, ...summary.addedNames])
   afterRefresh.value = {
     updated: prFiles.value.filter(isStale).length,
+    modified: summary.changedNames.filter((name) => viewed.value[name] === undefined).length,
     added: summary.added,
     removed: summary.removed,
   }
