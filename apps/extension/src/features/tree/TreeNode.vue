@@ -67,6 +67,18 @@ function jump() {
       >
         <ChevronRight :size="12" class="transition-transform" :class="open ? 'rotate-90' : ''" />
       </button>
+      <button
+        type="button"
+        class="flex size-4 shrink-0 items-center justify-center rounded-sm"
+        :class="viewedState === 'all' ? 'text-success-fg' : 'text-muted-foreground hover:text-foreground'"
+        :title="viewedState === 'all' ? 'Mark the whole folder as not viewed' : 'Mark the whole folder as viewed'"
+        :aria-label="viewedState === 'all' ? 'Mark the whole folder as not viewed' : 'Mark the whole folder as viewed'"
+        :aria-pressed="viewedState === 'all'"
+        @click="emit('toggleViewed', node.path, viewedState !== 'all')"
+      >
+        <Check v-if="viewedState === 'all'" :size="13" :stroke-width="2.5" aria-label="All viewed" />
+        <Circle v-else :size="12" />
+      </button>
       <button type="button" class="flex min-w-0 flex-1 items-center gap-1.5 text-left" @click="jump">
         <Folder :size="14" class="shrink-0 text-muted-foreground" />
         <span class="truncate font-medium" :class="viewedState === 'all' ? 'text-muted-foreground' : ''">{{ node.name }}</span>
@@ -100,18 +112,6 @@ function jump() {
           <EyeOff :size="13" />
         </button>
       </span>
-      <button
-        type="button"
-        class="flex size-4 shrink-0 items-center justify-center rounded-sm"
-        :class="viewedState === 'all' ? 'text-success-fg' : 'text-muted-foreground hover:text-foreground'"
-        :title="viewedState === 'all' ? 'Mark the whole folder as not viewed' : 'Mark the whole folder as viewed'"
-        :aria-label="viewedState === 'all' ? 'Mark the whole folder as not viewed' : 'Mark the whole folder as viewed'"
-        :aria-pressed="viewedState === 'all'"
-        @click="emit('toggleViewed', node.path, viewedState !== 'all')"
-      >
-        <Check v-if="viewedState === 'all'" :size="13" :stroke-width="2.5" aria-label="All viewed" />
-        <Circle v-else :size="12" />
-      </button>
     </div>
 
     <div

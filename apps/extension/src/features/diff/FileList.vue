@@ -40,12 +40,38 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
 
 // Marking a file viewed collapses it, or removes it when viewed files are hidden. When the reader has scrolled past
 // the top of that file, the content above the viewport shrinks and the next file would end up above the screen.
+// A card marked viewed while viewed files are hidden fades and folds away instead of vanishing, so you see it go.
+// Only that card animates: cards that leave because a filter changed go at once.
+const fading = new Set<string>()
+const reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+function leave(node: Element, done: () => void) {
+  const el = node as HTMLElement
+  const file = el.dataset.file ?? ''
+  if (!fading.delete(file) || reduceMotion || typeof el.animate !== 'function') return done()
+  const style = getComputedStyle(el)
+  el.style.overflow = 'hidden'
+  el.animate(
+    [
+      { opacity: 1, transform: 'translateX(0)', height: `${el.offsetHeight}px`, marginBottom: style.marginBottom },
+      { opacity: 0, transform: 'translateX(12px)', height: `${el.offsetHeight}px`, marginBottom: style.marginBottom, offset: 0.45 },
+      { opacity: 0, transform: 'translateX(12px)', height: '0px', marginBottom: '0px', borderWidth: '0px' },
+    ],
+    { duration: 420, easing: 'ease-in-out' },
+  ).onfinish = done
+}
+
 async function markViewed(file: PrFile, value: boolean) {
   const el = cardFor(file.filename)?.el
   const scroller = el ? scrollParent(el) : null
   const next = files[files.findIndex((f) => f.filename === file.filename) + 1]?.filename
+  // Scrolled into the card: it goes at once so the next card can take its place at the top.
+  const above = !!el && !!scroller && el.getBoundingClientRect().top < scroller.getBoundingClientRect().top
+  if (value && !above) {
+    fading.add(file.filename)
+    setTimeout(() => fading.delete(file.filename), 1000)
+  }
   emit('setViewed', file, value)
-  if (!value || !el || !scroller || el.getBoundingClientRect().top >= scroller.getBoundingClientRect().top) return
+  if (!value || !el || !scroller || !above) return
   await nextTick()
   const target = files.some((f) => f.filename === file.filename) ? file.filename : next
   const targetEl = target ? cardFor(target)?.el : null
@@ -82,13 +108,15 @@ defineExpose({ scrollTo, scrollToFolder })
   <Empty v-if="!files.length" class="border-0">
     <EmptyHeader><EmptyTitle class="text-sm">No files match</EmptyTitle></EmptyHeader>
   </Empty>
-  <FileCard
-    v-for="f in rendered"
-    :key="f.filename"
-    ref="cards"
-    :file="f"
-    :viewed="viewed[f.filename] === f.hash"
-    :stale="viewed[f.filename] !== undefined && viewed[f.filename] !== f.hash"
-    @viewed="markViewed(f, $event)"
-  />
+  <TransitionGroup :css="false" @leave="leave">
+    <FileCard
+      v-for="f in rendered"
+      :key="f.filename"
+      ref="cards"
+      :file="f"
+      :viewed="viewed[f.filename] === f.hash"
+      :stale="viewed[f.filename] !== undefined && viewed[f.filename] !== f.hash"
+      @viewed="markViewed(f, $event)"
+    />
+  </TransitionGroup>
 </template>

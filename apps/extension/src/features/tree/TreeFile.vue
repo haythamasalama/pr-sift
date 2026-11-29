@@ -20,10 +20,6 @@ function select() {
     class="group flex h-7 items-center gap-1.5 rounded-sm pr-1.5 pl-6 hover:bg-accent"
     :class="[viewed ? 'text-muted-foreground' : '', openFile === file.filename ? 'bg-accent font-semibold hover:bg-accent' : '']"
   >
-    <button type="button" class="flex min-w-0 flex-1 items-center gap-1.5 text-left" :title="file.filename" @click="select">
-      <FileStatusIcon :status="file.status" decorative class="size-3" />
-      <span class="truncate">{{ file.filename.split('/').pop() }}</span>
-    </button>
     <button
       type="button"
       class="flex size-4 shrink-0 items-center justify-center rounded-sm"
@@ -35,6 +31,10 @@ function select() {
     >
       <Check v-if="viewed" :size="13" :stroke-width="2.5" />
       <Circle v-else :size="12" />
+    </button>
+    <button type="button" class="flex min-w-0 flex-1 items-center gap-1.5 text-left" :title="file.filename" @click="select">
+      <FileStatusIcon :status="file.status" decorative class="size-3" />
+      <span class="truncate">{{ file.filename.split('/').pop() }}</span>
     </button>
   </div>
 </template>
