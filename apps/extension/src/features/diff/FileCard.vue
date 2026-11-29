@@ -115,12 +115,10 @@ defineExpose({ reveal, flash, el })
   <section
     ref="el"
     :data-file="file.filename"
-    class="mb-3 scroll-mt-4 rounded-lg border bg-background transition-shadow"
+    class="mb-3 scroll-mt-4 overflow-clip rounded-lg border bg-background transition-shadow"
     :class="flashing ? 'border-primary ring-2 ring-primary' : 'border-border'"
   >
-    <div
-      class="sticky top-3 z-10 flex items-center gap-2.5 rounded-t-lg border-b bg-muted px-3 py-1.5 before:pointer-events-none before:absolute before:inset-x-[-1px] before:-top-[13px] before:h-[13px] before:bg-background sticky-corners"
-    >
+    <div class="sticky top-3 z-10 flex items-center gap-2.5 border-b bg-muted px-3 py-1.5">
       <Button variant="ghost" size="icon-xs" :aria-label="collapsed ? 'Expand file' : 'Collapse file'" @click="collapsed = !collapsed">
         <ChevronDown class="transition-transform" :class="collapsed ? '-rotate-90' : ''" />
       </Button>

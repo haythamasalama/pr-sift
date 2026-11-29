@@ -782,6 +782,8 @@ watch(
         </div>
       </aside>
       <main ref="main" class="min-h-0 overflow-auto px-4 pb-4">
+        <!-- Keeps a clean gap above a stuck file header, so code never shows above it. -->
+        <div aria-hidden="true" class="sticky top-0 z-20 -mx-4 h-3 bg-background" />
         <Empty v-if="allReviewed" class="mx-auto mt-16 max-w-sm border-0">
           <EmptyHeader>
             <EmptyMedia variant="icon"><CheckCircle2 class="text-success" /></EmptyMedia>
