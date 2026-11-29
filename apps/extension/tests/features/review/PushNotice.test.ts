@@ -5,7 +5,7 @@ import { compareFiles } from '../../../src/features/review/usePullRequest'
 import { file } from '@pr-sift/core/testing'
 
 describe('PushNotice', () => {
-  it('says who pushed what and how many viewed files it touches', () => {
+  it('says who pushed and counts the files by kind', () => {
     const wrapper = mount(PushNotice, {
       props: {
         incoming: {
@@ -17,27 +17,27 @@ describe('PushNotice', () => {
       },
     })
     expect(wrapper.text()).toContain('2 new commits')
-    expect(wrapper.text()).toContain('pushed by alexrivera · 2 minutes ago')
-    expect(wrapper.text()).toContain('4 files changed, 2 of them you already viewed')
+    expect(wrapper.text()).toContain('by alexrivera · 2 minutes ago')
+    expect(wrapper.text()).toContain('2 updated · 1 modified · 1 new')
   })
 
   it('still asks for a refresh when nothing is known yet', async () => {
     const wrapper = mount(PushNotice, { props: { incoming: {} } })
-    expect(wrapper.text()).toContain('New changes were pushed')
+    expect(wrapper.text()).toContain('New changes pushed')
     await wrapper.get('button').trigger('click')
     expect(wrapper.emitted('refresh')).toHaveLength(1)
   })
 
   it('after a refresh, sums up and offers to list only the updated files', async () => {
     const wrapper = mount(PushNotice, { props: { after: { updated: 2, added: 1, removed: 0 } } })
-    expect(wrapper.text()).toMatch(/Up to date\.\s+2 files changed since you viewed them, 1 new file\./)
+    expect(wrapper.text()).toContain('2 updated · 1 new')
     await wrapper.get('button[aria-pressed]').trigger('click')
     expect(wrapper.emitted('showOnly')).toHaveLength(1)
   })
 
   it('says so when nothing viewed changed', () => {
     const wrapper = mount(PushNotice, { props: { after: { updated: 0, added: 0, removed: 0 } } })
-    expect(wrapper.text()).toContain('Nothing you viewed changed.')
+    expect(wrapper.text()).toContain('nothing you viewed changed')
     expect(wrapper.text()).not.toContain('Next updated')
   })
 })
