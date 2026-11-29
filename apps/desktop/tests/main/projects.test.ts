@@ -92,7 +92,7 @@ describe('parseStatus', () => {
 
 describe('listBranches', async () => {
   const { makeRepo, sh, tempDir } = await import('./helpers')
-  const { listBranches, deleteBranch } = await import('../../src/main/projects/branches')
+  const { listBranches, deleteBranch, switchBranch } = await import('../../src/main/projects/branches')
   it('marks merged branches and refuses unmerged deletes without force', async () => {
     const repo = makeRepo(tempDir('br-'), 'app')
     sh(repo, 'branch', 'done')
@@ -106,6 +106,25 @@ describe('listBranches', async () => {
     expect((await deleteBranch(repo, 'wip', false)).ok).toBe(false)
     expect((await deleteBranch(repo, 'wip', true)).ok).toBe(true)
     expect((await deleteBranch(repo, '--all', true)).ok).toBe(false)
+  })
+
+  it('switches branches, carries changes along, and refuses when they would be overwritten', async () => {
+    const { write } = await import('./helpers')
+    const repo = makeRepo(tempDir('br-'), 'app')
+    sh(repo, 'switch', '-q', '-c', 'feat')
+    write(`${repo}/a.txt`, 'feat\n')
+    sh(repo, 'add', 'a.txt')
+    sh(repo, 'commit', '-q', '-m', 'a on feat')
+    sh(repo, 'switch', '-q', 'main')
+    write(`${repo}/notes.txt`, 'keep me\n')
+    expect(await switchBranch(repo, 'feat')).toEqual({ ok: true })
+    expect((await listBranches(repo)).find((b) => b.current)?.name).toBe('feat')
+    sh(repo, 'switch', '-q', 'main')
+    write(`${repo}/a.txt`, 'mine\n')
+    const res = await switchBranch(repo, 'feat')
+    expect(res.ok).toBe(false)
+    expect(res.error).toMatch(/uncommitted changes/)
+    expect(await switchBranch(repo, '--detach')).toMatchObject({ ok: false })
   })
 
   it('never deletes the main branch, even when forced', async () => {

@@ -362,6 +362,21 @@ await page.screenshot({ path: join(shots, '8-worktrees-after.png') })
 
 await tab('Branches').click()
 await page.getByText('old-merged').waitFor()
+// The current branch sits in the header; picking another one checks it out, like GitHub Desktop.
+await page.getByRole('button', { name: 'Current branch' }).click()
+await page.getByRole('menuitem', { name: /^develop/ }).waitFor()
+await page.waitForTimeout(300)
+await page.screenshot({ path: join(shots, '9-branch-picker.png') })
+await page.getByRole('menuitem', { name: /^develop/ }).click()
+await page.getByText('Switched to develop').waitFor({ timeout: 10_000 })
+if (!(await page.getByRole('button', { name: 'Current branch' }).innerText()).includes('develop'))
+  throw new Error('header still shows the old branch')
+await page.locator('[data-branch="develop"]').getByText('Current').waitFor()
+await page.screenshot({ path: join(shots, '9a-switched-branch.png') })
+// And back from the row's menu.
+await page.getByRole('button', { name: 'More for main' }).click()
+await page.getByRole('menuitem', { name: 'Switch to this branch' }).click()
+await page.locator('[data-branch="main"]').getByText('Current').waitFor({ timeout: 10_000 })
 // The main branch stays on top and can't be deleted; other branches, develop included, can.
 {
   const names = await page.locator('[data-branch]').evaluateAll((rows) => rows.map((r) => r.getAttribute('data-branch')))

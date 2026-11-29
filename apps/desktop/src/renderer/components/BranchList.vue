@@ -4,6 +4,8 @@ import { usePathText } from '~/useProjectFolders'
 import { computed, onMounted, shallowRef, watch } from 'vue'
 import {
   ArrowDownUp,
+  ArrowRightLeft,
+  Check,
   CircleAlert,
   Copy,
   ChevronRight,
@@ -38,6 +40,7 @@ import type { PullItem } from '~/github'
 import { bridge } from '~/bridge'
 import { readCache, writeCache } from '~/cache'
 import { errorText, formatAgo } from '~/format'
+import { useProjects } from '~/useProjects'
 import { openReview } from '~/navigation'
 import ConfirmDialog from './ConfirmDialog.vue'
 import Segmented from './Segmented.vue'
@@ -283,6 +286,20 @@ function openPicked() {
   }
 }
 
+// Switching checks the branch out in the project's main folder, like GitHub Desktop's branch picker.
+const { refresh: refreshProjects } = useProjects()
+const switchBlock = (b: Row) => (b.current ? 'Current branch' : b.worktree ? `Checked out in ${short(b.worktree)}` : undefined)
+async function switchTo(b: Row) {
+  error.value = ''
+  const res = await bridge.invoke('branches:switch', b.src, b.name)
+  if (!res.ok) {
+    error.value = `${b.name}: ${res.error}`
+    return
+  }
+  notice.value = `Switched to ${b.name}`
+  await Promise.all([load(), refreshProjects()])
+}
+
 async function copyName(name: string) {
   await navigator.clipboard.writeText(name)
   notice.value = `Copied ${name}`
@@ -465,7 +482,7 @@ useRefresh(load)
                 <Lock class="size-3.5 shrink-0 text-muted-foreground" aria-label="Main branch" />
               </Hint>
               <div class="flex h-5 min-w-0 flex-wrap items-center gap-x-2 overflow-hidden">
-                <StatusPill v-if="b.current" tone="info" class="text-[11px]">Checked out</StatusPill>
+                <StatusPill v-if="b.current" tone="success" class="gap-1 text-[11px]"><Check class="size-3" />Current</StatusPill>
                 <Hint v-else-if="b.worktree" :text="`Checked out in ${short(b.worktree)}`">
                   <StatusPill tone="info" class="text-[11px]">In a worktree</StatusPill>
                 </Hint>
@@ -528,6 +545,9 @@ useRefresh(load)
                   /></Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" class="w-52">
+                  <DropdownMenuItem :disabled="!!switchBlock(b)" @select="switchTo(b)"
+                    ><ArrowRightLeft /> {{ switchBlock(b) ?? 'Switch to this branch' }}</DropdownMenuItem
+                  >
                   <DropdownMenuItem @select="copyName(b.name)"><Copy /> Copy the name</DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem v-if="!b.protected" variant="destructive" :disabled="locked(b)" @select="askDelete([b.id])"

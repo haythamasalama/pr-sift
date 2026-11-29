@@ -100,6 +100,21 @@ export async function deleteBranch(repo: string, name: string, force: boolean) {
   return { ok: false, error: err || 'git branch failed' }
 }
 
+// Checks out another local branch in the repository's main folder, like switching branches in GitHub Desktop.
+// Uncommitted changes come along when git can carry them; git refuses when they would be overwritten.
+export async function switchBranch(repo: string, name: string) {
+  if (!validBranchName(name)) return { ok: false, error: 'That is not a branch name.' }
+  const res = await git(repo, ['switch', name])
+  if (res.code === 0) return { ok: true }
+  const err = res.stderr.trim()
+  if (/would be overwritten/.test(err))
+    return { ok: false, error: 'Your uncommitted changes would be overwritten. Commit or stash them first.' }
+  const elsewhere = /(?:already (?:checked out|used by worktree) at) '([^']+)'/.exec(err)
+  if (elsewhere) return { ok: false, error: `It is checked out in another worktree: ${elsewhere[1]}` }
+  if (/invalid reference|not a commit/.test(err)) return { ok: false, error: 'This branch is no longer here. Refresh and try again.' }
+  return { ok: false, error: err || 'git switch failed' }
+}
+
 export interface RemoteBranches {
   // Whether an open pull request uses this branch; deleting its head branch would close it.
   hasOpenPull(owner: string, repo: string, branch: string): Promise<boolean>

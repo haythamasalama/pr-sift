@@ -17,7 +17,7 @@ import { run } from './exec'
 import { TokenVault } from './token'
 import { WorktreeService } from './worktrees/service'
 import { ProjectService } from './projects/service'
-import { deleteBranch, deleteBranches, listBranches } from './projects/branches'
+import { deleteBranch, deleteBranches, listBranches, switchBranch } from './projects/branches'
 import { AutoApproveService } from './autoapprove/service'
 import { openIn } from './launch'
 import { overview } from './projects/overview'
@@ -230,6 +230,8 @@ function registerHandlers() {
   h('branches:delete', async (_e, repo, name, force) =>
     deleteBranch(await projects.requireRepo(String(repo)), String(name), force === true),
   )
+
+  h('branches:switch', async (_e, repo, name) => switchBranch(await projects.requireRepo(String(repo)), String(name)))
 
   h('branches:delete-many', async (_e, repo, names, options) => {
     const path = await projects.requireRepo(String(repo))

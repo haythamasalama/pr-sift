@@ -358,6 +358,7 @@ export interface Channels {
   'worktrees:open': { args: [path: string, target: OpenTarget]; result: OpenResult }
   'branches:list': { args: [repo: string]; result: Branch[] }
   'branches:delete': { args: [repo: string, name: string, force: boolean]; result: { ok: boolean; error?: string } }
+  'branches:switch': { args: [repo: string, name: string]; result: { ok: boolean; error?: string } }
   'leftovers:scan': { args: [root?: string]; result: Leftover[] }
   'leftovers:size': { args: [path: string]; result: number }
   'leftovers:trash': { args: [paths: string[]]; result: TrashResult }
@@ -415,6 +416,7 @@ export const CHANNELS = [
   'worktrees:open',
   'branches:list',
   'branches:delete',
+  'branches:switch',
   'leftovers:scan',
   'leftovers:size',
   'leftovers:trash',

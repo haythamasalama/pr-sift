@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, reactive, shallowRef, watch } from 'vue'
+import { computed, reactive, shallowRef, useTemplateRef, watch } from 'vue'
 import {
   ArrowLeft,
+  Check,
+  ChevronDown,
   CircleAlert,
   Code,
   Copy,
@@ -31,7 +33,7 @@ import { bridge } from '~/bridge'
 import { isFresh, readCache, writeCache } from '~/cache'
 import { isStale, useLive } from '~/useLive'
 import { errorText, formatAgo } from '~/format'
-import type { ProjectOverview } from '#shared/ipc'
+import type { Branch, ProjectOverview } from '#shared/ipc'
 import { loadRepo, type RepoActivity } from '~/github'
 import { canGoBack, goBack, project, projectTab, view, type ProjectTab } from '~/navigation'
 import { useAuth } from '~/useAuth'
@@ -53,7 +55,7 @@ import Worktrees from './Worktrees.vue'
 import HiddenFiles from './HiddenFiles.vue'
 import PullListSkeleton from '~/components/skeletons/PullListSkeleton.vue'
 
-const { find, remove } = useProjects()
+const { find, remove, refresh: refreshProjects } = useProjects()
 const { status } = useAuth()
 const current = computed(() => find(project.value))
 const activity = shallowRef<RepoActivity | null>(null)
@@ -191,10 +193,53 @@ async function loadCounts(path: string) {
   }
 }
 
-function flash(text: string) {
+// ── The branch picker in the header: see the current branch and switch, like GitHub Desktop. ──
+const branchList = shallowRef<Branch[]>([])
+const branchQuery = shallowRef('')
+const switching = shallowRef('')
+const branchesKey = shallowRef(0)
+const branchFilter = useTemplateRef<HTMLInputElement>('branchFilter')
+// Typing goes straight into the filter, as in GitHub Desktop's branch picker.
+function focusBranchFilter(e: Event) {
+  e.preventDefault()
+  branchFilter.value?.focus()
+}
+async function openBranches(open: boolean) {
+  if (!open || !current.value) return
+  branchQuery.value = ''
+  const path = current.value.path
+  branchList.value = readCache<Branch[]>(`branches:${path}`)?.value ?? []
+  try {
+    branchList.value = writeCache(`branches:${path}`, await bridge.invoke('branches:list', path)).value
+  } catch {
+    // The cached list stays.
+  }
+}
+const pickable = computed(() => {
+  const q = branchQuery.value.trim().toLowerCase()
+  return [...branchList.value]
+    .filter((b) => !q || b.name.toLowerCase().includes(q))
+    .sort((a, b) => Number(b.current) - Number(a.current) || b.lastCommit - a.lastCommit)
+    .slice(0, 40)
+})
+async function switchBranch(b: Branch) {
+  if (!current.value || b.current || b.worktree) return
+  switching.value = b.name
+  const res = await bridge.invoke('branches:switch', current.value.path, b.name)
+  switching.value = ''
+  if (!res.ok) {
+    flash(res.error ?? 'Could not switch.', 8000)
+    return
+  }
+  await refreshProjects()
+  branchesKey.value++
+  flash(`Switched to ${b.name}`)
+}
+
+function flash(text: string, ms = 3500) {
   note.value = text
   clearTimeout(noteTimer)
-  noteTimer = setTimeout(() => (note.value = ''), 3500)
+  noteTimer = setTimeout(() => (note.value = ''), ms)
 }
 
 async function copyPath() {
@@ -252,14 +297,58 @@ async function confirmRemove() {
             <template v-if="current.branch">
               <span v-if="current.github" aria-hidden="true">·</span>
 
-              <component
-                :is="current.github ? 'a' : 'span'"
-                :href="current.github ? `${repoUrl}/tree/${encodeURIComponent(current.branch)}` : undefined"
-                target="_blank"
-                rel="noreferrer"
-                class="max-w-[280px] shrink-0 truncate rounded-md bg-emphasis/15 px-1 font-mono text-[11px] text-emphasis"
-                >{{ current.branch }}</component
-              >
+              <DropdownMenu @update:open="openBranches">
+                <DropdownMenuTrigger as-child>
+                  <button
+                    type="button"
+                    aria-label="Current branch"
+                    title="Current branch. Click to switch."
+                    class="inline-flex max-w-[300px] shrink-0 items-center gap-1 rounded-md bg-emphasis/15 px-1.5 py-px font-mono text-[11px] text-emphasis hover:bg-emphasis/25"
+                  >
+                    <GitBranch class="size-3 shrink-0" /><span class="truncate">{{ current.branch }}</span
+                    ><ChevronDown class="size-3 shrink-0" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" class="w-80 p-0" @open-auto-focus="focusBranchFilter">
+                  <div class="border-b border-border p-1.5">
+                    <input
+                      ref="branchFilter"
+                      v-model="branchQuery"
+                      aria-label="Filter branches"
+                      placeholder="Switch to a branch"
+                      class="h-8 w-full rounded-md bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground"
+                      @keydown.stop
+                    />
+                  </div>
+                  <div class="max-h-[320px] overflow-y-auto p-1">
+                    <DropdownMenuItem
+                      v-for="b in pickable"
+                      :key="b.name"
+                      :disabled="!!b.worktree && !b.current"
+                      :title="b.worktree && !b.current ? `Checked out in ${b.worktree}` : undefined"
+                      @select="(e: Event) => (b.current ? e.preventDefault() : switchBranch(b))"
+                    >
+                      <Check class="shrink-0" :class="b.current ? '' : 'invisible'" />
+                      <span class="min-w-0 flex-1 truncate font-mono text-[12.5px]">{{ b.name }}</span>
+                      <span v-if="switching === b.name" class="text-xs text-muted-foreground">Switching…</span>
+                      <span v-else-if="b.worktree && !b.current" class="text-xs text-muted-foreground">In a worktree</span>
+                      <span v-else class="text-xs text-muted-foreground">{{ formatAgo(b.lastCommit) }}</span>
+                    </DropdownMenuItem>
+                    <p v-if="!pickable.length" class="px-2 py-3 text-sm text-muted-foreground">
+                      {{ branchList.length ? 'No branch matches.' : 'Looking for branches…' }}
+                    </p>
+                  </div>
+                  <DropdownMenuSeparator class="my-0" />
+                  <div class="p-1">
+                    <DropdownMenuItem @select="projectTab = 'branches'"><GitBranch /> All branches</DropdownMenuItem>
+                    <DropdownMenuItem v-if="current.github" as-child
+                      ><a :href="`${repoUrl}/tree/${encodeURIComponent(current.branch)}`" target="_blank" rel="noreferrer"
+                        ><ExternalLink /> Open on GitHub</a
+                      ></DropdownMenuItem
+                    >
+                  </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </template>
             <span aria-hidden="true">·</span>
             <PathText :path="current.path" />
@@ -386,7 +475,7 @@ async function confirmRemove() {
 
       <BranchList
         v-else-if="projectTab === 'branches'"
-        :key="current.path"
+        :key="`${current.path}#${branchesKey}`"
         :repo="current.path"
         :github="current.github"
         :pulls="activity?.pulls"
