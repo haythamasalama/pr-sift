@@ -22,7 +22,7 @@ const DOTS = ['bg-(--hl-keyword)', 'bg-(--hl-entity)', 'bg-(--hl-string)', 'bg-(
   <DropdownMenu v-model:open="open">
     <DropdownMenuTrigger as-child>
       <Button variant="outline" class="w-60 justify-start font-normal" aria-label="Code colors">
-        <span class="ps-root flex gap-[3px]" :class="{ dark }" :data-code="codeFor(model, dark)" aria-hidden="true">
+        <span class="ps-root flex gap-[3px]" style="z-index: auto" :class="{ dark }" :data-code="codeFor(model, dark)" aria-hidden="true">
           <span v-for="d in DOTS" :key="d" class="size-2 rounded-full" :class="d" />
         </span>
         <span class="flex-1 text-left">{{ current }}</span>
@@ -33,7 +33,13 @@ const DOTS = ['bg-(--hl-keyword)', 'bg-(--hl-entity)', 'bg-(--hl-string)', 'bg-(
     <DropdownMenuContent v-if="open" align="end" class="w-(--reka-dropdown-menu-trigger-width)">
       <DropdownMenuRadioGroup :model-value="model" @update:model-value="(v) => (model = v as string)">
         <DropdownMenuRadioItem v-for="o in CODE_THEMES" :key="o.value" :value="o.value">
-          <span class="ps-root flex gap-[3px]" :class="{ dark }" :data-code="codeFor(o.value, dark)" aria-hidden="true">
+          <span
+            class="ps-root flex gap-[3px]"
+            style="z-index: auto"
+            :class="{ dark }"
+            :data-code="codeFor(o.value, dark)"
+            aria-hidden="true"
+          >
             <span v-for="d in DOTS" :key="d" class="size-2 rounded-full" :class="d" />
           </span>
           {{ o.label }}
