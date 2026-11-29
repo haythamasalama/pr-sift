@@ -115,7 +115,6 @@ defineExpose({ scrollTo, scrollToFolder })
       ref="cards"
       :file="f"
       :viewed="viewed[f.filename] === f.hash"
-      :stale="viewed[f.filename] !== undefined && viewed[f.filename] !== f.hash"
       @viewed="markViewed(f, $event)"
     />
   </TransitionGroup>

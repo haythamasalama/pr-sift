@@ -14,8 +14,10 @@ import type { PrFile } from '../../lib/types'
 import DiffTable from './DiffTable.vue'
 import { useFileContext } from './fileContext'
 import FileStatusIcon from './FileStatusIcon.vue'
+import { useFreshness } from '../review/freshness'
 
-const { file, viewed, stale = false } = defineProps<{ file: PrFile; viewed: boolean; stale?: boolean }>()
+const { file, viewed } = defineProps<{ file: PrFile; viewed: boolean }>()
+const fresh = useFreshness(() => file)
 const emit = defineEmits<{ viewed: [value: boolean] }>()
 
 const fileContext = useFileContext()
@@ -114,14 +116,19 @@ defineExpose({ reveal, flash, el })
     ref="el"
     :data-file="file.filename"
     class="mb-3 scroll-mt-4 rounded-lg border bg-background transition-shadow"
-    :class="flashing ? 'border-primary ring-2 ring-primary' : 'border-border'"
+    :class="flashing ? 'border-primary ring-2 ring-primary' : fresh === 'updated' ? 'border-attention/60' : 'border-border'"
   >
     <div class="sticky top-0 z-10 flex items-center gap-2.5 rounded-t-lg border-b bg-muted px-3 py-1.5">
       <Button variant="ghost" size="icon-xs" :aria-label="collapsed ? 'Expand file' : 'Collapse file'" @click="collapsed = !collapsed">
         <ChevronDown class="transition-transform" :class="collapsed ? '-rotate-90' : ''" />
       </Button>
       <div class="flex items-center gap-1.5" title="Mark as viewed">
-        <Checkbox :id="`viewed-${file.filename}`" :model-value="viewed" @update:model-value="(value) => emit('viewed', value === true)" />
+        <Checkbox
+          :id="`viewed-${file.filename}`"
+          :class="fresh === 'updated' ? 'border-attention' : ''"
+          :model-value="viewed"
+          @update:model-value="(value) => emit('viewed', value === true)"
+        />
         <Label :for="`viewed-${file.filename}`" class="text-xs font-normal text-muted-foreground">Viewed</Label>
       </div>
       <FileStatusIcon :status="file.status" class="size-4" />
@@ -129,12 +136,20 @@ defineExpose({ reveal, flash, el })
         {{ file.filename }}
       </button>
       <Badge
-        v-if="stale"
+        v-if="fresh === 'updated'"
         variant="outline"
         class="border-attention/50 bg-attention/15 text-attention"
         title="This file changed after you marked it viewed"
       >
-        Updated since viewed
+        Changed since you viewed
+      </Badge>
+      <Badge
+        v-else-if="fresh === 'new'"
+        variant="outline"
+        class="border-success/50 text-success"
+        title="New in this pull request since you opened it"
+      >
+        New
       </Badge>
       <button
         v-if="commentCount"

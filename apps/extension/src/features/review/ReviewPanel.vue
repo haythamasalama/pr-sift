@@ -26,7 +26,16 @@ import { usePullRequest } from './usePullRequest'
 import { useResizable } from './useResizable'
 import { useUpdateWatcher } from './useUpdateWatcher'
 import { useViewed } from './useViewed'
-import { buildTree, folderChip, githubFileUrl, githubLineUrl, normalizeExtension, cleanSavedFilters, patternsFromView } from '@pr-sift/core'
+import {
+  buildTree,
+  folderChip,
+  timeAgo,
+  githubFileUrl,
+  githubLineUrl,
+  normalizeExtension,
+  cleanSavedFilters,
+  patternsFromView,
+} from '@pr-sift/core'
 import { watchToken } from './github'
 import { fetchFileLines } from './pull'
 import { fetchCommits, loadCommitFiles, type CommitRange, type PrCommit } from './commits'
@@ -51,6 +60,9 @@ import type { SettingsSectionId } from '../settings/sections'
 import UpdateNotice from '../updates/UpdateNotice.vue'
 import AutoOpenTip from './AutoOpenTip.vue'
 import NoticeBar from '../../components/NoticeBar.vue'
+import PushNotice, { type AfterRefresh, type IncomingPush } from './PushNotice.vue'
+import { freshnessKey, type Freshness } from './freshness'
+import { UPDATED_CHIP } from '../filters/useFileFilter'
 import { REVIEWS_URL } from '../../lib/updates'
 
 const { pr, externalUpdate = false } = defineProps<{ pr: PrRef; externalUpdate?: boolean }>()
@@ -63,7 +75,7 @@ onBeforeUnmount(() => {
 })
 
 const settings = shallowRef<Settings>(DEFAULTS)
-const { files: prFiles, info, status, error, headSha, outdated, load, hasUpdate, refresh } = usePullRequest()
+const { files: prFiles, info, status, error, headSha, outdated, load, hasUpdate, peek, refresh } = usePullRequest()
 
 // Commits: pick one or a range to see only those changes. Viewed marks follow the pull request's own files.
 const commitList = shallowRef<PrCommit[]>([])
@@ -98,7 +110,16 @@ const commitBanner = computed(() => {
     ? { what: `commit ${last.short}`, detail: `${last.message} · ${r.to + 1} of ${commitList.value.length}` }
     : { what: `commits ${first.short}..${last.short}`, detail: `${r.to - r.from + 1} of ${commitList.value.length} commits` }
 })
-const { viewed, isViewed, setViewed, setMany, clearAll, undo } = useViewed(computed(() => prKey(pr)))
+const { viewed, isViewed, isStale, setViewed, setMany, clearAll, undo } = useViewed(computed(() => prKey(pr)))
+// Files a refresh brought in during this visit. Files changed since you viewed them come from the viewed marks themselves.
+const newFiles = shallowRef<ReadonlySet<string>>(new Set())
+const freshness = computed(
+  () =>
+    (f: PrFile): Freshness =>
+      isStale(f) ? 'updated' : newFiles.value.has(f.filename) && !isViewed(f) ? 'new' : null,
+)
+provide(freshnessKey, freshness)
+const isUpdated = computed(() => (f: PrFile) => freshness.value(f) !== null)
 const notesStore = useNotes(computed(() => prKey(pr)))
 const filter = useFileFilter(
   files,
@@ -109,6 +130,7 @@ const filter = useFileFilter(
     for (const n of notesStore.notes.value) if (!n.resolved) counts.set(n.file, (counts.get(n.file) ?? 0) + 1)
     return counts
   }),
+  isUpdated,
 )
 const tree = computed(() => buildTree(filter.pool.value))
 const notesOpen = shallowRef(false)
@@ -273,18 +295,93 @@ watch(outdated, (value) => {
 })
 const refreshing = shallowRef(false)
 const refreshNote = shallowRef('')
+const pushWaiting = computed(() => updates.available.value || externalUpdate)
+const incoming = shallowRef<IncomingPush | null>(null)
+const afterRefresh = shallowRef<AfterRefresh | null>(null)
+
+// Say what the push holds before the refresh: new commits (when the commit list can be read) and the files it changes.
+watch(
+  pushWaiting,
+  async (waiting) => {
+    if (!waiting) return (incoming.value = null)
+    incoming.value = {}
+    const known = headSha.value
+    const [summary, commits] = await Promise.all([
+      peek(pr),
+      tokenAvailable.value ? fetchCommits(pr).catch(() => [] as PrCommit[]) : Promise.resolve([] as PrCommit[]),
+    ])
+    if (!pushWaiting.value) return
+    const at = commits.findIndex((c) => c.sha === known)
+    const fresh = at >= 0 ? commits.slice(at + 1) : []
+    const last = fresh.at(-1)
+    incoming.value = {
+      commits: fresh.length || undefined,
+      author: last?.author,
+      when: last?.date ? timeAgo(last.date) : undefined,
+      files: summary
+        ? {
+            changed: summary.changed,
+            added: summary.added,
+            removed: summary.removed,
+            viewedChanged: summary.changedNames.filter((name) => viewed.value[name] !== undefined).length,
+          }
+        : undefined,
+    }
+  },
+  { immediate: true },
+)
 
 async function doRefresh() {
+  if (refreshing.value) return
   refreshing.value = true
   const summary = await refresh(pr)
   refreshing.value = false
   updates.dismiss()
   emit('refreshed')
   void loadConversation()
-  refreshNote.value = summary
-    ? `Updated: ${summary.changed} changed, ${summary.added} new, ${summary.removed} removed. Changed files are back to unviewed.`
-    : 'Could not refresh the pull request.'
-  setTimeout(() => (refreshNote.value = ''), 10_000)
+  if (!summary) {
+    refreshNote.value = 'Could not refresh the pull request.'
+    setTimeout(() => (refreshNote.value = ''), 10_000)
+    return
+  }
+  newFiles.value = new Set([...newFiles.value, ...summary.addedNames])
+  afterRefresh.value = {
+    updated: prFiles.value.filter(isStale).length,
+    added: summary.added,
+    removed: summary.removed,
+  }
+}
+
+const onlyUpdated = computed(() => filter.chips.value.some((c) => c.ext === UPDATED_CHIP && c.state === 'include'))
+const toggleOnlyUpdated = () => filter.toggleChip(UPDATED_CHIP)
+
+// Jump to the next updated or new file after the last one jumped to, wrapping round.
+let lastUpdated = ''
+async function nextUpdated() {
+  const order = filter.inScope.value.length ? filter.inScope.value : files.value
+  const updated = order.filter((f) => isUpdated.value(f))
+  if (!updated.length) return
+  const at = updated.findIndex((f) => f.filename === lastUpdated)
+  lastUpdated = updated[(at + 1) % updated.length]!.filename
+  await goToFile(lastUpdated)
+}
+
+function dismissAfterRefresh() {
+  afterRefresh.value = null
+  if (onlyUpdated.value) void toggleOnlyUpdated()
+}
+
+// R refreshes while a push is waiting; U moves through the updated files. Read by the key's place, so any layout works.
+function onPushKey(e: KeyboardEvent) {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return
+  if (isEditable(e.composedPath()[0]) || notesOpen.value) return
+  if (e.code === 'KeyR' && pushWaiting.value) {
+    e.preventDefault()
+    void doRefresh()
+  } else if (e.code === 'KeyU' && filter.chips.value.some((c) => c.ext === UPDATED_CHIP)) {
+    e.preventDefault()
+    void nextUpdated()
+  }
 }
 
 const allReviewed = computed(() => filter.inScope.value.length === 0 && filter.viewedInView.value.length > 0)
@@ -358,11 +455,13 @@ async function onUndoKey(e: KeyboardEvent) {
 
 onMounted(() => {
   window.addEventListener('keydown', onUndoKey, true)
+  window.addEventListener('keydown', onPushKey)
   window.addEventListener('focus', reloadConversationOnReturn)
   document.addEventListener('visibilitychange', reloadConversationOnReturn)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onUndoKey, true)
+  window.removeEventListener('keydown', onPushKey)
   window.removeEventListener('focus', reloadConversationOnReturn)
   document.removeEventListener('visibilitychange', reloadConversationOnReturn)
 })
@@ -499,12 +598,19 @@ watch(
       @toggle-quick="filter.toggleScope"
     />
 
-    <NoticeBar v-if="updates.available.value || externalUpdate || refreshNote">
-      <template #icon><RefreshCw class="text-attention" :class="refreshing ? 'animate-spin' : ''" /></template>
-      {{ refreshNote || 'New changes were pushed to this pull request.' }}
-      <template #actions>
-        <Button v-if="updates.available.value || externalUpdate" size="sm" :disabled="refreshing" @click="doRefresh">Refresh</Button>
-      </template>
+    <PushNotice
+      :incoming="pushWaiting ? (incoming ?? {}) : null"
+      :after="afterRefresh"
+      :refreshing="refreshing"
+      :only-updated="onlyUpdated"
+      @refresh="doRefresh"
+      @show-only="toggleOnlyUpdated"
+      @next="nextUpdated"
+      @dismiss="dismissAfterRefresh"
+    />
+    <NoticeBar v-if="refreshNote">
+      <template #icon><RefreshCw class="text-attention" /></template>
+      {{ refreshNote }}
     </NoticeBar>
 
     <NoticeBar v-if="actionNote">
