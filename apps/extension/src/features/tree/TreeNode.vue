@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, inject, provide, shallowRef, watch } from 'vue'
-import { Check, ChevronRight, ChevronsDownUp, ChevronsUpDown, EyeOff, Folder, Circle } from '@lucide/vue'
+import { Check, ChevronRight, ChevronsDownUp, ChevronsUpDown, EyeOff, Folder, Minus } from '@lucide/vue'
+import { Checkbox } from '@/components/ui/checkbox'
 import { treeExpandKey, treeLayoutKey, useExpandCommand, type ExpandCommand } from './expandContext'
 import { collectFiles } from '@pr-sift/core'
 import type { PrFile, TreeNode } from '../../lib/types'
 import TreeFile from './TreeFile.vue'
+import { fadeOut } from './fadeOut'
 
 const { node, depth, selected, isViewed } = defineProps<{
   node: TreeNode
@@ -53,7 +55,7 @@ function jump() {
 </script>
 
 <template>
-  <div>
+  <div :data-leave="node.path">
     <div
       class="group relative flex h-7 cursor-pointer items-center gap-1.5 rounded-sm px-1.5 hover:bg-accent"
       :class="selected === node.path ? 'bg-accent hover:bg-accent' : ''"
@@ -67,18 +69,16 @@ function jump() {
       >
         <ChevronRight :size="12" class="transition-transform" :class="open ? 'rotate-90' : ''" />
       </button>
-      <button
-        type="button"
-        class="flex size-4 shrink-0 items-center justify-center rounded-sm"
-        :class="viewedState === 'all' ? 'text-success-fg' : 'text-muted-foreground hover:text-foreground'"
+      <Checkbox
+        class="size-3.5 after:inset-0"
+        :model-value="viewedState === 'all' ? true : viewedState === 'some' ? 'indeterminate' : false"
         :title="viewedState === 'all' ? 'Mark the whole folder as not viewed' : 'Mark the whole folder as viewed'"
         :aria-label="viewedState === 'all' ? 'Mark the whole folder as not viewed' : 'Mark the whole folder as viewed'"
-        :aria-pressed="viewedState === 'all'"
-        @click="emit('toggleViewed', node.path, viewedState !== 'all')"
+        @click.stop
+        @update:model-value="emit('toggleViewed', node.path, viewedState !== 'all')"
       >
-        <Check v-if="viewedState === 'all'" :size="13" :stroke-width="2.5" aria-label="All viewed" />
-        <Circle v-else :size="12" />
-      </button>
+        <template #default="{ state }"><Minus v-if="state === 'indeterminate'" /><Check v-else /></template>
+      </Checkbox>
       <button type="button" class="flex min-w-0 flex-1 items-center gap-1.5 text-left" @click="jump">
         <Folder :size="14" class="shrink-0 text-muted-foreground" />
         <span class="truncate font-medium" :class="viewedState === 'all' ? 'text-muted-foreground' : ''">{{ node.name }}</span>
@@ -120,27 +120,29 @@ function jump() {
       :class="layout?.guides === false ? 'border-transparent' : ''"
       :style="{ paddingLeft: `${layout?.indent ?? 6}px` }"
     >
-      <TreeNode
-        v-for="d in node.dirs"
-        :key="d.path"
-        :node="d"
-        :depth="depth + 1"
-        :selected="selected"
-        :is-viewed="isViewed"
-        @jump-folder="emit('jumpFolder', $event)"
-        @select-file="emit('selectFile', $event)"
-        @toggle-viewed="(path, value) => emit('toggleViewed', path, value)"
-        @toggle-file="(file, value) => emit('toggleFile', file, value)"
-        @hide-folder="emit('hideFolder', $event)"
-      />
-      <TreeFile
-        v-for="f in node.files"
-        :key="f.filename"
-        :file="f"
-        :viewed="isViewed(f)"
-        @select="emit('selectFile', f.filename)"
-        @toggle="(value) => emit('toggleFile', f, value)"
-      />
+      <TransitionGroup :css="false" @leave="fadeOut">
+        <TreeNode
+          v-for="d in node.dirs"
+          :key="d.path"
+          :node="d"
+          :depth="depth + 1"
+          :selected="selected"
+          :is-viewed="isViewed"
+          @jump-folder="emit('jumpFolder', $event)"
+          @select-file="emit('selectFile', $event)"
+          @toggle-viewed="(path, value) => emit('toggleViewed', path, value)"
+          @toggle-file="(file, value) => emit('toggleFile', file, value)"
+          @hide-folder="emit('hideFolder', $event)"
+        />
+        <TreeFile
+          v-for="f in node.files"
+          :key="f.filename"
+          :file="f"
+          :viewed="isViewed(f)"
+          @select="emit('selectFile', f.filename)"
+          @toggle="(value) => emit('toggleFile', f, value)"
+        />
+      </TransitionGroup>
     </div>
   </div>
 </template>
