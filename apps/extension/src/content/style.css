@@ -361,6 +361,8 @@
   right: -1px;
   height: var(--r);
   background:
-    radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), var(--background) var(--r)) left top / calc(var(--r) + 1px) var(--r) no-repeat,
-    radial-gradient(circle at 0 100%, transparent calc(var(--r) - 0.5px), var(--background) var(--r)) right top / calc(var(--r) + 1px) var(--r) no-repeat;
+    radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), var(--background) var(--r)) left top / calc(var(--r) + 1px)
+      var(--r) no-repeat,
+    radial-gradient(circle at 0 100%, transparent calc(var(--r) - 0.5px), var(--background) var(--r)) right top / calc(var(--r) + 1px)
+      var(--r) no-repeat;
 }
