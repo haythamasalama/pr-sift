@@ -10,6 +10,7 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
   Eye,
+  History,
   FileText,
   Folder,
   MessageSquareText,
@@ -449,7 +450,7 @@ const chipClass = (chip: ExtChip) => [
                 class="h-[26px] gap-[5px] rounded-sm px-2 text-xs font-normal"
                 title="Viewed files: mark all, restore one, restore all, or clear"
               >
-                <Eye /> Viewed <span class="tabular-nums text-muted-foreground">{{ viewedInView.length }}</span><ChevronDown />
+                <History /> Viewed <span class="tabular-nums text-muted-foreground">{{ viewedInView.length }}</span><ChevronDown />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="w-80">
