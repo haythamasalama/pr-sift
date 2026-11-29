@@ -330,8 +330,17 @@ await page.screenshot({ path: join(shots, '6-project-worktrees.png') })
 // A worktree's changes, read like a pull request.
 await page.getByRole('button', { name: 'feature/cart', exact: true }).click()
 await page.getByText('remember the milk').waitFor()
+// It opens on everything the branch changed, committed or not, so the page is never empty.
+await page.getByText('src/cart.js').first().waitFor()
 await page.waitForTimeout(500)
 await page.screenshot({ path: join(shots, '7-worktree-changes.png') })
+// The gear opens the same settings sheet as a pull request's review.
+await page.locator('button[title="Settings"]').click()
+await page.getByRole('dialog').getByText('Appearance').first().waitFor()
+await page.waitForTimeout(400)
+await page.screenshot({ path: join(shots, '7s-worktree-settings.png') })
+await page.keyboard.press('Escape')
+await page.getByRole('dialog').waitFor({ state: 'detached' })
 // The More menu opens, rather than a tooltip catching the click.
 await page.getByRole('button', { name: 'More', exact: true }).click()
 await page.getByRole('menuitem', { name: 'Copy the branch name' }).waitFor()

@@ -18,7 +18,7 @@ defineProps<{
   loading?: boolean
   /** In the desktop app the panel is a page, so it leaves with a Back arrow on the left instead of a close button. */
   back?: boolean
-  /** Leaves out notes and settings, which a worktree in the desktop app does not have. */
+  /** Leaves out notes, which a worktree or branch in the desktop app does not have. Settings stay. */
   bare?: boolean
 }>()
 
@@ -90,40 +90,39 @@ const openSettings = useSettingsOpener()
       <div class="order-3 flex shrink-0 items-center gap-2 @min-[640px]:order-none">
         <div class="flex shrink-0 items-center gap-2 empty:hidden"><slot name="actions" /></div>
 
-        <template v-if="!bare">
-          <Separator orientation="vertical" class="mx-0.5 hidden h-5 @min-[480px]:block data-[orientation=vertical]:self-center" />
+        <Separator orientation="vertical" class="mx-0.5 hidden h-5 @min-[480px]:block data-[orientation=vertical]:self-center" />
 
-          <!-- Room for what the page around the review adds, such as the desktop app's Share menu. -->
-          <slot name="tools" />
+        <!-- Room for what the page around the review adds, such as the desktop app's Share menu. -->
+        <slot name="tools" />
 
-          <Button
-            variant="ghost"
-            size="icon"
-            class="relative shrink-0 text-muted-foreground"
-            title="Your private notes"
-            :aria-label="noteCount ? `Notes, ${noteCount} open` : 'Notes'"
-            @click="emit('openNotes')"
+        <Button
+          v-if="!bare"
+          variant="ghost"
+          size="icon"
+          class="relative shrink-0 text-muted-foreground"
+          title="Your private notes"
+          :aria-label="noteCount ? `Notes, ${noteCount} open` : 'Notes'"
+          @click="emit('openNotes')"
+        >
+          <NotepadText />
+          <Badge
+            v-if="noteCount"
+            class="pointer-events-none absolute top-px right-0 h-[15px] min-w-[15px] px-1 text-[10px] font-bold ring-2 ring-sidebar"
+            >{{ noteCount }}</Badge
           >
-            <NotepadText />
-            <Badge
-              v-if="noteCount"
-              class="pointer-events-none absolute top-px right-0 h-[15px] min-w-[15px] px-1 text-[10px] font-bold ring-2 ring-sidebar"
-              >{{ noteCount }}</Badge
-            >
-          </Button>
+        </Button>
 
-          <Button
-            variant="ghost"
-            size="icon"
-            class="relative shrink-0 text-muted-foreground"
-            :aria-label="updateReady ? 'Settings, update ready' : 'Settings'"
-            :title="updateReady ? `Settings · PR Sift ${updateReady} is ready` : 'Settings'"
-            @click="openSettings(updateReady ? 'about' : undefined)"
-          >
-            <Settings />
-            <span v-if="updateReady" class="absolute -top-1 -right-1 size-2 rounded-full bg-attention ring-2 ring-background" />
-          </Button>
-        </template>
+        <Button
+          variant="ghost"
+          size="icon"
+          class="relative shrink-0 text-muted-foreground"
+          :aria-label="updateReady ? 'Settings, update ready' : 'Settings'"
+          :title="updateReady ? `Settings · PR Sift ${updateReady} is ready` : 'Settings'"
+          @click="openSettings(updateReady ? 'about' : undefined)"
+        >
+          <Settings />
+          <span v-if="updateReady" class="absolute -top-1 -right-1 size-2 rounded-full bg-attention ring-2 ring-background" />
+        </Button>
 
         <Button
           v-if="!back"

@@ -35,15 +35,14 @@ describe('group by status', () => {
     at(8, { decision: 'REVIEW_REQUIRED' }),
   ]
   it('puts each pull request where it stands, draft first, then what blocks it', () => {
-    expect(pulls.map((p) => pullStatus(p))).toEqual(['approved', 'draft', 'review', 'conflicts', 'checks', 'changes', 'open', 'review'])
+    expect(pulls.map((p) => pullStatus(p))).toEqual(['approved', 'draft', 'review', 'blocked', 'blocked', 'changes', 'open', 'review'])
   })
-  it('keeps a fixed order from needs review to drafts, and skips empty groups', () => {
+  it('keeps a fixed order: needs review, approved, what is stuck, drafts last; skips empty groups', () => {
     expect(groupPulls(pulls, 'status').map((g) => [g.name, g.items.map((p) => p.number)])).toEqual([
       ['Needs review', [3, 8]],
-      ['Changes asked', [6]],
-      ['Conflicts', [4]],
-      ['Checks failing', [5]],
       ['Approved', [1]],
+      ['Conflicts or failing checks', [4, 5]],
+      ['Changes asked', [6]],
       ['No review needed', [7]],
       ['Draft', [2]],
     ])

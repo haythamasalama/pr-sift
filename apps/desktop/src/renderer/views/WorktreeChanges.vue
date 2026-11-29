@@ -35,6 +35,10 @@ import FileTree from '@/features/tree/FileTree.vue'
 import FilterBar from '@/features/filters/FilterBar.vue'
 import SmartFiltersMenu from '@/features/filters/SmartFiltersMenu.vue'
 import Toolbar from '@/features/review/Toolbar.vue'
+import SettingsSheet from '@/features/settings/SettingsSheet.vue'
+import type { SettingsSectionId } from '@/features/settings/sections'
+import { settingsOpenerKey } from '@/features/settings/useSettingsOpener'
+import { openOptions } from '@/lib/extension'
 import { useFileFilter } from '@/features/filters/useFileFilter'
 import { diffModeKey } from '@/features/diff/diffMode'
 import { fileContextKey } from '@/features/diff/fileContext'
@@ -94,14 +98,25 @@ async function fetchPatch() {
   }
 }
 
+let firstLook = true
 async function load() {
   loading.value = true
   error.value = ''
   try {
-    data.value = await fetchPatch()
+    const next = await fetchPatch()
+    // A worktree opens on everything its branch changed, committed or not, like a pull request would show it.
+    // The main folder opens on what isn't committed yet, or its newest commit when that is nothing.
+    const starting = firstLook
+    firstLook = false
+    if (starting && !opened && mode.value === 'uncommitted' && next.base && next.counts.branch) {
+      mode.value = 'branch'
+      return
+    }
+    data.value = next
     // The default branch has nothing to compare with, so its newest commit is shown instead.
-    const first = data.value.commits[0]
-    if (opened && mode.value === 'branch' && !data.value.base && first) showCommit(first)
+    const newest = next.commits[0]
+    const empty = mode.value === 'uncommitted' ? starting && !next.files.length : mode.value === 'branch' && !next.base
+    if (empty && newest) showCommit(newest)
   } catch (e) {
     error.value = errorText(e)
   } finally {
@@ -207,6 +222,15 @@ provide(
 watch(diffMode, (value) => saveSetting('diffView', value))
 const cardsExpand = shallowRef<ExpandCommand>({ open: true, n: 0 })
 provide(cardsExpandKey, cardsExpand)
+
+// The gear opens the same settings sheet as a pull request's review: theme, code colours, sizes and the rest.
+const settingsOpen = shallowRef(false)
+const settingsSection = shallowRef<SettingsSectionId | undefined>()
+provide(settingsOpenerKey, (section) => {
+  if (section === 'token') return openOptions('token')
+  settingsSection.value = section
+  settingsOpen.value = true
+})
 
 provide(notesKey, {
   notes: notesStore.notes,
@@ -790,6 +814,7 @@ useRefresh(load)
         </div>
       </main>
     </div>
+    <SettingsSheet v-model:open="settingsOpen" :section="settingsSection" :files="files" />
   </div>
 
   <ConfirmDialog
