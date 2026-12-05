@@ -1,7 +1,16 @@
 # Changelog
 
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
-goes under `## 1.6.0 - 2026-11-30` until the next release moves it under its version and date.
+goes under `## Unreleased` until the next release moves it under its version and date.
+
+## Unreleased
+
+### Fixed
+
+- Review: Find in page (Ctrl+F or Cmd+F) searches the review, not the GitHub page hidden behind it, and Enter jumps to
+  the next match. Only the review scrolls, so there is one scrollbar.
+- Review: Animations are shorter and softer. A file marked viewed fades out and the files below glide up into its
+  place, and rows in the file tree fade and fold together.
 
 ## 1.6.0 - 2026-11-29
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { whenIdle } from '../../lib/idle'
+import { canAnimate, fadeAway, fadeIn, slideUp } from '../../lib/motion'
 import type { PrFile } from '../../lib/types'
 import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import FileCard from './FileCard.vue'
@@ -40,24 +41,21 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
 
 // Marking a file viewed collapses it, or removes it when viewed files are hidden. When the reader has scrolled past
 // the top of that file, the content above the viewport shrinks and the next file would end up above the screen.
-// A card marked viewed while viewed files are hidden fades and folds away instead of vanishing, so you see it go.
+// A card marked viewed while viewed files are hidden fades away, and the cards below glide up into its place.
 // Only that card animates: cards that leave because a filter changed go at once.
 const fading = new Set<string>()
-const reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 function leave(node: Element, done: () => void) {
   const el = node as HTMLElement
   const file = el.dataset.file ?? ''
-  if (!fading.delete(file) || reduceMotion || typeof el.animate !== 'function') return done()
-  const style = getComputedStyle(el)
-  el.style.overflow = 'hidden'
-  el.animate(
-    [
-      { opacity: 1, transform: 'translateX(0)', height: `${el.offsetHeight}px`, marginBottom: style.marginBottom },
-      { opacity: 0, transform: 'translateX(12px)', height: `${el.offsetHeight}px`, marginBottom: style.marginBottom, offset: 0.45 },
-      { opacity: 0, transform: 'translateX(12px)', height: '0px', marginBottom: '0px', borderWidth: '0px' },
-    ],
-    { duration: 420, easing: 'ease-in-out' },
-  ).onfinish = done
+  if (!fading.delete(file) || !canAnimate(el)) return done()
+  const scroller = scrollParent(el)
+  const below: HTMLElement[] = []
+  for (let next = el.nextElementSibling; next; next = next.nextElementSibling) below.push(next as HTMLElement)
+  const gap = el.offsetHeight + (parseFloat(getComputedStyle(el).marginBottom) || 0)
+  void fadeAway(el).then(() => {
+    done()
+    if (scroller) slideUp(below, gap, scroller.getBoundingClientRect())
+  })
 }
 
 async function markViewed(file: PrFile, value: boolean) {
@@ -71,8 +69,8 @@ async function markViewed(file: PrFile, value: boolean) {
     setTimeout(() => fading.delete(file.filename), 1000)
   }
   // Scrolled into the card: fade what is on screen first, so it doesn't just blink away.
-  const fade = value && above && !reduceMotion && typeof el.animate === 'function'
-  if (fade) await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-out', fill: 'forwards' }).finished
+  const fade = value && above && canAnimate(el)
+  if (fade) await fadeAway(el)
   emit('setViewed', file, value)
   if (!value || !el || !scroller || !above) return
   await nextTick()
@@ -84,7 +82,7 @@ async function markViewed(file: PrFile, value: boolean) {
   const padding = parseFloat(getComputedStyle(scroller).paddingTop) || 0
   scroller.scrollTop += targetEl.getBoundingClientRect().top - scroller.getBoundingClientRect().top - padding
   // ...and bring the next file in the same way.
-  if (fade) targetEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-in' })
+  if (fade) fadeIn(targetEl)
 }
 
 async function scrollTo(filename: string) {

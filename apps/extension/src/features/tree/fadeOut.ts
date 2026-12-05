@@ -1,7 +1,8 @@
+import { canAnimate, EASE_OUT, NORMAL } from '../../lib/motion'
+
 // A tree row you mark viewed while viewed files are hidden fades and folds away instead of vanishing.
 // Only rows marked here animate: rows that leave because a filter or search changed go at once.
 const leaving = new Set<string>()
-const reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // Marks the path and every folder above it, so a folder that empties out with it fades too.
 export function markLeaving(path: string) {
@@ -15,15 +16,14 @@ export function markLeaving(path: string) {
 
 export function fadeOut(node: Element, done: () => void) {
   const el = node as HTMLElement
-  if (!leaving.delete(el.dataset.leave ?? '') || reduceMotion || typeof el.animate !== 'function') return done()
-  const height = `${el.offsetHeight}px`
+  if (!leaving.delete(el.dataset.leave ?? '') || !canAnimate(el)) return done()
+  // Rows are short, so folding the height is cheap; fading and folding together reads as one soft motion.
   el.style.overflow = 'hidden'
   el.animate(
     [
-      { opacity: 1, transform: 'translateX(0)', height },
-      { opacity: 0, transform: 'translateX(8px)', height, offset: 0.5 },
-      { opacity: 0, transform: 'translateX(8px)', height: '0px' },
+      { opacity: 1, height: `${el.offsetHeight}px` },
+      { opacity: 0, height: '0px' },
     ],
-    { duration: 360, easing: 'ease-in-out' },
+    { duration: NORMAL, easing: EASE_OUT },
   ).onfinish = done
 }
