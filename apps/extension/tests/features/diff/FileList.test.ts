@@ -13,6 +13,7 @@ const OPEN_HEIGHT = 900
 const COLLAPSED_HEIGHT = 40
 
 // happy-dom has no layout, so lay the cards out in a column: each card is as tall as it is open or collapsed.
+// A card taken out of the flow to fade (position: absolute) no longer pushes the cards below it down.
 function fakeLayout(scroller: () => HTMLElement) {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     const root = scroller()
@@ -20,6 +21,10 @@ function fakeLayout(scroller: () => HTMLElement) {
     let top = CONTENT_TOP - root.scrollTop
     for (const card of root.querySelectorAll<HTMLElement>('section[data-file]')) {
       const height = card.querySelector('[aria-label="Expand file"]') ? COLLAPSED_HEIGHT : OPEN_HEIGHT
+      if (card.style.position === 'absolute') {
+        if (card === this) return DOMRect.fromRect({ x: 0, y: top, width: 800, height })
+        continue
+      }
       if (card === this) return DOMRect.fromRect({ x: 0, y: top, width: 800, height })
       top += height
     }
@@ -57,8 +62,8 @@ const topOf = (scroller: HTMLElement, name: string) =>
 
 async function markViewed(wrapper: ReturnType<typeof mountReview>['wrapper'], name: string) {
   await wrapper.get(`section[data-file="${name}"] [role=checkbox]`).trigger('click')
-  // A card marked viewed from inside fades for 150ms before it goes.
-  await new Promise((resolve) => setTimeout(resolve, 200))
+  // A card marked viewed fades for a moment before it goes.
+  await new Promise((resolve) => setTimeout(resolve, 400))
   await flushPromises()
 }
 
