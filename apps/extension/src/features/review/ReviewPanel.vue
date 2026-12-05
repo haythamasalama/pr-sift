@@ -64,6 +64,7 @@ import PushNotice, { type AfterRefresh, type IncomingPush } from './PushNotice.v
 import { freshnessKey, type Freshness } from './freshness'
 import { UPDATED_CHIP } from '../filters/useFileFilter'
 import { REVIEWS_URL } from '../../lib/updates'
+import { coverPage } from '../../lib/coverPage'
 
 // back: the desktop app shows the panel as a page, so it leaves with a Back arrow instead of a close button.
 // inline: the panel fills the box it is placed in, beside the app's own sidebar, instead of the whole window.
@@ -76,9 +77,16 @@ const {
 const emit = defineEmits<{ close: []; refreshed: [] }>()
 let stopWatchingSettings = () => {}
 let stopWatchingToken = () => {}
+let uncoverPage = () => {}
+// Only on github.com is there a page behind the review. In the desktop app (back or inline) the review is the page
+// and lives inside <body>, so making <body> inert would freeze the whole app.
+onMounted(() => {
+  if (!back && !inline) uncoverPage = coverPage()
+})
 onBeforeUnmount(() => {
   stopWatchingSettings()
   stopWatchingToken()
+  uncoverPage()
 })
 
 const settings = shallowRef<Settings>(DEFAULTS)

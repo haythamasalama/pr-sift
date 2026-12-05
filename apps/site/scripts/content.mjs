@@ -116,7 +116,7 @@ export const home = {
       id: 'review',
       icon: 'list-checks',
       title: 'Never read a file twice',
-      text: 'Viewed files leave the list. The ring shows what is left.',
+      text: 'Viewed files leave the list. A new push shows what changed since you looked, ready to refresh.',
     },
     {
       id: 'comments',
@@ -127,8 +127,8 @@ export const home = {
     {
       id: 'theme',
       icon: 'sun-moon',
-      title: 'Themes and code colors',
-      text: 'GitHub, PR Sift, Minimal, Soft or Mono, with your pick of code colors. Light, dark or your system, from Settings.',
+      title: 'Themes, code colors and sizes',
+      text: 'PR Sift, GitHub, Minimal, Soft or Mono, with your pick of code colors. Make the interface or only the code larger. Light, dark or your system.',
     },
     {
       id: 'merge',
@@ -289,7 +289,7 @@ export const guides = [
       [
         'check-check',
         'Mark what you read',
-        'Tick Viewed on files or folders and turn on Hide viewed. A new push brings changed files back.',
+        'Tick Viewed on files or folders and turn on Hide viewed. A new push brings changed files back, labelled Changed since last view.',
       ],
       ['notebook-pen', 'Keep doubts private', 'Write notes, ask your AI about them, then post only what still matters.'],
     ],

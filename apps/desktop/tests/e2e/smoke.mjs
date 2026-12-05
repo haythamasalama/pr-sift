@@ -239,8 +239,9 @@ if (await page.getByRole('menuitem', { name: /PR Sift link/ }).count()) throw ne
 await page.waitForTimeout(250)
 await page.screenshot({ path: join(shots, '3s-review-share.png') })
 await page.getByRole('menuitem', { name: /Copy GitHub link/ }).click()
+await page.getByRole('menu').waitFor({ state: 'detached' })
 await page.keyboard.press('Escape')
-await page.getByRole('heading', { name: 'Needs you' }).waitFor()
+await page.getByText('src/cart.js').first().waitFor({ state: 'detached' })
 
 // A prsift:// link from the browser opens its pull request, wherever the app is.
 await electronApp.evaluate(({ BrowserWindow }) =>
@@ -292,7 +293,9 @@ await page.waitForFunction(() =>
 // Filters narrow the list; the View menu hides row details everywhere.
 await page.getByRole('button', { name: /^Filter/ }).click()
 await page.getByRole('menuitem', { name: 'Author' }).click()
-await page.getByRole('menuitemcheckbox', { name: /teammate/ }).click()
+// The submenu opens to the left here; reach it from the keyboard so the pointer doesn't cross the other items.
+await page.keyboard.press('ArrowRight')
+await page.getByRole('menuitemcheckbox', { name: /teammate/ }).press('Enter')
 await page.waitForTimeout(250)
 await page.screenshot({ path: join(shots, '5f-filter-author.png') })
 await page.keyboard.press('Escape')
@@ -717,7 +720,10 @@ await page.screenshot({ path: join(shots, '11g-branch-hidden.png') })
 await page.getByRole('button', { name: 'Sort and group projects' }).click()
 await page.getByRole('menuitem', { name: 'Show' }).hover()
 await page.getByRole('menuitemcheckbox', { name: 'Branch name' }).click()
+// Escape closes the submenu first, then the menu.
 await page.keyboard.press('Escape')
+await page.keyboard.press('Escape')
+await page.locator('[role=menu]').first().waitFor({ state: 'detached' })
 // The sidebar is as wide as you drag it.
 const edge = await page.getByRole('separator', { name: 'Resize the sidebar' }).boundingBox()
 await page.mouse.move(edge.x + edge.width / 2, edge.y + 200)
