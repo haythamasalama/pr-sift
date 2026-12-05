@@ -9,8 +9,9 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 - Review: Find in page (Ctrl+F or Cmd+F) searches the review, not the GitHub page hidden behind it, and Enter jumps to
   the next match. Only the review scrolls, so there is one scrollbar.
-- Review: Animations are shorter and softer. A file marked viewed fades out and the files below glide up into its
-  place, and rows in the file tree fade and fold together.
+- Review: Marking a file viewed is calm in both places. Its card fades where it stands while the files below glide up
+  into its place, and its row in the tree fades and folds. Marking from the tree animates the card too, and marking
+  from the card animates the tree row, instead of either vanishing.
 
 ## 1.6.0 - 2026-11-29
 
