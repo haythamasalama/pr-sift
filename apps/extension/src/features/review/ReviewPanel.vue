@@ -64,14 +64,18 @@ import PushNotice, { type AfterRefresh, type IncomingPush } from './PushNotice.v
 import { freshnessKey, type Freshness } from './freshness'
 import { UPDATED_CHIP } from '../filters/useFileFilter'
 import { REVIEWS_URL } from '../../lib/updates'
+import { coverPage } from '../../lib/coverPage'
 
 const { pr, externalUpdate = false } = defineProps<{ pr: PrRef; externalUpdate?: boolean }>()
 const emit = defineEmits<{ close: []; refreshed: [] }>()
 let stopWatchingSettings = () => {}
 let stopWatchingToken = () => {}
+let uncoverPage = () => {}
+onMounted(() => (uncoverPage = coverPage()))
 onBeforeUnmount(() => {
   stopWatchingSettings()
   stopWatchingToken()
+  uncoverPage()
 })
 
 const settings = shallowRef<Settings>(DEFAULTS)
