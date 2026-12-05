@@ -26,6 +26,9 @@ export const DEFAULTS: Settings = {
   showResolved: false,
   sidebarCollapsed: false,
   assistant: 'claude-code',
+  claudeOpen: false,
+  claudeWidth: 420,
+  claudeModel: '',
 }
 
 export async function getSettings(): Promise<Settings> {

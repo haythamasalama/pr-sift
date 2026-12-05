@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-import { CircleCheck, Lock, Pencil, RotateCcw, Send, Trash2 } from '@lucide/vue'
+import { computed, nextTick, shallowRef, useTemplateRef } from 'vue'
+import { CircleCheck, Lock, Pencil, RotateCcw, Send, Sparkle, Trash2 } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -9,6 +9,8 @@ import { describeLines, lineText, startOf, type LineRange } from '@pr-sift/core'
 import type { DiffRow, Note } from '../../lib/types'
 import NoteEditor from './NoteEditor.vue'
 import CodeQuote from './CodeQuote.vue'
+import ClaudeConversation from '../claude/ClaudeConversation.vue'
+import { noteThread, useClaudeContext } from '../claude/useClaude'
 
 const { note, rows } = defineProps<{ note: Note; rows?: DiffRow[] }>()
 const emit = defineEmits<{ range: [range: LineRange | null] }>()
@@ -16,6 +18,19 @@ const ctx = useNotesContext()
 const editing = shallowRef(false)
 const posting = shallowRef(false)
 const error = shallowRef('')
+
+const claude = useClaudeContext()
+const thread = noteThread(note.id)
+const replies = computed(() => claude?.threads.value[thread]?.messages.filter((m) => m.role === 'claude').length ?? 0)
+const discussing = shallowRef(false)
+const discussion = useTemplateRef<InstanceType<typeof ClaudeConversation>>('discussion')
+async function toggleDiscussion() {
+  discussing.value = !discussing.value
+  if (!discussing.value || !claude) return
+  if (claude.connection.value !== 'ready') void claude.check()
+  await nextTick()
+  discussion.value?.focus()
+}
 
 function startEditing() {
   editing.value = true
@@ -95,6 +110,19 @@ async function post() {
             <Send v-else />
             <span class="hidden @sm:inline">Post to GitHub</span>
           </Button>
+          <Button
+            v-if="claude"
+            size="xs"
+            variant="outline"
+            class="mr-1 shrink-0 border-attention/40 bg-transparent text-attention hover:bg-attention/15 hover:text-attention dark:border-attention/40 dark:bg-transparent dark:hover:bg-attention/15"
+            :aria-expanded="discussing"
+            aria-label="Discuss with Claude"
+            title="Discuss this note with Claude"
+            @click="toggleDiscussion"
+          >
+            <Sparkle class="fill-claude text-claude" />
+            <span class="hidden @sm:inline">{{ replies && !discussing ? `Discussed · ${replies}` : 'Discuss' }}</span>
+          </Button>
           <Tooltip>
             <TooltipTrigger as-child>
               <Button
@@ -132,6 +160,26 @@ async function post() {
       />
       <p class="text-xs whitespace-pre-wrap text-foreground">{{ note.text }}</p>
       <p v-if="error" class="mt-1 text-[11px] text-destructive">{{ error }}</p>
+    </div>
+    <div v-if="claude && discussing" class="mt-1 ml-[22px] border-t border-attention/25 pt-2.5">
+      <p v-if="claude.connection.value === 'missing'" class="text-xs text-muted-foreground">
+        Claude Code isn’t connected. Open the Claude panel to set it up.
+      </p>
+      <p
+        v-else-if="claude.connection.value === 'signed-out' || claude.connection.value === 'signing-in'"
+        class="text-xs text-muted-foreground"
+      >
+        Sign in to Claude Code from the Claude panel first.
+      </p>
+      <ClaudeConversation
+        v-else
+        ref="discussion"
+        :claude="claude"
+        :thread="thread"
+        :about="note"
+        compact
+        placeholder="Ask Claude about this note"
+      />
     </div>
   </div>
 </template>

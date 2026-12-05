@@ -1,6 +1,13 @@
 import { shallowRef } from 'vue'
 
-export function useResizable(initial: number, min: number, max: number, onCommit: (width: number) => void) {
+/** A drag handle on the right edge of a left panel, or with `side` 'right', on the left edge of a right panel. */
+export function useResizable(
+  initial: number,
+  min: number,
+  max: number,
+  onCommit: (width: number) => void,
+  side: 'left' | 'right' = 'left',
+) {
   const width = shallowRef(initial)
   const dragging = shallowRef(false)
 
@@ -14,7 +21,7 @@ export function useResizable(initial: number, min: number, max: number, onCommit
     handle.setPointerCapture(event.pointerId)
 
     const move = (e: PointerEvent) => {
-      width.value = clamp(startWidth + e.clientX - startX)
+      width.value = clamp(startWidth + (side === 'left' ? 1 : -1) * (e.clientX - startX))
     }
     const stop = () => {
       dragging.value = false

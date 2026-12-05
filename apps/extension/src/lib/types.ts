@@ -49,4 +49,8 @@ export interface Settings {
   showResolved: boolean
   sidebarCollapsed: boolean
   assistant: 'claude-code' | 'codex' | 'cursor' | 'copilot' | 'claude' | 'chatgpt' | 'clipboard'
+  claudeOpen: boolean
+  claudeWidth: number
+  // Empty uses the model Claude Code is set to.
+  claudeModel: '' | 'opus' | 'sonnet' | 'haiku'
 }
