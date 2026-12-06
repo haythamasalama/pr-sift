@@ -2,7 +2,9 @@
 
 export const HOST_NAME = 'me.haythamasalama.pr_sift'
 
-export const MODELS = ['opus', 'sonnet', 'haiku']
+// Aliases for the latest of each family, or a full model name such as claude-opus-5-5.
+const MODEL = /^(fable|opus|sonnet|haiku|claude-[a-z0-9-]{3,40})$/
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
 
 /** Chrome frames every native message as a 32-bit length in the machine's byte order (little-endian here) and UTF-8 JSON. */
 export function encodeMessage(value) {
@@ -29,10 +31,11 @@ export function decodeMessages(buffer) {
  * Arguments for one answer from Claude Code in print mode. Tools and MCP servers are off: the pull request is in the
  * prompt, and Claude only talks. The prompt itself goes on stdin, so its size is not limited by the command line.
  */
-export function chatArgs({ system, sessionId, model }) {
+export function chatArgs({ system, sessionId, model, effort }) {
   const args = ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--tools', '', '--strict-mcp-config']
   if (system) args.push('--system-prompt', system)
-  if (MODELS.includes(model)) args.push('--model', model)
+  if (typeof model === 'string' && MODEL.test(model)) args.push('--model', model)
+  if (EFFORTS.includes(effort)) args.push('--effort', effort)
   if (typeof sessionId === 'string' && /^[0-9a-f-]{36}$/i.test(sessionId)) args.push('--resume', sessionId)
   return args
 }

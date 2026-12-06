@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, shallowRef, useTemplateRef } from 'vue'
+import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import { CircleCheck, Lock, Pencil, RotateCcw, Send, Sparkle, Trash2 } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
@@ -22,7 +22,11 @@ const error = shallowRef('')
 const claude = useClaudeContext()
 const thread = noteThread(note.id)
 const replies = computed(() => claude?.threads.value[thread]?.messages.filter((m) => m.role === 'claude').length ?? 0)
-const discussing = shallowRef(false)
+const discussing = shallowRef(Boolean(claude?.opened.value.has(thread)))
+watch(
+  () => claude?.opened.value.has(thread),
+  (open) => open && (discussing.value = true),
+)
 const discussion = useTemplateRef<InstanceType<typeof ClaudeConversation>>('discussion')
 async function toggleDiscussion() {
   discussing.value = !discussing.value
@@ -178,7 +182,7 @@ async function post() {
         :thread="thread"
         :about="note"
         compact
-        placeholder="Ask Claude about this note"
+        placeholder="Ask Claude about this note, or press Enter to send the note as is"
       />
     </div>
   </div>

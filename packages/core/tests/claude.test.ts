@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { buildClaudeContext, claudeMessage, classifyClaudeError, parseInline, parseMarkdown } from '../src/claude'
+import {
+  buildClaudeContext,
+  buildClaudeSystem,
+  claudeContextParts,
+  claudeMessage,
+  classifyClaudeError,
+  noteHunk,
+  parseInline,
+  parseMarkdown,
+} from '../src/claude'
 import type { Note } from '../src/types'
 import { PR, file } from '../src/testing'
 
@@ -17,17 +26,23 @@ const note = (overrides: Partial<Note> = {}): Note => ({
 
 describe('buildClaudeContext', () => {
   const files = [file('src/a.php', { patch: '@@ -1,2 +1,2 @@\n ctx\n+use New;' }), file('src/big.php', { patch: 'x'.repeat(50) })]
+  const input = {
+    pr: PR,
+    title: 'Fix it',
+    description: 'Body',
+    notes: [note(), note({ id: '2', text: 'Done one', resolved: true })],
+    files,
+    comments: [{ author: 'ana', body: 'LGTM', file: 'src/a.php', line: 2 }],
+    meta: { author: 'alex', base: 'main', head: 'fix/it', commits: ['First', 'Second'] },
+  }
 
-  it('includes the description, open notes, comments and diff', () => {
-    const text = buildClaudeContext({
-      pr: PR,
-      title: 'Fix it',
-      description: 'Body',
-      notes: [note(), note({ id: '2', text: 'Done one', resolved: true })],
-      files,
-      comments: [{ author: 'ana', body: 'LGTM', file: 'src/a.php', line: 2 }],
-    })
+  it('names the pull request, its branches, commits and every file', () => {
+    const text = buildClaudeContext(input)
     expect(text).toContain('# Pull request o/r#7: Fix it')
+    expect(text).toContain('Author: alex')
+    expect(text).toContain('Branches: fix/it into main')
+    expect(text).toContain('## Commits (2)\n1. First\n2. Second')
+    expect(text).toContain('## Changed files (2)\n- src/a.php')
     expect(text).toContain('# Description\nBody')
     expect(text).toContain('Note: Why?')
     expect(text).not.toContain('Done one')
@@ -35,11 +50,50 @@ describe('buildClaudeContext', () => {
     expect(text).toContain('```diff\n@@ -1,2 +1,2 @@')
   })
 
-  it('lists files whose diff does not fit the budget', () => {
-    const text = buildClaudeContext({ pr: PR, title: 't', description: '', notes: [], files, comments: [] }, 30)
-    expect(text).toContain('## src/a.php')
-    expect(text).toContain('Files whose diff is not included here:\n- src/big.php')
+  it('leaves out the parts the reviewer turned off', () => {
+    const text = buildClaudeContext(input, { description: false, diff: false, notes: true, comments: false, wholeFiles: false })
     expect(text).not.toContain('# Description')
+    expect(text).not.toContain('# Diff')
+    expect(text).not.toContain('LGTM')
+    expect(text).toContain('Note: Why?')
+  })
+
+  it('adds whole files when asked and they were loaded', () => {
+    const text = buildClaudeContext(
+      { ...input, contents: { 'src/a.php': '<?php\nuse New;' } },
+      { description: true, diff: true, notes: true, comments: true, wholeFiles: true },
+    )
+    expect(text).toContain('# Whole files at the head commit\n\n## src/a.php\n```\n<?php\nuse New;\n```')
+  })
+
+  it('lists each part with its size', () => {
+    const parts = claudeContextParts(input)
+    expect(parts.map((p) => [p.id, p.label])).toEqual([
+      ['pr', 'Title, author, branches, 2 commits, 2 file names'],
+      ['description', 'Description'],
+      ['diff', 'Diff of 2 files'],
+      ['notes', '1 open note'],
+      ['comments', '1 GitHub comment'],
+      ['wholeFiles', 'Whole files, not only the changed lines'],
+    ])
+    expect(parts.every((p) => p.id === 'wholeFiles' || p.size > 0)).toBe(true)
+  })
+})
+
+describe('buildClaudeSystem', () => {
+  it('names the pull request and adds the reviewer’s instructions', () => {
+    const text = buildClaudeSystem({ pr: PR, title: 'Fix it', meta: { author: 'alex', head: 'fix/it', base: 'main' } }, 'Be strict.')
+    expect(text).toContain('o/r#7, "Fix it" by alex (fix/it into main)')
+    expect(text.endsWith('The reviewer’s own instructions:\nBe strict.')).toBe(true)
+  })
+})
+
+describe('noteHunk', () => {
+  const patch = '@@ -1,3 +1,3 @@\n a\n-b\n+B\n c\n@@ -10,2 +10,2 @@\n x\n-y\n+Y'
+  it('gives the whole hunk around a note', () => {
+    expect(noteHunk(patch, note({ side: 'new', line: 2 }))).toBe(' a\n-b\n+B\n c')
+    expect(noteHunk(patch, note({ side: 'old', line: 11 }))).toBe(' x\n-y\n+Y')
+    expect(noteHunk(patch, note({ side: 'new', line: 10 }))).toBe(' x\n-y\n+Y')
   })
 })
 
