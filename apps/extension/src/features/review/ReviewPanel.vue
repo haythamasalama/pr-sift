@@ -67,7 +67,8 @@ import { REVIEWS_URL } from '../../lib/updates'
 import { coverPage } from '../../lib/coverPage'
 import ClaudePanel from '../claude/ClaudePanel.vue'
 import { claudeKey, useClaude } from '../claude/useClaude'
-import type { ClaudeComment } from '@pr-sift/core'
+import { claudeContextParts } from '@pr-sift/core'
+import type { ClaudeComment, ClaudeContextInput, ClaudeContextOptions } from '@pr-sift/core'
 
 const { pr, externalUpdate = false } = defineProps<{ pr: PrRef; externalUpdate?: boolean }>()
 const emit = defineEmits<{ close: []; refreshed: [] }>()
@@ -290,7 +291,7 @@ provide(notesKey, {
 // Claude: one conversation per pull request, plus one per note, answered by Claude Code on this computer.
 const textOf = (html: string | undefined) =>
   html ? (new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '').trim() : ''
-function claudeComments(): ClaudeComment[] {
+const claudeCommentList = computed<ClaudeComment[]>(() => {
   const c = conversation.value
   if (!c) return []
   const out: ClaudeComment[] = c.discussion.map((m) => ({ author: m.author, body: textOf(m.bodyHtml) }))
@@ -298,27 +299,72 @@ function claudeComments(): ClaudeComment[] {
     for (const t of threads)
       for (const m of t.comments) out.push({ author: m.author, body: textOf(m.bodyHtml), file: t.path, line: t.line })
   return out.filter((m) => m.body)
-}
-const claudeModel = computed<Settings['claudeModel']>({
-  get: () => settings.value.claudeModel,
-  set: (value) => {
-    settings.value = { ...settings.value, claudeModel: value }
-    void saveSetting('claudeModel', value)
-  },
 })
-const claude = useClaude(
-  computed(() => prKey(pr)),
-  () => ({
+function saveClaude<K extends 'claudeModel' | 'claudeEffort' | 'claudeContext' | 'claudeInstructions'>(key: K, value: Settings[K]) {
+  settings.value = { ...settings.value, [key]: value }
+  void saveSetting(key, value)
+}
+// Whole files are read from GitHub at the head commit only when the reviewer turns them on.
+const wholeFiles = new Map<string, Promise<string>>()
+async function loadWholeFiles(): Promise<Record<string, string>> {
+  const sha = headSha.value
+  if (!sha) return {}
+  const wanted = prFiles.value.filter((f) => f.status !== 'removed').slice(0, 60)
+  const texts = await Promise.all(
+    wanted.map((f) => {
+      const key = `${sha}:${f.filename}`
+      let pending = wholeFiles.get(key)
+      if (!pending) {
+        pending = fetchFileLines(pr, sha, f.filename).then((lines) => lines.join('\n'))
+        pending.catch(() => wholeFiles.delete(key))
+        wholeFiles.set(key, pending)
+      }
+      return pending.catch(() => '')
+    }),
+  )
+  return Object.fromEntries(wanted.map((f, i) => [f.filename, texts[i]!]).filter(([, text]) => text))
+}
+async function claudeInput(options: ClaudeContextOptions): Promise<ClaudeContextInput> {
+  return {
     pr,
     title: info.value?.title ?? '',
     description: textOf(info.value?.descriptionHtml),
     notes: notesStore.notes.value,
     files: prFiles.value,
-    comments: claudeComments(),
+    comments: claudeCommentList.value,
+    meta: {
+      author: info.value?.author,
+      base: info.value?.base,
+      head: info.value?.head,
+      state: info.value?.state,
+      commits: commitList.value.map((c) => c.message.split('\n')[0]!),
+    },
+    contents: options.wholeFiles ? await loadWholeFiles() : undefined,
+  }
+}
+const claude = useClaude(
+  computed(() => prKey(pr)),
+  claudeInput,
+  () => ({
+    model: settings.value.claudeModel,
+    effort: settings.value.claudeEffort,
+    context: settings.value.claudeContext,
+    instructions: settings.value.claudeInstructions,
   }),
-  claudeModel,
 )
 provide(claudeKey, claude)
+// What the first message would hold, for the panel's "What Claude knows" list. Whole files are only sized once loaded.
+const claudeParts = computed(() =>
+  claudeContextParts({
+    pr,
+    title: info.value?.title ?? '',
+    description: textOf(info.value?.descriptionHtml),
+    notes: notesStore.notes.value,
+    files: prFiles.value,
+    comments: claudeCommentList.value,
+    meta: { author: info.value?.author, base: info.value?.base, head: info.value?.head, commits: commitList.value.map((c) => c.message) },
+  }),
+)
 const claudeOpen = shallowRef(false)
 const claudeSize = useResizable(DEFAULTS.claudeWidth, 320, 760, (width) => saveSetting('claudeWidth', width), 'right')
 const claudePanel = useTemplateRef<InstanceType<typeof ClaudePanel>>('claudePanel')
@@ -900,13 +946,13 @@ watch(
         />
         <ClaudePanel
           ref="claudePanel"
-          v-model:model="claudeModel"
           class="min-h-0 flex-1"
           :claude="claude"
-          :note-count="notesStore.notes.value.filter((n) => !n.resolved).length"
-          :file-count="prFiles.length"
-          :comment-count="claudeComments().length"
-          :has-description="Boolean(info?.descriptionHtml)"
+          :pr="pr"
+          :info="info"
+          :parts="claudeParts"
+          :settings="settings"
+          @change="saveClaude"
           @close="toggleClaude(false)"
         />
       </div>

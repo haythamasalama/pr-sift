@@ -8,7 +8,7 @@ export type NotePatch = Partial<Pick<Note, 'text' | 'line' | 'startLine' | 'line
 
 export interface NotesContext {
   notes: Ref<Note[]>
-  add: (note: NewNote) => Promise<void>
+  add: (note: NewNote) => Promise<Note>
   update: (id: string, patch: NotePatch) => Promise<void>
   remove: (id: string) => Promise<void>
   post: (note: Note) => Promise<void>
@@ -62,7 +62,7 @@ export function useNotes(key: Ref<string>) {
     notes,
     add: (note: NewNote) => {
       const created: Note = { ...note, id: crypto.randomUUID(), createdAt: Date.now() }
-      return mutate((list) => [...list, created])
+      return mutate((list) => [...list, created]).then(() => created)
     },
     update: (id: string, values: NotePatch) => patch(id, values),
     remove: (id: string) => mutate((list) => list.filter((n) => n.id !== id)),

@@ -9,6 +9,15 @@ export interface ClaudeComment {
   line?: number
 }
 
+export interface ClaudePrMeta {
+  author?: string
+  base?: string
+  head?: string
+  state?: string
+  /** Commit subjects, oldest first. */
+  commits?: string[]
+}
+
 export interface ClaudeContextInput {
   pr: PrRef
   title: string
@@ -16,70 +25,200 @@ export interface ClaudeContextInput {
   notes: Note[]
   files: PrFile[]
   comments: ClaudeComment[]
+  meta?: ClaudePrMeta
+  /** Whole files at the head commit, by path, when the reviewer asked for them. */
+  contents?: Record<string, string>
 }
 
-export const CLAUDE_SYSTEM = [
-  'You help a developer review a GitHub pull request inside PR Sift, a code review extension.',
-  'The pull request, its diff, the reviewer’s private notes and the comments so far are in the first message.',
-  'You cannot run commands or open files: answer from what you were given, and say so when something you need is not there.',
-  'Be direct and specific. Name files and line numbers. Prefer short answers; use a code block for any code you propose.',
-  'Reply in the language the reviewer writes in.',
-].join('\n')
+export interface ClaudeContextOptions {
+  description: boolean
+  diff: boolean
+  notes: boolean
+  comments: boolean
+  wholeFiles: boolean
+}
+
+export const CLAUDE_CONTEXT_DEFAULTS: ClaudeContextOptions = {
+  description: true,
+  diff: true,
+  notes: true,
+  comments: true,
+  wholeFiles: false,
+}
+
+export type ClaudePartId = 'pr' | keyof ClaudeContextOptions
+
+export interface ClaudeContextPart {
+  id: ClaudePartId
+  label: string
+  /** Characters this part adds to the first message. */
+  size: number
+  lines: string[]
+}
 
 const DIFF_BUDGET = 160_000
+const FILES_BUDGET = 200_000
+const HUNK_LINES = 80
 
-function notesSection(notes: Note[], files: PrFile[]): string[] {
-  const open = notes.filter((n) => !n.resolved).sort((a, b) => a.file.localeCompare(b.file) || startOf(a) - startOf(b))
-  if (!open.length) return []
-  const patches = new Map(files.map((f) => [f.filename, f.patch]))
-  const out = ['', '# My private notes']
-  for (const n of open) out.push('', ...noteBlock(n, patches.get(n.file)))
-  return out
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+const stat = (f: PrFile) => `${f.status}, +${f.additions} −${f.deletions}`
+
+/** The hunk a note sits in, so Claude sees the change around it, cut to a window around the note when it is long. */
+export function noteHunk(patch: string | undefined, note: Note): string {
+  if (!patch) return noteContext(patch, note)
+  const lines = patch.replace(/\n$/, '').split('\n')
+  let oldNo = 0
+  let newNo = 0
+  let hunkStart = -1
+  let at = -1
+  let hunkEnd = lines.length
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!
+    const head = line.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)/)
+    if (head) {
+      if (at !== -1) {
+        hunkEnd = i
+        break
+      }
+      oldNo = Number(head[1])
+      newNo = Number(head[2])
+      hunkStart = i
+      continue
+    }
+    const removed = line.startsWith('-')
+    const added = line.startsWith('+')
+    const no = note.side === 'new' ? newNo : oldNo
+    const matches = (note.side === 'new' ? !removed : !added) && no === note.line
+    if (!added) oldNo++
+    if (!removed) newNo++
+    if (matches && at === -1) at = i
+  }
+  if (at === -1) return noteContext(patch, note)
+  const from = Math.max(hunkStart + 1, at - HUNK_LINES / 2)
+  const to = Math.min(hunkEnd, from + HUNK_LINES)
+  return lines.slice(from, to).join('\n')
 }
 
 function noteBlock(n: Note, patch: string | undefined): string[] {
   return [
     `## ${n.file}, ${describeLines(n)} (${n.side === 'new' ? 'new code' : 'removed code'})`,
+    `The note is on: \`${n.lineText.trim().replace(/`/g, "'")}\``,
     '```diff',
-    noteContext(patch, n),
+    noteHunk(patch, n),
     '```',
+    ...(n.quote ? [`Selected: \`${n.quote.replace(/`/g, "'")}\``] : []),
     `Note: ${n.text}`,
   ]
 }
 
-function diffSection(files: PrFile[], budget: number): string[] {
-  const out = ['', '# Diff']
+function prPart(input: ClaudeContextInput): ClaudeContextPart {
+  const { pr, title, meta = {}, files } = input
+  const commits = meta.commits ?? []
+  const lines = [
+    `# Pull request ${pr.owner}/${pr.repo}#${pr.number}: ${title}`,
+    `URL: https://github.com/${pr.owner}/${pr.repo}/pull/${pr.number}`,
+  ]
+  if (meta.author) lines.push(`Author: ${meta.author}`)
+  if (meta.head || meta.base) lines.push(`Branches: ${meta.head ?? '?'} into ${meta.base ?? '?'}`)
+  if (meta.state) lines.push(`State: ${meta.state}`)
+  if (commits.length) lines.push('', `## Commits (${commits.length})`, ...commits.map((c, i) => `${i + 1}. ${c}`))
+  lines.push('', `## Changed files (${files.length})`, ...files.map((f) => `- ${f.filename} (${stat(f)})`))
+  const bits = ['Title, author, branches']
+  if (commits.length) bits.push(plural(commits.length, 'commit'))
+  bits.push(plural(files.length, 'file name'))
+  return { id: 'pr', label: bits.join(', '), size: 0, lines }
+}
+
+function diffLines(files: PrFile[]): string[] {
+  const out = ['# Diff']
   const left: string[] = []
   let used = 0
   for (const f of files) {
-    const head = `## ${f.filename} (${f.status}, +${f.additions} −${f.deletions})`
     const patch = f.patch ?? ''
-    if (!patch || used + patch.length > budget) {
-      left.push(`- ${f.filename} (${f.status}, +${f.additions} −${f.deletions})${patch ? '' : ', no text diff'}`)
+    if (!patch || used + patch.length > DIFF_BUDGET) {
+      left.push(`- ${f.filename}${patch ? ' (too long to include)' : ' (no text diff)'}`)
       continue
     }
     used += patch.length
-    out.push('', head, '```diff', patch, '```')
+    out.push('', `## ${f.filename} (${stat(f)})`, '```diff', patch, '```')
   }
-  if (left.length) out.push('', 'Files whose diff is not included here:', ...left)
+  if (left.length) out.push('', 'Diff not included for:', ...left)
   return out
 }
 
-/** The first message of a conversation: everything Claude needs to know about the pull request. */
-export function buildClaudeContext(input: ClaudeContextInput, budget = DIFF_BUDGET): string {
-  const { pr, title, description, notes, files, comments } = input
-  const out = [
-    `# Pull request ${pr.owner}/${pr.repo}#${pr.number}: ${title}`,
-    `https://github.com/${pr.owner}/${pr.repo}/pull/${pr.number}`,
-  ]
-  if (description.trim()) out.push('', '# Description', description.trim())
-  out.push(...notesSection(notes, files))
-  if (comments.length) {
-    out.push('', '# Comments on GitHub')
-    for (const c of comments) out.push('', `${c.author}${c.file ? ` on ${c.file}${c.line ? `:${c.line}` : ''}` : ''}:`, c.body.trim())
+function filesLines(contents: Record<string, string>): string[] {
+  const out = ['# Whole files at the head commit']
+  let used = 0
+  for (const [path, text] of Object.entries(contents)) {
+    if (used + text.length > FILES_BUDGET) {
+      out.push('', `## ${path}`, '(left out: too long)')
+      continue
+    }
+    used += text.length
+    out.push('', `## ${path}`, '```', text, '```')
   }
-  out.push(...diffSection(files, budget))
-  return out.join('\n')
+  return out
+}
+
+/** Every part of the first message, with its size, so the panel can show what Claude knows and let the reviewer choose. */
+export function claudeContextParts(input: ClaudeContextInput): ClaudeContextPart[] {
+  const open = input.notes.filter((n) => !n.resolved).sort((a, b) => a.file.localeCompare(b.file) || startOf(a) - startOf(b))
+  const patches = new Map(input.files.map((f) => [f.filename, f.patch]))
+  const parts: ClaudeContextPart[] = [prPart(input)]
+  if (input.description.trim())
+    parts.push({ id: 'description', label: 'Description', size: 0, lines: ['# Description', input.description.trim()] })
+  parts.push({ id: 'diff', label: `Diff of ${plural(input.files.length, 'file')}`, size: 0, lines: diffLines(input.files) })
+  if (open.length)
+    parts.push({
+      id: 'notes',
+      label: plural(open.length, 'open note'),
+      size: 0,
+      lines: ['# My private notes', ...open.flatMap((n) => ['', ...noteBlock(n, patches.get(n.file))])],
+    })
+  if (input.comments.length)
+    parts.push({
+      id: 'comments',
+      label: plural(input.comments.length, 'GitHub comment'),
+      size: 0,
+      lines: [
+        '# Comments on GitHub',
+        ...input.comments.flatMap((c) => ['', `${c.author}${c.file ? ` on ${c.file}${c.line ? `:${c.line}` : ''}` : ''}:`, c.body.trim()]),
+      ],
+    })
+  parts.push({
+    id: 'wholeFiles',
+    label: 'Whole files, not only the changed lines',
+    size: 0,
+    lines: input.contents ? filesLines(input.contents) : [],
+  })
+  for (const p of parts) p.size = p.lines.join('\n').length
+  return parts
+}
+
+/** The first message of a conversation: the parts the reviewer kept. */
+export function buildClaudeContext(input: ClaudeContextInput, options: ClaudeContextOptions = CLAUDE_CONTEXT_DEFAULTS): string {
+  return claudeContextParts(input)
+    .filter((p) => p.id === 'pr' || options[p.id])
+    .filter((p) => p.lines.length)
+    .map((p) => p.lines.join('\n'))
+    .join('\n\n')
+}
+
+/** Who Claude is and which pull request it is looking at, so every answer is about this one. */
+export function buildClaudeSystem(input: Pick<ClaudeContextInput, 'pr' | 'title' | 'meta'>, instructions = ''): string {
+  const { pr, title, meta = {} } = input
+  const lines = [
+    `You are a senior engineer helping a reviewer review GitHub pull request ${pr.owner}/${pr.repo}#${pr.number}, "${title}"${meta.author ? ` by ${meta.author}` : ''}${meta.head && meta.base ? ` (${meta.head} into ${meta.base})` : ''}.`,
+    'You are inside PR Sift, the reviewer’s code review tool. The first message holds this pull request: its details, the diff, the reviewer’s private notes and the comments on GitHub.',
+    'Everything you say is about this pull request unless the reviewer asks otherwise.',
+    'You cannot run commands, open files or browse: answer from what you were given, and say plainly what you would need when something is missing.',
+    'When the reviewer asks about a note, look at the exact lines it is on, decide whether the concern is real, and explain why with the code.',
+    'Be direct and specific: name files and line numbers, quote the lines you mean, and propose code in a fenced block with its language.',
+    'Keep answers short unless asked for detail. No preamble.',
+    'Reply in the language the reviewer writes in. Keep code, identifiers and file names as they are.',
+  ]
+  if (instructions.trim()) lines.push('', 'The reviewer’s own instructions:', instructions.trim())
+  return lines.join('\n')
 }
 
 /** What is sent for one question: the context first time only, then any notes attached to this question. */

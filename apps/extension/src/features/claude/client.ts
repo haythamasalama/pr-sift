@@ -12,6 +12,7 @@ export interface AskOptions {
   system: string
   sessionId?: string
   model?: string
+  effort?: string
 }
 
 type Listener = (event: HostEvent | { kind: 'disconnected'; error: string }) => void

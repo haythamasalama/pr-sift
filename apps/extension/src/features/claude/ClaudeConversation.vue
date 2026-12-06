@@ -7,7 +7,7 @@ import { describeLines } from '@pr-sift/core'
 import type { Note } from '../../lib/types'
 import { useNotesContext } from '../notes/useNotes'
 import Markdown from './Markdown.vue'
-import type { ClaudeContext, ClaudeMessage } from './useClaude'
+import { NOTE_QUESTION, type ClaudeContext, type ClaudeMessage } from './useClaude'
 
 const {
   claude,
@@ -20,19 +20,22 @@ const {
 const notes = useNotesContext()
 const messages = computed(() => claude.threads.value[thread]?.messages ?? [])
 const live = computed(() => claude.live.value[thread] ?? null)
-const ready = computed(() => claude.connection.value === 'ready')
 const draft = shallowRef('')
 const scroller = useTemplateRef<HTMLElement>('scroller')
 const input = useTemplateRef<HTMLTextAreaElement>('input')
 
 const noteOf = (id: string | undefined) => (id ? notes.notes.value.find((n) => n.id === id) : undefined)
 
+// In a note's thread an empty first message sends the note as it is.
+const noteFirst = computed(() => Boolean(about) && !messages.value.length)
 function send(text = draft.value) {
-  if (!text.trim() || live.value || !ready.value) return
+  const question = text.trim() || (noteFirst.value ? NOTE_QUESTION : '')
+  if (!question || live.value) return
   // In a note's thread the note goes with the first question; later ones continue the same session.
-  claude.send(thread, text, about && !messages.value.length ? about : undefined)
+  void claude.send(thread, question, noteFirst.value ? about : undefined)
   draft.value = ''
 }
+const NOTE_SUGGESTIONS = ['Is this a real problem?', 'Suggest a fix', 'Write it as a review comment']
 defineExpose({ send, focus: () => input.value?.focus() })
 
 function onKey(e: KeyboardEvent) {
@@ -129,16 +132,17 @@ watch(
 
     <div :class="compact ? '' : 'border-t px-3 pt-2.5 pb-3'">
       <slot name="above-input" />
-      <div
-        class="flex items-end gap-2 rounded-lg border bg-background px-3 py-1.5 focus-within:border-ring"
-        :class="ready ? '' : 'opacity-50'"
-      >
+      <div v-if="noteFirst && !live" class="flex flex-wrap gap-1.5 pb-2">
+        <Button v-for="s in NOTE_SUGGESTIONS" :key="s" variant="outline" size="xs" class="h-6 text-xs font-normal" @click="send(s)">{{
+          s
+        }}</Button>
+      </div>
+      <div class="flex items-end gap-2 rounded-lg border bg-background px-3 py-1.5 focus-within:border-ring">
         <textarea
           ref="input"
           v-model="draft"
           :rows="compact ? 1 : 2"
           :placeholder="placeholder"
-          :disabled="!ready"
           aria-label="Message Claude"
           class="field-sizing-content max-h-40 min-h-7 flex-1 resize-none bg-transparent py-1 text-[13px] outline-none placeholder:text-muted-foreground"
           @keydown="onKey"
@@ -147,7 +151,13 @@ watch(
         <Button v-if="live" size="icon-sm" class="mb-0.5 size-7 shrink-0" aria-label="Stop" title="Stop" @click="claude.stop(thread)"
           ><Square class="fill-current"
         /></Button>
-        <Button v-else size="icon-sm" class="mb-0.5 size-7 shrink-0" aria-label="Send" :disabled="!draft.trim() || !ready" @click="send()"
+        <Button
+          v-else
+          size="icon-sm"
+          class="mb-0.5 size-7 shrink-0"
+          aria-label="Send"
+          :disabled="!draft.trim() && !noteFirst"
+          @click="send()"
           ><ArrowUp
         /></Button>
       </div>
