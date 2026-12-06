@@ -7,7 +7,7 @@ import type { DiffMode, Note } from '../../src/lib/types'
 export function notesContext(overrides: Partial<NotesContext> = {}, notes: Note[] = []): NotesContext {
   return {
     notes: shallowRef(notes),
-    add: vi.fn(async () => {}),
+    add: vi.fn(async (note) => ({ ...note, id: 'new', createdAt: 0 })),
     update: vi.fn(async () => {}),
     remove: vi.fn(async () => {}),
     post: vi.fn(async () => {}),

@@ -109,6 +109,45 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, send) => {
   return true
 })
 
+// The Claude panel talks to Claude Code on this computer through a native messaging host. Each review keeps one
+// port; the host starts with the first question and stops when the review closes.
+const CLAUDE_HOST = 'me.haythamasalama.pr_sift'
+const CLAUDE_TYPES = new Set(['status', 'login', 'chat', 'cancel'])
+
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== 'claude' || port.sender?.id !== chrome.runtime.id) return
+  let native: chrome.runtime.Port | null = null
+  const tell = (msg: unknown) => {
+    try {
+      port.postMessage(msg)
+    } catch {
+      return
+    }
+  }
+  const open = () => {
+    if (native) return native
+    const next = chrome.runtime.connectNative(CLAUDE_HOST)
+    next.onMessage.addListener(tell)
+    next.onDisconnect.addListener(() => {
+      tell({ kind: 'disconnected', error: chrome.runtime.lastError?.message ?? 'Claude Code stopped.' })
+      if (native === next) native = null
+    })
+    return (native = next)
+  }
+  port.onMessage.addListener((msg: { type?: string; id?: string }) => {
+    if (!msg || typeof msg.id !== 'string' || !CLAUDE_TYPES.has(msg.type ?? '')) return
+    try {
+      open().postMessage(msg)
+    } catch (e) {
+      tell({ kind: 'disconnected', error: e instanceof Error ? e.message : String(e) })
+    }
+  })
+  port.onDisconnect.addListener(() => {
+    native?.disconnect()
+    native = null
+  })
+})
+
 chrome.action.onClicked.addListener(() => {
   void chrome.runtime.openOptionsPage()
 })
