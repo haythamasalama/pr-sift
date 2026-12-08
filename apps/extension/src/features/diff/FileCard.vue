@@ -15,6 +15,7 @@ import DiffTable from './DiffTable.vue'
 import { useFileContext } from './fileContext'
 import FileStatusIcon from './FileStatusIcon.vue'
 import { useFreshness } from '../review/freshness'
+import { mountWhenIdle } from '../../lib/mountQueue'
 
 const { file, viewed } = defineProps<{ file: PrFile; viewed: boolean }>()
 const fresh = useFreshness(() => file)
@@ -38,10 +39,7 @@ const mode = computed(() => override.value ?? globalMode.value)
 watch(globalMode, () => (override.value = null))
 
 const el = useTemplateRef<HTMLElement>('el')
-const body = useTemplateRef<HTMLElement>('body')
 const seen = shallowRef(false)
-const editing = shallowRef(false)
-const measuredHeight = shallowRef(0)
 const expandCommand = useExpandCommand(cardsExpandKey)
 // A card that mounts after an expand or collapse all follows it, not just its viewed state.
 const collapsed = shallowRef(expandCommand?.value.n ? !expandCommand.value.open : viewed)
@@ -72,29 +70,38 @@ async function copy(text: string) {
   setTimeout(() => (copied.value = false), 1500)
 }
 const estimatedHeight = computed(() => (file.patch ? Math.min(file.patch.split('\n').length * 18 + 8, 40000) : 64))
+// The code is built when the card comes near the screen, or else when the browser is idle, and then it stays, so the
+// browser's find (Ctrl+F or Cmd+F) can reach every file. Off screen it costs little: content-visibility skips its
+// layout and paint until it is scrolled to. A collapsed card keeps its code hidden until found: find still matches
+// inside it, and a match opens the card.
 let observer: IntersectionObserver | undefined
+let dropIdle = () => {}
 
 onMounted(() => {
   observer = new IntersectionObserver(
     (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          seen.value = true
-        } else if (seen.value && !editing.value) {
-          measuredHeight.value = body.value?.offsetHeight ?? measuredHeight.value
-          seen.value = false
-        }
-      }
+      if (entries.some((e) => e.isIntersecting)) show()
     },
     { rootMargin: '1500px 0px' },
   )
   if (el.value) observer.observe(el.value)
+  dropIdle = mountWhenIdle(show)
 })
-onBeforeUnmount(() => observer?.disconnect())
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  dropIdle()
+})
+
+function show() {
+  if (seen.value) return
+  seen.value = true
+  observer?.disconnect()
+  dropIdle()
+}
 
 function reveal() {
   collapsed.value = false
-  seen.value = true
+  show()
 }
 
 async function showComments() {
@@ -196,19 +203,12 @@ defineExpose({ reveal, flash, el })
       </Button>
     </div>
 
-    <template v-if="!collapsed">
-      <div v-if="seen" ref="body">
-        <DiffTable
-          v-if="file.patch"
-          :filename="file.filename"
-          :patch="file.patch"
-          :mode="mode"
-          :expandable="expandable"
-          @editing="editing = $event"
-        />
+    <div v-if="seen" :hidden.attr="collapsed ? 'until-found' : undefined" @beforematch="collapsed = false">
+      <div data-code :style="{ contentVisibility: 'auto', containIntrinsicSize: `auto ${estimatedHeight}px` }">
+        <DiffTable v-if="file.patch" :filename="file.filename" :patch="file.patch" :mode="mode" :expandable="expandable" />
         <p v-else class="p-4 text-xs text-muted-foreground">No inline diff available (binary, renamed without changes, or too large).</p>
       </div>
-      <div v-else :style="{ height: (measuredHeight || estimatedHeight) + 'px' }" />
-    </template>
+    </div>
+    <div v-else-if="!collapsed" :style="{ height: estimatedHeight + 'px' }" />
   </section>
 </template>

@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { computed, shallowRef } from 'vue'
 import { freshnessKey, type Freshness } from '../../../src/features/review/freshness'
 import { describe, expect, it } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
 import FileCard from '../../../src/features/diff/FileCard.vue'
 import { fileContextKey } from '../../../src/features/diff/fileContext'
 import { cardsExpandKey, type ExpandCommand } from '../../../src/features/tree/expandContext'
@@ -39,6 +40,26 @@ describe('FileCard', () => {
     expect(mountCard({ fresh: 'new' }).text()).toContain('Added')
     expect(mountCard({ fresh: 'changed' }).text()).toContain('Updated')
     expect(mountCard().text()).not.toContain('Changed since last view')
+  })
+
+  it('builds the code of an off-screen file when the browser is idle, so find in page reaches it', async () => {
+    const wrapper = mountCard()
+    const code = () => wrapper.find('[data-code]')
+    expect(code().exists()).toBe(false)
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    await flushPromises()
+    expect(code().exists()).toBe(true)
+  })
+
+  it('keeps the code of a collapsed file findable, and opens it when find lands inside', async () => {
+    const wrapper = mountCard({ viewed: true })
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    await flushPromises()
+    const hidden = wrapper.find('[hidden="until-found"]')
+    expect(hidden.find('[data-code]').exists()).toBe(true)
+    await hidden.trigger('beforematch')
+    expect(wrapper.find('[hidden]').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Collapse file"]').exists()).toBe(true)
   })
 
   it('collapses the body of a viewed file and restores it when unmarked', async () => {
