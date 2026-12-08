@@ -65,6 +65,10 @@ import { freshnessKey, type Freshness } from './freshness'
 import { UPDATED_CHIP } from '../filters/useFileFilter'
 import { REVIEWS_URL } from '../../lib/updates'
 import { coverPage } from '../../lib/coverPage'
+import ClaudePanel from '../claude/ClaudePanel.vue'
+import { claudeKey, useClaude } from '../claude/useClaude'
+import { claudeContextParts } from '@pr-sift/core'
+import type { ClaudeComment, ClaudeContextInput, ClaudeContextOptions } from '@pr-sift/core'
 
 const { pr, externalUpdate = false } = defineProps<{ pr: PrRef; externalUpdate?: boolean }>()
 const emit = defineEmits<{ close: []; refreshed: [] }>()
@@ -284,6 +288,103 @@ provide(notesKey, {
   },
 })
 
+// Claude: one conversation per pull request, plus one per note, answered by Claude Code on this computer.
+const textOf = (html: string | undefined) =>
+  html ? (new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '').trim() : ''
+const claudeCommentList = computed<ClaudeComment[]>(() => {
+  const c = conversation.value
+  if (!c) return []
+  const out: ClaudeComment[] = c.discussion.map((m) => ({ author: m.author, body: textOf(m.bodyHtml) }))
+  for (const threads of c.threads.values())
+    for (const t of threads)
+      for (const m of t.comments) out.push({ author: m.author, body: textOf(m.bodyHtml), file: t.path, line: t.line })
+  return out.filter((m) => m.body)
+})
+function saveClaude<K extends 'claudeModel' | 'claudeEffort' | 'claudeContext' | 'claudeInstructions'>(key: K, value: Settings[K]) {
+  settings.value = { ...settings.value, [key]: value }
+  void saveSetting(key, value)
+}
+// Whole files are read from GitHub at the head commit only when the reviewer turns them on.
+const wholeFiles = new Map<string, Promise<string>>()
+async function loadWholeFiles(): Promise<Record<string, string>> {
+  const sha = headSha.value
+  if (!sha) return {}
+  const wanted = prFiles.value.filter((f) => f.status !== 'removed').slice(0, 60)
+  const texts = await Promise.all(
+    wanted.map((f) => {
+      const key = `${sha}:${f.filename}`
+      let pending = wholeFiles.get(key)
+      if (!pending) {
+        pending = fetchFileLines(pr, sha, f.filename).then((lines) => lines.join('\n'))
+        pending.catch(() => wholeFiles.delete(key))
+        wholeFiles.set(key, pending)
+      }
+      return pending.catch(() => '')
+    }),
+  )
+  return Object.fromEntries(wanted.map((f, i) => [f.filename, texts[i]!]).filter(([, text]) => text))
+}
+async function claudeInput(options: ClaudeContextOptions): Promise<ClaudeContextInput> {
+  return {
+    pr,
+    title: info.value?.title ?? '',
+    description: textOf(info.value?.descriptionHtml),
+    notes: notesStore.notes.value,
+    files: prFiles.value,
+    comments: claudeCommentList.value,
+    meta: {
+      author: info.value?.author,
+      base: info.value?.base,
+      head: info.value?.head,
+      state: info.value?.state,
+      commits: commitList.value.map((c) => c.message.split('\n')[0]!),
+    },
+    contents: options.wholeFiles ? await loadWholeFiles() : undefined,
+  }
+}
+const claude = useClaude(
+  computed(() => prKey(pr)),
+  claudeInput,
+  () => ({
+    model: settings.value.claudeModel,
+    effort: settings.value.claudeEffort,
+    context: settings.value.claudeContext,
+    instructions: settings.value.claudeInstructions,
+  }),
+)
+provide(claudeKey, claude)
+// What the first message would hold, for the panel's "What Claude knows" list. Whole files are only sized once loaded.
+const claudeParts = computed(() =>
+  claudeContextParts({
+    pr,
+    title: info.value?.title ?? '',
+    description: textOf(info.value?.descriptionHtml),
+    notes: notesStore.notes.value,
+    files: prFiles.value,
+    comments: claudeCommentList.value,
+    meta: { author: info.value?.author, base: info.value?.base, head: info.value?.head, commits: commitList.value.map((c) => c.message) },
+  }),
+)
+const claudeOpen = shallowRef(false)
+const claudeSize = useResizable(DEFAULTS.claudeWidth, 320, 760, (width) => saveSetting('claudeWidth', width), 'right')
+const claudePanel = useTemplateRef<InstanceType<typeof ClaudePanel>>('claudePanel')
+async function toggleClaude(open = !claudeOpen.value) {
+  claudeOpen.value = open
+  void saveSetting('claudeOpen', open)
+  if (!open) return
+  await nextTick()
+  claudePanel.value?.focus()
+}
+function onClaudeKey(e: KeyboardEvent) {
+  if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.code !== 'KeyJ') return
+  e.preventDefault()
+  void toggleClaude()
+}
+const gridColumns = computed(() => {
+  if (compact.value) return '1fr'
+  return claudeOpen.value ? `${sidebarWidth.value}px 1fr ${claudeSize.width.value}px` : `${sidebarWidth.value}px 1fr`
+})
+
 const fileLines = new Map<string, Promise<string[]>>()
 provide(fileContextKey, {
   canExpand: computed(() => headSha.value !== ''),
@@ -472,12 +573,14 @@ async function onUndoKey(e: KeyboardEvent) {
 onMounted(() => {
   window.addEventListener('keydown', onUndoKey, true)
   window.addEventListener('keydown', onPushKey)
+  window.addEventListener('keydown', onClaudeKey, true)
   window.addEventListener('focus', reloadConversationOnReturn)
   document.addEventListener('visibilitychange', reloadConversationOnReturn)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onUndoKey, true)
   window.removeEventListener('keydown', onPushKey)
+  window.removeEventListener('keydown', onClaudeKey, true)
   window.removeEventListener('focus', reloadConversationOnReturn)
   document.removeEventListener('visibilitychange', reloadConversationOnReturn)
 })
@@ -503,6 +606,8 @@ onMounted(async () => {
   showResolved.value = settings.value.showResolved
   sidebarSize.set(settings.value.sidebarWidth)
   collapsed.value = settings.value.sidebarCollapsed
+  claudeSize.set(settings.value.claudeWidth)
+  claudeOpen.value = settings.value.claudeOpen
   await load(pr)
   emit('refreshed')
 })
@@ -533,8 +638,10 @@ watch(
       :note-count="notesStore.notes.value.filter((n) => !n.resolved).length"
       :compact="compact"
       :loading="status === 'loading'"
+      :claude-open="claudeOpen"
       @toggle-sidebar="sidebarOpen = !sidebarOpen"
       @open-notes="notesOpen = true"
+      @toggle-claude="toggleClaude()"
       @close="emit('close')"
     >
       <template #meta>
@@ -647,8 +754,8 @@ watch(
     <div
       v-else
       class="relative grid min-h-0 flex-1"
-      :class="sidebarSize.dragging.value ? 'select-none' : ''"
-      :style="{ gridTemplateColumns: compact ? '1fr' : `${sidebarWidth}px 1fr` }"
+      :class="sidebarSize.dragging.value || claudeSize.dragging.value ? 'select-none' : ''"
+      :style="{ gridTemplateColumns: gridColumns }"
     >
       <div v-if="compact && sidebarOpen" class="absolute inset-0 z-20 bg-black/40" @click="sidebarOpen = false" />
       <aside
@@ -820,6 +927,35 @@ watch(
           <FileList ref="list" :files="filter.inScope.value" :viewed="viewed" @set-viewed="setViewed" />
         </div>
       </main>
+      <div v-if="compact && claudeOpen" class="absolute inset-0 z-20 bg-black/40" @click="toggleClaude(false)" />
+      <div
+        v-if="claudeOpen"
+        class="flex min-h-0 flex-col border-l"
+        :class="compact ? 'absolute inset-y-0 right-0 z-30 w-[min(26rem,92vw)] shadow-xl' : 'relative'"
+      >
+        <div
+          v-if="!compact"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize Claude panel"
+          title="Drag to resize · double-click to reset"
+          class="group/resize absolute inset-y-0 -left-1 z-20 w-2 cursor-col-resize transition-colors hover:bg-emphasis/25"
+          :class="claudeSize.dragging.value ? 'bg-emphasis/35' : ''"
+          @pointerdown.prevent="claudeSize.start"
+          @dblclick="claudeSize.set(DEFAULTS.claudeWidth)"
+        />
+        <ClaudePanel
+          ref="claudePanel"
+          class="min-h-0 flex-1"
+          :claude="claude"
+          :pr="pr"
+          :info="info"
+          :parts="claudeParts"
+          :settings="settings"
+          @change="saveClaude"
+          @close="toggleClaude(false)"
+        />
+      </div>
     </div>
 
     <SettingsSheet v-model:open="settingsOpen" :section="settingsSection" :files="files" />

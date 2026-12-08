@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, shallowRef, useTemplateRef } from 'vue'
-import { ChevronDown, ChevronUp, ExternalLink } from '@lucide/vue'
+import { ChevronDown, ChevronUp, ExternalLink, Sparkle } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { stepRange, type LineRange } from '@pr-sift/core'
 import type { DiffRow, Note } from '../../lib/types'
+import { useClaudeContext } from '../claude/useClaude'
 
 const {
   quote = '',
@@ -12,8 +13,16 @@ const {
   rows,
   side,
   range,
-} = defineProps<{ quote?: string; initial?: string; rows?: DiffRow[]; side?: Note['side']; range?: LineRange }>()
-const emit = defineEmits<{ save: [text: string, range: LineRange | undefined]; cancel: []; openGithub: []; range: [range: LineRange] }>()
+  canAsk = false,
+} = defineProps<{ quote?: string; initial?: string; rows?: DiffRow[]; side?: Note['side']; range?: LineRange; canAsk?: boolean }>()
+const emit = defineEmits<{
+  save: [text: string, range: LineRange | undefined, ask: boolean]
+  cancel: []
+  openGithub: []
+  range: [range: LineRange]
+}>()
+// Saving and asking Claude in one step is offered on new notes when the Claude panel is available.
+const askable = computed(() => canAsk && Boolean(useClaudeContext()))
 
 const text = shallowRef(initial)
 const current = shallowRef<LineRange | undefined>(range)
@@ -33,8 +42,8 @@ function move(edge: 'start' | 'end', dir: -1 | 1) {
   emit('range', current.value)
 }
 
-function save() {
-  if (text.value.trim()) emit('save', text.value.trim(), current.value)
+function save(ask = false) {
+  if (text.value.trim()) emit('save', text.value.trim(), current.value, ask && askable.value)
 }
 </script>
 
@@ -64,14 +73,21 @@ function save() {
       ref="area"
       v-model="text"
       rows="3"
-      placeholder="Private note — only you see it. Ctrl/⌘+Enter to save"
+      :placeholder="
+        askable
+          ? 'Private note — only you see it. ⌘+Enter to save, ⌘+Shift+Enter to ask Claude'
+          : 'Private note — only you see it. Ctrl/⌘+Enter to save'
+      "
       class="min-h-16 bg-background text-xs md:text-xs"
-      @keydown.enter.ctrl.prevent="save"
-      @keydown.enter.meta.prevent="save"
+      @keydown.enter.ctrl.prevent="save($event.shiftKey)"
+      @keydown.enter.meta.prevent="save($event.shiftKey)"
       @keydown.esc.stop="emit('cancel')"
     />
     <div class="flex items-center gap-2">
-      <Button size="sm" :disabled="!text.trim()" @click="save">Save note</Button>
+      <Button size="sm" :variant="askable ? 'outline' : 'default'" :disabled="!text.trim()" @click="save()">Save note</Button>
+      <Button v-if="askable" size="sm" :disabled="!text.trim()" @click="save(true)">
+        <Sparkle class="fill-claude text-claude" /> Save and ask Claude
+      </Button>
       <Button size="sm" variant="outline" @click="emit('cancel')">Cancel</Button>
       <span class="flex-1" />
       <Button size="sm" variant="ghost" title="Open this line on GitHub" @click="emit('openGithub')">

@@ -2,6 +2,25 @@ import { vi } from 'vitest'
 
 type Responder = (message: { type: string; [key: string]: unknown }) => unknown
 
+/** A runtime port whose listeners can be fired from a test. */
+export function fakePort(name = '') {
+  const messageListeners: ((msg: unknown) => void)[] = []
+  const disconnectListeners: (() => void)[] = []
+  const port = {
+    name,
+    sender: { id: 'test-extension' } as { id?: string },
+    postMessage: vi.fn((_msg: unknown) => {}),
+    disconnect: vi.fn(() => {}),
+    onMessage: { addListener: (l: (msg: unknown) => void) => messageListeners.push(l) },
+    onDisconnect: { addListener: (l: () => void) => disconnectListeners.push(l) },
+    emit: (msg: unknown) => messageListeners.forEach((l) => l(msg)),
+    drop: () => disconnectListeners.forEach((l) => l()),
+  }
+  return port
+}
+
+export type FakePort = ReturnType<typeof fakePort>
+
 export function installChrome(responder: Responder = () => ({ ok: false, status: 401, data: { message: 'no token' } })) {
   const store: Record<string, unknown> = {}
   const sent: { type: string; [key: string]: unknown }[] = []
@@ -39,8 +58,21 @@ export function installChrome(responder: Responder = () => ({ ok: false, status:
     removeListener: vi.fn((_listener: T) => {}),
   })
 
+  const natives: FakePort[] = []
+  const connections: FakePort[] = []
   const chrome = {
     runtime: {
+      connectNative: vi.fn((_host: string) => {
+        const port = fakePort('native')
+        natives.push(port)
+        return port
+      }),
+      connect: vi.fn((info: { name: string }) => {
+        const port = fakePort(info.name)
+        connections.push(port)
+        return port
+      }),
+      onConnect: event<(port: FakePort) => void>(),
       id: 'test-extension',
       lastError: undefined,
       sendMessage: vi.fn((message: { type: string }, callback?: (response: unknown) => void) => {
@@ -84,7 +116,7 @@ export function installChrome(responder: Responder = () => ({ ok: false, status:
   }
 
   vi.stubGlobal('chrome', chrome)
-  return { store, sessionStore, sent, chrome }
+  return { store, sessionStore, sent, chrome, natives, connections }
 }
 
 export function invalidateExtension() {

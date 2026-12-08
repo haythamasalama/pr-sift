@@ -1,6 +1,6 @@
 export * from '@pr-sift/core'
 
-import type { MergeMethod } from '@pr-sift/core'
+import type { ClaudeContextOptions, MergeMethod } from '@pr-sift/core'
 
 export type DiffMode = 'unified' | 'split'
 
@@ -49,4 +49,12 @@ export interface Settings {
   showResolved: boolean
   sidebarCollapsed: boolean
   assistant: 'claude-code' | 'codex' | 'cursor' | 'copilot' | 'claude' | 'chatgpt' | 'clipboard'
+  claudeOpen: boolean
+  claudeWidth: number
+  claudeModel: string
+  claudeEffort: ClaudeEffort
+  claudeContext: ClaudeContextOptions
+  claudeInstructions: string
 }
+
+export type ClaudeEffort = 'low' | 'medium' | 'high' | 'max'
