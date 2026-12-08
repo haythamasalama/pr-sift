@@ -3,6 +3,13 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## Unreleased
+
+### Fixed
+
+- Review: Find in page reaches every file in the pull request, not only the files near the screen. A collapsed file
+  opens by itself when a match is inside it.
+
 ## 1.6.1 - 2026-12-05
 
 ### Fixed
