@@ -34,6 +34,12 @@ describe('anchorOf', () => {
 })
 
 describe('buildReviewPrompt', () => {
+  it('names a branch when the changes are not a pull request', () => {
+    const prompt = buildReviewPrompt('the branch feature/cart of acme/shop', '', [note({ text: 'Check this' })], [])
+    expect(prompt.split('\n')[0]).toBe("I'm reviewing the branch feature/cart of acme/shop.")
+    expect(prompt).toContain('Note: Check this')
+  })
+
   const patch = '@@ -1,3 +1,3 @@\n a\n-b\n+c\n d'
   const files = [file('src/a.php', { patch })]
 
