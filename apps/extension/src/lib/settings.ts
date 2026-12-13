@@ -1,4 +1,4 @@
-import { DEFAULT_REMOVED_CO_AUTHORS } from '@pr-sift/core'
+import { CLAUDE_CONTEXT_DEFAULTS, DEFAULT_REMOVED_CO_AUTHORS } from '@pr-sift/core'
 import { storageGet, storageSet } from './extension'
 import type { Settings } from './types'
 
@@ -26,6 +26,12 @@ export const DEFAULTS: Settings = {
   showResolved: false,
   sidebarCollapsed: false,
   assistant: 'claude-code',
+  claudeOpen: false,
+  claudeWidth: 420,
+  claudeModel: 'claude-opus-5-5',
+  claudeEffort: 'high',
+  claudeContext: CLAUDE_CONTEXT_DEFAULTS,
+  claudeInstructions: '',
 }
 
 export async function getSettings(): Promise<Settings> {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { NotepadText, PanelLeft, Settings, X } from '@lucide/vue'
+import { NotepadText, PanelLeft, Settings, Sparkle, X } from '@lucide/vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -16,12 +16,13 @@ defineProps<{
   noteCount: number
   compact: boolean
   loading?: boolean
+  claudeOpen?: boolean
 }>()
 
 // The gear opens the settings sheet straight away; mode, theme and help live there.
 const { ready: updateReady } = useUpdates()
 
-const emit = defineEmits<{ openNotes: []; toggleSidebar: []; close: [] }>()
+const emit = defineEmits<{ openNotes: []; toggleSidebar: []; toggleClaude: []; close: [] }>()
 const openSettings = useSettingsOpener()
 </script>
 
@@ -91,6 +92,19 @@ const openSettings = useSettingsOpener()
             class="pointer-events-none absolute top-px right-0 h-[15px] min-w-[15px] px-1 text-[10px] font-bold ring-2 ring-sidebar"
             >{{ noteCount }}</Badge
           >
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          class="shrink-0"
+          :class="claudeOpen ? 'bg-accent text-foreground' : 'text-muted-foreground'"
+          title="Claude (⌘J)"
+          aria-label="Claude"
+          :aria-pressed="Boolean(claudeOpen)"
+          @click="emit('toggleClaude')"
+        >
+          <Sparkle class="fill-claude text-claude" />
         </Button>
 
         <Button

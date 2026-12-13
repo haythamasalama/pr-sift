@@ -4,7 +4,7 @@
   "version": "1.6.2",
   "description": "Review big GitHub pull requests: filter files, track what you read, send private notes to your AI and merge without AI co-authors.",
   "homepage_url": "https://pr-sift.haythamasalama.me/",
-  "permissions": ["storage", "scripting"],
+  "permissions": ["storage", "scripting", "nativeMessaging"],
   "host_permissions": ["https://api.github.com/*", "https://github.com/*", "https://patch-diff.githubusercontent.com/*"],
   "background": {
     "service_worker": "dist/background.js"

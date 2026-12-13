@@ -1,0 +1,13 @@
+{
+  "name": "@pr-sift/claude-host",
+  "private": true,
+  "version": "1.6.1",
+  "type": "module",
+  "description": "Lets the PR Sift extension talk to Claude Code on this computer, signed in with your own Claude plan.",
+  "author": "Haytham A. Salama (https://haythamasalama.me/)",
+  "license": "MIT",
+  "scripts": {
+    "install-host": "node install.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}

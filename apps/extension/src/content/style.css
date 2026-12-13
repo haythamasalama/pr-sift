@@ -43,6 +43,7 @@
   --color-del-fg: var(--del-fg);
   --color-hunk: var(--hunk);
   --color-dot: var(--dot, var(--emphasis));
+  --color-claude: var(--claude, #d97757);
   --color-logo-tile: var(--logo-tile);
   --color-logo-mark: var(--logo-mark);
   --radius-sm: calc(var(--radius) - var(--radius-step, 2px));
