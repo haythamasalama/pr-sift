@@ -3,6 +3,13 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## Unreleased
+
+### Fixed
+
+- Filters: The changed chip looks like the other chips until you select it, so it no longer reads as already
+  selected.
+
 ## 1.6.2 - 2026-12-08
 
 ### Fixed
