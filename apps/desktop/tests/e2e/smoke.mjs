@@ -370,6 +370,8 @@ await page.waitForTimeout(500)
 await page.screenshot({ path: join(shots, '7d-worktree-commit.png') })
 await page.getByRole('button', { name: 'Back to the whole branch' }).click()
 await page.getByRole('group', { name: 'Show' }).getByText('Uncommitted').click()
+// Wait for the uncommitted files to replace the branch's before acting on one.
+await page.getByText('src/cart.js').first().waitFor({ state: 'detached' })
 await page.getByRole('button', { name: 'Discard changes' }).first().click()
 await page.getByRole('dialog').getByText('Throw away the changes in notes.txt?').waitFor()
 await page.keyboard.press('Escape')

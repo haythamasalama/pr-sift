@@ -73,6 +73,8 @@ const { path, branch: opened } = defineProps<{ path: string; branch?: string }>(
 const mode = shallowRef<PatchMode>(opened ? 'branch' : 'uncommitted')
 const commitSha = shallowRef('')
 const data = shallowRef<WorktreePatch | null>(null)
+// The view the shown files belong to. While another view loads, the old files stay on screen.
+const dataMode = shallowRef<PatchMode | null>(null)
 const loading = shallowRef(false)
 const error = shallowRef('')
 const note = shallowRef('')
@@ -101,11 +103,16 @@ async function fetchPatch() {
 }
 
 let firstLook = true
+let request = 0
 async function load() {
+  const id = ++request
+  const wanted = mode.value
   loading.value = true
   error.value = ''
   try {
     const next = await fetchPatch()
+    // A newer view was asked for while this one loaded.
+    if (id !== request) return
     // A worktree opens on everything its branch changed, committed or not, like a pull request would show it.
     // The main folder opens on what isn't committed yet, or its newest commit when that is nothing.
     const starting = firstLook
@@ -115,14 +122,15 @@ async function load() {
       return
     }
     data.value = next
+    dataMode.value = wanted
     // The default branch has nothing to compare with, so its newest commit is shown instead.
     const newest = next.commits[0]
     const empty = mode.value === 'uncommitted' ? starting && !next.files.length : mode.value === 'branch' && !next.base
     if (empty && newest) showCommit(newest)
   } catch (e) {
-    error.value = errorText(e)
+    if (id === request) error.value = errorText(e)
   } finally {
-    loading.value = false
+    if (id === request) loading.value = false
   }
 }
 watch([mode, commitSha], load, { immediate: true })
@@ -297,7 +305,7 @@ provide(fileContextKey, {
   },
   // Only the uncommitted view shows changes that can be thrown away; committed ones stay.
   discard: (filename) => {
-    if (mode.value === 'uncommitted' && !opened) discarding.value = filename
+    if (mode.value === 'uncommitted' && dataMode.value === 'uncommitted' && !opened) discarding.value = filename
     else flash('Only uncommitted changes can be thrown away.')
   },
 })
