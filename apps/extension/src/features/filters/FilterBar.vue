@@ -165,9 +165,6 @@ const chipClass = (chip: ExtChip) => [
   'h-[22px] gap-1 rounded-sm px-2 text-xs font-normal shadow-none',
   chip.ext.includes(':') ? '' : 'font-mono',
   chip.state === 'exclude' ? 'border-destructive/40 text-destructive line-through' : '',
-  chip.ext === UPDATED_CHIP && !chip.state
-    ? 'border-attention/45 bg-attention/10 text-attention hover:bg-attention/15 hover:text-attention'
-    : '',
 ]
 </script>
 
