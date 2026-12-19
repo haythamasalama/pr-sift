@@ -127,12 +127,14 @@ export function useFileFilter(
   const inScope = computed(() => (scopes.value.length ? pool.value.filter(inScopeKeys) : pool.value))
   const scopedAll = computed(() => (scopes.value.length ? candidates.value.filter(inScopeKeys) : candidates.value))
   const viewedInView = computed(() => scopedAll.value.filter(isViewed))
-  const progress = computed(() => {
-    const all = showHidden.value ? files.value : files.value.filter((f) => !hiddenByRules.value(f))
-    const total = all.length
-    const done = all.filter(isViewed).length
-    return { total, done, left: total - done }
-  })
+  const count = (list: PrFile[]) => {
+    const done = list.filter(isViewed).length
+    return { total: list.length, done, left: list.length - done }
+  }
+  /** Progress of the files the current filters show (types, statuses, folders, saved views, search), viewed ones included. */
+  const progress = computed(() => count(scopedAll.value))
+  /** Progress of the whole pull request, ignoring filters. */
+  const overallProgress = computed(() => count(showHidden.value ? files.value : files.value.filter((f) => !hiddenByRules.value(f))))
 
   const smart = computed(() => buildSmartScopes(pool.value))
   const selectedFolder = computed(() =>
@@ -203,6 +205,7 @@ export function useFileFilter(
     inScope,
     viewedInView,
     progress,
+    overallProgress,
     smart,
     selectedFolder,
     filtersActive,
