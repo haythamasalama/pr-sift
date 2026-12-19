@@ -12,7 +12,8 @@ defineProps<{
   title: string
   done: number
   total: number
-  inView: number
+  /** Viewed and total files of the whole pull request, shown in the tooltip when filters narrow the count. */
+  overall?: { done: number; total: number }
   noteCount: number
   compact: boolean
   loading?: boolean
@@ -77,7 +78,7 @@ const openSettings = useSettingsOpener()
       <div
         v-else
         class="order-3 flex shrink-0 items-center gap-1.5 px-1 text-xs font-semibold tabular-nums @min-[640px]:order-none"
-        :title="`${done} of ${total} files viewed · ${total - done} left · ${inView} in the current view`"
+        :title="`${done} of ${total} files viewed · ${total - done} left${overall && overall.total !== total ? ` · ${overall.done} of ${overall.total} in the whole pull request` : ''}`"
       >
         <ProgressRing :done="done" :total="total" />
         <span

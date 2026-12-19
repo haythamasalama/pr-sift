@@ -10,7 +10,6 @@ const props = {
   title: '#1 Title',
   done: 0,
   total: 3,
-  inView: 3,
   noteCount: 0,
   compact: false,
   splitDisabled: false,

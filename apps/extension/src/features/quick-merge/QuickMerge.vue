@@ -19,7 +19,7 @@ const { pr, dark } = defineProps<{ pr: PrRef; dark: boolean }>()
 const NOTICE_MS = 8000
 
 const { target, found, enabled } = useMergeBoxAnchor(inject(contentStylesKey, ''))
-const { context, plan, mergeable, loading, busy, error, load, submit } = useQuickMerge(pr)
+const { context, plan, mergeable, loading, busy, error, load, submit } = useQuickMerge(pr, enabled)
 
 const connected = shallowRef(false)
 const open = shallowRef(false)
@@ -36,8 +36,10 @@ const BLOCKED: Partial<Record<MergeReadiness, string>> = {
 
 // Like GitHub's own button, it stays in place when merging isn't possible yet, disabled with the reason.
 const visible = computed(() => found.value && connected.value && Boolean(plan.value))
+// GitHub's own button is the live truth: when it is green, so is this one, unless the last answer said conflicts or
+// draft. Those don't clear by themselves, and the green button already asked GitHub again.
 const blocked = computed(() => {
-  if (mergeable.value && enabled.value) return ''
+  if (enabled.value && mergeable.value) return ''
   return BLOCKED[mergeReadiness(context.value?.mergeableState)] ?? 'GitHub is still checking it'
 })
 const action = computed(() => (plan.value ? MERGE_ACTIONS[plan.value.method] : ''))

@@ -159,6 +159,20 @@ describe('QuickMerge', () => {
     expect(ourButton()!.disabled).toBe(true)
   })
 
+  it("turns on as soon as GitHub's own button does, and asks GitHub for the head commit again", async () => {
+    const { sent } = github('blocked')
+    const box = mergeBox('Squash and merge', true)
+    mountQuickMerge()
+    await vi.waitFor(() => expect(ourButton()).not.toBeNull())
+    await flushPromises()
+    expect(ourButton()!.disabled).toBe(true)
+    const asked = sent.filter((m) => String(m.path).endsWith('/pulls/7')).length
+
+    box.querySelector('button')!.removeAttribute('disabled')
+    await vi.waitFor(() => expect(ourButton()!.disabled).toBe(false))
+    await vi.waitFor(() => expect(sent.filter((m) => String(m.path).endsWith('/pulls/7')).length).toBeGreaterThan(asked))
+  })
+
   it('moves back next to the merge button when GitHub re-renders the merge box', async () => {
     github()
     const first = mergeBox()
