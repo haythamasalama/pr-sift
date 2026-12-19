@@ -529,7 +529,7 @@ watch(
       :title="info ? `#${pr.number} ${info.title}` : `#${pr.number}`"
       :done="filter.progress.value.done"
       :total="filter.progress.value.total"
-      :in-view="filter.inScope.value.length"
+      :overall="filter.overallProgress.value"
       :note-count="notesStore.notes.value.filter((n) => !n.resolved).length"
       :compact="compact"
       :loading="status === 'loading'"
