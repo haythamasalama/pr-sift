@@ -3,6 +3,15 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## 1.6.4 - 2026-12-19
+
+### Fixed
+
+- Review: PR Sift's Merge button turns on as soon as GitHub's own merge button does, after checks pass, an approval
+  lands or a new push, without reloading the page.
+- Review: The viewed count in the header and under the file tree follows the active filters, so viewing every file in
+  a filtered view shows it as done.
+
 ## 1.6.3 - 2026-12-14
 
 ### Fixed
