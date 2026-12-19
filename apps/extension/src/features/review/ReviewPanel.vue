@@ -40,6 +40,7 @@ import { watchToken } from './github'
 import { fetchFileLines } from './pull'
 import { fetchCommits, loadCommitFiles, type CommitRange, type PrCommit } from './commits'
 import { fetchConversation, type Conversation, type Thread } from './conversation'
+import { pollMergeState } from './mergeState'
 import { fileContextKey } from '../diff/fileContext'
 import { postReviewComment } from '../notes/review'
 import { DEFAULTS, getSettings, onSettingsChange, saveSetting } from '../../lib/settings'
@@ -199,10 +200,24 @@ async function loadConversation() {
   conversationAt = Date.now()
   try {
     conversation.value = await fetchConversation(pr)
+    mergePoll.kick()
   } catch {
     conversation.value = null
   }
 }
+
+// While GitHub is still working out the merge state or waiting on checks, ask again so Merge turns on as soon as
+// GitHub's own button does. A changed state usually comes with a new review, so the whole conversation reloads then.
+const mergePoll = pollMergeState(
+  pr,
+  () => conversation.value?.readiness ?? 'ready',
+  (state) => {
+    const current = conversation.value
+    if (!current || current.readiness === state.readiness) return
+    conversation.value = { ...current, readiness: state.readiness }
+    void loadConversation()
+  },
+)
 
 // An approval sent from GitHub, another tab or the desktop app shows once you come back to this tab.
 const CONVERSATION_FRESH = 15_000
@@ -480,6 +495,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onPushKey)
   window.removeEventListener('focus', reloadConversationOnReturn)
   document.removeEventListener('visibilitychange', reloadConversationOnReturn)
+  mergePoll.stop()
 })
 
 const removeExtension = (ext: string) => setCustomExtensions(settings.value.customExtensions.filter((e) => e !== ext))

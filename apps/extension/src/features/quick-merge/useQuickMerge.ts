@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, shallowRef, watch, type Ref } from 'vue'
 import {
   chooseMergeMethod,
   coAuthorChoices,
@@ -10,6 +10,7 @@ import {
 import { DEFAULTS, getSettings, onSettingsChange } from '../../lib/settings'
 import type { PrRef, Settings } from '../../lib/types'
 import { explain, loadMergeContext, merge, type MergeContext } from '../review/actions'
+import { pollMergeState, type MergeState } from '../review/mergeState'
 
 const UNMERGEABLE: MergeReadiness[] = ['conflicts', 'blocked', 'behind', 'draft']
 
@@ -18,7 +19,9 @@ const UNMERGEABLE: MergeReadiness[] = ['conflicts', 'blocked', 'behind', 'draft'
 const recent = new Map<string, MergeContext>()
 const keyOf = (pr: PrRef) => `${pr.owner}/${pr.repo}#${pr.number}`
 
-export function useQuickMerge(pr: PrRef) {
+// `githubReady` is whether GitHub's own merge button is enabled right now. GitHub updates its page live, so when its
+// button turns green PR Sift's follows at once instead of waiting for the API to catch up.
+export function useQuickMerge(pr: PrRef, githubReady: Ref<boolean> = shallowRef(false)) {
   const context = shallowRef<MergeContext | null>(recent.get(keyOf(pr)) ?? null)
   const settings = shallowRef<Settings>(DEFAULTS)
   const loading = shallowRef(false)
@@ -26,7 +29,25 @@ export function useQuickMerge(pr: PrRef) {
   const error = shallowRef('')
 
   const stop = onSettingsChange((next) => (settings.value = next))
-  onBeforeUnmount(stop)
+
+  const apply = (state: MergeState) => {
+    const ctx = context.value
+    if (!ctx || (ctx.mergeableState === state.mergeableState && ctx.headSha === state.headSha)) return
+    context.value = { ...ctx, mergeableState: state.mergeableState, headSha: state.headSha }
+    recent.set(keyOf(pr), context.value)
+  }
+  const poll = pollMergeState(pr, () => mergeReadiness(context.value?.mergeableState), apply)
+
+  // A green button on GitHub's side means something changed (a check passed, an approval, a new push), so the head
+  // commit and state are asked for again before a merge uses them.
+  watch(githubReady, (ready, was) => {
+    if (ready && !was && context.value) void poll.now()
+  })
+
+  onBeforeUnmount(() => {
+    stop()
+    poll.stop()
+  })
 
   const plan = computed(() => {
     const ctx = context.value
@@ -49,7 +70,12 @@ export function useQuickMerge(pr: PrRef) {
     }
   })
 
-  const mergeable = computed(() => Boolean(context.value) && !UNMERGEABLE.includes(mergeReadiness(context.value?.mergeableState)))
+  const mergeable = computed(() => {
+    if (!context.value) return false
+    const readiness = mergeReadiness(context.value.mergeableState)
+    if (readiness === 'conflicts' || readiness === 'draft') return false
+    return githubReady.value || !UNMERGEABLE.includes(readiness)
+  })
 
   async function load() {
     loading.value = true
@@ -58,6 +84,7 @@ export function useQuickMerge(pr: PrRef) {
       settings.value = await getSettings()
       context.value = await loadMergeContext(pr)
       recent.set(keyOf(pr), context.value)
+      poll.kick()
     } catch (e) {
       error.value = explain(e, 'merge')
     } finally {
