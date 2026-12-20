@@ -132,6 +132,15 @@ describe('FileTree', () => {
     expect(wrapper.emitted('hideFolder')).toEqual([['src/Domain/Order']])
   })
 
+  it('hides a folder on shift-click or ctrl-click, for touchpads without right-click', async () => {
+    const wrapper = mountTree()
+    const order = wrapper.findAll('button').find((b) => b.text().startsWith('Order'))!
+    await order.trigger('click', { shiftKey: true })
+    await order.trigger('click', { ctrlKey: true })
+    expect(wrapper.emitted('hideFolder')).toEqual([['src/Domain/Order'], ['src/Domain/Order']])
+    expect(wrapper.emitted('jumpFolder')).toBeUndefined()
+  })
+
   it('hides a folder from its hide button too', async () => {
     const wrapper = mountTree()
     await wrapper.find('[aria-label="Hide folder"]').trigger('click')

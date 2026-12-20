@@ -7,6 +7,7 @@ import { collectFiles } from '@pr-sift/core'
 import type { PrFile, TreeNode } from '../../lib/types'
 import TreeFile from './TreeFile.vue'
 import { fadeOut } from './fadeOut'
+import { isHideGesture } from '@/lib/hideGesture'
 
 const { node, depth, selected, isViewed } = defineProps<{
   node: TreeNode
@@ -79,7 +80,11 @@ function jump() {
       >
         <template #default="{ state }"><Minus v-if="state === 'indeterminate'" /><Check v-else /></template>
       </Checkbox>
-      <button type="button" class="flex min-w-0 flex-1 items-center gap-1.5 text-left" @click="jump">
+      <button
+        type="button"
+        class="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+        @click="(e: MouseEvent) => (isHideGesture(e) ? emit('hideFolder', node.path) : jump())"
+      >
         <Folder :size="14" class="shrink-0 text-muted-foreground" />
         <span class="truncate font-medium" :class="viewedState === 'all' ? 'text-muted-foreground' : ''">{{ node.name }}</span>
       </button>
@@ -105,7 +110,7 @@ function jump() {
         <button
           type="button"
           class="flex size-5 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground"
-          title="Always hide this folder. Right-click the folder does the same"
+          title="Always hide this folder. Shift-click or right-click the folder does the same"
           aria-label="Hide folder"
           @click="emit('hideFolder', node.path)"
         >

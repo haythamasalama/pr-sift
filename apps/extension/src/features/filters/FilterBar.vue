@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isHideGesture } from '@/lib/hideGesture'
 import DiffSplitIcon from '@/components/DiffSplitIcon.vue'
 import DiffUnifiedIcon from '@/components/DiffUnifiedIcon.vue'
 import { computed, nextTick, shallowRef, useTemplateRef } from 'vue'
@@ -93,7 +94,9 @@ const emit = defineEmits<{
 
 const openSettings = useSettingsOpener()
 const presetTitle = (name: string) =>
-  hiddenPresets.includes(name) ? 'Its files are hidden. Click to show them again' : 'Click to list only its files. Right-click to hide them'
+  hiddenPresets.includes(name)
+    ? 'Its files are hidden. Click to show them again'
+    : 'Click to list only its files. Shift-click or right-click to hide them'
 const saveOpen = shallowRef(false)
 const viewName = shallowRef('')
 
@@ -160,7 +163,6 @@ const chipTitle = (chip: ExtChip) => {
       ? 'Always hidden. Click to show again'
       : `Click to show only this ${kind}. Shift-click or right-click to always hide it`
 }
-const isHideGesture = (e: MouseEvent) => e.shiftKey || e.altKey || e.metaKey || e.ctrlKey
 const chipClass = (chip: ExtChip) => [
   'h-[22px] gap-1 rounded-sm px-2 text-xs font-normal shadow-none',
   chip.ext.includes(':') ? '' : 'font-mono',
@@ -276,7 +278,7 @@ const chipClass = (chip: ExtChip) => [
               class="h-[22px] rounded-sm px-2 text-xs text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs dark:aria-pressed:bg-accent"
               :class="hiddenPresets.includes(p.name) ? 'text-destructive line-through' : ''"
               :title="presetTitle(p.name)"
-              @click="emit('selectPreset', p.name)"
+              @click="(e: MouseEvent) => (isHideGesture(e) ? emit('hidePreset', p.name) : emit('selectPreset', p.name))"
               @contextmenu.prevent="emit('hidePreset', p.name)"
             >
               {{ p.name }}

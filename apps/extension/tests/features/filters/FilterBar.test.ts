@@ -153,6 +153,11 @@ describe('FilterBar', () => {
     expect(wrapper.emitted('hidePreset')).toEqual([['Tests']])
     await button.trigger('click')
     expect(wrapper.emitted('selectPreset')).toEqual([['Tests']])
+    // Windows and Linux touchpads may have no right-click: a modifier click hides too.
+    await button.trigger('click', { shiftKey: true })
+    await button.trigger('click', { ctrlKey: true })
+    expect(wrapper.emitted('hidePreset')).toEqual([['Tests'], ['Tests'], ['Tests']])
+    expect(wrapper.emitted('selectPreset')).toHaveLength(1)
   })
 
   it('shows the hidden count only when files are hidden', async () => {
