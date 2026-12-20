@@ -3,6 +3,14 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## 1.6.5 - 2026-12-20
+
+### Fixed
+
+- Tree: The All folders header, with its viewed count and expand and collapse all, stays at the top of the sidebar
+  while the tree scrolls.
+- Tree: Every folder starts open, like GitHub's file tree, so you no longer open them one by one.
+
 ## 1.6.4 - 2026-12-19
 
 ### Fixed
