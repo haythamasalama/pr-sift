@@ -70,8 +70,8 @@ const viewedCount = computed(() => collectFiles(tree).filter(isViewed).length)
 </script>
 
 <template>
-  <nav class="h-full overflow-auto px-2 pt-1 pb-2 text-[13px]">
-    <div class="flex h-8 items-center gap-1 px-1.5">
+  <nav class="h-full overflow-auto px-2 pb-2 text-[13px]">
+    <div class="sticky top-0 z-10 -mx-2 mb-0 flex h-9 items-center gap-1 bg-sidebar px-3.5 pt-1">
       <button
         type="button"
         class="flex min-w-0 flex-1 items-center gap-1.5 self-stretch text-left text-[11px] font-medium tracking-wide uppercase"

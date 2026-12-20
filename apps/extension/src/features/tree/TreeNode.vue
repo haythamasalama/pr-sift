@@ -29,8 +29,8 @@ const layout = inject(treeLayoutKey, null)
 const viewedCount = computed(() => collectFiles(node).filter(isViewed).length)
 const viewedState = computed(() => (viewedCount.value === 0 ? 'none' : viewedCount.value === node.count ? 'all' : 'some'))
 
-const initiallyOpen = () =>
-  expand && expand.value.n > 0 ? expand.value.open : depth < 2 || selected === node.path || selected.startsWith(node.path + '/')
+// Like GitHub's file tree: every folder starts open.
+const initiallyOpen = () => (expand && expand.value.n > 0 ? expand.value.open : true)
 const open = shallowRef(initiallyOpen())
 
 const subtree = shallowRef<ExpandCommand>({ open: expand?.value.open ?? false, n: expand && expand.value.n > 0 ? 1 : 0 })
