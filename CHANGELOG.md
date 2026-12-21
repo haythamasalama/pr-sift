@@ -3,6 +3,32 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## 1.7.0 - 2026-12-21
+
+### Added
+
+- Review: A merge status chip next to Open shows every state GitHub has: conflicts, behind the base branch, changes
+  requested, checks failing or running, needs approval, blocked by a rule, and ready to merge. A skeleton shows while
+  GitHub is still checking.
+- Review: States that need you get one bar under the header with GitHub's own action: Resolve conflicts, Update branch,
+  View checks, Ready for review, Delete branch, Reopen or Disable auto-merge. Auto-merge and archived repositories say
+  so.
+- Review: The merge state updates by itself, quickly after a push or an action and then once a minute, so a conflict
+  that appears or clears shows without a reload.
+
+### Fixed
+
+- Review: Approve and Merge stay in place for merged and closed pull requests and without a token, disabled with a
+  short reason, like GitHub.
+- Review: Viewed files no longer all come back as "Changed since last view" when a large pull request loads through the
+  API.
+- Review: Approve stays off on your own pull request, and the conflict stays shown, when GitHub doesn't answer for a
+  moment.
+- Review: Merge turns on again once conflicts are resolved.
+- Review: The merge sheet refuses conflicts, drafts and branches that are behind, and loads with a skeleton.
+- Review: The Merge without AI button on GitHub's page always sits next to GitHub's merge button, follows it when it is
+  enabled, matches its height, and works with GitHub's new merge box, auto-merge and the merge queue.
+
 ## 1.6.6 - 2026-12-21
 
 ### Fixed
