@@ -8,6 +8,7 @@ import { whenIdle } from '../../lib/idle'
 import type { DiffMode, DiffRow, Note } from '../../lib/types'
 import NoteBox from '../notes/NoteBox.vue'
 import NoteEditor from '../notes/NoteEditor.vue'
+import { useClaudeContext } from '../claude/useClaude'
 import GithubThread from '../review/GithubThread.vue'
 import type { Thread } from '../review/conversation'
 import ExpandControl from './ExpandControl.vue'
@@ -22,6 +23,7 @@ const {
 } = defineProps<{ filename: string; patch: string; mode: DiffMode; expandable?: boolean }>()
 const emit = defineEmits<{ editing: [value: boolean] }>()
 const ctx = useNotesContext()
+const claude = useClaudeContext()
 const fileContext = useFileContext()
 
 const LIMIT = 500
@@ -201,11 +203,11 @@ function startDrag(index: number) {
   document.addEventListener('mouseup', finish, { once: true })
 }
 
-async function saveDraft(text: string, range?: { start: number; end: number }) {
+async function saveDraft(text: string, range?: { start: number; end: number }, ask = false) {
   const d = draft.value
   if (!d) return
   const r = range ?? d
-  await ctx.add({
+  const note = await ctx.add({
     file: filename,
     side: d.side,
     line: r.end,
@@ -215,6 +217,7 @@ async function saveDraft(text: string, range?: { start: number; end: number }) {
     text,
   })
   closeDraft()
+  if (ask) void claude?.discuss(note)
 }
 
 function draftAnchor() {
@@ -323,6 +326,7 @@ function cellClass(index: number | null, side: 'left' | 'right') {
                   :rows="rows"
                   :side="draft.side"
                   :range="{ start: draft.start, end: draft.end }"
+                  can-ask
                   @range="active = { side: draft.side, ...$event }"
                   @save="saveDraft"
                   @cancel="closeDraft"
@@ -441,6 +445,7 @@ function cellClass(index: number | null, side: 'left' | 'right') {
                   :rows="rows"
                   :side="draft.side"
                   :range="{ start: draft.start, end: draft.end }"
+                  can-ask
                   @range="active = { side: draft.side, ...$event }"
                   @save="saveDraft"
                   @cancel="closeDraft"

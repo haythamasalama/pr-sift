@@ -10,7 +10,8 @@ export function anchorOf(row: DiffRow): { side: Note['side']; line: number } | n
 
 const prefix: Record<DiffRow['kind'], string> = { add: '+', del: '-', ctx: ' ', hunk: '', note: '' }
 
-function contextFor(patch: string | undefined, note: Note): string {
+/** The diff lines around a note: its range, or the three lines before it, with +, - or a space in front. */
+export function noteContext(patch: string | undefined, note: Note): string {
   if (!patch) return note.lineText
   const rows = parsePatch(patch)
   const find = (line: number) =>
@@ -62,7 +63,7 @@ export function buildReviewPrompt(pr: PrRef, title: string, notes: Note[], files
         '',
         `### ${describeLines(n)} (${n.side === 'new' ? 'new code' : 'removed code'})`,
         '```diff',
-        contextFor(patches.get(file), n),
+        noteContext(patches.get(file), n),
         '```',
       )
       if (n.quote) out.push(`Selected: \`${n.quote.replace(/`/g, "'")}\``)

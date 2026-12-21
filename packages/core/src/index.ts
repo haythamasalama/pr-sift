@@ -1,3 +1,4 @@
+export * from './claude'
 export * from './comments'
 export * from './context'
 export * from './diff'
