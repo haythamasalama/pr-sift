@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -81,6 +82,8 @@ const current = computed(() => METHODS.find((m) => m.value === method.value)!)
 const canBypass = computed(() => context.value?.mergeableState === 'blocked' && context.value.canBypass === true)
 const bypass = shallowRef(false)
 const warning = computed(() => WARNINGS[context.value?.mergeableState ?? ''])
+// GitHub refuses these outright, so the sheet does not offer a merge that can only fail.
+const refused = computed(() => ['dirty', 'draft', 'behind'].includes(context.value?.mergeableState ?? ''))
 const description = computed(() =>
   info?.base && info.head ? `Into ${info.base} from ${info.head}` : `#${pr.number} ${info?.title ?? ''}`.trim(),
 )
@@ -196,7 +199,9 @@ async function submit() {
             </span>
           </AlertDescription>
         </Alert>
-        <div v-else-if="!context" class="flex items-center gap-2 text-sm text-muted-foreground"><Spinner /> Loading the commits…</div>
+        <div v-else-if="!context" class="flex flex-col gap-3" aria-label="Loading the merge details">
+          <Skeleton class="h-7 w-full" /><Skeleton class="h-8 w-full" /><Skeleton class="h-24 w-full" /><Skeleton class="h-4 w-40" />
+        </div>
         <FieldGroup v-else>
           <BypassRules v-if="canBypass" v-model="bypass" />
           <p v-else-if="warning" class="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -285,7 +290,8 @@ async function submit() {
         <Button
           :variant="bypass && canBypass ? 'destructive' : 'success'"
           size="sm"
-          :disabled="!context || busy || (canBypass && !bypass)"
+          :disabled="!context || busy || refused || (canBypass && !bypass)"
+          :title="refused ? warning?.text : undefined"
           @click="submit"
         >
           <Spinner v-if="busy" />

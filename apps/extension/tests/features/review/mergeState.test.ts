@@ -25,8 +25,8 @@ afterEach(() => {
 
 describe('isSettled', () => {
   it('keeps asking only while GitHub can still change the state by itself', () => {
-    expect(['ready', 'conflicts', 'draft'].every((r) => isSettled(r as MergeReadiness))).toBe(true)
-    expect(['unknown', 'blocked', 'checks', 'behind'].some((r) => isSettled(r as MergeReadiness))).toBe(false)
+    expect(isSettled('ready')).toBe(true)
+    expect(['unknown', 'blocked', 'checks', 'behind', 'conflicts', 'draft'].some((r) => isSettled(r as MergeReadiness))).toBe(false)
   })
 })
 

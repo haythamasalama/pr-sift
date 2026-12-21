@@ -7,7 +7,7 @@ import {
   type ReviewSummary,
   type ReviewVerdict,
 } from '@pr-sift/core'
-import { gh } from './github'
+import { gh, pageViewer } from './github'
 import type { Note, PrRef } from '../../lib/types'
 import { canBypassRules } from './actions'
 
@@ -110,7 +110,7 @@ export async function fetchConversation(pr: PrRef): Promise<Conversation> {
     gh<{ comments: number; review_comments: number; mergeable_state?: string }>(base),
     gh<ApiUser>('/user')
       .then((u) => u.login)
-      .catch(() => undefined),
+      .catch(pageViewer),
     gh<ApiReview[]>(`${base}/reviews?per_page=100`, undefined, undefined, HTML).catch((): ApiReview[] => []),
     gh<ApiIssueComment[]>(`/repos/${pr.owner}/${pr.repo}/issues/${pr.number}/comments?per_page=100`, undefined, undefined, HTML).catch(
       (): ApiIssueComment[] => [],
