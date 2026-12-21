@@ -3,6 +3,13 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## Unreleased
+
+### Fixed
+
+- Review: With Open PR Sift automatically on, the review no longer opens over GitHub's conflict editor, so Resolve
+  conflicts leads straight to the editor.
+
 ## 1.7.0 - 2026-12-21
 
 ### Added
