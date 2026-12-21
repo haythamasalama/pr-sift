@@ -23,6 +23,15 @@ describe('FileTree', () => {
     expect(root.element.parentElement!.querySelector('[aria-label="Mark as viewed"]')).not.toBeNull()
   })
 
+  it('opens every folder by default, like GitHub', () => {
+    expect(fileRows(mountTree())).toHaveLength(4)
+  })
+
+  it('keeps the All folders header pinned while the tree scrolls', () => {
+    const header = mountTree().find('[aria-label="Expand all folders"]').element.parentElement!
+    expect(header.className).toContain('sticky top-0')
+  })
+
   it('expands every folder at once and collapses them again', async () => {
     const wrapper = mountTree()
     await wrapper.find('[aria-label="Expand all folders"]').trigger('click')
@@ -121,6 +130,15 @@ describe('FileTree', () => {
     const order = wrapper.findAll('button').find((b) => b.text().startsWith('Order'))!
     await order.trigger('contextmenu')
     expect(wrapper.emitted('hideFolder')).toEqual([['src/Domain/Order']])
+  })
+
+  it('hides a folder on shift-click or ctrl-click, for touchpads without right-click', async () => {
+    const wrapper = mountTree()
+    const order = wrapper.findAll('button').find((b) => b.text().startsWith('Order'))!
+    await order.trigger('click', { shiftKey: true })
+    await order.trigger('click', { ctrlKey: true })
+    expect(wrapper.emitted('hideFolder')).toEqual([['src/Domain/Order'], ['src/Domain/Order']])
+    expect(wrapper.emitted('jumpFolder')).toBeUndefined()
   })
 
   it('hides a folder from its hide button too', async () => {

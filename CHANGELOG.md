@@ -3,6 +3,31 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## 1.6.6 - 2026-12-21
+
+### Fixed
+
+- Filters: Shift-click a saved filter to hide its files, like a type chip. Right-click still works, but a Windows or
+  Linux touchpad may have no right-click.
+- Tree: Shift-click a folder to always hide it, the same as right-click. Ctrl, Alt and Cmd work too.
+
+## 1.6.5 - 2026-12-20
+
+### Fixed
+
+- Tree: The All folders header, with its viewed count and expand and collapse all, stays at the top of the sidebar
+  while the tree scrolls.
+- Tree: Every folder starts open, like GitHub's file tree, so you no longer open them one by one.
+
+## 1.6.4 - 2026-12-19
+
+### Fixed
+
+- Review: PR Sift's Merge button turns on as soon as GitHub's own merge button does, after checks pass, an approval
+  lands or a new push, without reloading the page.
+- Review: The viewed count in the header and under the file tree follows the active filters, so viewing every file in
+  a filtered view shows it as done.
+
 ## 1.6.3 - 2026-12-14
 
 ### Fixed

@@ -7,6 +7,7 @@ import { collectFiles } from '@pr-sift/core'
 import type { PrFile, TreeNode } from '../../lib/types'
 import TreeFile from './TreeFile.vue'
 import { fadeOut } from './fadeOut'
+import { isHideGesture } from '@/lib/hideGesture'
 
 const { node, depth, selected, isViewed } = defineProps<{
   node: TreeNode
@@ -29,8 +30,8 @@ const layout = inject(treeLayoutKey, null)
 const viewedCount = computed(() => collectFiles(node).filter(isViewed).length)
 const viewedState = computed(() => (viewedCount.value === 0 ? 'none' : viewedCount.value === node.count ? 'all' : 'some'))
 
-const initiallyOpen = () =>
-  expand && expand.value.n > 0 ? expand.value.open : depth < 2 || selected === node.path || selected.startsWith(node.path + '/')
+// Like GitHub's file tree: every folder starts open.
+const initiallyOpen = () => (expand && expand.value.n > 0 ? expand.value.open : true)
 const open = shallowRef(initiallyOpen())
 
 const subtree = shallowRef<ExpandCommand>({ open: expand?.value.open ?? false, n: expand && expand.value.n > 0 ? 1 : 0 })
@@ -79,7 +80,11 @@ function jump() {
       >
         <template #default="{ state }"><Minus v-if="state === 'indeterminate'" /><Check v-else /></template>
       </Checkbox>
-      <button type="button" class="flex min-w-0 flex-1 items-center gap-1.5 text-left" @click="jump">
+      <button
+        type="button"
+        class="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+        @click="(e: MouseEvent) => (isHideGesture(e) ? emit('hideFolder', node.path) : jump())"
+      >
         <Folder :size="14" class="shrink-0 text-muted-foreground" />
         <span class="truncate font-medium" :class="viewedState === 'all' ? 'text-muted-foreground' : ''">{{ node.name }}</span>
       </button>
@@ -105,7 +110,7 @@ function jump() {
         <button
           type="button"
           class="flex size-5 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground"
-          title="Always hide this folder. Right-click the folder does the same"
+          title="Always hide this folder. Shift-click or right-click the folder does the same"
           aria-label="Hide folder"
           @click="emit('hideFolder', node.path)"
         >
