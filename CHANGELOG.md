@@ -3,6 +3,14 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## Unreleased
+
+### Fixed
+
+- Filters: Shift-click a saved filter to hide its files, like a type chip. Right-click still works, but a Windows or
+  Linux touchpad may have no right-click.
+- Tree: Shift-click a folder to always hide it, the same as right-click. Ctrl, Alt and Cmd work too.
+
 ## 1.6.5 - 2026-12-20
 
 ### Fixed

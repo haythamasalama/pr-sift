@@ -7,6 +7,8 @@
 | Show only one type           | Click a chip under **Types**, e.g. `.php`                                                                              |
 | Combine type and change      | Click `.php`, then `added`: only new PHP files                                                                         |
 | Always hide a type           | Shift-click or right-click its chip. Remembered across pull requests                                                   |
+| Hide a saved filter          | Shift-click or right-click it; click it again to bring its files back                                                  |
+| Always hide a folder         | Shift-click or right-click it in the tree, or the eye button on hover                                                  |
 | Add your own type            | **+ type**, e.g. `.blade.php`, `.test.ts`                                                                              |
 | Undo every filter            | **Reset filters**                                                                                                      |
 | Jump to a folder or file     | Click it in the tree; search above the tree opens matching folders                                                     |
