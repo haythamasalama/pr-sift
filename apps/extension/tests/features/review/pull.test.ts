@@ -3,6 +3,7 @@ import { fetchProbe, loadPr, prefetchPr, takePrefetched } from '../../../src/fea
 import { setEarlyDiff } from '../../../src/lib/earlyDiff'
 import { installChrome } from '../../helpers/chrome'
 import { PR, SAMPLE_DIFF } from '@pr-sift/core/testing'
+import { hashText } from '@pr-sift/core'
 
 function mockFetch(handler: (url: string) => Response | Promise<Response>) {
   vi.stubGlobal(
@@ -119,8 +120,37 @@ describe('loadPr', () => {
       descriptionHtml: '<p>Body</p>',
     })
     expect(sent.find((m) => m.path === '/repos/o/r/pulls/7')?.accept).toBe('application/vnd.github.html+json')
-    expect(result.files[0]).toMatchObject({ filename: 'a.php', hash: 'blob1' })
+    expect(result.files[0]).toMatchObject({ filename: 'a.php', hash: hashText('@@ -1 +1 @@\n+x') })
     expect(result.signature).toBe('head1')
+  })
+
+  it('gives a file the same fingerprint over the API as over the session, so viewed marks survive a fallback', async () => {
+    const patch = '@@ -1 +1 @@\n-old\n+new'
+    const diff = `diff --git a/a.php b/a.php\nindex 1111111..2222222 100644\n--- a/a.php\n+++ b/a.php\n${patch}\n`
+    installChrome((message) =>
+      message.type === 'text' ? { ok: true, status: 200, url: 'u', text: diff } : { ok: false, status: 401, data: {} },
+    )
+    mockFetch(() => new Response(pageHtml))
+    const session = await loadPr(PR)
+
+    const { store } = installChrome((message) => {
+      const path = (message as unknown as { path?: string }).path ?? ''
+      if (message.type === 'text') return { ok: false, status: 0, url: 'u', text: '', error: 'blocked' }
+      if (path.includes('/files'))
+        return {
+          ok: true,
+          status: 200,
+          data: [{ filename: 'a.php', status: 'modified', additions: 1, deletions: 1, patch, sha: 'blob2', blob_url: 'b' }],
+        }
+      return { ok: true, status: 200, data: { title: 'T', changed_files: 1, head: { sha: 'h' } } }
+    })
+    store.token = 'ghp_test'
+    mockFetch(() => {
+      throw new TypeError('Failed to fetch')
+    })
+    const api = await loadPr(PR)
+    expect(api.via).toBe('api')
+    expect(api.files[0]!.hash).toBe(session.files[0]!.hash)
   })
 })
 

@@ -11,7 +11,9 @@ import {
   GitPullRequestDraft,
   MessageSquare,
 } from '@lucide/vue'
+import type { PrStatus, StatusTone } from '@pr-sift/core'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { PrInfo, PrRef } from '../../lib/types'
 import LinkedIssues from './LinkedIssues.vue'
 import CommitsMenu from './CommitsMenu.vue'
@@ -23,11 +25,13 @@ const {
   conversation,
   pr,
   commitList = [],
+  status = null,
 } = defineProps<{
   info: PrInfo | null
   conversation: Conversation | null
   pr?: PrRef
   commitList?: PrCommit[]
+  status?: PrStatus | null
 }>()
 const range = defineModel<CommitRange | null>('range', { default: null })
 const panel = defineModel<'description' | 'conversation' | null>('panel', { default: null })
@@ -38,6 +42,21 @@ const STATES = {
   draft: { label: 'Draft', icon: GitPullRequestDraft, tone: 'text-muted-foreground' },
   merged: { label: 'Merged', icon: GitMerge, tone: 'text-merged' },
   closed: { label: 'Closed', icon: GitPullRequestClosed, tone: 'text-destructive' },
+}
+
+const CHIP: Record<StatusTone, string> = {
+  danger: 'bg-destructive/10 text-destructive',
+  attention: 'bg-attention/15 text-attention',
+  success: 'bg-success/10 text-success-fg',
+  muted: 'bg-muted text-muted-foreground',
+  merged: 'bg-merged/10 text-merged',
+}
+const DOT: Record<StatusTone, string> = {
+  danger: 'bg-destructive',
+  attention: 'bg-attention',
+  success: 'bg-success-fg',
+  muted: 'bg-muted-foreground',
+  merged: 'bg-merged',
 }
 
 const copied = shallowRef('')
@@ -68,6 +87,14 @@ const commentsTitle = computed(() =>
     <span v-if="state" class="inline-flex shrink-0 items-center gap-1 font-medium" :class="state.tone">
       <component :is="state.icon" class="size-3" />{{ state.label }}
     </span>
+    <Skeleton v-if="status?.chip?.kind === 'checking'" class="h-4 w-20 shrink-0 rounded-full" aria-label="Checking the merge status" />
+    <span
+      v-else-if="status?.chip"
+      class="inline-flex h-4 shrink-0 items-center gap-1 rounded-full px-1.5 text-[10px] font-medium"
+      :class="CHIP[status.chip.tone]"
+      :title="status.mergeBlocked ? `Can’t merge: ${status.mergeBlocked}` : status.chip.label"
+      ><span class="size-1.5 rounded-full" :class="DOT[status.chip.tone]" />{{ status.chip.label }}</span
+    >
     <span v-if="info?.author && info.base && info.head" class="hidden min-w-0 items-center gap-1 truncate md:flex">
       <Avatar class="size-4">
         <AvatarImage v-if="info.authorAvatar" :src="info.authorAvatar" alt="" />

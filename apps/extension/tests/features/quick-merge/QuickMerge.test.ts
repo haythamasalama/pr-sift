@@ -101,9 +101,20 @@ describe('findMergeButton', () => {
     mergeBox('Merge pull request', true)
     expect(findMergeButton()!.disabled).toBe(true)
     document.body.innerHTML = ''
-    mergeBox('Merge when ready')
+    mergeBox('Resolve conflicts')
+    expect(findMergeButton()).toBeNull()
+    document.body.innerHTML = ''
+    mergeBox('Update branch')
     expect(findMergeButton()).toBeNull()
   })
+
+  it.each(['Merge when ready', 'Enable auto-merge (squash)', 'Add to merge queue', 'Confirm squash and merge'])(
+    'finds the merge button when GitHub labels it %s',
+    (label) => {
+      mergeBox(label)
+      expect(findMergeButton()).not.toBeNull()
+    },
+  )
 })
 
 describe('QuickMerge', () => {
@@ -133,17 +144,34 @@ describe('QuickMerge', () => {
     })
   })
 
-  it('stays hidden without a GitHub token', async () => {
+  it("turns on with GitHub's green button even when its own details failed to load", async () => {
+    const chrome = installChrome(() => ({ ok: false, status: 502, data: { message: 'Bad gateway' } }))
+    chrome.store.token = 'ghp_test'
+    mergeBox()
+    mountQuickMerge()
+    await vi.waitFor(() => expect(ourButton()).not.toBeNull())
+    await flushPromises()
+    expect(ourButton()!.disabled).toBe(false)
+  })
+
+  it('prefers an enabled merge button when GitHub draws more than one', () => {
+    mergeBox('Squash and merge', true)
+    const live = mergeBox('Squash and merge')
+    expect(findMergeButton()!.button).toBe(live.querySelector('button'))
+  })
+
+  it('stays in place without a GitHub token, disabled with the reason', async () => {
     github('clean', false)
     mergeBox()
     mountQuickMerge()
-    await flushPromises()
-    expect(ourButton()).toBeNull()
+    await vi.waitFor(() => expect(ourButton()).not.toBeNull())
+    expect(ourButton()!.disabled).toBe(true)
+    expect(ourButton()!.parentElement!.title).toBe('Can’t merge yet: Add a GitHub token in PR Sift settings')
   })
 
   it("stays in place but disabled, with the reason, when GitHub's button is disabled or the branch has conflicts", async () => {
     github('dirty')
-    mergeBox()
+    mergeBox('Squash and merge', true)
     mountQuickMerge()
     await vi.waitFor(() => expect(ourButton()).not.toBeNull())
     await flushPromises()

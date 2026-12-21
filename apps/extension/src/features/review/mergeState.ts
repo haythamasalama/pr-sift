@@ -13,9 +13,9 @@ export async function fetchMergeState(pr: PrRef): Promise<MergeState> {
   return { mergeableState: pull.mergeable_state, readiness: mergeReadiness(pull.mergeable_state), headSha: pull.head.sha }
 }
 
-// Only these states wait for nothing but a person: GitHub moves every other one by itself once a check finishes, a
-// review lands or it has worked out the merge after a push.
-export const isSettled = (readiness: MergeReadiness) => readiness === 'ready' || readiness === 'conflicts' || readiness === 'draft'
+// Only a pull request that can merge waits for nothing more. Conflicts and drafts can clear from GitHub's own page (a
+// conflict resolved in the web editor, Ready for review), so those keep being asked about, at the slow end.
+export const isSettled = (readiness: MergeReadiness) => readiness === 'ready'
 
 // Quick at first, since GitHub usually settles within seconds of a push or a finished check, then slower so a pull
 // request that waits for a review costs one cheap request every half minute.
@@ -30,9 +30,24 @@ export interface MergeStatePoll {
   stop(): void
 }
 
+export interface PollOptions<T> {
+  fetch: () => Promise<T>
+  onState: (state: T) => void
+  /** Stops asking once this holds, until the next kick. */
+  settled?: () => boolean
+  delays?: number[]
+  maxPolls?: number
+}
+
 // GitHub's page updates its merge box live, but the API answer PR Sift got when it loaded goes stale. This keeps asking
-// while the state can still change on its own, pauses in a hidden tab, and stops once it settles.
-export function pollMergeState(pr: PrRef, current: () => MergeReadiness, onState: (state: MergeState) => void): MergeStatePoll {
+// while the state can still change, pauses in a hidden tab, and stops once it settles or runs out of tries.
+export function pollState<T>({
+  fetch,
+  onState,
+  settled = () => false,
+  delays = POLL_DELAYS,
+  maxPolls = MAX_POLLS,
+}: PollOptions<T>): MergeStatePoll {
   let timer = 0
   let attempt = 0
   let stopped = false
@@ -40,8 +55,8 @@ export function pollMergeState(pr: PrRef, current: () => MergeReadiness, onState
 
   const schedule = () => {
     window.clearTimeout(timer)
-    if (stopped || document.hidden || attempt >= MAX_POLLS || isSettled(current())) return
-    timer = window.setTimeout(() => void tick(), POLL_DELAYS[Math.min(attempt, POLL_DELAYS.length - 1)])
+    if (stopped || document.hidden || attempt >= maxPolls || settled()) return
+    timer = window.setTimeout(() => void tick(), delays[Math.min(attempt, delays.length - 1)])
   }
 
   const tick = (): Promise<void> => {
@@ -50,7 +65,7 @@ export function pollMergeState(pr: PrRef, current: () => MergeReadiness, onState
     inFlight ??= (async () => {
       attempt++
       try {
-        const state = await fetchMergeState(pr)
+        const state = await fetch()
         if (!stopped) onState(state)
       } catch {
         // A failed request just waits for the next round.
@@ -87,3 +102,6 @@ export function pollMergeState(pr: PrRef, current: () => MergeReadiness, onState
     },
   }
 }
+
+export const pollMergeState = (pr: PrRef, current: () => MergeReadiness, onState: (state: MergeState) => void): MergeStatePoll =>
+  pollState({ fetch: () => fetchMergeState(pr), onState, settled: () => isSettled(current()) })
