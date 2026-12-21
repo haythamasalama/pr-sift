@@ -12,6 +12,8 @@ export function useMergeBoxAnchor(css: string) {
 
   const found = shallowRef(false)
   const enabled = shallowRef(false)
+  const height = shallowRef(0)
+  const fontSize = shallowRef('')
   let frame = 0
 
   const place = () => {
@@ -19,6 +21,8 @@ export function useMergeBoxAnchor(css: string) {
     const match = findMergeButton()
     found.value = Boolean(match)
     enabled.value = Boolean(match && !match.disabled)
+    if (match?.height) height.value = match.height
+    if (match?.fontSize) fontSize.value = match.fontSize
     if (!match) host.remove()
     else if (match.anchor.nextSibling !== host) match.anchor.after(host)
   }
@@ -42,5 +46,5 @@ export function useMergeBoxAnchor(css: string) {
     host.remove()
   })
 
-  return { target, found, enabled }
+  return { target, found, enabled, height, fontSize }
 }

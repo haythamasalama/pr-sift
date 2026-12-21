@@ -7,6 +7,9 @@ export interface MergeBoxButton {
   button: HTMLButtonElement
   anchor: Element
   disabled: boolean
+  /** GitHub's button height, so PR Sift's button lines up with it in the classic and the new merge box. */
+  height: number
+  fontSize: string
 }
 
 // GitHub's merge button shares a group with the caret that picks the method, so PR Sift's button goes after the group.
@@ -39,16 +42,23 @@ function rowItemOf(group: Element): Element {
   return group
 }
 
+// GitHub can draw more than one merge button at once (the merge box, and the copy behind the new Merge status
+// button), so an enabled one wins: PR Sift's button follows the one GitHub lets you press.
 export function findMergeButton(root: ParentNode = document): MergeBoxButton | null {
+  let first: MergeBoxButton | null = null
   for (const button of root.querySelectorAll('button')) {
     if (!LABEL.test((button.textContent ?? '').replace(/\s+/g, ' ').trim())) continue
-    if (button.closest('[role="menu"], [role="listbox"], [role="dialog"], [hidden]')) continue
+    if (button.closest('[role="menu"], [role="listbox"], [role="dialog"], [hidden], [popover]')) continue
     if (!button.getClientRects().length) continue
-    return {
+    const match = {
       button,
       anchor: rowItemOf(groupOf(button)),
       disabled: button.disabled || button.getAttribute('aria-disabled') === 'true',
+      height: Math.round(button.getBoundingClientRect().height),
+      fontSize: getComputedStyle(button).fontSize,
     }
+    if (!match.disabled) return match
+    first ??= match
   }
-  return null
+  return first
 }

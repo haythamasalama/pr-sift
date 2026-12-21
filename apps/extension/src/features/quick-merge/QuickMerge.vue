@@ -5,6 +5,7 @@ import { formatPerson, MERGE_ACTIONS, mergeReadiness, type MergeReadiness } from
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import BrandMark from '../../components/BrandMark.vue'
 import BrandPulse from '../../components/BrandPulse.vue'
@@ -18,7 +19,7 @@ const { pr, dark } = defineProps<{ pr: PrRef; dark: boolean }>()
 
 const NOTICE_MS = 8000
 
-const { target, found, enabled } = useMergeBoxAnchor(inject(contentStylesKey, ''))
+const { target, found, enabled, height, fontSize } = useMergeBoxAnchor(inject(contentStylesKey, ''))
 const { context, plan, settings, mergeable, loading, busy, error, load, submit } = useQuickMerge(pr, enabled)
 
 const connected = shallowRef(false)
@@ -39,10 +40,19 @@ const BLOCKED: Partial<Record<MergeReadiness, string>> = {
 const visible = computed(() => found.value)
 // GitHub's own button is the live truth: when it is green, so is this one, unless the last answer said conflicts or
 // draft. Those don't clear by themselves, and the green button already asked GitHub again.
+// Same height as GitHub's button next to it, which differs between the classic and the new merge box.
+const sized = computed(() =>
+  height.value
+    ? { height: `${height.value}px`, fontSize: fontSize.value || undefined, paddingLeft: `${Math.round(height.value / 8)}px` }
+    : undefined,
+)
+const markSize = computed(() => (height.value ? { width: `${height.value - 8}px`, height: `${height.value - 8}px` } : undefined))
 const blocked = computed(() => {
   if (!connected.value) return 'Add a GitHub token in PR Sift settings'
+  // GitHub's own button is the live truth: when GitHub lets you merge, so does PR Sift. Opening it loads the details
+  // again if they failed, and says why if they still can't load.
+  if (enabled.value) return ''
   if (!plan.value) return error.value || 'GitHub is still checking it'
-  if (enabled.value && mergeable.value) return ''
   return BLOCKED[mergeReadiness(context.value?.mergeableState)] ?? 'GitHub is still checking it'
 })
 const action = computed(() => (plan.value ? MERGE_ACTIONS[plan.value.method] : ''))
@@ -100,26 +110,43 @@ onBeforeUnmount(() => {
             variant="outline"
             disabled
             class="h-8 gap-2 rounded-md bg-popover pr-3 pl-1.5 align-middle text-popover-foreground shadow-xs dark:bg-popover"
+            :style="sized"
           >
-            <BrandPulse class="size-5">
+            <BrandPulse class="size-5" :style="markSize">
               <BrandMark class="size-3" />
             </BrandPulse>
             {{ label }}
           </Button>
         </span>
-        <PopoverTrigger v-else-if="plan" as-child>
+        <Skeleton
+          v-else-if="!plan && loading && !enabled"
+          class="h-8 w-40 rounded-md"
+          :style="sized"
+          aria-label="Loading the merge details"
+        />
+        <PopoverTrigger v-else as-child>
           <Button
             variant="outline"
             class="h-8 gap-2 rounded-md bg-popover pr-3 pl-1.5 align-middle text-popover-foreground shadow-xs hover:border-muted-foreground/40 hover:bg-secondary dark:bg-popover dark:hover:bg-secondary"
+            :style="sized"
             title="Merge with PR Sift, leaving out the co-authors on your list"
           >
-            <BrandPulse class="size-5">
+            <BrandPulse class="size-5" :style="markSize">
               <BrandMark class="size-3" />
             </BrandPulse>
             {{ label }}
           </Button>
         </PopoverTrigger>
-        <PopoverContent v-if="plan" align="end" side="top" class="w-96 gap-3 p-3">
+        <PopoverContent v-if="!plan" align="end" side="top" class="w-96 gap-3 p-3">
+          <Alert v-if="error && !loading" variant="destructive">
+            <CircleAlert />
+            <AlertDescription>{{ error }}</AlertDescription>
+          </Alert>
+          <div v-else class="flex flex-col gap-2" aria-label="Loading the merge details">
+            <Skeleton class="h-4 w-32" /><Skeleton class="h-16 w-full" /><Skeleton class="ml-auto h-8 w-36" />
+          </div>
+        </PopoverContent>
+        <PopoverContent v-else align="end" side="top" class="w-96 gap-3 p-3">
           <div class="flex flex-col gap-0.5">
             <p class="font-medium">{{ action }}</p>
             <p class="text-xs text-muted-foreground">This commit goes to the base branch as shown.</p>

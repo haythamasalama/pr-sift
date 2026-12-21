@@ -144,6 +144,22 @@ describe('QuickMerge', () => {
     })
   })
 
+  it("turns on with GitHub's green button even when its own details failed to load", async () => {
+    const chrome = installChrome(() => ({ ok: false, status: 502, data: { message: 'Bad gateway' } }))
+    chrome.store.token = 'ghp_test'
+    mergeBox()
+    mountQuickMerge()
+    await vi.waitFor(() => expect(ourButton()).not.toBeNull())
+    await flushPromises()
+    expect(ourButton()!.disabled).toBe(false)
+  })
+
+  it('prefers an enabled merge button when GitHub draws more than one', () => {
+    mergeBox('Squash and merge', true)
+    const live = mergeBox('Squash and merge')
+    expect(findMergeButton()!.button).toBe(live.querySelector('button'))
+  })
+
   it('stays in place without a GitHub token, disabled with the reason', async () => {
     github('clean', false)
     mergeBox()
@@ -155,7 +171,7 @@ describe('QuickMerge', () => {
 
   it("stays in place but disabled, with the reason, when GitHub's button is disabled or the branch has conflicts", async () => {
     github('dirty')
-    mergeBox()
+    mergeBox('Squash and merge', true)
     mountQuickMerge()
     await vi.waitFor(() => expect(ourButton()).not.toBeNull())
     await flushPromises()
