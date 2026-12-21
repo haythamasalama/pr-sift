@@ -90,6 +90,17 @@ describe('App launcher', () => {
     wrapper.unmount()
   })
 
+  it("stays out of GitHub's conflict editor, even when the review opens by itself", async () => {
+    const { store } = installChrome()
+    store.settings = { autoOpen: true }
+    history.pushState({}, '', '/o/r/pull/1/conflicts')
+    const wrapper = mount(App, { attachTo: document.body })
+    await new Promise((done) => setTimeout(done, 100))
+    expect(closeButton(wrapper).exists()).toBe(false)
+    expect(launcher(wrapper)).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('leaves the launcher plain when there is no update', async () => {
     const wrapper = mount(App, { attachTo: document.body })
     await vi.waitFor(() => expect(launcher(wrapper)).toBeDefined())
