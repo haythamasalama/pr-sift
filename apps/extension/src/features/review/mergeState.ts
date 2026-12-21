@@ -13,9 +13,9 @@ export async function fetchMergeState(pr: PrRef): Promise<MergeState> {
   return { mergeableState: pull.mergeable_state, readiness: mergeReadiness(pull.mergeable_state), headSha: pull.head.sha }
 }
 
-// Only these states wait for nothing but a person: GitHub moves every other one by itself once a check finishes, a
-// review lands or it has worked out the merge after a push.
-export const isSettled = (readiness: MergeReadiness) => readiness === 'ready' || readiness === 'conflicts' || readiness === 'draft'
+// Only a pull request that can merge waits for nothing more. Conflicts and drafts can clear from GitHub's own page (a
+// conflict resolved in the web editor, Ready for review), so those keep being asked about, at the slow end.
+export const isSettled = (readiness: MergeReadiness) => readiness === 'ready'
 
 // Quick at first, since GitHub usually settles within seconds of a push or a finished check, then slower so a pull
 // request that waits for a review costs one cheap request every half minute.

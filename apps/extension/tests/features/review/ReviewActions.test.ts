@@ -56,6 +56,20 @@ describe('ReviewActions', () => {
     expect(mergeButton(wrapper).attributes('data-variant')).toBe('success')
   })
 
+  it('knows you wrote the pull request from the page when GitHub could not be asked', () => {
+    const meta = document.createElement('meta')
+    meta.name = 'user-login'
+    meta.content = 'sam'
+    document.head.appendChild(meta)
+    try {
+      const wrapper = mountActions({ conversation: null })
+      const approve = wrapper.findAll('button').find((b) => b.text().includes('Approve'))!
+      expect(approve.attributes('disabled')).toBeDefined()
+    } finally {
+      meta.remove()
+    }
+  })
+
   it('says why a merge may not go through', () => {
     const wrapper = mountActions({ conversation: conversation({ readiness: 'checks' }) })
     expect(mergeButton(wrapper).attributes('title')).toBe('Squash and merge · Some checks are failing or still running')

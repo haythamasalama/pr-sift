@@ -15,6 +15,7 @@ import type { PrInfo, PrRef } from '../../lib/types'
 import type { Conversation } from './conversation'
 import MergeSheet from './MergeSheet.vue'
 import ReviewPopover from './ReviewPopover.vue'
+import { pageViewer } from './github'
 
 const { pr, info, headSha, canAct, conversation } = defineProps<{
   pr: PrRef
@@ -49,7 +50,8 @@ const sheetOpen = shallowRef(false)
 const verdict = shallowRef<ReviewVerdict | null | undefined>(undefined)
 
 const open = computed(() => info?.state !== 'merged' && info?.state !== 'closed')
-const isAuthor = computed(() => !!conversation?.viewer && !!info?.author && conversation.viewer.toLowerCase() === info.author.toLowerCase())
+const viewer = computed(() => conversation?.viewer ?? pageViewer())
+const isAuthor = computed(() => !!viewer.value && !!info?.author && viewer.value.toLowerCase() === info.author.toLowerCase())
 const mine = computed(() => (verdict.value === undefined ? (conversation?.reviews.mine ?? null) : verdict.value))
 // Approve always stays in place so the bar keeps its shape, disabled with the reason when it can't apply.
 const reviewBlocked = computed(() =>

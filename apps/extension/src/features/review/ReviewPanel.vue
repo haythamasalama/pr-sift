@@ -195,14 +195,23 @@ const actionNote = shallowRef('')
 
 let conversationAt = 0
 
+const CONVERSATION_RETRIES = [3000, 10_000, 30_000]
+let conversationRetry = 0
+let conversationTimer = 0
+
+// A failed reload keeps what was already shown: dropping it would hide the conflicts and who you are, so Approve would
+// turn on for your own pull request. It tries again a few times before giving up.
 async function loadConversation() {
   if (!tokenAvailable.value) return
   conversationAt = Date.now()
+  window.clearTimeout(conversationTimer)
   try {
     conversation.value = await fetchConversation(pr)
+    conversationRetry = 0
     mergePoll.kick()
   } catch {
-    conversation.value = null
+    const delay = CONVERSATION_RETRIES[conversationRetry++]
+    if (delay !== undefined) conversationTimer = window.setTimeout(() => void loadConversation(), delay)
   }
 }
 
@@ -332,6 +341,8 @@ watch(
   pushWaiting,
   async (waiting) => {
     if (!waiting) return (incoming.value = null)
+    // A push can clear conflicts or bring new ones, so the merge state is asked again from the quick end.
+    mergePoll.kick()
     incoming.value = { pending: true }
     const known = headSha.value
     const [summary, commits] = await Promise.all([
@@ -496,6 +507,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('focus', reloadConversationOnReturn)
   document.removeEventListener('visibilitychange', reloadConversationOnReturn)
   mergePoll.stop()
+  window.clearTimeout(conversationTimer)
 })
 
 const removeExtension = (ext: string) => setCustomExtensions(settings.value.customExtensions.filter((e) => e !== ext))

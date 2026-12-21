@@ -106,7 +106,8 @@ async function loadViaApi(pr: PrRef): Promise<Omit<Loaded, 'via'>> {
     additions: f.additions,
     deletions: f.deletions,
     patch: f.patch,
-    hash: f.sha,
+    // The same fingerprint the session load gives a file, so viewed marks survive a load that falls back to the API.
+    hash: f.patch ? hashText(f.patch.replace(/\n$/, '')) : f.sha,
     blob_url: f.blob_url,
   }))
   const info: PrInfo = {

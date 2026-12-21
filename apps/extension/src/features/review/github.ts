@@ -58,3 +58,7 @@ export function watchToken(callback: (present: boolean) => void): () => void {
   })
   return stop
 }
+
+/** The signed-in GitHub user as the page itself names them, for when the API can't say. */
+export const pageViewer = (): string | undefined =>
+  document.querySelector('meta[name="user-login"]')?.getAttribute('content')?.trim() || undefined
