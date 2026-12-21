@@ -6,6 +6,7 @@ import type { Conversation } from '../../../src/features/review/conversation'
 import { portalTargetKey } from '../../../src/lib/portal'
 import type { PrInfo } from '../../../src/lib/types'
 import { PR } from '@pr-sift/core/testing'
+import { prStatus, type PrStatus } from '@pr-sift/core'
 import { installChrome } from '../../helpers/chrome'
 
 enableAutoUnmount(afterEach)
@@ -24,7 +25,7 @@ const conversation = (overrides: Partial<Conversation> = {}): Conversation => ({
   ...overrides,
 })
 
-function mountActions(props: { info?: PrInfo; conversation?: Conversation | null } = {}) {
+function mountActions(props: { info?: PrInfo; conversation?: Conversation | null; status?: PrStatus | null; canAct?: boolean } = {}) {
   installChrome()
   const target = document.createElement('div')
   document.body.appendChild(target)
@@ -71,23 +72,34 @@ describe('ReviewActions', () => {
   })
 
   it('says why a merge may not go through', () => {
-    const wrapper = mountActions({ conversation: conversation({ readiness: 'checks' }) })
-    expect(mergeButton(wrapper).attributes('title')).toBe('Squash and merge · Some checks are failing or still running')
+    const status = prStatus({
+      state: 'open',
+      mergeableState: 'unstable',
+      checks: { total: 3, failing: [], pending: 1 },
+      approvals: 0,
+      changesRequested: 0,
+    })
+    const wrapper = mountActions({ status })
+    expect(mergeButton(wrapper).attributes('title')).toBe('Squash and merge · Checks running')
   })
 
   it('keeps Merge in place but disabled, with the reason, when GitHub would refuse it', () => {
-    const wrapper = mountActions({ conversation: conversation({ readiness: 'blocked' }) })
+    const status = prStatus({ state: 'open', mergeableState: 'dirty', approvals: 0, changesRequested: 0, base: 'main' })
+    const wrapper = mountActions({ status })
     expect(mergeButton(wrapper).attributes('disabled')).toBeDefined()
-    expect(mergeButton(wrapper).element.parentElement!.getAttribute('title')).toBe(
-      'Can’t merge yet: Needs an approval or required checks first',
-    )
+    expect(mergeButton(wrapper).element.parentElement!.getAttribute('title')).toBe('Can’t merge: Has merge conflicts')
   })
 
-  it('shows nothing once the pull request is merged', () => {
-    expect(
-      mountActions({ info: { ...info, state: 'merged' } })
-        .find('button')
-        .exists(),
-    ).toBe(false)
+  it('keeps Approve and Merge in place once the pull request is merged, both disabled', () => {
+    const wrapper = mountActions({ info: { ...info, state: 'merged' } })
+    const approve = wrapper.findAll('button').find((b) => b.text().includes('Approve'))!
+    expect(approve.attributes('disabled')).toBeDefined()
+    const merge = wrapper.get('button[aria-label^="Merged"]')
+    expect(merge.attributes('disabled')).toBeDefined()
+  })
+
+  it('keeps Merge disabled without a token', () => {
+    const wrapper = mountActions({ canAct: false })
+    expect(mergeButton(wrapper).attributes('disabled')).toBeDefined()
   })
 })

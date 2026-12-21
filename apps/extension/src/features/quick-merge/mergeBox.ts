@@ -1,4 +1,7 @@
-const LABEL = /^(squash and merge|merge pull request|rebase and merge)$/i
+// Every label GitHub's main merge button can carry, in the classic and the new merge box: the three methods, the confirm
+// step, auto-merge and the merge queue. Anything else (Resolve conflicts, Update branch) is not the merge button.
+const LABEL =
+  /^(?:confirm )?(?:squash and merge|merge pull request|rebase and merge|merge|enable auto-merge(?: \((?:squash|merge|rebase)\))?|merge when ready|add to merge queue|merge without waiting for requirements to be met.*)$/i
 
 export interface MergeBoxButton {
   button: HTMLButtonElement
@@ -38,7 +41,7 @@ function rowItemOf(group: Element): Element {
 
 export function findMergeButton(root: ParentNode = document): MergeBoxButton | null {
   for (const button of root.querySelectorAll('button')) {
-    if (!LABEL.test((button.textContent ?? '').trim())) continue
+    if (!LABEL.test((button.textContent ?? '').replace(/\s+/g, ' ').trim())) continue
     if (button.closest('[role="menu"], [role="listbox"], [role="dialog"], [hidden]')) continue
     if (!button.getClientRects().length) continue
     return {

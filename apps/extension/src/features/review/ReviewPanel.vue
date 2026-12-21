@@ -36,11 +36,14 @@ import {
   cleanSavedFilters,
   patternsFromView,
 } from '@pr-sift/core'
-import { watchToken } from './github'
+import { pageViewer, watchToken } from './github'
 import { fetchFileLines } from './pull'
 import { fetchCommits, loadCommitFiles, type CommitRange, type PrCommit } from './commits'
 import { fetchConversation, type Conversation, type Thread } from './conversation'
-import { pollMergeState } from './mergeState'
+import { POLL_DELAYS, pollState } from './mergeState'
+import { prStatus, type StatusAction } from '@pr-sift/core'
+import { deleteBranch, disableAutoMerge, fetchStatus, markReady, reopen, updateBranch, type StatusData } from './prStatus'
+import StatusBar from './StatusBar.vue'
 import { fileContextKey } from '../diff/fileContext'
 import { postReviewComment } from '../notes/review'
 import { DEFAULTS, getSettings, onSettingsChange, saveSetting } from '../../lib/settings'
@@ -208,25 +211,61 @@ async function loadConversation() {
   try {
     conversation.value = await fetchConversation(pr)
     conversationRetry = 0
-    mergePoll.kick()
+    statusPoll.kick()
   } catch {
     const delay = CONVERSATION_RETRIES[conversationRetry++]
     if (delay !== undefined) conversationTimer = window.setTimeout(() => void loadConversation(), delay)
   }
 }
 
-// While GitHub is still working out the merge state or waiting on checks, ask again so Merge turns on as soon as
-// GitHub's own button does. A changed state usually comes with a new review, so the whole conversation reloads then.
-const mergePoll = pollMergeState(
-  pr,
-  () => conversation.value?.readiness ?? 'ready',
-  (state) => {
-    const current = conversation.value
-    if (!current || current.readiness === state.readiness) return
-    conversation.value = { ...current, readiness: state.readiness }
-    void loadConversation()
+// GitHub moves a pull request between states by itself (checks finish, a review lands, the base moves on and brings
+// conflicts), so its state is asked for again, quickly after a change and then once a minute while the tab is open.
+const statusData = shallowRef<StatusData | null>(null)
+const statusPoll = pollState({
+  fetch: () => fetchStatus(pr),
+  onState: (data: StatusData) => {
+    const before = statusData.value
+    statusData.value = data
+    if (info.value && data.state && data.state !== info.value.state) info.value = { ...info.value, state: data.state }
+    // A new merge state usually comes with a new review, so the conversation follows.
+    if (before && (before.mergeableState !== data.mergeableState || before.state !== data.state)) void loadConversation()
   },
-)
+  delays: [...POLL_DELAYS, 60_000],
+  maxPolls: Number.POSITIVE_INFINITY,
+})
+
+const viewerLogin = computed(() => conversation.value?.viewer ?? pageViewer())
+const mergeStatus = computed(() => {
+  const data = statusData.value
+  if (!tokenAvailable.value || !data) return null
+  const author = info.value?.author?.toLowerCase()
+  return prStatus({
+    ...data,
+    state: data.state ?? info.value?.state,
+    base: info.value?.base,
+    approvals: conversation.value?.reviews.approvals ?? 0,
+    changesRequested: conversation.value?.reviews.changesRequested ?? 0,
+    isAuthor: !!author && viewerLogin.value?.toLowerCase() === author,
+  })
+})
+
+async function onStatusAction(action: StatusAction, done: (error?: string) => void) {
+  const data = statusData.value
+  const result =
+    action === 'update-branch'
+      ? await updateBranch(pr, data?.headSha ?? headSha.value)
+      : action === 'reopen'
+        ? await reopen(pr)
+        : action === 'delete-branch' && data?.headRef
+          ? await deleteBranch(pr, data.headRef)
+          : action === 'ready-for-review' && data?.nodeId
+            ? await markReady(data.nodeId)
+            : action === 'disable-auto-merge' && data?.nodeId
+              ? await disableAutoMerge(data.nodeId)
+              : { ok: false as const, message: 'GitHub did not give PR Sift what this needs. Try it on GitHub.' }
+  done(result.ok ? undefined : result.message)
+  if (result.ok) await statusPoll.now()
+}
 
 // An approval sent from GitHub, another tab or the desktop app shows once you come back to this tab.
 const CONVERSATION_FRESH = 15_000
@@ -342,7 +381,7 @@ watch(
   async (waiting) => {
     if (!waiting) return (incoming.value = null)
     // A push can clear conflicts or bring new ones, so the merge state is asked again from the quick end.
-    mergePoll.kick()
+    statusPoll.kick()
     incoming.value = { pending: true }
     const known = headSha.value
     const [summary, commits] = await Promise.all([
@@ -506,7 +545,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onPushKey)
   window.removeEventListener('focus', reloadConversationOnReturn)
   document.removeEventListener('visibilitychange', reloadConversationOnReturn)
-  mergePoll.stop()
+  statusPoll.stop()
   window.clearTimeout(conversationTimer)
 })
 
@@ -518,6 +557,7 @@ onMounted(async () => {
   stopWatchingToken = watchToken((present) => {
     tokenAvailable.value = present
     if (present) {
+      void statusPoll.now()
       void loadConversation()
       void loadCommitList()
     } else {
@@ -574,6 +614,7 @@ watch(
           :info="info"
           :conversation="conversation"
           :commit-list="commitList"
+          :status="mergeStatus"
         />
         <div v-else-if="status === 'loading'" class="flex h-4 items-center gap-2">
           <Skeleton class="h-2.5 w-14" /><Skeleton class="h-2.5 w-56" /><Skeleton class="h-2.5 w-16" />
@@ -588,6 +629,7 @@ watch(
           :head-sha="headSha"
           :can-act="tokenAvailable"
           :conversation="conversation"
+          :status="mergeStatus"
           @reviewed="onReviewed"
           @merged="onMerged"
         />
@@ -597,6 +639,14 @@ watch(
         </div>
       </template>
     </Toolbar>
+
+    <StatusBar
+      v-if="status === 'ready' && mergeStatus?.bar"
+      :bar="mergeStatus.bar"
+      :pr="pr"
+      :can-act="tokenAvailable"
+      @act="onStatusAction"
+    />
 
     <PrPanel
       v-if="panel && status === 'ready'"

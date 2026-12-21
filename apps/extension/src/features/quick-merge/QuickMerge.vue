@@ -19,7 +19,7 @@ const { pr, dark } = defineProps<{ pr: PrRef; dark: boolean }>()
 const NOTICE_MS = 8000
 
 const { target, found, enabled } = useMergeBoxAnchor(inject(contentStylesKey, ''))
-const { context, plan, mergeable, loading, busy, error, load, submit } = useQuickMerge(pr, enabled)
+const { context, plan, settings, mergeable, loading, busy, error, load, submit } = useQuickMerge(pr, enabled)
 
 const connected = shallowRef(false)
 const open = shallowRef(false)
@@ -34,16 +34,27 @@ const BLOCKED: Partial<Record<MergeReadiness, string>> = {
   draft: 'Still a draft',
 }
 
-// Like GitHub's own button, it stays in place when merging isn't possible yet, disabled with the reason.
-const visible = computed(() => found.value && connected.value && Boolean(plan.value))
+// Like GitHub's own button, it stays in place whenever GitHub shows its merge button, disabled with the reason when it
+// can't merge: no token yet, still loading, or a load that failed.
+const visible = computed(() => found.value)
 // GitHub's own button is the live truth: when it is green, so is this one, unless the last answer said conflicts or
 // draft. Those don't clear by themselves, and the green button already asked GitHub again.
 const blocked = computed(() => {
+  if (!connected.value) return 'Add a GitHub token in PR Sift settings'
+  if (!plan.value) return error.value || 'GitHub is still checking it'
   if (enabled.value && mergeable.value) return ''
   return BLOCKED[mergeReadiness(context.value?.mergeableState)] ?? 'GitHub is still checking it'
 })
 const action = computed(() => (plan.value ? MERGE_ACTIONS[plan.value.method] : ''))
-const label = computed(() => (plan.value?.withoutAi ? 'Merge without AI' : action.value))
+const label = computed(() =>
+  plan.value
+    ? plan.value.withoutAi
+      ? 'Merge without AI'
+      : action.value
+    : settings.value.leaveOutCoAuthors && settings.value.mergeMethod === 'squash'
+      ? 'Merge without AI'
+      : MERGE_ACTIONS[settings.value.mergeMethod],
+)
 
 // Load as soon as there is a token, before GitHub finishes drawing its merge box, so the button shows with it.
 let loaded = false
@@ -82,7 +93,7 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport :to="target">
-    <div v-if="visible && plan" class="ps-root flex items-center" :class="{ dark }">
+    <div v-if="visible" class="ps-root flex items-center" :class="{ dark }">
       <Popover v-model:open="open">
         <span v-if="blocked" class="inline-flex cursor-not-allowed" :title="`Can’t merge yet: ${blocked}`" tabindex="0">
           <Button
@@ -96,7 +107,7 @@ onBeforeUnmount(() => {
             {{ label }}
           </Button>
         </span>
-        <PopoverTrigger v-else as-child>
+        <PopoverTrigger v-else-if="plan" as-child>
           <Button
             variant="outline"
             class="h-8 gap-2 rounded-md bg-popover pr-3 pl-1.5 align-middle text-popover-foreground shadow-xs hover:border-muted-foreground/40 hover:bg-secondary dark:bg-popover dark:hover:bg-secondary"
@@ -108,7 +119,7 @@ onBeforeUnmount(() => {
             {{ label }}
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="end" side="top" class="w-96 gap-3 p-3">
+        <PopoverContent v-if="plan" align="end" side="top" class="w-96 gap-3 p-3">
           <div class="flex flex-col gap-0.5">
             <p class="font-medium">{{ action }}</p>
             <p class="text-xs text-muted-foreground">This commit goes to the base branch as shown.</p>

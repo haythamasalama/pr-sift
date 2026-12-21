@@ -44,9 +44,14 @@ export function useQuickMerge(pr: PrRef, githubReady: Ref<boolean> = shallowRef(
     if (ready && !was && context.value) void poll.now()
   })
 
+  const RETRIES = [3000, 10_000, 30_000]
+  let retries = 0
+  let retryTimer = 0
+
   onBeforeUnmount(() => {
     stop()
     poll.stop()
+    window.clearTimeout(retryTimer)
   })
 
   const plan = computed(() => {
@@ -87,6 +92,8 @@ export function useQuickMerge(pr: PrRef, githubReady: Ref<boolean> = shallowRef(
       poll.kick()
     } catch (e) {
       error.value = explain(e, 'merge')
+      // A first load that fails would leave the button disabled for good, so it tries again a few times.
+      if (!context.value && retries < RETRIES.length) retryTimer = window.setTimeout(() => void load(), RETRIES[retries++])
     } finally {
       loading.value = false
     }
@@ -108,5 +115,5 @@ export function useQuickMerge(pr: PrRef, githubReady: Ref<boolean> = shallowRef(
     }
   }
 
-  return { context, plan, mergeable, loading, busy, error, load, submit }
+  return { context, plan, settings, mergeable, loading, busy, error, load, submit }
 }
