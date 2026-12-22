@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.7.1",
   "type": "module",
-  "description": "Generates the screenshots, videos, social image and store images from a demo pull request.",
+  "description": "Generates the screenshots, videos and social image from a demo pull request.",
   "author": "Haytham A. Salama (https://haythamasalama.me/)",
   "license": "MIT",
   "scripts": {

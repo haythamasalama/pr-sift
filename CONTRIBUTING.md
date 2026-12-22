@@ -17,7 +17,7 @@ pnpm build      # then load apps/extension as an unpacked extension to try chang
 apps/extension    the Chrome extension (Vue 3, Vite, Tailwind, shadcn-vue)
 apps/site         the website
 packages/core     diff parsing, file tree, smart filters, notes. No browser APIs
-tools/capture     screenshots, videos, social image and store images
+tools/capture     screenshots, videos and social image
 ```
 
 Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). `packages/core` is the easiest place to begin. Using an AI
@@ -41,8 +41,8 @@ coding agent? [AGENTS.md](AGENTS.md) and `.claude/skills` hold the project's rul
 
 ## Screenshots and videos
 
-Everything in `media/` is generated. After a visible change, run `pnpm capture` (it builds the extension, opens a demo
-pull request in Playwright, records each screen, then renders the social image and the store images) and commit the new
+Everything in `media/` except `media/store/` is generated. After a visible change, run `pnpm capture` (it builds the extension, opens a demo
+pull request in Playwright, records each screen, then renders the social image) and commit the new
 files. Install the browser once with
 `pnpm --filter @pr-sift/capture exec playwright install chromium`.
 
