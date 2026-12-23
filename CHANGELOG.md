@@ -3,6 +3,13 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## Unreleased
+
+### Fixed
+
+- Review: Switching between Unified and Split quickly no longer leaves the review flipping between them by itself, which
+  kept redrawing every file and left files blank while scrolling.
+
 ## 1.7.1 - 2026-12-22
 
 ### Fixed
