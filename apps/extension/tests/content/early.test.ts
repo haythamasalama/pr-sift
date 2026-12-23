@@ -33,6 +33,12 @@ describe('early content script', () => {
     expect(takeEarlyDiff('/o/r/pull/7')).toBeNull()
   })
 
+  it("downloads nothing on GitHub's conflict editor", async () => {
+    const { sent } = await runEarly('/o/r/pull/7/conflicts', true)
+    expect(takeEarlyDiff('/o/r/pull/7')).toBeNull()
+    expect(sent).toEqual([])
+  })
+
   it('hands the diff over only for the same pull request', async () => {
     await runEarly('/o/r/pull/7', true)
     expect(takeEarlyDiff('/o/r/pull/8')).toBeNull()

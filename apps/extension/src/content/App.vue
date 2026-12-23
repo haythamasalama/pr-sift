@@ -12,13 +12,12 @@ import { useUpdates } from '../features/updates/useUpdates'
 import { portalTargetKey } from '../lib/portal'
 import { getSettings, onSettingsChange } from '../lib/settings'
 import { prKey, type PrRef } from '../lib/types'
+import { prFromPath } from '../lib/prPath'
 import { prefetchPr } from '../features/review/pull'
 import ReviewPanel from '../features/review/ReviewPanel.vue'
 import QuickMerge from '../features/quick-merge/QuickMerge.vue'
 import OpenInApp from '../features/desktop/OpenInApp.vue'
 import { appLink, handOffTarget, withoutMark } from '../features/desktop/handoff'
-
-const PR_PATH = /^\/([^/]+)\/([^/]+)\/pull\/(\d+)/
 
 let timer = 0
 const pr = shallowRef<PrRef | null>(null)
@@ -47,8 +46,7 @@ function sync() {
     clearInterval(timer)
     return
   }
-  const m = PR_PATH.exec(location.pathname)
-  const next = m ? { owner: m[1]!, repo: m[2]!, number: Number(m[3]) } : null
+  const next = prFromPath(location.pathname)
   if (prKey(next) !== prKey(pr.value)) pr.value = next
   if (!next) open.value = false
   maybeAutoOpen()

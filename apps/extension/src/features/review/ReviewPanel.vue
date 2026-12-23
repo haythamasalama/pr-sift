@@ -46,7 +46,7 @@ import { deleteBranch, disableAutoMerge, fetchStatus, markReady, reopen, updateB
 import StatusBar from './StatusBar.vue'
 import { fileContextKey } from '../diff/fileContext'
 import { postReviewComment } from '../notes/review'
-import { DEFAULTS, getSettings, onSettingsChange, saveSetting } from '../../lib/settings'
+import { DEFAULTS, getSettings, onSettingsChange, saveSetting, settingRef } from '../../lib/settings'
 import { prKey, type DiffMode, type MergeMethod, type PrFile, type PrRef, type ReviewEvent, type Settings } from '../../lib/types'
 import FileList from '../diff/FileList.vue'
 import FileTree from '../tree/FileTree.vue'
@@ -165,7 +165,7 @@ const notesOpen = shallowRef(false)
 const list = useTemplateRef<InstanceType<typeof FileList>>('list')
 const main = useTemplateRef<HTMLElement>('main')
 
-const diffMode = shallowRef<DiffMode>('unified')
+const diffMode = settingRef(settings, 'diffView')
 // Inline, the panel's own width decides the layout, since the app's sidebar takes part of the window.
 const root = useTemplateRef<HTMLElement>('root')
 const { width: rootWidth } = useElementSize(root)
@@ -207,7 +207,7 @@ const cardsExpand = shallowRef<ExpandCommand>({ open: true, n: 0 })
 provide(cardsExpandKey, cardsExpand)
 
 const tokenAvailable = shallowRef(false)
-const showResolved = shallowRef(false)
+const showResolved = settingRef(settings, 'showResolved')
 const panel = shallowRef<'description' | 'conversation' | null>(null)
 const conversation = shallowRef<Conversation | null>(null)
 const conversationUrl = `https://github.com/${pr.owner}/${pr.repo}/pull/${pr.number}`
@@ -584,24 +584,12 @@ onMounted(async () => {
   })
   filter.loadHiddenTypes(settings.value.hiddenTypes)
   filter.reviewMode.value = settings.value.reviewMode
-  diffMode.value = settings.value.diffView
-  showResolved.value = settings.value.showResolved
   sidebarSize.set(settings.value.sidebarWidth)
   collapsed.value = settings.value.sidebarCollapsed
   await load(pr)
   emit('refreshed')
 })
 
-watch(diffMode, (value) => saveSetting('diffView', value))
-watch(showResolved, (value) => saveSetting('showResolved', value))
-watch(
-  () => settings.value.diffView,
-  (value) => (diffMode.value = value),
-)
-watch(
-  () => settings.value.showResolved,
-  (value) => (showResolved.value = value),
-)
 watch(
   () => settings.value.reviewMode,
   (value) => (filter.reviewMode.value = value),

@@ -1,9 +1,10 @@
 import { setEarlyDiff } from '../lib/earlyDiff'
+import { prFromPath } from '../lib/prPath'
 import type { Settings } from '../lib/types'
 
 // Runs at document_start on pull request pages. When the review opens by itself, the diff, which GitHub can take
 // a second or more to build, downloads while the page is still loading instead of after it.
-const match = /^\/([^/]+)\/([^/]+)\/pull\/(\d+)/.exec(location.pathname)
+const pr = prFromPath(location.pathname)
 
 function readDiff(url: string): Promise<string | null> {
   return new Promise((resolve) => {
@@ -22,7 +23,7 @@ async function start(base: string): Promise<string | null> {
   }
 }
 
-if (match && chrome.runtime?.id) {
-  const base = `/${match[1]}/${match[2]}/pull/${match[3]}`
+if (pr && chrome.runtime?.id) {
+  const base = `/${pr.owner}/${pr.repo}/pull/${pr.number}`
   setEarlyDiff({ base, at: Date.now(), text: start(base) })
 }
