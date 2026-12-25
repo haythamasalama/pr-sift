@@ -80,14 +80,18 @@ const mergeBlocked = computed(() => {
   if (state.value === 'merged') return 'Already merged'
   if (state.value === 'closed') return 'Closed'
   if (!canAct) return 'Add a GitHub token in settings'
+  // When you may bypass the branch rules, the merge sheet offers that instead, like GitHub's own box.
+  if (conversation?.readiness === 'blocked' && conversation.canBypass) return ''
   if (status?.mergeBlocked) return status.mergeBlocked
   if (status?.chip?.kind === 'checking') return 'GitHub is still checking it'
   return ''
 })
 const mergeLabel = computed(() => (state.value === 'merged' ? 'Merged' : current.value.action))
-const mergeTitle = computed(() =>
-  mergeBlocked.value ? `Can’t merge: ${mergeBlocked.value}` : [current.value.action, status?.chip?.label].filter(Boolean).join(' · '),
-)
+const mergeTitle = computed(() => {
+  if (mergeBlocked.value) return `Can’t merge: ${mergeBlocked.value}`
+  const note = conversation?.readiness === 'blocked' && conversation.canBypass ? 'You can bypass the rules' : status?.chip?.label
+  return [current.value.action, note].filter(Boolean).join(' · ')
+})
 
 function onReviewed(event: ReviewEvent) {
   if (event === 'APPROVE') verdict.value = 'approved'
@@ -123,7 +127,7 @@ function onReviewed(event: ReviewEvent) {
     >
       <span v-if="dot" class="absolute -top-1 -left-1 size-2 rounded-full ring-2 ring-sidebar" :class="dot" />
       <GitMerge />
-      <span class="hidden sm:inline lg:hidden">Merge</span><span class="hidden lg:inline">{{ mergeLabel }}</span>
+      <span class="hidden @[40rem]:inline @5xl:hidden">Merge</span><span class="hidden @5xl:inline">{{ mergeLabel }}</span>
     </Button>
     <DropdownMenu>
       <DropdownMenuTrigger as-child>

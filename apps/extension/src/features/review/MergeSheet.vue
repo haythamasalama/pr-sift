@@ -26,6 +26,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { useSettingsOpener } from '../settings/useSettingsOpener'
 import { DEFAULTS, getSettings, saveSetting } from '../../lib/settings'
 import type { PrInfo, PrRef } from '../../lib/types'
+import BypassRules from '../quick-merge/BypassRules.vue'
 import { TOKENS_URL, explain, loadMergeContext, merge, type MergeContext } from './actions'
 
 const {
@@ -77,6 +78,9 @@ const busy = shallowRef(false)
 const error = shallowRef('')
 
 const current = computed(() => METHODS.find((m) => m.value === method.value)!)
+// Held only by its branch rules and you may skip them: the merge waits for the bypass box, like on GitHub.
+const canBypass = computed(() => context.value?.mergeableState === 'blocked' && context.value.canBypass === true)
+const bypass = shallowRef(false)
 const warning = computed(() => WARNINGS[context.value?.mergeableState ?? ''])
 // GitHub refuses these outright, so the sheet does not offer a merge that can only fail.
 const refused = computed(() => ['dirty', 'draft', 'behind'].includes(context.value?.mergeableState ?? ''))
@@ -199,7 +203,8 @@ async function submit() {
           <Skeleton class="h-7 w-full" /><Skeleton class="h-8 w-full" /><Skeleton class="h-24 w-full" /><Skeleton class="h-4 w-40" />
         </div>
         <FieldGroup v-else>
-          <p v-if="warning" class="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <BypassRules v-if="canBypass" v-model="bypass" />
+          <p v-else-if="warning" class="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span class="size-1.5 shrink-0 rounded-full" :class="warning.tone" />{{ warning.text }}
           </p>
 
@@ -283,15 +288,15 @@ async function submit() {
       <SheetFooter class="flex-row justify-end border-t bg-muted/40 p-3">
         <Button variant="outline" size="sm" @click="emit('close')">Cancel</Button>
         <Button
-          variant="success"
+          :variant="bypass && canBypass ? 'destructive' : 'success'"
           size="sm"
-          :disabled="!context || busy || refused"
+          :disabled="!context || busy || refused || (canBypass && !bypass)"
           :title="refused ? warning?.text : undefined"
           @click="submit"
         >
           <Spinner v-if="busy" />
           <GitMerge v-else />
-          {{ current.action }}
+          {{ bypass && canBypass ? 'Bypass rules and merge' : current.action }}
         </Button>
       </SheetFooter>
     </SheetContent>

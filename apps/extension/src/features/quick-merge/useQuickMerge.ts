@@ -75,12 +75,17 @@ export function useQuickMerge(pr: PrRef, githubReady: Ref<boolean> = shallowRef(
     }
   })
 
-  const mergeable = computed(() => {
+  // `ready` is GitHub's own answer, or its merge box turning green first; with the bypass box ticked, a pull request
+  // held only by its branch rules merges too.
+  const ready = computed(() => {
     if (!context.value) return false
     const readiness = mergeReadiness(context.value.mergeableState)
     if (readiness === 'conflicts' || readiness === 'draft') return false
     return githubReady.value || !UNMERGEABLE.includes(readiness)
   })
+  const canBypass = computed(() => mergeReadiness(context.value?.mergeableState) === 'blocked' && context.value?.canBypass === true)
+  const bypass = shallowRef(false)
+  const mergeable = computed(() => ready.value || (canBypass.value && bypass.value))
 
   async function load() {
     loading.value = true
@@ -115,5 +120,5 @@ export function useQuickMerge(pr: PrRef, githubReady: Ref<boolean> = shallowRef(
     }
   }
 
-  return { context, plan, settings, mergeable, loading, busy, error, load, submit }
+  return { context, plan, settings, ready, canBypass, bypass, mergeable, loading, busy, error, load, submit }
 }

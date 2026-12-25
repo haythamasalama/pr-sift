@@ -18,6 +18,8 @@ const conversation = (overrides: Partial<Conversation> = {}): Conversation => ({
   code: 0,
   byFile: new Map(),
   threads: new Map(),
+  canMerge: true,
+  canBypass: false,
   discussion: [],
   viewer: 'lee',
   reviews: { approvals: 0, changesRequested: 0, mine: null },
@@ -88,6 +90,13 @@ describe('ReviewActions', () => {
     const wrapper = mountActions({ status })
     expect(mergeButton(wrapper).attributes('disabled')).toBeDefined()
     expect(mergeButton(wrapper).element.parentElement!.getAttribute('title')).toBe('Can’t merge: Has merge conflicts')
+  })
+
+  it('lets you merge a blocked pull request when you may bypass its rules', () => {
+    const status = prStatus({ state: 'open', mergeableState: 'blocked', approvals: 0, changesRequested: 0, base: 'main' })
+    const wrapper = mountActions({ status, conversation: conversation({ readiness: 'blocked', canBypass: true }) })
+    expect(mergeButton(wrapper).attributes('disabled')).toBeUndefined()
+    expect(mergeButton(wrapper).attributes('title')).toBe('Squash and merge · You can bypass the rules')
   })
 
   it('keeps Approve and Merge in place once the pull request is merged, both disabled', () => {

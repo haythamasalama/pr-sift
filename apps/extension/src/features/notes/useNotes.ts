@@ -15,6 +15,9 @@ export interface NotesContext {
   canPost: Ref<boolean>
   showResolved: Ref<boolean>
   openOnGithub: (note: Pick<Note, 'file' | 'side' | 'line' | 'startLine'>) => Promise<void>
+  // Notes on changes that are not a pull request (the desktop app's branches and worktrees) stay on this computer,
+  // so there is nothing to post them to.
+  local?: boolean
 }
 
 export const notesKey: InjectionKey<NotesContext> = Symbol('notes')

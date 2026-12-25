@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, shallowRef, useTemplateRef } from 'vue'
+import { computed, inject, onMounted, shallowRef, useTemplateRef } from 'vue'
 import { ChevronDown, ChevronUp, ExternalLink } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { stepRange, type LineRange } from '@pr-sift/core'
 import type { DiffRow, Note } from '../../lib/types'
+import { notesKey } from './useNotes'
 
 const {
   quote = '',
@@ -15,6 +16,8 @@ const {
 } = defineProps<{ quote?: string; initial?: string; rows?: DiffRow[]; side?: Note['side']; range?: LineRange }>()
 const emit = defineEmits<{ save: [text: string, range: LineRange | undefined]; cancel: []; openGithub: []; range: [range: LineRange] }>()
 
+// Local notes (a branch or worktree in the desktop app) have no line on GitHub to open.
+const local = inject(notesKey, null)?.local ?? false
 const text = shallowRef(initial)
 const current = shallowRef<LineRange | undefined>(range)
 const area = useTemplateRef<{ $el: HTMLTextAreaElement }>('area')
@@ -74,7 +77,7 @@ function save() {
       <Button size="sm" :disabled="!text.trim()" @click="save">Save note</Button>
       <Button size="sm" variant="outline" @click="emit('cancel')">Cancel</Button>
       <span class="flex-1" />
-      <Button size="sm" variant="ghost" title="Open this line on GitHub" @click="emit('openGithub')">
+      <Button v-if="!local" size="sm" variant="ghost" title="Open this line on GitHub" @click="emit('openGithub')">
         <ExternalLink /> Open on GitHub
       </Button>
     </div>
