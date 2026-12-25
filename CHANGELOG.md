@@ -5,6 +5,22 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 ## Unreleased
 
+### Added
+
+- Review: Says "No internet connection", "Slow connection" or "Could not reach GitHub" when that is the problem, with a
+  Try again button, and opens by itself once the connection is back. An open review stays readable while you are offline.
+
+### Fixed
+
+- Review: No longer stays on the loading skeleton forever when the connection drops or goes quiet.
+- Review: A slow connection no longer ends in "A listener indicated an asynchronous response…". A slow download is left
+  to finish for as long as data keeps arriving.
+- Review: A large pull request no longer opens with files missing when part of the file list fails to load. The missing
+  part is asked for again.
+- Review: A merge or review whose answer was lost says it may have gone through, instead of looking like it failed.
+
+## 1.7.2 - 2026-12-23
+
 ### Fixed
 
 - Review: Switching between Unified and Split quickly no longer leaves the review flipping between them by itself, which

@@ -2,26 +2,28 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
 import { useElementSize, useMediaQuery } from '@vueuse/core'
 import {
-  AlertCircle,
   CheckCircle2,
   FolderTree,
   GitCommitHorizontal,
+  Hourglass,
   PanelLeftClose,
   PanelLeftOpen,
   RefreshCw,
   Search,
+  WifiOff,
   X,
 } from '@lucide/vue'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
+import LoadProblem from './LoadProblem.vue'
 import ReviewSkeleton from './ReviewSkeleton.vue'
 import { useFileFilter } from '../filters/useFileFilter'
 import { diffModeKey } from '../diff/diffMode'
 import { cardsExpandKey, type ExpandCommand } from '../tree/expandContext'
 import { notesKey, useNotes } from '../notes/useNotes'
+import { useConnection } from './useConnection'
 import { usePullRequest } from './usePullRequest'
 import { useResizable } from './useResizable'
 import { useUpdateWatcher } from './useUpdateWatcher'
@@ -94,7 +96,7 @@ onBeforeUnmount(() => {
 })
 
 const settings = shallowRef<Settings>(DEFAULTS)
-const { files: prFiles, info, status, error, headSha, outdated, load, hasUpdate, peek, refresh } = usePullRequest()
+const { files: prFiles, info, status, error, failure, headSha, outdated, load, lostConnection, hasUpdate, peek, refresh } = usePullRequest()
 
 // Commits: pick one or a range to see only those changes. Viewed marks follow the pull request's own files.
 const commitList = shallowRef<PrCommit[]>([])
@@ -214,6 +216,7 @@ const conversationUrl = `https://github.com/${pr.owner}/${pr.repo}/pull/${pr.num
 const actionNote = shallowRef('')
 
 let conversationAt = 0
+let detailsMissed = false
 
 const CONVERSATION_RETRIES = [3000, 10_000, 30_000]
 let conversationRetry = 0
@@ -249,6 +252,27 @@ const statusPoll = pollState({
   },
   delays: [...POLL_DELAYS, 60_000],
   maxPolls: Number.POSITIVE_INFINITY,
+})
+
+// Comments, commits and the merge state asked for without a connection came back empty, so they are read again.
+function readDetails() {
+  if (!tokenAvailable.value) return
+  void statusPoll.now()
+  void loadConversation()
+  if (!commitList.value.length) void loadCommitList()
+}
+const { online, slow } = useConnection({
+  status,
+  failure,
+  load: (options) => load(pr, options),
+  lostConnection,
+  onBack: readDetails,
+})
+watch(status, (now) => {
+  if (now === 'error') detailsMissed = true
+  if (now !== 'ready' || !detailsMissed) return
+  detailsMissed = false
+  readDetails()
 })
 
 const viewerLogin = computed(() => conversation.value?.viewer ?? pageViewer())
@@ -573,11 +597,8 @@ onMounted(async () => {
   settings.value = await getSettings()
   stopWatchingToken = watchToken((present) => {
     tokenAvailable.value = present
-    if (present) {
-      void statusPoll.now()
-      void loadConversation()
-      void loadCommitList()
-    } else {
+    if (present) readDetails()
+    else {
       conversation.value = null
       commitList.value = []
     }
@@ -611,6 +632,7 @@ watch(
       :note-count="notesStore.notes.value.filter((n) => !n.resolved).length"
       :compact="compact"
       :loading="status === 'loading'"
+      :failed="status === 'error'"
       @toggle-sidebar="sidebarOpen = !sidebarOpen"
       @open-notes="notesOpen = true"
       @close="emit('close')"
@@ -723,15 +745,21 @@ watch(
       {{ actionNote }}
     </NoticeBar>
 
+    <NoticeBar v-if="!online && status === 'ready'" title="No internet connection">
+      <template #icon><WifiOff class="text-attention" /></template>
+      You can keep reading. Reviews, merging and new changes wait until you are back online.
+    </NoticeBar>
+    <NoticeBar v-else-if="slow" title="Slow connection">
+      <template #icon><Hourglass class="text-attention" /></template>
+      GitHub is taking longer than usual to answer.
+    </NoticeBar>
+
     <UpdateNotice />
     <AutoOpenTip v-if="status === 'ready'" :enabled="settings.autoOpen" />
 
     <ReviewSkeleton v-if="status === 'loading'" :compact="compact" :sidebar-width="sidebarWidth" />
 
-    <Alert v-else-if="status === 'error'" variant="destructive" class="mx-auto mt-16 max-w-xl">
-      <AlertCircle />
-      <AlertDescription>{{ error }}</AlertDescription>
-    </Alert>
+    <LoadProblem v-else-if="status === 'error'" :failure="failure" :error="error" @retry="load(pr)" />
 
     <div
       v-else
