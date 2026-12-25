@@ -1,3 +1,4 @@
+import { ConnectionError, readText } from '../lib/net'
 import { BADGE_KEYS, refreshBadge } from './badge'
 
 interface ApiMessage {
@@ -35,12 +36,39 @@ async function injectHighlighter(sender: chrome.runtime.MessageSender) {
   return { ok: true }
 }
 
+// A large diff on a slow connection can take longer than the 30 quiet seconds after which Chrome stops the worker, which
+// would drop the download halfway. Calling an extension API now and then keeps the worker running until it is done.
+const KEEP_AWAKE_MS = 20_000
+async function keepAwake(task: Promise<unknown>): Promise<unknown> {
+  const timer = setInterval(() => void chrome.runtime.getPlatformInfo().catch(() => undefined), KEEP_AWAKE_MS)
+  try {
+    return await task
+  } finally {
+    clearInterval(timer)
+  }
+}
+
+const noAnswer = (e: unknown) => ({
+  ok: false,
+  status: 0,
+  failure: e instanceof ConnectionError ? e.failure : undefined,
+  data: { message: e instanceof Error ? e.message : String(e) },
+})
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
 async function api(msg: ApiMessage) {
   const { token } = (await chrome.storage.local.get('token')) as { token?: string }
   if (!token) return { ok: false, status: 401, data: { message: 'No token set in the extension options.' } }
   const url = new URL(msg.path, 'https://api.github.com')
   if (url.origin !== 'https://api.github.com') return { ok: false, status: 400, data: { message: 'Invalid API path.' } }
-  const res = await fetch(url, {
+  const res = await readText(url, {
     method: msg.method ?? 'GET',
     // GitHub marks API answers cacheable for 60 s; revalidate so a new review or merge state shows at once.
     cache: 'no-cache',
@@ -52,8 +80,7 @@ async function api(msg: ApiMessage) {
     },
     body: msg.body ? JSON.stringify(msg.body) : undefined,
   })
-  const data = await res.json().catch(() => null)
-  return { ok: res.ok, status: res.status, data }
+  return { ok: res.ok, status: res.status, data: parseJson(res.text) }
 }
 
 const ACCEPT = /^application\/vnd\.github(\.[a-z-]+)?\+json$/
@@ -72,10 +99,9 @@ const READABLE_ORIGINS = ['https://github.com', 'https://patch-diff.githubuserco
 async function fetchText(url: string, fresh = false) {
   if (!READABLE_ORIGINS.includes(new URL(url).origin)) return { ok: false, status: 400, url, text: '', error: 'Origin not allowed' }
   try {
-    const res = await fetch(url, { credentials: 'include', cache: fresh ? 'no-store' : 'default' })
-    return { ok: res.ok, status: res.status, url: res.url, text: await res.text() }
+    return await readText(url, { credentials: 'include', cache: fresh ? 'no-store' : 'default' })
   } catch (e) {
-    return { ok: false, status: 0, url, text: '', error: String(e) }
+    return { ...noAnswer(e), url, text: '', error: String(e) }
   }
 }
 
@@ -105,7 +131,7 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, send) => {
   }
   const task = msg.type === 'gh' ? api(msg) : msg.type === 'text' ? fetchText(msg.url, msg.fresh) : null
   if (!task) return
-  task.then(send).catch((e) => send({ ok: false, status: 0, data: { message: String(e) } }))
+  keepAwake(task).then(send, (e: unknown) => send(noAnswer(e)))
   return true
 })
 

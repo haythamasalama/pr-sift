@@ -1,6 +1,7 @@
 import { shallowRef } from 'vue'
 import { fetchProbe, loadPr, takePrefetched, type Loaded } from './pull'
 import { cachePr, readCachedPr } from './prCache'
+import { ConnectionError, type ConnectionFailure } from '../../lib/net'
 import { prKey, type PrFile, type PrInfo, type PrRef, type Via } from '../../lib/types'
 
 export interface RefreshSummary {
@@ -33,11 +34,14 @@ export function usePullRequest() {
   const via = shallowRef<Via>('session')
   const status = shallowRef<'loading' | 'ready' | 'error'>('loading')
   const error = shallowRef('')
+  /** Set when the load failed because of the connection rather than an answer from GitHub. */
+  const failure = shallowRef<ConnectionFailure | null>(null)
   const signature = shallowRef('')
   const headSha = shallowRef('')
   /** The review shows a saved copy and the fresh one has different changes, waiting for a refresh. */
   const outdated = shallowRef(false)
   let current = ''
+  let runs = 0
   let pending: Loaded | null = null
   let pendingAt = 0
   // A version loaded ahead of a refresh is reused only while it is fresh, in case more was pushed since.
@@ -51,24 +55,43 @@ export function usePullRequest() {
     headSha.value = result.headSha
   }
 
-  async function load(pr: PrRef) {
+  function fail(e: unknown) {
+    error.value = e instanceof Error ? e.message : String(e)
+    failure.value = e instanceof ConnectionError ? e.failure : null
+    status.value = 'error'
+  }
+
+  /** The connection dropped: say so now instead of waiting for the request to give up. */
+  function lostConnection() {
+    if (status.value === 'loading') fail(new ConnectionError('offline'))
+  }
+
+  /** With `quiet`, what is on screen stays until the load succeeds or fails in another way. */
+  async function load(pr: PrRef, { quiet = false } = {}) {
     const key = prKey(pr)
+    const run = ++runs
     current = key
     pending = null
     outdated.value = false
-    status.value = 'loading'
-    error.value = ''
+    if (!quiet) {
+      status.value = 'loading'
+      error.value = ''
+      failure.value = null
+    }
     const fresh = takePrefetched(pr) ?? loadPr(pr)
     fresh.catch(() => undefined)
     const cached = await readCachedPr(pr)
     if (current !== key) return
     if (cached) {
       apply(cached)
+      failure.value = null
       status.value = 'ready'
     }
     try {
       const result = await fresh
-      if (current !== key) return
+      // An earlier try that still gets through is welcome, unless a later one already did.
+      if (current !== key || (run !== runs && status.value === 'ready')) return
+      failure.value = null
       void cachePr(pr, result)
       if (!cached || result.via !== cached.via) {
         apply(result)
@@ -83,9 +106,8 @@ export function usePullRequest() {
         outdated.value = true
       }
     } catch (e) {
-      if (current !== key || cached) return
-      error.value = e instanceof Error ? e.message : String(e)
-      status.value = 'error'
+      if (current !== key || run !== runs || cached) return
+      fail(e)
     }
   }
 
@@ -95,9 +117,13 @@ export function usePullRequest() {
     try {
       const probe = await fetchProbe(pr, via.value)
       if (probe.state && info.value && probe.state !== info.value.state) info.value = { ...info.value, state: probe.state }
+      // A load on a poor connection can get the diff but not the page, which names the author, branches and head commit.
+      if (info.value && !info.value.author && probe.info?.author) info.value = { ...probe.info, ...info.value }
       // The page's head commit catches a push even when the diff answer was served from a cache.
       const newHead = Boolean(probe.headSha && headSha.value && probe.headSha !== headSha.value)
-      return newHead || probe.signature !== signature.value
+      const changed = newHead || probe.signature !== signature.value
+      if (!changed && !headSha.value && probe.headSha) headSha.value = probe.headSha
+      return changed
     } catch {
       return false
     }
@@ -130,5 +156,5 @@ export function usePullRequest() {
     }
   }
 
-  return { files, info, via, status, error, headSha, outdated, load, hasUpdate, peek, refresh }
+  return { files, info, via, status, error, failure, headSha, outdated, load, lostConnection, hasUpdate, peek, refresh }
 }

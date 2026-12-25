@@ -50,6 +50,7 @@ export function installChrome(responder: Responder = () => ({ ok: false, status:
       getManifest: vi.fn(() => ({ version: '1.1.0', action: { default_title: 'PR Sift settings' } })),
       requestUpdateCheck: vi.fn(async (): Promise<{ status: string; version?: string }> => ({ status: 'no_update' })),
       reload: vi.fn(),
+      getPlatformInfo: vi.fn(async () => ({ os: 'mac' })),
       openOptionsPage: vi.fn(async () => {}),
       onMessage:
         event<

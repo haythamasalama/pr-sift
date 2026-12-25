@@ -154,6 +154,93 @@ describe('loadPr', () => {
   })
 })
 
+describe('loading on a poor connection', () => {
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  const COUNT = 1150
+  const apiPage = (page: number) =>
+    Array.from({ length: Math.min(100, COUNT - (page - 1) * 100) }, (_, i) => ({
+      filename: `f${(page - 1) * 100 + i}.ts`,
+      status: 'modified',
+      additions: 1,
+      deletions: 0,
+      patch: '@@ -1 +1 @@\n+x',
+      sha: 's',
+      blob_url: 'b',
+    }))
+
+  /** Only the API answers, and `broken` decides which pages of the file list get lost. */
+  function bigPull(broken: (page: number) => boolean) {
+    const asked: number[] = []
+    const fake = installChrome((message) => {
+      if (message.type === 'text') return { ok: false, status: 406, url: 'u', text: '' }
+      const page = Number(/[?&]page=(\d+)/.exec(String(message.path))?.[1])
+      if (!page) return { ok: true, status: 200, data: { title: 'Big', changed_files: COUNT, head: { sha: 'h1' } } }
+      asked.push(page)
+      return broken(page) ? { ok: false, status: 0, failure: 'network', data: {} } : { ok: true, status: 200, data: apiPage(page) }
+    })
+    fake.store.token = 'ghp_test'
+    mockFetch(() => new Response('', { status: 406 }))
+    return asked
+  }
+
+  const outcome = async (task: Promise<unknown>) => {
+    const settled = task.then(
+      (value) => value,
+      (e: unknown) => e,
+    )
+    await vi.advanceTimersByTimeAsync(10_000)
+    return settled
+  }
+
+  it('asks again for a page of files that got lost, and keeps the files in order', async () => {
+    const lost = new Set([3, 7])
+    bigPull((page) => lost.delete(page))
+    const result = (await outcome(loadPr(PR))) as Awaited<ReturnType<typeof loadPr>>
+    expect(result.files.map((f) => f.filename)).toEqual(Array.from({ length: COUNT }, (_, i) => `f${i}.ts`))
+  })
+
+  it('fails rather than show part of the files, then asks only for what is missing', async () => {
+    let broken = true
+    const asked = bigPull((page) => broken && page === 3)
+    expect(await outcome(loadPr(PR))).toMatchObject({ failure: 'network' })
+    const arrived = new Set(asked.filter((page) => page !== 3))
+    asked.length = 0
+    broken = false
+    const result = (await outcome(loadPr(PR))) as Awaited<ReturnType<typeof loadPr>>
+    expect(result.files).toHaveLength(COUNT)
+    expect(asked).toContain(3)
+    expect(asked.filter((page) => arrived.has(page))).toEqual([])
+  })
+
+  it('names the connection as the problem instead of asking for a token', async () => {
+    installChrome(() => ({ ok: false, status: 0, failure: 'timeout', url: 'u', text: '' }))
+    mockFetch(() => new Response(pageHtml))
+    expect(await outcome(loadPr(PR))).toMatchObject({ failure: 'timeout' })
+  })
+
+  it('never shows the message Chrome gives when it stops the background worker', async () => {
+    const { chrome, store } = installChrome()
+    store.token = 'ghp_test'
+    chrome.runtime.sendMessage.mockImplementation((_message, callback) => {
+      const runtime = chrome.runtime as { lastError?: { message: string } }
+      runtime.lastError = { message: 'A listener indicated an asynchronous response by returning true, but the message channel closed' }
+      callback?.(undefined)
+      runtime.lastError = undefined
+    })
+    mockFetch(() => {
+      throw new TypeError('Failed to fetch')
+    })
+    const error = await outcome(loadPr(PR))
+    expect(error).toMatchObject({ failure: 'interrupted' })
+    expect((error as Error).message).not.toMatch(/listener|channel/)
+  })
+})
+
 describe('reading the diff', () => {
   afterEach(() => vi.unstubAllGlobals())
 

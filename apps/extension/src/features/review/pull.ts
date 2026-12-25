@@ -1,6 +1,7 @@
-import { backgroundText, gh, hasToken } from './github'
+import { GhError, backgroundText, gh, hasToken } from './github'
 import { avatarUrl, hashText, infoFromPagePayload, parseDiff, prState } from '@pr-sift/core'
 import { takeEarlyDiff } from '../../lib/earlyDiff'
+import { ConnectionError, readText } from '../../lib/net'
 import { prKey, type PrFile, type PrInfo, type PrRef, type Via } from '../../lib/types'
 
 export interface Loaded {
@@ -13,25 +14,50 @@ export interface Loaded {
 
 export const basePath = (pr: PrRef) => `/${pr.owner}/${pr.repo}/pull/${pr.number}`
 
+const RETRY_AFTER = 1000
+
+/** Asks once more after a dropped connection or a server error. A connection that went quiet is not asked twice in a row. */
+async function steady<T>(task: () => Promise<T>): Promise<T> {
+  try {
+    return await task()
+  } catch (e) {
+    const passing =
+      e instanceof ConnectionError ? e.failure === 'network' || e.failure === 'interrupted' : e instanceof GhError && e.status >= 500
+    if (!passing) throw e
+    await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER))
+    return task()
+  }
+}
+
+/** The pull request's own page, or nothing when it can't be read: the review only takes details from it. */
+async function readPage(base: string, fresh = false): Promise<string> {
+  const res = await readText(base, { credentials: 'same-origin', ...(fresh ? { cache: 'no-store' } : {}) }).catch(() => null)
+  return res?.ok ? res.text : ''
+}
+
 export async function fetchDiff(base: string, fresh = false): Promise<string> {
   const problems: string[] = []
+  let lost: ConnectionError | null = null
   // GitHub answers a .diff with a redirect to patch-diff.githubusercontent.com, which a fetch from the page may not
   // follow, so the background worker reads it first and the page fetch is the fallback.
   try {
-    const res = await backgroundText('https://github.com' + base + '.diff', fresh)
+    const res = await steady(() => backgroundText('https://github.com' + base + '.diff', fresh))
     if (res.ok) return res.text
     problems.push(`background fetch: ${res.error ?? res.status} (${res.url})`)
   } catch (e) {
+    if (e instanceof ConnectionError) lost = e
+    // Without a connection, or on one that went quiet, the page would only wait again for the same answer.
+    if (lost?.failure === 'offline' || lost?.failure === 'timeout') throw lost
     problems.push(`background fetch: ${(e as Error).message}`)
   }
   try {
-    const res = await fetch(base + '.diff', { credentials: 'same-origin', cache: fresh ? 'no-store' : 'default' })
-    if (res.ok) return await res.text()
+    const res = await readText(base + '.diff', { credentials: 'same-origin', cache: fresh ? 'no-store' : 'default' })
+    if (res.ok) return res.text
     problems.push(`page fetch: ${res.status}`)
   } catch (e) {
     problems.push(`page fetch: ${(e as Error).message}`)
   }
-  throw new Error(problems.join('; '))
+  throw lost ?? new Error(problems.join('; '))
 }
 
 async function diffForLoad(base: string): Promise<string> {
@@ -56,9 +82,8 @@ function pageInfo(doc: Document): Partial<PrInfo> {
 
 async function loadViaSession(pr: PrRef): Promise<Omit<Loaded, 'via'>> {
   const base = basePath(pr)
-  const [diffText, pageRes] = await Promise.all([diffForLoad(base), fetch(base, { credentials: 'same-origin' }).catch(() => null)])
+  const [diffText, html] = await Promise.all([diffForLoad(base), readPage(base)])
   const files = parseDiff(diffText, base)
-  const html = pageRes?.ok ? await pageRes.text() : ''
   const doc = new DOMParser().parseFromString(html, 'text/html')
   const page = pageInfo(doc)
   const title = doc.querySelector('.js-issue-title')?.textContent?.trim() || page.title || document.title.split(' by ')[0] || ''
@@ -89,18 +114,39 @@ interface ApiFile {
   blob_url: string
 }
 
+// Few at a time: on a slow connection thirty pages at once starve each other until all of them time out.
+const PARALLEL_PAGES = 4
+// Pages that arrived before a load failed, so trying again asks only for the missing ones.
+const arrivedPages = new Map<string, ApiFile[]>()
+
+/** Every page of the file list, or an error. A page left out would show the review as complete with files missing. */
+async function fetchFilePages(api: string, sha: string, count: number): Promise<ApiFile[]> {
+  const pages: ApiFile[][] = []
+  let next = 1
+  const lane = async () => {
+    while (next <= count) {
+      const page = next++
+      const key = `${api}@${sha}:${page}`
+      try {
+        const files = arrivedPages.get(key) ?? (await steady(() => gh<ApiFile[]>(`${api}/files?per_page=100&page=${page}`)))
+        arrivedPages.set(key, files)
+        pages[page - 1] = files
+      } catch (e) {
+        next = count + 1
+        throw e
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(PARALLEL_PAGES, count) }, lane))
+  arrivedPages.clear()
+  return pages.flat()
+}
+
 async function loadViaApi(pr: PrRef): Promise<Omit<Loaded, 'via'>> {
   const api = `/repos/${pr.owner}/${pr.repo}/pulls/${pr.number}`
-  const data = await gh<ApiPull>(api, undefined, undefined, 'application/vnd.github.html+json')
+  const data = await steady(() => gh<ApiPull>(api, undefined, undefined, 'application/vnd.github.html+json'))
   const pages = Math.min(30, Math.max(1, Math.ceil(data.changed_files / 100)))
-  const chunks = await Promise.all(
-    Array.from({ length: pages }, (_, i) =>
-      i === 0
-        ? gh<ApiFile[]>(`${api}/files?per_page=100&page=1`)
-        : gh<ApiFile[]>(`${api}/files?per_page=100&page=${i + 1}`).catch(() => []),
-    ),
-  )
-  const files = chunks.flat().map<PrFile>((f) => ({
+  const files = (await fetchFilePages(api, data.head.sha, pages)).map<PrFile>((f) => ({
     filename: f.filename,
     status: f.status,
     additions: f.additions,
@@ -130,12 +176,19 @@ export async function loadPr(pr: PrRef): Promise<Loaded> {
   } catch (e) {
     sessionError = e as Error
   }
+  const lost = sessionError instanceof ConnectionError ? sessionError : null
+  if (lost?.failure === 'offline') throw lost
   if (!(await hasToken())) {
+    if (lost) throw lost
     throw new Error(
       `Could not read this pull request with your GitHub session (${sessionError.message}). Add a token in the extension options to use the API instead.`,
     )
   }
-  return { ...(await loadViaApi(pr)), via: 'api' }
+  try {
+    return { ...(await loadViaApi(pr)), via: 'api' }
+  } catch (e) {
+    throw e instanceof ConnectionError ? e : (lost ?? e)
+  }
 }
 
 const PREFETCH_AGE = 30_000
@@ -164,6 +217,8 @@ export interface Probe {
   state: PrInfo['state']
   /** The head commit the page names, when it names one. */
   headSha?: string
+  /** What the page says about the pull request, for a load that could not read the page. */
+  info?: Partial<PrInfo>
 }
 
 export async function fetchProbe(pr: PrRef, via: Via): Promise<Probe> {
@@ -172,14 +227,11 @@ export async function fetchProbe(pr: PrRef, via: Via): Promise<Probe> {
     return { signature: data.head.sha, headSha: data.head.sha, state: prState(data.state, { merged: data.merged, draft: data.draft }) }
   }
   const base = basePath(pr)
-  const [diffText, pageRes] = await Promise.all([
-    fetchDiff(base, true),
-    fetch(base, { credentials: 'same-origin', cache: 'no-store' }).catch(() => null),
-  ])
-  const html = pageRes?.ok ? await pageRes.text() : ''
+  const [diffText, html] = await Promise.all([fetchDiff(base, true), readPage(base, true)])
   const doc = new DOMParser().parseFromString(html, 'text/html')
   const headSha = /"headSha":"([0-9a-f]{40})"/.exec(html)?.[1]
-  return { signature: hashText(diffText), headSha, state: pageInfo(doc).state }
+  const info = pageInfo(doc)
+  return { signature: hashText(diffText), headSha, state: info.state, info }
 }
 
 function decodeBase64(content: string): string {
@@ -190,8 +242,8 @@ function decodeBase64(content: string): string {
 export async function fetchFileLines(pr: PrRef, sha: string, path: string): Promise<string[]> {
   const encoded = path.split('/').map(encodeURIComponent).join('/')
   let text: string | null = null
-  const res = await fetch(`/${pr.owner}/${pr.repo}/raw/${sha}/${encoded}`, { credentials: 'same-origin' }).catch(() => null)
-  if (res?.ok) text = await res.text()
+  const res = await readText(`/${pr.owner}/${pr.repo}/raw/${sha}/${encoded}`, { credentials: 'same-origin' }).catch(() => null)
+  if (res?.ok) text = res.text
   if (text === null && (await hasToken())) {
     const data = await gh<{ content?: string; encoding?: string }>(`/repos/${pr.owner}/${pr.repo}/contents/${encoded}?ref=${sha}`)
     if (data.encoding === 'base64' && data.content) text = decodeBase64(data.content)

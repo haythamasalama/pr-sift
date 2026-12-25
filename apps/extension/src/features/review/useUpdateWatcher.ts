@@ -17,14 +17,16 @@ export function useUpdateWatcher(check: () => Promise<boolean>, intervalMs = 30_
   const onVisible = () => {
     if (!document.hidden) void tick()
   }
-  // Coming back to the tab or the window checks at once, so a push made meanwhile shows without waiting.
+  // Coming back to the tab, the window or the internet checks at once, so a push made meanwhile shows without waiting.
   const timer = window.setInterval(tick, intervalMs)
   document.addEventListener('visibilitychange', onVisible)
   window.addEventListener('focus', onVisible)
+  window.addEventListener('online', onVisible)
   onScopeDispose(() => {
     clearInterval(timer)
     document.removeEventListener('visibilitychange', onVisible)
     window.removeEventListener('focus', onVisible)
+    window.removeEventListener('online', onVisible)
   })
 
   return { available, dismiss: () => (available.value = false) }
