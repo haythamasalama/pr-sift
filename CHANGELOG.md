@@ -3,20 +3,18 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
-## Unreleased
-
-### Added
-
-- Review: Says "No internet connection", "Slow connection" or "Could not reach GitHub" when that is the problem, with a
-  Try again button, and opens by itself once the connection is back. An open review stays readable while you are offline.
+## 1.7.3 - 2026-12-25
 
 ### Fixed
 
-- Review: No longer stays on the loading skeleton forever when the connection drops or goes quiet.
+- Review: No longer stays on the loading skeleton forever when the connection drops or goes quiet. It says "No internet
+  connection", "Slow connection" or "Could not reach GitHub", offers Try again, and opens by itself once the connection
+  is back.
 - Review: A slow connection no longer ends in "A listener indicated an asynchronous response…". A slow download is left
   to finish for as long as data keeps arriving.
 - Review: A large pull request no longer opens with files missing when part of the file list fails to load. The missing
   part is asked for again.
+- Review: An open review stays readable while you are offline, with a bar that says reviews and merging wait.
 - Review: A merge or review whose answer was lost says it may have gone through, instead of looking like it failed.
 
 ## 1.7.2 - 2026-12-23
