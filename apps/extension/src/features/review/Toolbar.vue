@@ -17,6 +17,8 @@ defineProps<{
   noteCount: number
   compact: boolean
   loading?: boolean
+  /** Nothing loaded, so there is no progress to show. */
+  failed?: boolean
 }>()
 
 // The gear opens the settings sheet straight away; mode, theme and help live there.
@@ -61,7 +63,7 @@ const openSettings = useSettingsOpener()
 
       <Skeleton v-if="loading" class="order-3 h-4 w-11 @min-[640px]:order-none" />
       <div
-        v-else
+        v-else-if="!failed"
         class="order-3 flex shrink-0 items-center gap-1.5 px-1 text-xs font-semibold tabular-nums @min-[640px]:order-none"
         :title="`${done} of ${total} files viewed · ${total - done} left${overall && overall.total !== total ? ` · ${overall.done} of ${overall.total} in the whole pull request` : ''}`"
       >

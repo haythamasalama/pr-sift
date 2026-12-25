@@ -89,4 +89,61 @@ describe('usePullRequest', () => {
     expect(pull.status.value).toBe('ready')
     expect(pull.files.value).toHaveLength(5)
   })
+
+  it('says the connection dropped at once, and shows the review if the request still gets through', async () => {
+    installChrome()
+    const release = serve(SAMPLE_DIFF)
+    const pull = usePullRequest()
+    const loading = pull.load(PR)
+    pull.lostConnection()
+    expect(pull.status.value).toBe('error')
+    expect(pull.failure.value).toBe('offline')
+    release()
+    await loading
+    expect(pull.status.value).toBe('ready')
+    expect(pull.failure.value).toBeNull()
+  })
+
+  it('keeps the message on screen during a quiet retry', async () => {
+    installChrome(() => ({ ok: false, status: 0, failure: 'timeout', url: 'u', text: '' }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(pageHtml)),
+    )
+    const pull = usePullRequest()
+    await pull.load(PR)
+    expect(pull.failure.value).toBe('timeout')
+    installChrome()
+    const release = serve(SAMPLE_DIFF)
+    const retry = pull.load(PR, { quiet: true })
+    expect(pull.status.value).toBe('error')
+    release()
+    await retry
+    expect(pull.status.value).toBe('ready')
+    expect(pull.files.value).toHaveLength(5)
+  })
+
+  it('fills in the author and the head commit later when the page could not be read at first', async () => {
+    installChrome()
+    const page = `<html><body><script type="application/json" data-target="react-app.embeddedData">${JSON.stringify({
+      payload: { pullRequestsLayoutRoute: { pullRequest: { author: { login: 'sam' }, state: 'OPEN' } } },
+      headSha: 'a'.repeat(40),
+    })}</script></body></html>`
+    let pageWorks = false
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).endsWith('.diff')) return new Response(SAMPLE_DIFF)
+        if (!pageWorks) throw new TypeError('Failed to fetch')
+        return new Response(page)
+      }),
+    )
+    const pull = usePullRequest()
+    await pull.load(PR)
+    expect(pull.info.value?.author).toBeUndefined()
+    pageWorks = true
+    expect(await pull.hasUpdate(PR)).toBe(false)
+    expect(pull.info.value?.author).toBe('sam')
+    expect(pull.headSha.value).toBe('a'.repeat(40))
+  })
 })
