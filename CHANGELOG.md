@@ -3,6 +3,14 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## Unreleased
+
+### Added
+
+- AI (beta): Connect an assistant such as Claude Code to the review you have open, from the new AI tab in settings. Ask
+  what changed, which files changed most and what to watch out for, or have it mark every file whose only change is an import
+  path as viewed. A bar shows what it did, with Show only these and Undo. Off until you turn it on.
+
 ## 1.7.3 - 2026-12-25
 
 ### Fixed

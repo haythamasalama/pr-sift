@@ -1,6 +1,7 @@
 # Privacy
 
-PR Sift does not collect, transmit or sell any data. It has no server, analytics or tracking.
+PR Sift does not collect or sell any data. It has no server of its own, analytics or tracking. Your code goes to an AI assistant
+only if you connect one yourself, which is off until you turn it on.
 
 ## What it stores
 
@@ -25,15 +26,28 @@ only: the extension alone can read it, and Chrome clears it when it closes.
 | `api.github.com`                   | Only with a token: fallback reading, comments, posting, approving and merging |
 | `avatars.githubusercontent.com`    | Profile pictures of the author and commenters, as GitHub shows them           |
 
-PR Sift never sends your notes, code or token anywhere else. Notes are posted to GitHub only when you press
+Unless you connect an assistant, PR Sift never sends your notes or code anywhere else. Your token only ever goes to GitHub. Notes are posted to GitHub only when you press
 **Post to GitHub** and confirm. A pull request is approved or merged only when you press **Approve** or the merge button
 in its dialog.
 
-**Copy for …** puts your notes on the clipboard. For Claude or ChatGPT it also opens the site in a new tab. PR Sift
-sends nothing to any assistant; you paste the notes yourself.
+**Copy for …** puts your notes on the clipboard. For Claude or ChatGPT it also opens the site in a new tab. You paste
+the notes yourself.
 
 **Check for updates** asks Chrome to look for a new version, as Chrome already does on its own every few hours.
 **What’s new** and **Rate PR Sift** only open a page in a new tab.
+
+## Connecting an assistant (beta)
+
+**Settings › AI › Connect an assistant** is off by default. While it is on and a review is open, PR Sift looks for its MCP
+server on this computer (`127.0.0.1`, ports 47821 to 47826) and answers what the assistant asks about that review:
+
+- it can read the pull request's title, branches, files, changes and your private notes on it;
+- it can mark files viewed or not viewed, choose which files the list shows, scroll to a file and add private notes;
+- it cannot read your GitHub token, and cannot comment, approve or merge.
+
+The server is a program you add to your assistant yourself. It passes the answers to that assistant, such as Claude Code,
+and what happens to them then is up to the assistant and its provider. The server itself contacts nobody and stores only
+a random key, in `~/.pr-sift/mcp-key`. PR Sift keeps a copy of that key, so another program on the same port is refused.
 
 ## Permissions
 

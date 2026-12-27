@@ -166,6 +166,28 @@ export const home = {
       ['circle-check', 'Resolve', 'what got fixed. It leaves the diff and the next prompt, and you can reopen it.'],
     ],
   },
+  mcp: {
+    title: 'Talk to Claude about the review you have open',
+    lead: 'The PR Sift MCP server joins Claude Code to your open review. Ask in your own words, and it works on the same files you see.',
+    chat: [
+      {
+        ask: 'What is in this pull request?',
+        answer: '1,893 files. In 1,776 of them only an import path moved. 117 have real changes, and app/Billing changed most.',
+      },
+      { ask: 'Mark the ones where only the path changed as viewed.', answer: 'Done. 117 files are left to read.', marked: 1776 },
+      {
+        ask: 'What should I watch out for in the rest?',
+        answer: 'A permission check was removed in Kernel.php, line 11, and one migration drops a column.',
+      },
+    ],
+    points: [
+      ['chart-no-axes-column', 'Ask about the changes', 'Numbers, the most changed files, or any line you search for.'],
+      ['check-check', 'Clear the noise in one go', 'Describe a kind of change and every match is marked viewed. Undo puts them back.'],
+      ['eye', 'Know where to look', 'Removed checks, migrations, possible secrets and missing tests, with the line.'],
+      ['shield-check', 'You stay in charge', 'Off until you turn it on. It can never comment, approve or merge.'],
+    ],
+    setup: 'Turn it on in Settings, AI, and copy the command from there.',
+  },
   openSource: {
     title: 'Built in the open',
     text: 'PR Sift is open source under MIT. Read the code, report a bug or send a pull request.',
@@ -180,14 +202,21 @@ export const home = {
   },
   privacy: {
     title: 'Your code stays in your browser',
-    text: 'No server, no account, no analytics. PR Sift only talks to GitHub.',
+    text: 'No account and no analytics. PR Sift only talks to GitHub, and to your own assistant if you connect one.',
   },
   faq: [
     ['Is PR Sift free?', 'Yes, for everyone, including at work. PR Sift is open source under the MIT license.'],
-    ['Does it send my code anywhere?', 'No. It only talks to GitHub. Notes go to your clipboard when you copy them.'],
+    [
+      'Does it send my code anywhere?',
+      'Not on its own. It only talks to GitHub, and notes go to your clipboard when you copy them. If you connect an assistant, the code you ask about goes to that assistant.',
+    ],
     [
       'Can PR Sift keep Claude or ChatGPT out of my commits?',
       'Yes. When you squash and merge from PR Sift, AI co-authors such as Claude, ChatGPT, Gemini and Copilot start unchecked, so the commit only credits the people you keep. You can edit the list in Settings.',
+    ],
+    [
+      'Can Claude work with the pull request I have open?',
+      'Yes, in beta. Connect Claude Code from Settings, AI. It can answer questions about the changes, mark files as viewed and add private notes. It can never comment, approve or merge.',
     ],
     [
       'Do I need a GitHub token?',

@@ -139,6 +139,7 @@ const browsers = (cls = '') =>
 
 const NAV = [
   ['Notes', '#ai'],
+  ['MCP', '#mcp'],
   ['Features', '#features'],
   ['Guides', 'guides/'],
   ['Compare', 'compare/'],
@@ -198,6 +199,7 @@ function footer() {
       </div>
       ${column('Product', [
         ['Private notes', link() + '#ai'],
+        ['MCP server', link() + '#mcp'],
         ['Features', link() + '#features'],
         ['Changelog', link('changelog/')],
       ])}
@@ -390,6 +392,22 @@ const liveDemo = (live) => `<div id="try" class="mt-14 scroll-mt-24">
         </div>
       </div>`
 
+const mcpChat = ({ chat, setup }) => `<div class="overflow-hidden rounded-xl border border-line bg-paper">
+          <p class="flex items-center gap-2 border-b border-line px-5 py-3 text-sm font-medium">${brandIcon('claude', 'size-4')}Claude Code</p>
+          <ol class="flex flex-col gap-6 p-5 sm:p-6">
+            ${chat
+              .map(
+                ({ ask, answer, marked }) => `<li class="flex flex-col gap-3">
+              <p class="max-w-[85%] self-end rounded-lg bg-raised px-3.5 py-2">${esc(ask)}</p>
+              ${marked ? `<p class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-line px-3.5 py-2.5 text-sm">${icon('check-check', 'size-4 shrink-0 text-add')}<span class="font-medium">${marked.toLocaleString('en')} files marked viewed</span><span class="text-muted">only import paths changed</span></p>` : ''}
+              <p class="max-w-[90%] leading-relaxed text-muted">${esc(answer)}</p>
+            </li>`,
+              )
+              .join('\n            ')}
+          </ol>
+          <p class="flex gap-2 border-t border-line px-5 py-3 text-sm text-muted">${icon('sliders-horizontal', 'mt-0.5 size-4 shrink-0')}${esc(setup)}</p>
+        </div>`
+
 function homePage() {
   const h = home
   const demoTabs = `<div class="grid grid-cols-1 gap-8 lg:grid-cols-[18rem_1fr]" data-demo>
@@ -435,6 +453,19 @@ function homePage() {
         ${h.ai.steps.map(([ic, title, text], i) => `<li class="flex gap-3 bg-paper p-5 sm:last:col-span-2 lg:last:col-span-1"><span class="font-mono text-sm text-muted">${i + 1}</span><span>${icon(ic, 'size-[18px]')}<span class="mt-2 block font-medium">${esc(title)}</span><span class="text-muted">${esc(text)}</span></span></li>`).join('\n        ')}
       </ol>
       <div class="mt-10">${shot('ai-export', 'Copying notes for Codex, Cursor and Claude Code')}</div>`,
+    ],
+    [
+      'mcp',
+      `<div class="grid gap-12 lg:grid-cols-12 lg:gap-16">
+        <div class="lg:col-span-5">
+          <p class="flex items-center gap-3">${iconBox('message-square-code')}<span class="rounded-full border border-line px-2.5 py-0.5 text-sm font-medium text-muted">Beta</span></p>
+          ${h2(h.mcp.title, 'mt-5')}${lead(h.mcp.lead)}
+          <ul class="mt-8 flex flex-col gap-5">
+            ${h.mcp.points.map(([ic, title, text]) => `<li class="flex gap-3">${icon(ic, 'mt-0.5 size-[18px] shrink-0 text-muted')}<span><span class="block font-medium">${esc(title)}</span><span class="text-muted">${esc(text)}</span></span></li>`).join('\n            ')}
+          </ul>
+        </div>
+        <div class="self-center lg:col-span-7">${mcpChat(h.mcp)}</div>
+      </div>`,
     ],
     [
       'merge',

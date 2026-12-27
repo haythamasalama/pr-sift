@@ -3,7 +3,7 @@ import { onStorageKey, storageGet, storageSet } from '../../lib/extension'
 import type { PrFile } from '../../lib/types'
 
 type Marks = Record<string, string>
-type Before = Record<string, string | null>
+export type Before = Record<string, string | null>
 
 const HISTORY_LIMIT = 50
 
@@ -72,7 +72,13 @@ export function useViewed(key: Ref<string>) {
   function undo(): string[] | null {
     const before = history.pop()
     if (!before) return null
-    void mutate((marks) => {
+    void restore(before)
+    return Object.keys(before)
+  }
+
+  /** Puts marks back as they were, null for a file that had none. */
+  function restore(before: Before) {
+    return mutate((marks) => {
       const next = { ...marks }
       for (const [name, hash] of Object.entries(before)) {
         if (hash === null) delete next[name]
@@ -80,8 +86,7 @@ export function useViewed(key: Ref<string>) {
       }
       return next
     })
-    return Object.keys(before)
   }
 
-  return { viewed, isViewed, isStale, setViewed, setMany, clearAll, undo }
+  return { viewed, isViewed, isStale, setViewed, setMany, clearAll, undo, restore }
 }

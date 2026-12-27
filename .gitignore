@@ -8,3 +8,4 @@ coverage
 apps/site/public/
 
 apps/site/pages/
+*.tgz

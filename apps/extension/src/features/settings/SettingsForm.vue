@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, type Component, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
-import { ChevronRight, CircleCheck, Eye, FolderTree, Monitor, Moon, Palette, RotateCcw, Sun } from '@lucide/vue'
+import { ChevronRight, CircleCheck, Eye, FolderTree, Monitor, Moon, Palette, RotateCcw, Sparkles, Sun } from '@lucide/vue'
 import { DEFAULT_REMOVED_CO_AUTHORS } from '@pr-sift/core'
 import { matcher } from '@pr-sift/core'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -17,6 +18,7 @@ import { CODE_SIZES, UI_SCALES, useAppearance } from '../appearance/useAppearanc
 import SizeStepper from './SizeStepper.vue'
 import { DEFAULTS } from '../../lib/settings'
 import AboutSection from './AboutSection.vue'
+import AssistantSection from './AssistantSection.vue'
 import ConnectionRow from './ConnectionRow.vue'
 import PatternList from './PatternList.vue'
 import SavedFiltersSection from './SavedFiltersSection.vue'
@@ -58,7 +60,7 @@ const MERGE_METHODS: { value: MergeMethod; label: string; hint: string }[] = [
   { value: 'rebase', label: 'Rebase', hint: 'Every commit, without a merge commit.' },
 ]
 
-const TAB_ICONS = { github: GithubMark, review: Eye, files: FolderTree, appearance: Palette, about: BrandIcon }
+const TAB_ICONS = { github: GithubMark, review: Eye, files: FolderTree, appearance: Palette, ai: Sparkles, about: BrandIcon }
 
 const hintOf = <T extends string>(options: { value: T; hint: string }[], value: T) => options.find((o) => o.value === value)?.hint ?? ''
 
@@ -186,7 +188,7 @@ defineExpose({ scrollToSection })
         "
         @click="openTab(t.id)"
       >
-        <component :is="TAB_ICONS[t.id]" />{{ t.label }}
+        <component :is="TAB_ICONS[t.id]" />{{ t.label }}<Badge v-if="t.beta" variant="outline" class="h-4 px-1.5 text-[10px]">Beta</Badge>
       </button>
     </nav>
 
@@ -386,6 +388,13 @@ defineExpose({ scrollToSection })
         </div>
       </div>
     </SettingsSection>
+
+    <AssistantSection
+      v-show="shows('ai')"
+      :framed="layout === 'page'"
+      :model-value="settings.assistantAccess"
+      @update:model-value="(v) => update('assistantAccess', v)"
+    />
 
     <div v-show="shows('about')" data-reset :class="layout === 'page' ? 'rounded-lg border px-4' : 'border-t'">
       <SettingsRow label="Reset settings">
