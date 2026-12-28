@@ -1,6 +1,8 @@
 export const SITE_URL = 'https://pr-sift.haythamasalama.me/'
 export const REPO_URL = 'https://github.com/haythamasalama/pr-sift'
 export const INSTALL_URL = 'https://chromewebstore.google.com/detail/pr-sift/kdbgdnoafohnnojmoaaabdomgfigdhln'
+// The store's own dashboard counts visits by these tags, so the site itself needs no analytics.
+export const storeLink = (place) => `${INSTALL_URL}?utm_source=pr-sift-site&utm_medium=website&utm_campaign=${place}`
 // The build reads the live rating from the store and falls back to this when the store can't be reached.
 export const LAST_STORE_RATING = 5
 export const AUTHOR = { name: 'Haytham A. Salama', url: 'https://haythamasalama.me/', x: 'https://x.com/haythamasalama' }
@@ -18,49 +20,51 @@ export const SIBLING_APPS = [
 export const home = {
   title: 'PR Sift: review large GitHub pull requests without the noise',
   description:
-    'Free Chrome extension for large GitHub pull requests. Filter files, track what you viewed, read comments in place, send private notes to your AI, and merge without AI co-authors.',
+    'Free Chrome extension for large GitHub pull requests. Hide the noise, read only what a new push changed, merge without AI co-authors and ask your own AI.',
   hero: {
-    lead: 'Cut a pull request down to the files that matter, and keep notes only you can see. Send them to your AI, or post them when you choose.',
+    news: 'New: ask your AI about the open review',
+    lead: 'AI writes more files than anyone can read. PR Sift hides the noise, so you see what matters, right on GitHub.',
     cta: 'Add to Chrome',
     install: 'Add to Chrome, it’s free',
     secondary: 'Star on GitHub',
-    tryIt: 'Try it on your next big pull request.',
   },
   live: {
     full: 'Full screen',
   },
-  demos: [
-    ['before-after', 'list-filter', 'Before and after', '214 changed files in, the 12 that matter out.'],
-    ['merge', 'git-merge', 'Merge without AI co-authors', 'Claude, Codex and other AI tools start unchecked.'],
-    ['tour', 'play', 'Full tour', 'A 10-file pull request, from noise to notes.'],
-    ['filters', 'funnel', 'Filters', 'Include, exclude and combine types and changes.'],
-    ['review', 'list-checks', 'Review', 'Mark files and whole folders as viewed.'],
-    ['claude', 'bot', 'Notes to AI', 'Copy your notes for Claude Code, Codex, Cursor or ChatGPT.'],
-  ],
-  notesStory: {
-    title: 'Write notes on the code. Your AI fixes them.',
-    lead: 'Write on any lines while you review. Notes stay in your browser until you decide otherwise.',
-    cases: [
-      [
-        'bot',
-        'Self-review your AI code',
-        'You ship more code written with AI. Note what looks off, send the notes to your AI to fix, and nothing appears on the pull request.',
+  // The core of the product, in the order the home page tells it. Each one has a panel in core-visuals.mjs.
+  core: {
+    hide: {
+      title: 'Hide the noise',
+      lead: 'Tests, translations, lock files and generated code step aside. What is left is the code worth reading.',
+      points: [
+        ['mouse-pointer-click', 'Click a type', 'to see only those files.'],
+        ['eye-off', 'Shift-click a type or a folder', 'to hide it on every pull request.'],
+        ['sparkles', 'Quick filters', 'show only tests, docs, migrations or config.'],
       ],
-      ['users', 'Side notes in a team review', 'Keep your own questions and reminders while the team discusses. Nobody sees them.'],
-      ['send', 'Publish only what helps', 'Turn any note into a GitHub review comment in one click. The rest stay private.'],
-    ],
-  },
-  merge: {
-    removed: 'Co-authored-by: Claude <noreply@anthropic.com>',
-    added: 'Your name on your commit.',
-    title: 'Merge without AI co-authors',
-    lead: 'Approve and squash and merge from the review, or press Merge without AI right next to GitHub’s merge button. Claude, ChatGPT, Gemini, Copilot and other AI tools start unchecked, so they stay out of your history unless you keep them.',
-    points: [
-      ['user-round-x', 'AI co-authors', 'start unchecked. Real people stay checked.'],
-      ['bookmark-check', 'Your choice', 'is remembered for the next merge.'],
-      ['git-merge', 'Squash, merge or rebase', 'with the method on the button.'],
-      ['check-check', 'Approve', 'request changes or comment from a small popover.'],
-    ],
+    },
+    push: {
+      title: 'New commits after your review? Read only what changed.',
+      lead: 'PR Sift remembers every file you read. When a push lands, only the files that changed come back.',
+      points: [],
+    },
+    themes: {
+      title: 'Make GitHub look like your editor',
+      lead: 'Five themes and seven code colors, in light and dark. Try them here.',
+      points: [],
+    },
+    merge: {
+      title: 'Merge without AI co-authors',
+      lead: 'Claude, ChatGPT, Gemini, Copilot and other AI tools start unchecked, so your commit credits the people you keep.',
+      points: [
+        ['git-merge', 'From the review', 'or with Merge without AI, next to GitHub’s own button.'],
+        ['circle-alert', 'Merge blocked?', 'The reason shows at the top, with GitHub’s fix beside it.'],
+      ],
+    },
+    notes: {
+      title: 'Comment on the exact line',
+      lead: 'Drag over the code and write what you doubt. It stays private until you post it to GitHub.',
+      points: [['clipboard-check', 'Or copy every open note', 'as one prompt for your AI, with the file, lines and code.']],
+    },
   },
   pain: {
     title: 'Big pull requests are mostly noise',
@@ -90,27 +94,15 @@ export const home = {
     ],
   },
   featuresIntro: {
-    title: 'Everything a big review needs, in one panel.',
-    lead: 'Filters, folders, progress, themes and a merge without AI co-authors, made for pull requests with hundreds of files.',
+    title: 'And the rest of the review',
+    lead: 'The small things a pull request with hundreds of files needs.',
   },
   features: [
-    {
-      id: 'filters',
-      icon: 'funnel',
-      title: 'Include or exclude in one click',
-      text: 'Chips come from the pull request itself. Add endings like .blade.php with + type.',
-    },
     {
       id: 'folders',
       icon: 'folder-tree',
       title: 'Open, close or hide whole folders',
       text: 'One folder, its subfolders, or the whole tree. Right-click a folder to hide it. Search opens the tree to the match.',
-    },
-    {
-      id: 'smart',
-      icon: 'sparkles',
-      title: 'Jump to a category',
-      text: 'Tests, docs, migrations, translations, config, CI and AI files, one click under the file types.',
     },
     {
       id: 'review',
@@ -125,24 +117,6 @@ export const home = {
       text: 'GitHub threads show under their lines. Jump from any comment to its line.',
     },
     {
-      id: 'theme',
-      icon: 'sun-moon',
-      title: 'Themes, code colors and sizes',
-      text: 'PR Sift, GitHub, Minimal, Soft or Mono, with your pick of code colors. Make the interface or only the code larger. Light, dark or your system.',
-    },
-    {
-      id: 'merge',
-      icon: 'git-merge',
-      title: 'Merge without AI, next to GitHub’s button',
-      text: 'One click squashes and merges with AI co-authors left out. Real people stay credited.',
-    },
-    {
-      id: 'notes',
-      icon: 'notebook-pen',
-      title: 'Private notes on any lines',
-      text: 'Drag from + like on GitHub. Notes stay in your browser.',
-    },
-    {
       id: 'views',
       icon: 'columns-2',
       title: 'Read it your way',
@@ -155,19 +129,8 @@ export const home = {
       text: 'A side sheet inside the review. Every change applies right away.',
     },
   ],
-  ai: {
-    title: 'Ask your AI about the code you doubt',
-    lead: 'Open notes become one prompt with the file, lines and code. Nothing goes to a server or into a link.',
-    steps: [
-      ['notebook-pen', 'Write notes', 'on the lines you doubt.'],
-      ['message-square-text', 'Open Notes', 'all of them, by file.'],
-      ['bot', 'Pick your AI', 'a coding agent or a chat.'],
-      ['clipboard-check', 'Paste', 'into your agent or the chat that opens.'],
-      ['circle-check', 'Resolve', 'what got fixed. It leaves the diff and the next prompt, and you can reopen it.'],
-    ],
-  },
   mcp: {
-    title: 'Talk to your AI about the review you have open',
+    title: 'Ask your AI about the review you have open',
     lead: 'Connect the assistant you already use. It reads the same files you see, and what it does shows up in the review right away.',
     chat: [
       {
@@ -238,11 +201,11 @@ export const home = {
     ],
     [
       'Can Claude, Codex or Antigravity work with the pull request I have open?',
-      'Yes, in beta. Connect one from Settings, AI. Cursor, Copilot CLI and any other assistant that runs MCP servers work too. It can answer questions about the changes, mark files as viewed and add private notes. It can never comment, approve or merge.',
+      'Yes, in beta. Connect one from Settings › AI. Cursor, Copilot CLI and any other assistant that runs MCP servers work too. It can answer questions about the changes, mark files as viewed and add private notes. It can never comment, approve or merge.',
     ],
     [
       'Do I need a GitHub token?',
-      'Not for filters, viewed files and notes. A token lets you read comments, post notes, approve and merge from the review.',
+      'Not for filters, viewed files, notes or your assistant. A token lets you read comments, post notes, approve and merge from the review.',
     ],
     [
       'How is it different from the GitHub file filter?',
@@ -256,6 +219,7 @@ export const home = {
 export const guides = [
   {
     slug: 'merge-without-ai-co-authors',
+    icon: 'git-merge',
     short: 'Merge without AI co-authors',
     title: 'Squash and merge without Claude, ChatGPT or Copilot as co-authors',
     description: 'Keep AI tools out of the Co-authored-by lines of your merge commits, and keep the people who did the work.',
@@ -291,40 +255,86 @@ export const guides = [
   },
   {
     slug: 'self-review-ai-generated-pull-requests',
-    short: 'Self-review AI pull requests',
-    title: 'Self-review an AI-generated pull request with private notes',
-    description: 'Check code your AI wrote before anyone else reads it, without leaving public comments.',
+    icon: 'eye',
+    short: 'Review AI-written pull requests',
+    title: 'How to review an AI-written pull request',
+    description:
+      'A short order of work for code an AI wrote: cut the noise, read the risky files first, note your doubts, and check only what the fixes changed.',
     video: 'notes',
     sections: [
       [
         'eye-off',
-        'Hide what the AI touched by accident',
-        'Lock files, formatting-only changes and generated files: shift-click their types so they stay out of the way.',
+        'Hide what nobody needs to read',
+        'AI tools touch lock files, translations, snapshots and docs on the way. Shift-click their types or folders in PR Sift and they stay hidden on every pull request.',
+      ],
+      [
+        'list-filter',
+        'Clear the repeated edits',
+        'One rename can change an import in hundreds of files. Connect your assistant and ask it to mark the files where only an import path changed as viewed. You see which ones, and Undo puts them back.',
+      ],
+      [
+        'shield-check',
+        'Read the risky files first',
+        'Start with permissions, migrations, payments and anything that deletes. Then the logic, then the tests: look for the case that has no test.',
       ],
       [
         'notebook-pen',
-        'Note every doubt on the line',
+        'Write each doubt on its line',
         'Drag over the lines and write what looks wrong. Notes stay in your browser, not on the pull request.',
       ],
       [
         'bot',
-        'Send the notes back to your AI',
+        'Send the notes back to be fixed',
         'Open Notes and copy them for Claude Code, Codex, Cursor or ChatGPT. Each note carries its file, lines and code.',
       ],
       [
-        'circle-check',
-        'Resolve as fixes land',
-        'Push the fixes, mark notes resolved, and check that changed files come back for a second look.',
+        'refresh-cw',
+        'After the fix, read only what changed',
+        'A new push brings back only the files that changed since you read them, labelled Changed since last view.',
       ],
       [
-        'send',
-        'Publish only if it helps others',
-        'If a note is worth sharing with reviewers, post it to GitHub as a review comment. The rest stay private.',
+        'git-merge',
+        'Merge under your own name',
+        'AI co-authors start unchecked when you squash and merge, so the commit credits the people who did the work.',
+      ],
+    ],
+  },
+  {
+    slug: 'connect-your-ai-assistant-mcp',
+    icon: 'plug',
+    short: 'Connect your AI (MCP)',
+    title: 'Ask your AI about the pull request you have open',
+    description:
+      'Connect Claude Code, Codex, Antigravity, Cursor, Copilot CLI or any MCP client to PR Sift, then ask about the changes in plain words. In beta.',
+    setup: true,
+    sections: [
+      ['toggle-right', 'Turn it on', 'In PR Sift, open Settings › AI and turn on Connect an assistant. It is off until you do.'],
+      [
+        'terminal',
+        'Add PR Sift to your assistant',
+        'Pick your assistant above and run its command once. It needs Node.js on your computer.',
+      ],
+      [
+        'git-pull-request',
+        'Open a pull request',
+        'Keep the review open in the browser and your assistant running. They talk over your own computer.',
+      ],
+      [
+        'message-square-code',
+        'Ask in plain words',
+        'What changed here? Which files changed most? What should I watch out for? Mark every file where only the import path changed as viewed.',
+      ],
+      ['undo-2', 'Check what it did', 'A bar in the review says how many files it marked, with Show only these and Undo.'],
+      [
+        'shield-check',
+        'What it can’t do',
+        'It can never comment, approve or merge. It can open the merge window with AI co-authors left out, and you press Merge. The code you ask about goes to the assistant you connected.',
       ],
     ],
   },
   {
     slug: 'review-large-pull-requests',
+    icon: 'list-checks',
     short: 'Review a large pull request',
     title: 'How to review a large pull request on GitHub',
     description: 'Hide the noise, review in passes, and track what you have read.',
@@ -347,6 +357,7 @@ export const guides = [
   },
   {
     slug: 'hide-lock-and-generated-files',
+    icon: 'eye-off',
     short: 'Hide lock and generated files',
     title: 'Hide lock files and generated files in a GitHub pull request',
     description: 'Keep lock files, minified files and generated code out of every review.',
@@ -369,6 +380,7 @@ export const guides = [
   },
   {
     slug: 'filter-pull-request-files-by-type-and-status',
+    icon: 'funnel',
     short: 'Filter by type and change',
     title: 'Filter pull request files by extension and change type',
     description: 'Show only new PHP files, deleted tests or renamed files by combining filters.',
@@ -382,6 +394,7 @@ export const guides = [
   },
   {
     slug: 'send-code-review-notes-to-ai',
+    icon: 'message-square-text',
     short: 'Send notes to AI',
     title: 'Send code review notes to Claude Code, Codex, Cursor or ChatGPT',
     description: 'Turn private notes into one prompt with the code attached.',
@@ -410,7 +423,7 @@ export const brand = {
     ['One line', 'Review large GitHub pull requests without the noise.'],
     [
       'Short',
-      'PR Sift is a free Chrome extension for large GitHub pull requests: file filters, viewed tracking, private notes for your AI, and merging without AI co-authors.',
+      'PR Sift is a free Chrome extension for large GitHub pull requests. It hides the noise, shows only what a new push changed, merges without AI co-authors and lets your own AI answer questions about the review.',
     ],
   ],
   colors: [

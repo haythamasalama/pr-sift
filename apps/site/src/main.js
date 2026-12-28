@@ -28,8 +28,8 @@ for (const button of themeButtons) {
   })
 }
 
-// Feature cards on the home page. Each control keeps its state in an ARIA attribute that the card's classes read.
-const features = document.querySelector('#features')
+// Feature panels and cards on the home page. Each control keeps its state in an ARIA attribute that the card's classes read.
+const features = document.querySelector('[data-home]')
 if (features) {
   const flip = (el, attr) => el.setAttribute(attr, String(el.getAttribute(attr) !== 'true'))
   const RING = 88 // circumference of the progress ring, as the dash array uses it
@@ -76,6 +76,26 @@ if (features) {
       } else {
         delete chip.dataset.state
         flip(chip, 'aria-pressed')
+      }
+      return
+    }
+    const noise = target.closest('[data-noise-row]')
+    if (noise) {
+      flip(noise, 'aria-pressed')
+      const card = noise.closest('[data-noise]')
+      const hidden = [...card.querySelectorAll('[data-noise-row][aria-pressed="true"]')]
+      const left = hidden.reduce((n, el) => n - Number(el.dataset.noiseRow), Number(card.dataset.total))
+      card.querySelector('[data-noise-left]').textContent = String(left)
+      return
+    }
+    const pick = target.closest('[data-pick-theme], [data-pick-code]')
+    if (pick) {
+      for (const other of pick.parentElement.children) other.setAttribute('aria-pressed', String(other === pick))
+      const { pickTheme, pickCode } = pick.dataset
+      for (const pane of pick.closest('[data-themes]').querySelectorAll('[data-theme-pane]')) {
+        if (pickTheme) pane.dataset.style = pickTheme
+        else if (pickCode === 'github') delete pane.dataset.code
+        else pane.dataset.code = `${pickCode}-${pane.dataset.themePane}`
       }
       return
     }
@@ -172,35 +192,6 @@ const onScreen = new IntersectionObserver(
 for (const video of document.querySelectorAll('video[data-autoplay]')) {
   if (reducedMotion) video.controls = true
   else onScreen.observe(video)
-}
-
-for (const demo of document.querySelectorAll('[data-demo]')) {
-  const tabs = [...demo.querySelectorAll('[data-video]')]
-  const videos = [...demo.querySelectorAll('[data-demo-video]')]
-  const select = (tab) => {
-    for (const other of tabs) other.setAttribute('aria-selected', String(other === tab))
-    const name = tab.dataset.video
-    for (const video of videos) {
-      const file = `${name}${video.dataset.suffix}`
-      video.poster = video.poster.replace(/[^/]+\.jpg$/, `${file}.jpg`)
-      const source = video.querySelector('source')
-      source.src = source.src.replace(/[^/]+\.mp4$/, `${file}.mp4`)
-      video.setAttribute('aria-label', tab.textContent.trim())
-      video.load()
-      if (!reducedMotion && video.checkVisibility()) video.play().catch(() => undefined)
-    }
-  }
-  tabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => select(tab))
-    tab.addEventListener('keydown', (e) => {
-      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]
-      if (!step) return
-      e.preventDefault()
-      const next = tabs[(i + step + tabs.length) % tabs.length]
-      next.focus()
-      select(next)
-    })
-  })
 }
 
 for (const bar of document.querySelectorAll('[data-areas]')) {
