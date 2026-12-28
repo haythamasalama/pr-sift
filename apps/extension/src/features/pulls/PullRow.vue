@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePullList } from './context'
-import { CLICKABLE, TICK } from './controls'
+import { CLICKABLE, PILL, TICK } from './controls'
 import ChecksIcon from './ChecksIcon.vue'
 import FilterButton from './FilterButton.vue'
 import LabelChip from './LabelChip.vue'
@@ -79,7 +79,7 @@ onBeforeUnmount(leave)
               :by="{ kind: 'label', value: l.name }"
               :name="`the label ${l.name}`"
               class="rounded-full @max-3xl:hidden"
-              ><LabelChip :label="l" :class="CLICKABLE"
+              ><LabelChip :label="l" :class="PILL"
             /></FilterButton>
           </template>
           <FilterButton
@@ -87,7 +87,7 @@ onBeforeUnmount(leave)
             :by="{ kind: 'review', value: 'conflicts' }"
             name="conflicts"
             title="It conflicts with the base branch"
-            ><StatusPill tone="danger" :class="CLICKABLE">Conflicts</StatusPill></FilterButton
+            ><StatusPill tone="danger" :class="PILL">Conflicts</StatusPill></FilterButton
           >
         </div>
         <div
@@ -105,9 +105,7 @@ onBeforeUnmount(leave)
           <span v-if="shown.review || shown.checks" class="hidden items-center gap-1.5 @max-3xl:flex">
             <ChecksIcon v-if="shown.checks" :pull="pull" />
             <FilterButton v-if="shown.review" :by="reviewPick(pull, me)" :name="review.text" :title="review.hint"
-              ><StatusPill :tone="review.tone" class="h-4 px-1.5 text-[11px]" :class="CLICKABLE">{{
-                review.text
-              }}</StatusPill></FilterButton
+              ><StatusPill :tone="review.tone" class="h-4 px-1.5 text-[11px]" :class="PILL">{{ review.text }}</StatusPill></FilterButton
             >
           </span>
           <FilterButton
@@ -139,7 +137,7 @@ onBeforeUnmount(leave)
       </span>
       <span v-if="shown.review" class="flex w-36 shrink-0 items-center text-xs @max-3xl:hidden">
         <FilterButton :by="reviewPick(pull, me)" :name="review.text" :title="review.hint"
-          ><StatusPill :tone="review.tone" :class="CLICKABLE">{{ review.text }}</StatusPill></FilterButton
+          ><StatusPill :tone="review.tone" :class="PILL">{{ review.text }}</StatusPill></FilterButton
         >
       </span>
     </div>
