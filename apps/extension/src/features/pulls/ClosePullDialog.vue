@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Spinner } from '@/components/ui/spinner'
-import { closePull, reason } from './github'
+import { reason } from '../review/github'
+import { closePull } from './github'
 
 const props = defineProps<{ pulls: PullItem[] }>()
 const emit = defineEmits<{ cancel: []; closed: [pull: PullItem]; done: [] }>()

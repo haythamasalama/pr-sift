@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import type { PrRef } from '../../lib/types'
+import ActionAlert from '../review/ActionAlert.vue'
+import FixButton from '../review/FixButton.vue'
 import { useQuickMerge } from '../quick-merge/useQuickMerge'
 
 // What a merge from the list would do, asked of GitHub only once the card is open.
@@ -51,17 +53,15 @@ async function confirm() {
         </ul>
       </div>
     </template>
-    <Alert v-if="error" variant="destructive">
-      <CircleAlert />
-      <AlertDescription>{{ error }}</AlertDescription>
-    </Alert>
+    <ActionAlert v-if="error" :problem="error" />
     <Alert v-else-if="!loading && !mergeable">
       <CircleAlert />
       <AlertDescription>GitHub can’t merge this pull request right now.</AlertDescription>
     </Alert>
     <div class="flex justify-end gap-2">
       <Button variant="outline" size="sm" @click="emit('cancel')">Cancel</Button>
-      <Button variant="success" size="sm" :disabled="busy || loading || !mergeable" @click="confirm">
+      <FixButton v-if="error?.fix" :fix="error.fix" :pr="pr" @used="emit('cancel')" />
+      <Button v-else variant="success" size="sm" :disabled="busy || loading || !mergeable" @click="confirm">
         <Spinner v-if="busy || loading" /><GitMerge v-else />
         {{ action }}
       </Button>

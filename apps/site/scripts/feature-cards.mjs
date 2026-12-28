@@ -3,8 +3,6 @@
 const panel = (cls, inner) =>
   `<div class="w-full rounded-lg border border-line bg-paper shadow-[0_1px_2px_rgb(0_0_0/0.06),0_8px_24px_-12px_rgb(0_0_0/0.18)] ${cls}">${inner}</div>`
 
-const label = (text, cls = '') => `<span class="text-[10.5px] font-medium tracking-[0.08em] text-muted uppercase ${cls}">${text}</span>`
-
 // Every card can be clicked. State lives in aria-pressed / aria-checked / data-state, which the classes read,
 // and src/main.js flips it (see "Feature cards" there).
 const CHIP_BASE =
@@ -45,19 +43,8 @@ function treeRow(icon, { depth, open, name, count, parent = false, cls = '', act
 export function featureVisual(id, icon) {
   const subtree = (cls) =>
     `${icon('chevrons-up-down', `size-[13px] shrink-0 ${cls}`)}${icon('chevrons-down-up', `size-[13px] shrink-0 ${cls}`)}`
-  const hint = (ic, strong, rest) =>
-    `<span class="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-1 text-[13px] whitespace-nowrap text-muted">${icon(ic, 'size-3.5 text-ink')}<strong class="font-medium text-ink">${strong}</strong> ${rest}</span>`
 
   const visuals = {
-    filters: () => `<div data-filters class="flex w-full max-w-[600px] flex-col gap-3.5">
-      ${panel(
-        'flex flex-col gap-2.5 px-4 py-3.5',
-        `<div class="flex flex-wrap items-center gap-1.5">${label('Types', 'me-1')}${chip('.php', { count: 28, state: 'on', mono: true })}${chip('.vue', { count: 5, mono: true })}${chip('.ts', { count: 4, mono: true })}${chip('.lock', { count: 1, state: 'off', mono: true })}${chip('+ type', { state: 'ghost' })}</div>
-        <div class="flex flex-wrap items-center gap-1.5">${label('Changes', 'me-1')}${chip('added', { count: 23, lead: icon('square-plus', 'size-[13px] text-add') })}${chip('modified', { count: 16, lead: icon('square-dot', 'size-[13px] text-modified') })}${chip('deleted', { count: 1, lead: icon('square-minus', 'size-[13px] text-del') })}</div>`,
-      )}
-      <div class="flex flex-wrap gap-2">${hint('mouse-pointer-click', 'Click', 'shows only that type')}${hint('eye-off', 'Shift-click', 'hides it everywhere')}</div>
-    </div>`,
-
     review: () => {
       const file = (name, viewed) =>
         `<button type="button" data-file aria-pressed="${viewed}" class="group/row flex h-[26px] w-full cursor-pointer items-center gap-1.5 rounded-md ps-1.5 pe-1.5 text-start transition-opacity hover:bg-raised aria-pressed:opacity-45">${box()}<span class="group-aria-pressed/row:line-through">${name}</span><span class="ms-auto hidden text-xs text-muted group-aria-pressed/row:inline">Viewed</span></button>`
@@ -87,24 +74,6 @@ export function featureVisual(id, icon) {
         ${treeRow(icon, { depth: 0, open: false, parent: true, name: 'tests', count: 4 })}
         ${treeRow(icon, { depth: 1, name: 'Feature', count: 4, cls: 'hidden' })}
         </div>`,
-      ),
-
-    smart: () =>
-      panel(
-        'flex max-w-[290px] flex-col gap-2.5 px-3 pt-2.5 pb-3',
-        `<div data-single class="grid grid-cols-2 rounded-md bg-raised p-[3px] text-xs">${['Tree', 'Smart filters'].map((name) => `<button type="button" data-press aria-pressed="${name !== 'Tree'}" class="flex h-6 cursor-pointer items-center justify-center rounded text-muted transition-colors hover:text-ink aria-pressed:bg-paper aria-pressed:font-medium aria-pressed:text-ink aria-pressed:shadow-[0_1px_2px_rgb(0_0_0/0.12)]">${name}</button>`).join('')}</div>
-        ${label('Quick')}
-        <div class="flex flex-wrap gap-1.5">${chip('Tests', { count: 5, state: 'on' })}${chip('Docs', { count: 1 })}${chip('Migrations', { count: 2 })}${chip('Translations', { count: 6 })}${chip('Config', { count: 1 })}${chip('CI / Docker', { count: 1 })}${chip('AI', { count: 2 })}</div>
-        ${label('Recurring folders', 'mt-0.5')}
-        <div class="flex flex-col gap-1 text-xs">${[
-          ['Billing', 16, 'w-full'],
-          ['billing', 7, 'w-[44%]'],
-        ]
-          .map(
-            ([name, count, width]) =>
-              `<button type="button" data-press aria-pressed="false" class="group/bar relative flex cursor-pointer justify-between overflow-hidden rounded px-2 py-1.5 text-start"><span class="absolute inset-y-0 start-0 ${width} bg-ink/8 transition-colors group-hover/bar:bg-ink/12 group-aria-pressed/bar:bg-ink/20"></span><span class="relative group-aria-pressed/bar:font-medium">${name}</span><span class="relative text-muted">${count}</span></button>`,
-          )
-          .join('')}</div>`,
       ),
 
     comments: () => {
@@ -165,62 +134,6 @@ export function featureVisual(id, icon) {
         <div data-pane="split" class="grid grid-cols-2"><div class="min-w-0 border-e border-line">${left.join('')}</div><div class="min-w-0">${right.join('')}</div></div>
         <div data-pane="unified" hidden>${unified.join('')}</div>
         </div>`,
-      )
-    },
-
-    theme: () => {
-      // The same rows as Settings > Appearance: one line per setting, menus for Theme and Code colors,
-      // − and + steppers for the sizes.
-      const row = (name, control) =>
-        `<div class="flex h-8 items-center justify-between gap-3"><span class="text-ink">${name}</span>${control}</div>`
-      const modes = [
-        ['system', 'monitor', 'System'],
-        ['light', 'sun', 'Light'],
-        ['dark', 'moon', 'Dark'],
-      ]
-        .map(
-          ([mode, ic, name]) =>
-            `<button type="button" data-theme-mode="${mode}" aria-pressed="false" aria-label="${name}" title="${name}" class="flex h-6 w-8 cursor-pointer items-center justify-center rounded-[5px] text-muted transition-colors hover:text-ink aria-pressed:bg-paper aria-pressed:text-ink aria-pressed:shadow-sm">${icon(ic, 'size-3.5')}</button>`,
-        )
-        .join('')
-      const menu = (lead, text) =>
-        `<span class="inline-flex h-7 min-w-32 items-center gap-2 rounded-md border border-line bg-paper px-2 text-xs">${lead}${text}${icon('chevrons-up-down', 'ms-auto size-3 text-muted')}</span>`
-      const tile =
-        '<span class="flex h-4 w-7 items-center justify-center gap-0.5 rounded-[3px] border border-line bg-paper"><span class="h-1.5 w-2 rounded-[1px] border border-line bg-raised"></span><span class="h-1.5 w-2.5 rounded-[1px] bg-ink"></span></span>'
-      const stepper = (values, start, unit) =>
-        `<span data-stepper data-values="${values.join(',')}" data-index="${values.indexOf(start)}" data-unit="${unit}" class="inline-flex h-7 items-center rounded-md border border-line bg-paper text-xs"><button type="button" data-step="-1" aria-label="Smaller" class="flex h-full w-7 cursor-pointer items-center justify-center text-muted hover:text-ink">${icon('minus', 'size-3')}</button><span data-value class="w-12 text-center tabular-nums">${start}${unit}</span><button type="button" data-step="1" aria-label="Larger" class="flex h-full w-7 cursor-pointer items-center justify-center text-muted hover:text-ink">${icon('plus', 'size-3')}</button></span>`
-      return panel(
-        'flex max-w-[330px] flex-col gap-1 px-3.5 pt-2.5 pb-3 text-[12.5px]',
-        `${label('Appearance', 'mb-1')}
-        ${row('Mode', `<div role="group" aria-label="Mode" class="flex rounded-md bg-raised p-[3px]">${modes}</div>`)}
-        ${row('Theme', menu(tile, 'PR Sift'))}
-        ${row('Code colors', menu('', 'GitHub'))}
-        ${row('Interface size', stepper([80, 90, 100, 110, 125, 150], 100, '%'))}
-        ${row('Code size', stepper([11, 12, 13, 14, 15, 16, 18], 13, ' px'))}`,
-      )
-    },
-
-    notes: () =>
-      panel(
-        'max-w-[400px] overflow-hidden',
-        `${code(20, '+', `$lines = $account->${fn('subscriptions')}`, 'add')}${code(21, '+', `->${fn('merge')}($usage)`, 'add')}
-        <div data-note class="group/note flex items-start gap-2 border-y border-line bg-raised px-3 py-2 text-[12px]" data-state="open">
-          <span class="flex min-w-0 flex-1 flex-col gap-1 transition-opacity group-data-[state=resolved]/note:opacity-50"><span class="flex items-center gap-1.5 text-muted">${icon('lock', 'size-3')}Lines 20–21 · only you</span><span class="group-data-[state=resolved]/note:line-through">Check that plan discounts still apply to both.</span></span>
-          <button type="button" data-resolve class="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-line bg-paper px-2 text-[11px] text-muted transition-colors hover:text-ink">${icon('circle-check', 'size-3')}<span class="group-data-[state=resolved]/note:hidden">Resolve</span><span class="hidden group-data-[state=resolved]/note:inline">Reopen</span></button>
-        </div>
-        ${code(22, '', '')}`,
-      ),
-
-    merge: () => {
-      const person = (name, checked, ai = false) =>
-        `<button type="button" data-press aria-pressed="${checked}" class="group/row flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-start text-muted line-through hover:bg-raised aria-pressed:text-ink aria-pressed:no-underline">${box()}<span class="truncate font-mono text-[11px]">Co-authored-by: ${name}</span>${ai ? '<span class="ms-auto rounded border border-line px-1 text-[10px]">AI</span>' : ''}</button>`
-      return panel(
-        'max-w-[440px] overflow-hidden text-[12.5px]',
-        `<div class="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
-          <span class="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-raised px-2.5 text-muted">Squash and merge${icon('chevron-down', 'size-3')}</span>
-          <button type="button" data-merge class="group/m inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-ink bg-ink px-2.5 font-medium text-paper transition-opacity hover:opacity-90"><span class="contents group-data-[done]/m:hidden">${icon('git-merge', 'size-3.5')}Merge without AI</span><span class="hidden items-center gap-1.5 group-data-[done]/m:inline-flex">${icon('check', 'size-3.5')}Merged, no AI co-authors</span></button>
-        </div>
-        <div class="flex flex-col py-1">${person('Taylor', true)}${person('Claude', false, true)}${person('Copilot', false, true)}</div>`,
       )
     },
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, shallowRef, watch } from 'vue'
-import { CircleAlert, ExternalLink, GitMerge, KeyRound, Plus } from '@lucide/vue'
+import { computed, onScopeDispose, shallowRef, watch } from 'vue'
+import { GitMerge, KeyRound, Plus, RefreshCw } from '@lucide/vue'
 import {
   chooseMergeMethod,
   coAuthorChoices,
@@ -26,7 +26,11 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { useSettingsOpener } from '../settings/useSettingsOpener'
 import { DEFAULTS, getSettings, saveSetting } from '../../lib/settings'
 import type { PrInfo, PrRef } from '../../lib/types'
-import { TOKENS_URL, explain, loadMergeContext, merge, type MergeContext } from './actions'
+import { onStorageKey } from '../../lib/extension'
+import { loadMergeContext, merge, type MergeContext } from './actions'
+import ActionAlert from './ActionAlert.vue'
+import FixButton from './FixButton.vue'
+import { explain, type ActionProblem } from './problem'
 
 const {
   pr,
@@ -66,7 +70,7 @@ const WARNINGS: Record<string, { text: string; tone: string }> = {
 }
 
 const context = shallowRef<MergeContext | null>(null)
-const loadError = shallowRef('')
+const loadError = shallowRef<ActionProblem | null>(null)
 const leaveOut = shallowRef(DEFAULTS.leaveOutCoAuthors)
 const removed = shallowRef<string[]>(DEFAULTS.removedCoAuthors)
 const kept = shallowRef<string[]>(DEFAULTS.keptCoAuthors)
@@ -77,7 +81,7 @@ const people = shallowRef<CoAuthorChoice[]>([])
 const custom = shallowRef('')
 const customError = shallowRef('')
 const busy = shallowRef(false)
-const error = shallowRef('')
+const error = shallowRef<ActionProblem | null>(null)
 
 const current = computed(() => METHODS.find((m) => m.value === method.value)!)
 const warning = computed(() => WARNINGS[context.value?.mergeableState ?? ''])
@@ -100,7 +104,7 @@ function choose(value: MergeMethod) {
 }
 
 async function load() {
-  loadError.value = ''
+  loadError.value = null
   const settings = await getSettings()
   leaveOut.value = withoutAi || settings.leaveOutCoAuthors
   removed.value = settings.removedCoAuthors
@@ -123,6 +127,9 @@ watch(
   },
   { immediate: true },
 )
+
+// A new token may be what the details were waiting for.
+onScopeDispose(onStorageKey<string>('token', (token) => token && loadError.value && void load()))
 
 function toggle(index: number, keep: boolean) {
   people.value = people.value.map((row, i) => (i === index ? { ...row, keep } : row))
@@ -153,7 +160,7 @@ async function submit() {
   const ctx = context.value
   if (!ctx) return
   busy.value = true
-  error.value = ''
+  error.value = null
   try {
     const sha = await merge(pr, {
       method: method.value,
@@ -186,18 +193,13 @@ async function submit() {
             <Button size="sm" variant="outline" @click="editSettings('token')">Connect GitHub</Button>
           </AlertDescription>
         </Alert>
-        <Alert v-else-if="loadError" variant="destructive">
-          <CircleAlert />
-          <AlertDescription class="flex flex-col items-start gap-2">
-            {{ loadError }}
-            <span class="flex flex-wrap gap-2">
-              <Button as-child size="sm" variant="outline">
-                <a :href="TOKENS_URL" target="_blank" rel="noopener noreferrer"><ExternalLink /> Your tokens on GitHub</a>
-              </Button>
-              <Button size="sm" variant="ghost" @click="editSettings('token')">Change token</Button>
-            </span>
-          </AlertDescription>
-        </Alert>
+        <div v-else-if="loadError" class="flex flex-col gap-3">
+          <ActionAlert :problem="loadError" />
+          <span class="flex flex-wrap gap-2">
+            <FixButton v-if="loadError.fix" :fix="loadError.fix" :pr="pr" />
+            <Button size="sm" variant="outline" @click="load"><RefreshCw /> Try again</Button>
+          </span>
+        </div>
         <div v-else-if="!context" class="flex flex-col gap-3" aria-label="Loading the merge details">
           <Skeleton class="h-7 w-full" /><Skeleton class="h-8 w-full" /><Skeleton class="h-24 w-full" /><Skeleton class="h-4 w-40" />
         </div>
@@ -277,15 +279,14 @@ async function submit() {
             >
           </FieldSet>
 
-          <Alert v-if="error" variant="destructive">
-            <CircleAlert />
-            <AlertDescription>{{ error }}</AlertDescription>
-          </Alert>
+          <ActionAlert v-if="error" :problem="error" />
         </FieldGroup>
       </div>
       <SheetFooter class="flex-row justify-end border-t bg-muted/40 p-3">
         <Button variant="outline" size="sm" @click="emit('close')">Cancel</Button>
+        <FixButton v-if="error?.fix" :fix="error.fix" :pr="pr" @used="error = null" />
         <Button
+          v-else
           variant="success"
           size="sm"
           :disabled="!context || busy || refused"

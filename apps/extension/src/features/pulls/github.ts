@@ -1,6 +1,6 @@
 import type { CheckState, PullItem, PullState, ReviewDecision } from '@pr-sift/core'
 import type { PullListRef } from '../../lib/types'
-import { GhError, gh } from '../review/github'
+import { GhError, gh, reason } from '../review/github'
 
 export const PAGE_SIZE = 50
 const MAX_PAGE = 100
@@ -143,7 +143,7 @@ export async function loadPulls(list: PullListRef, page: PageRequest = {}): Prom
     repo: list.repo,
     ...pageVariables(page),
   })
-  if (!data.repository) throw new GhError('Your token can’t see this repository. Use a classic token with the repo scope.', 404)
+  if (!data.repository) throw new GhError('Your token can’t see this repository. Use a classic token with the repo scope.', 403)
   const waiting = new Set(present(data.waiting).map((pull) => pull.url))
   const { nodes, totalCount, pageInfo } = data.repository.pullRequests
   return {
@@ -191,6 +191,3 @@ export async function closePull(pull: PullItem, deleteBranch: boolean): Promise<
     return `Closed, but the branch ${pull.branch} is still there. ${reason(e)}`
   }
 }
-
-/** GitHub's own words, without the status code in front. */
-export const reason = (e: unknown) => (e instanceof Error ? e.message.replace(/^\d+: /, '') : String(e))

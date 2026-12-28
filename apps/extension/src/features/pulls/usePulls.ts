@@ -1,8 +1,8 @@
 import { computed, onScopeDispose, shallowRef } from 'vue'
 import { withMyReview, type PullItem, type PullState } from '@pr-sift/core'
-import { ConnectionError, type ConnectionFailure } from '../../lib/net'
 import { pullListKey, type PullListRef } from '../../lib/types'
-import { PAGE_SIZE, loadPullStates, loadPulls, reason, type PageRequest, type PullPage } from './github'
+import { problemOf, type Problem } from '../review/problem'
+import { PAGE_SIZE, loadPullStates, loadPulls, type PageRequest, type PullPage } from './github'
 import { cachePulls, readCachedPulls } from './pullCache'
 
 export type Outcome = { kind: 'merged'; sha: string } | { kind: 'closed' }
@@ -46,8 +46,7 @@ export function usePulls(list: PullListRef) {
   const at = shallowRef(0)
   const loading = shallowRef(false)
   const loadingMore = shallowRef(false)
-  const error = shallowRef('')
-  const failure = shallowRef<ConnectionFailure | null>(null)
+  const problem = shallowRef<Problem | null>(null)
   const outcomes = shallowRef(new Map<string, Outcome>())
   let run = 0
   let timer = 0
@@ -63,11 +62,6 @@ export function usePulls(list: PullListRef) {
   })
 
   const save = () => page.value && void cachePulls(list, { ...page.value, at: at.value })
-
-  function fail(e: unknown) {
-    failure.value = e instanceof ConnectionError ? e.failure : null
-    error.value = reason(e)
-  }
 
   /** Keeps a row's place, and the state it already shows while its commit is the same, so refreshing never flashes. */
   function withKnown(fresh: PullItem[]): PullItem[] {
@@ -115,11 +109,10 @@ export function usePulls(list: PullListRef) {
       const next = tail.length ? page.value?.next : fresh.next
       page.value = { ...fresh, next, pulls: [...withKnown(fresh.pulls), ...tail] }
       at.value = Date.now()
-      error.value = ''
-      failure.value = null
+      problem.value = null
       void settleStates(id, wanted.states, asked, size)
     } catch (e) {
-      if (id === run) fail(e)
+      if (id === run) problem.value = problemOf(e)
     } finally {
       if (id === run) loading.value = false
     }
@@ -150,7 +143,7 @@ export function usePulls(list: PullListRef) {
       page.value = { ...page.value, total: next.total, next: next.next, pulls: [...pulls.value, ...added] }
       void settleStates(id, wanted.states, new Set(added.map((pull) => pull.url)), { after })
     } catch (e) {
-      if (id === run) fail(e)
+      if (id === run) problem.value = problemOf(e)
     } finally {
       loadingMore.value = false
     }
@@ -174,5 +167,5 @@ export function usePulls(list: PullListRef) {
     if (page.value && !loading.value && Date.now() - at.value > STALE_AFTER) void refresh()
   }
 
-  return { page, pulls, at, loading, loadingMore, error, failure, outcomes, start, refresh, refreshIfStale, more, reviewed, finished }
+  return { page, pulls, at, loading, loadingMore, problem, outcomes, start, refresh, refreshIfStale, more, reviewed, finished }
 }

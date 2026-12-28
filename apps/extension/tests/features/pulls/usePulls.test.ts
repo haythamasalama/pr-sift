@@ -75,7 +75,7 @@ describe('usePulls', () => {
     github.fail = { list: true, state: true }
     await list.refresh()
     expect(numbers(list.pulls.value)).toEqual([1])
-    expect(list.error.value).toBe('Bad gateway')
+    expect(list.problem.value).toMatchObject({ kind: 'down', detail: 'Bad gateway' })
   })
 
   it('ends the skeletons when only the checks fail to load', async () => {

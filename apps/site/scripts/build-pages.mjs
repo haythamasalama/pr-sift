@@ -2,9 +2,10 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { CHECKED, FEATURES, compare, prSift } from './compare.mjs'
+import { hideVisual, mergeVisual, notesVisual, pushVisual, themesVisual } from './core-visuals.mjs'
 import { DEMO_URL, buildDemo } from './demo.mjs'
 import { featureVisual } from './feature-cards.mjs'
-import { AUTHOR, INSTALL_URL, LAST_STORE_RATING, REPO_URL, SITE_URL, SIBLING_APPS, brand, guides, home } from './content.mjs'
+import { AUTHOR, INSTALL_URL, LAST_STORE_RATING, REPO_URL, SITE_URL, SIBLING_APPS, brand, guides, home, storeLink } from './content.mjs'
 
 const here = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url))
 const BASE = process.env.SITE_BASE ?? '/'
@@ -40,15 +41,6 @@ const brandIcon = (slug, cls = 'size-5') => {
     .replace('<svg ', `<svg class="${cls}" fill="currentColor" aria-hidden="true" `)
     .replace(/<title>.*?<\/title>/, '')
 }
-
-const AI_TOOLS = [
-  ['claude', 'Claude Code'],
-  ['openai', 'Codex'],
-  ['cursor', 'Cursor'],
-  ['githubcopilot', 'GitHub Copilot'],
-  ['claude', 'Claude'],
-  ['openai', 'ChatGPT'],
-]
 
 // The same setups as Settings, AI in the extension (mcpClients.ts).
 const MCP_SERVER = 'https://github.com/haythamasalama/pr-sift/releases/latest/download/pr-sift-mcp.tgz'
@@ -89,9 +81,9 @@ async function readStoreRating() {
 
 const STORE_RATING = await readStoreRating()
 
-const installButton = (size = 'lg') =>
+const installButton = (place, size = 'lg') =>
   button(
-    INSTALL_URL,
+    storeLink(place),
     `${brandIcon('googlechrome', size === 'lg' ? 'size-5' : 'size-4')}${esc(size === 'lg' ? home.hero.install : home.hero.cta)}`,
     'primary',
     size,
@@ -150,9 +142,8 @@ const browsers = (cls = '') =>
   </ul>`
 
 const NAV = [
-  ['Notes', '#ai'],
-  ['MCP', '#mcp'],
-  ['Features', '#features'],
+  ['Features', '#hide'],
+  ['Ask your AI', '#mcp'],
   ['Guides', 'guides/'],
   ['Compare', 'compare/'],
   ['Changelog', 'changelog/'],
@@ -168,7 +159,8 @@ const header = () => `<header class="sticky top-0 z-30 border-b border-line bg-p
       </div>
       <span class="flex-1"></span>
       <a href="${REPO_URL}" aria-label="PR Sift on GitHub" title="PR Sift on GitHub" class="hidden size-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-raised hover:text-ink sm:inline-flex">${icon('github', 'size-4')}</a>
-      <a href="${INSTALL_URL}" class="inline-flex h-8 shrink-0 items-center gap-2 rounded-md bg-ink px-3 text-sm font-medium text-paper hover:opacity-85">${brandIcon('googlechrome', 'size-4')}<span class="hidden sm:inline">${esc(home.hero.cta)}</span><span class="sm:hidden">Install</span></a>
+      <button type="button" data-theme-toggle aria-label="Switch between light and dark" title="Switch between light and dark" class="-ms-4 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-raised hover:text-ink">${icon('moon', 'size-4 dark:hidden')}${icon('sun', 'hidden size-4 dark:block')}</button>
+      <a href="${storeLink('header')}" class="inline-flex h-8 shrink-0 items-center gap-2 rounded-md bg-ink px-3 text-sm font-medium text-paper hover:opacity-85">${brandIcon('googlechrome', 'size-4')}<span class="hidden sm:inline">${esc(home.hero.cta)}</span><span class="sm:hidden">Install</span></a>
       <details data-menu class="relative md:hidden">
         <summary aria-label="Menu" class="flex size-8 cursor-pointer list-none items-center justify-center rounded-md border border-line text-muted hover:text-ink [&::-webkit-details-marker]:hidden">${icon('menu', 'size-4')}</summary>
         <div class="absolute right-0 top-full mt-2 flex w-48 flex-col rounded-lg border border-line bg-paper p-1.5 shadow-lg">
@@ -210,9 +202,12 @@ function footer() {
         <a href="${link('changelog/')}" class="mt-3 inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-0.5 font-mono text-xs text-muted hover:border-ink hover:text-ink" title="What’s new">v${VERSION}</a>
       </div>
       ${column('Product', [
+        ['Hide the noise', link() + '#hide'],
+        ['New pushes', link() + '#push'],
+        ['Themes', link() + '#themes'],
+        ['Merge without AI', link() + '#merge'],
+        ['Ask your AI (MCP)', link() + '#mcp'],
         ['Private notes', link() + '#ai'],
-        ['MCP server', link() + '#mcp'],
-        ['Features', link() + '#features'],
         ['Changelog', link('changelog/')],
       ])}
       ${column(
@@ -270,6 +265,7 @@ function layout({ path, title, description, body, jsonLd = [], type = 'website',
     <link rel="apple-touch-icon" href="${link('apple-touch-icon.png')}" />
     <link rel="manifest" href="${link('site.webmanifest')}" />
     <link rel="alternate" type="application/atom+xml" title="PR Sift changelog" href="${SITE_URL}changelog/feed.xml" />
+    ${path.endsWith('.html') || path === 'brand/' ? '' : `<link rel="alternate" type="text/markdown" title="This page as Markdown" href="${SITE_URL}${path ? path.replace(/\/$/, '.md') : 'index.md'}" />`}
     ${alternates.map(([type, href, label]) => `<link rel="alternate" type="${type}" title="${esc(label)}" href="${href}" />`).join('\n    ')}
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
@@ -339,7 +335,7 @@ const appLd = {
   screenshot: ['review', 'merge', 'comments', 'filters', 'notes', 'ai-export', 'split'].map(
     (n) => SITE_URL + `media/screenshots/${n}.webp`,
   ),
-  featureList: [home.ai.title, home.merge.title, ...home.features.map((f) => f.title)],
+  featureList: [...Object.values(home.core).map((c) => c.title), home.mcp.title, ...home.features.map((f) => f.title)],
   author: { '@type': 'Person', name: AUTHOR.name, url: AUTHOR.url },
 }
 
@@ -348,7 +344,7 @@ const ctaBlock = () => `<section class="border-t border-line">
         <div class="flex min-w-0 items-center gap-5">${logo('size-12 shrink-0')}<h2 class="max-w-xl text-3xl font-semibold tracking-tight text-balance">Make your next big review the easy one.</h2></div>
         <div class="flex shrink-0 flex-col items-start gap-3">
           <div class="flex flex-wrap gap-3">
-            ${installButton()}
+            ${installButton('footer')}
             ${githubButton()}
           </div>
           ${rating()}
@@ -429,10 +425,28 @@ const mcpReview = ({ title, viewed, total, reason, files, diff }) => `<div class
             </div>
           </div>`
 
-const mcpDemo = ({ chat, review, setup }) => `<div data-mcp class="mt-10">
+const mcpTabs = () => `<div role="group" aria-label="Your assistant" class="flex flex-wrap gap-2">
+          ${MCP_CLIENTS.map(([slug, name], i) => `<button type="button" data-mcp-tab="${i}" aria-pressed="${i === 0}" class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-line bg-paper px-3.5 py-2 text-sm font-medium text-muted transition-colors hover:text-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper">${brandIcon(slug, 'size-[18px]')}${esc(name)}</button>`).join('\n          ')}
+        </div>`
+
+const mcpCommands = (setup) =>
+  MCP_CLIENTS.map(
+    ([, , how, code], i) => `<div data-mcp-pane="${i}"${i ? ' hidden' : ''}>
+              <p class="text-sm text-muted">${esc(setup)} ${esc(how)}:</p>
+              <div class="mt-2.5 flex items-start gap-2 rounded-md border border-line bg-paper py-1.5 pr-1.5 pl-3.5">
+                <pre class="min-w-0 flex-1 py-1 font-mono text-[13px] leading-5 break-all whitespace-pre-wrap">${esc(code)}</pre>
+                <button type="button" data-mcp-copy aria-label="Copy" title="Copy" class="group flex size-7 shrink-0 cursor-pointer items-center justify-center rounded text-muted hover:bg-raised hover:text-ink">${icon('copy', 'size-4 group-data-done:hidden')}${icon('check', 'hidden size-4 text-add group-data-done:block')}</button>
+              </div>
+            </div>`,
+  ).join('\n            ')
+
+const mcpSetup = (setup) =>
+  `<div data-mcp>${mcpTabs()}<div class="mt-4 rounded-lg border border-line bg-raised px-5 py-4">${mcpCommands(setup)}</div></div>`
+
+const mcpDemo = ({ chat, review, setup }) => `<div data-mcp class="dark mt-8 text-ink">
         <div role="group" aria-label="Your assistant" class="flex flex-wrap gap-2">
-          ${MCP_CLIENTS.map(([slug, name], i) => `<button type="button" data-mcp-tab="${i}" aria-pressed="${i === 0}" class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-line bg-paper px-3.5 py-2 text-sm font-medium text-muted transition-colors hover:text-ink aria-pressed:border-ink aria-pressed:text-ink">${brandIcon(slug, 'size-[18px]')}${esc(name)}</button>`).join('\n          ')}
-          <span class="inline-flex items-center gap-2 rounded-md border border-dashed border-line px-3.5 py-2 text-sm text-muted">${icon('plug', 'size-4')}Any MCP client</span>
+          ${MCP_CLIENTS.map(([slug, name], i) => `<button type="button" data-mcp-tab="${i}" aria-pressed="${i === 0}" class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-line bg-paper px-3.5 py-2 text-sm font-medium text-muted transition-colors hover:text-ink aria-pressed:border-white aria-pressed:bg-white aria-pressed:text-black">${brandIcon(slug, 'size-[18px]')}${esc(name)}</button>`).join('\n          ')}
+          <span class="inline-flex items-center gap-2 rounded-md border border-dashed border-on-field/40 px-3.5 py-2 text-sm text-on-field">${icon('plug', 'size-4')}Any MCP client</span>
         </div>
         <div class="mt-4 overflow-hidden rounded-xl border border-line bg-paper">
           <div class="grid lg:grid-cols-2">
@@ -452,33 +466,40 @@ const mcpDemo = ({ chat, review, setup }) => `<div data-mcp class="mt-10">
             ${mcpReview(review)}
           </div>
           <div class="border-t border-line bg-raised px-5 py-4">
-            ${MCP_CLIENTS.map(
-              ([, , how, code], i) => `<div data-mcp-pane="${i}"${i ? ' hidden' : ''}>
-              <p class="text-sm text-muted">${esc(setup)} ${esc(how)}:</p>
-              <div class="mt-2.5 flex items-start gap-2 rounded-md border border-line bg-paper py-1.5 pr-1.5 pl-3.5">
-                <pre class="min-w-0 flex-1 py-1 font-mono text-[13px] leading-5 break-all whitespace-pre-wrap">${esc(code)}</pre>
-                <button type="button" data-mcp-copy aria-label="Copy" title="Copy" class="group flex size-7 shrink-0 cursor-pointer items-center justify-center rounded text-muted hover:bg-raised hover:text-ink">${icon('copy', 'size-4 group-data-done:hidden')}${icon('check', 'hidden size-4 text-add group-data-done:block')}</button>
-              </div>
-            </div>`,
-            ).join('\n            ')}
+            ${mcpCommands(setup)}
           </div>
         </div>
       </div>`
 
 function homePage() {
   const h = home
-  const demoTabs = `<div class="grid grid-cols-1 gap-8 lg:grid-cols-[18rem_1fr]" data-demo>
-      <div role="tablist" aria-label="Demos" class="flex gap-2 overflow-x-auto lg:flex-col">
-        ${h.demos.map(([id, ic, title, text], i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-video="${id}" class="demo-tab flex shrink-0 items-center gap-3 rounded-lg lg:items-start border border-transparent p-3 text-left transition aria-selected:border-line aria-selected:bg-paper lg:w-full">${iconBox(ic)}<span><span class="block font-medium">${esc(title)}</span><span class="hidden text-sm text-muted lg:block">${esc(text)}</span></span></button>`).join('\n        ')}
-      </div>
-      <div class="lg:self-center">${video(h.demos[0][0], h.demos[0][2], 'data-demo-video')}</div>
-    </div>
-    <div class="mt-12 flex flex-col items-start gap-5 border-t border-line pt-10 sm:flex-row sm:items-center sm:justify-between">
-      <div class="flex flex-col gap-2"><p class="text-2xl font-semibold tracking-tight text-balance">${esc(h.hero.tryIt)}</p>${rating()}</div>
-      ${installButton()}
-    </div>`
-
-  const FEATURE_SPAN = { views: 'md:col-span-2', merge: 'lg:col-span-2', settings: 'md:col-span-2 lg:col-span-1' }
+  // One coloured field per core feature, the same colours as the store and Product Hunt images.
+  const TONES = {
+    hide: ['bg-field-hide', 'text-on-field', 'text-on-field-soft'],
+    push: ['bg-field-push', 'text-on-field', 'text-on-field-soft'],
+    themes: ['bg-field-themes', 'text-on-field', 'text-on-field-soft'],
+    merge: ['bg-field-merge', 'text-white', 'text-white/85'],
+    notes: ['bg-field-notes', 'text-on-field', 'text-on-field-soft'],
+  }
+  const coreText = (id, wide = false) => {
+    const { title, lead: text, points } = h.core[id]
+    const [, strong, soft] = TONES[id]
+    return `<div class="${wide && points.length ? 'grid gap-x-12 gap-y-5 lg:grid-cols-2 lg:items-end' : ''}">
+          <div><h2 class="text-3xl font-semibold tracking-tight text-balance sm:text-[2.5rem] sm:leading-[1.1] ${strong}">${esc(title)}</h2>
+          <p class="mt-4 max-w-xl text-lg leading-relaxed ${soft}">${esc(text)}</p></div>
+          ${points.length ? `<ul class="flex flex-col gap-3 ${wide ? '' : 'mt-6'}">${points.map(([ic, a, b]) => `<li class="flex gap-3 ${soft}">${icon(ic, `mt-0.5 size-[18px] shrink-0 ${strong}`)}<span><strong class="font-medium ${strong}">${esc(a)}</strong> ${esc(b)}</span></li>`).join('')}</ul>` : ''}
+        </div>`
+  }
+  const field = (id, anchor, inner) =>
+    `<section id="${anchor}" class="scroll-mt-20 rounded-2xl p-5 sm:p-9 lg:p-12 ${TONES[id][0]}">${inner}</section>`
+  const stacked = (id, visual) => field(id, id, `${coreText(id, true)}<div class="mt-8 lg:mt-10">${visual}</div>`)
+  const beside = (id, visual, anchor = id, flip = false) =>
+    field(
+      id,
+      anchor,
+      `<div class="grid items-center gap-8 lg:grid-cols-2 lg:gap-12"><div class="min-w-0 ${flip ? 'lg:order-2' : ''}">${coreText(id)}</div><div class="min-w-0">${visual}</div></div>`,
+    )
+  const FEATURE_SPAN = { views: 'md:col-span-2' }
   const featureCard = (f) => `
         <article class="row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid gap-0 overflow-hidden rounded-xl border border-line bg-paper ${FEATURE_SPAN[f.id] ?? ''}">
           <div class="flex min-h-[260px] items-center justify-center border-b border-line bg-raised p-6 sm:p-8">${featureVisual(f.id, icon)}</div>
@@ -491,54 +512,30 @@ function homePage() {
     'features',
     `<div class="flex flex-col items-start gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div class="max-w-2xl">${h2(h.featuresIntro.title)}${lead(h.featuresIntro.lead)}</div>
-        <span class="shrink-0">${installButton('md')}</span>
       </div>
       <div class="mt-12 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         ${h.features.map(featureCard).join('')}
       </div>`,
   ]
 
+  const mcp = `<section id="mcp" class="scroll-mt-20 rounded-2xl bg-field-mcp p-5 text-on-field sm:p-9 lg:p-12">
+        <h2 class="max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-[2.5rem] sm:leading-[1.1]">${esc(h.mcp.title)}</h2>
+        <p class="mt-4 max-w-2xl text-lg leading-relaxed text-on-field-soft">${esc(h.mcp.lead)} <span class="whitespace-nowrap">In beta.</span></p>
+        ${mcpDemo(h.mcp)}
+        <ul class="mt-9 grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+          ${h.mcp.points.map(([ic, title, text]) => `<li class="flex gap-3">${icon(ic, 'mt-0.5 size-[18px] shrink-0')}<span><span class="block font-medium">${esc(title)}</span><span class="text-on-field-soft">${esc(text)}</span></span></li>`).join('\n          ')}
+        </ul>
+      </section>`
+  const core = `<div class="mx-auto flex max-w-6xl flex-col gap-5 px-4 pb-20 sm:px-6 lg:pb-24">
+      ${stacked('hide', hideVisual(icon))}
+      ${beside('push', pushVisual(icon))}
+      ${stacked('themes', themesVisual(icon))}
+      ${beside('merge', mergeVisual(icon), 'merge', true)}
+      ${mcp}
+      ${beside('notes', notesVisual(icon), 'ai')}
+    </div>`
+
   const sections = [
-    [
-      'ai',
-      `<div class="max-w-3xl">${iconBox('bot')}${h2(h.ai.title, 'mt-5')}${lead(h.ai.lead)}</div>
-      <ul class="mt-8 flex flex-wrap gap-2" aria-label="Supported AI tools">
-        ${AI_TOOLS.map(([slug, name]) => `<li class="inline-flex items-center gap-2 rounded-md border border-line bg-paper px-3 py-1.5 text-sm font-medium">${brandIcon(slug, 'size-4')}${esc(name)}</li>`).join('')}
-        <li class="inline-flex items-center gap-2 rounded-md border border-dashed border-line px-3 py-1.5 text-sm text-muted">${icon('clipboard', 'size-4')}Any other AI</li>
-      </ul>
-      <ol class="mt-10 grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2 lg:grid-cols-5">
-        ${h.ai.steps.map(([ic, title, text], i) => `<li class="flex gap-3 bg-paper p-5 sm:last:col-span-2 lg:last:col-span-1"><span class="font-mono text-sm text-muted">${i + 1}</span><span>${icon(ic, 'size-[18px]')}<span class="mt-2 block font-medium">${esc(title)}</span><span class="text-muted">${esc(text)}</span></span></li>`).join('\n        ')}
-      </ol>
-      <div class="mt-10">${shot('ai-export', 'Copying notes for Codex, Cursor and Claude Code')}</div>`,
-    ],
-    [
-      'mcp',
-      `<div class="max-w-3xl">
-        <p class="flex items-center gap-3">${iconBox('message-square-code')}<span class="rounded-full border border-line px-2.5 py-0.5 text-sm font-medium text-muted">Beta</span></p>
-        ${h2(h.mcp.title, 'mt-5')}${lead(h.mcp.lead)}
-      </div>
-      ${mcpDemo(h.mcp)}
-      <ul class="mt-12 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-        ${h.mcp.points.map(([ic, title, text]) => `<li class="flex gap-3">${icon(ic, 'mt-0.5 size-[18px] shrink-0 text-muted')}<span><span class="block font-medium">${esc(title)}</span><span class="text-muted">${esc(text)}</span></span></li>`).join('\n        ')}
-      </ul>`,
-    ],
-    [
-      'merge',
-      `<div class="grid gap-10 lg:grid-cols-12 lg:items-end lg:gap-16">
-        <div class="lg:col-span-5">
-          <p class="font-mono text-[13px] leading-[1.35] font-medium">
-            <span class="flex gap-3 rounded-t-md bg-del-bg px-3 py-2"><span class="select-none text-del" aria-hidden="true">−</span><span class="min-w-0 [overflow-wrap:anywhere]">${esc(h.merge.removed)}</span></span>
-            <span class="flex gap-3 rounded-b-md bg-add-bg px-3 py-2"><span class="select-none text-add" aria-hidden="true">+</span><span>${esc(h.merge.added)}</span></span>
-          </p>
-          ${h2(h.merge.title, 'mt-6', icon('bot-off', 'ms-3 inline size-[0.8em] align-[-0.08em]'))}
-          ${lead(h.merge.lead)}
-          <ul class="mt-7 flex flex-col gap-3.5">
-            ${h.merge.points.map(([ic, a, b]) => `<li class="flex gap-3">${icon(ic, 'mt-0.5 size-[18px] shrink-0 text-muted')}<span><strong class="font-medium">${esc(a)}</strong> <span class="text-muted">${esc(b)}</span></span></li>`).join('\n            ')}
-          </ul>
-        </div>
-        <div class="lg:col-span-7">${shot('merge', 'Squash and merge with Claude and Codex left unchecked as co-authors')}</div>
-      </div>`,
-    ],
     [
       'pain',
       `<div class="max-w-3xl">${iconBox('messages-square')}${h2(h.pain.title, 'mt-5')}${lead(h.pain.lead)}</div>
@@ -584,17 +581,17 @@ function homePage() {
     ],
   ]
 
-  const body = `
+  const body = `<div data-home>
     <section class="mx-auto max-w-6xl px-4 pt-12 pb-20 sm:px-6 lg:pt-20 lg:pb-24">
       <div class="@container mx-auto flex max-w-3xl flex-col items-center text-center">
-        <a href="${link('changelog/')}" class="inline-flex items-center gap-2 rounded-full border border-line py-1 ps-1 pe-3 text-sm hover:bg-raised"><span class="rounded-full bg-ink px-2 py-0.5 font-mono text-xs font-medium text-paper">v${VERSION}</span>${icon('sun-moon', 'hidden size-4 text-muted sm:block')}New: themes<span class="hidden sm:inline">, code colors</span> and quick filters${icon('chevron-right', 'size-3.5 text-muted')}</a>
+        <a href="#mcp" class="inline-flex items-center gap-2 rounded-full border border-line py-1 ps-1 pe-3 text-sm hover:bg-raised"><span class="rounded-full bg-ink px-2 py-0.5 font-mono text-xs font-medium text-paper">v${VERSION}</span>${esc(h.hero.news)}${icon('chevron-right', 'size-3.5 text-muted')}</a>
         <h1 class="hero-diff mt-7 font-mono leading-[1.25] font-medium tracking-tight whitespace-nowrap">
           <span class="flex gap-3 rounded-t-md bg-del-bg px-3 py-2"><span class="select-none text-del" aria-hidden="true">−</span><span>Scroll 214 changed files.</span></span>
           <span class="flex gap-3 rounded-b-md bg-add-bg px-3 py-2"><span class="select-none text-add" aria-hidden="true">+</span><span>Review the 12 that matter.</span></span>
         </h1>
         <p class="mt-7 max-w-xl text-lg leading-relaxed text-muted">${esc(h.hero.lead)}</p>
         <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
-          ${installButton()}
+          ${installButton('hero')}
           ${githubButton()}
         </div>
         <div class="mt-4">${rating()}</div>
@@ -602,9 +599,9 @@ function homePage() {
       </div>
       ${HAS_DEMO ? liveDemo(h.live) : `<div class="mt-14">${shot('review', 'A pull request reviewed in PR Sift')}</div>`}
     </section>
-    <section class="border-y border-line bg-raised"><div class="mx-auto max-w-6xl px-4 py-16 sm:px-6">${demoTabs}</div></section>
+    ${core}
     ${bands(sections)}
-    ${ctaBlock()}`
+    ${ctaBlock()}</div>`
   return layout({ path: '', title: h.title, description: h.description, body, jsonLd: [appLd, faqLd(h.faq)] })
 }
 
@@ -649,7 +646,7 @@ const moreLinks = (title, items) => `<div class="mt-14 border-t border-line pt-8
 
 function guidePage(g) {
   const body = `
-      <div class="mt-10">${video(g.video, g.title)}</div>
+      ${g.setup ? `<div class="mt-10">${mcpSetup(home.mcp.setup)}</div>` : `<div class="mt-10">${video(g.video, g.title)}</div>`}
       <ol class="mt-12 flex flex-col gap-9">
         ${g.sections.map(([ic, h, p], i) => `<li class="flex gap-4">${iconBox(ic)}<div><h2 class="text-xl font-semibold tracking-tight"><span class="me-2 font-mono text-base text-muted">${i + 1}</span>${esc(h)}</h2><p class="mt-2 text-[17px] leading-relaxed text-muted">${esc(p)}</p></div></li>`).join('\n        ')}
       </ol>
@@ -768,15 +765,20 @@ function parseChangelog() {
   for (const line of readFileSync(fileURLToPath(new URL('../../../CHANGELOG.md', import.meta.url)), 'utf8').split('\n')) {
     const version = /^## (\S+)(?: - (.+))?$/.exec(line)
     const kind = /^### (.+)$/.exec(line)
-    const item = /^- (\w+): (.+)$/.exec(line)
+    const item = /^- (\w+)(?: \((\w+)\))?: (.+)$/.exec(line)
     if (version) releases.push((release = { version: version[1], date: version[2] ?? '', sections: [] }))
     else if (kind && release) release.sections.push((section = { kind: kind[1], items: [] }))
-    else if (item && section) section.items.push({ area: item[1], text: item[2] })
+    else if (item && section) section.items.push({ area: item[1], tag: item[2] ?? '', text: item[3] })
     else if (/^ {2,}\S/.test(line) && section?.items.length) section.items.at(-1).text += ` ${line.trim()}`
+  }
+  // A release that parses to nothing would go out as an empty entry.
+  for (const r of releases) {
+    if (r.date && !r.sections.some((s) => s.items.length)) throw new Error(`CHANGELOG.md: no items read for ${r.version}`)
   }
   return releases
 }
 const changelog = parseChangelog()
+const areaLabel = ({ area, tag }) => (tag ? `${area} (${tag})` : area)
 const releaseId = (version) => `v${version.replace(/\./g, '-')}`
 const releaseUrl = (version) => `${SITE_URL}changelog/#${releaseId(version)}`
 const released = changelog.filter((r) => r.date)
@@ -789,7 +791,7 @@ Every PR Sift release, newest first. Each item starts with the area it touches. 
 ${changelog
   .map(
     (r) =>
-      `## ${r.version}${r.date ? ` - ${r.date}` : ''}\n\nLink: ${releaseUrl(r.version)}\n\n${r.sections.map((sec) => `### ${sec.kind}\n\n${sec.items.map((i) => `- ${i.area}: ${i.text}`).join('\n')}`).join('\n\n')}`,
+      `## ${r.version}${r.date ? ` - ${r.date}` : ''}\n\nLink: ${releaseUrl(r.version)}\n\n${r.sections.map((sec) => `### ${sec.kind}\n\n${sec.items.map((i) => `- ${areaLabel(i)}: ${i.text}`).join('\n')}`).join('\n\n')}`,
   )
   .join('\n\n')}
 `
@@ -825,7 +827,7 @@ function changelogPage() {
             <ul class="mt-4 divide-y divide-line border-y border-line">${byArea(s.items)
               .map(
                 ([area, items]) =>
-                  `<li data-area="${area}" class="grid gap-2 py-4 sm:grid-cols-[8rem_1fr] sm:gap-4"><span class="inline-flex items-center gap-1.5 self-start text-sm font-medium sm:mt-0.5">${icon(AREAS[area] ?? 'dot', 'size-4 text-muted')}${esc(area)}</span><ul class="flex list-disc flex-col gap-2.5 ps-5 marker:text-muted">${items.map((i) => `<li class="leading-relaxed">${esc(i.text)}</li>`).join('')}</ul></li>`,
+                  `<li data-area="${area}" class="grid gap-2 py-4 sm:grid-cols-[8rem_1fr] sm:gap-4"><span class="inline-flex items-center gap-1.5 self-start text-sm font-medium sm:mt-0.5">${icon(AREAS[area] ?? 'dot', 'size-4 text-muted')}${esc(area)}</span><ul class="flex list-disc flex-col gap-2.5 ps-5 marker:text-muted">${items.map((i) => `<li class="leading-relaxed">${i.tag ? `<span class="me-1.5 rounded-full border border-line px-2 py-0.5 text-xs font-medium text-muted capitalize">${esc(i.tag)}</span>` : ''}${esc(i.text)}</li>`).join('')}</ul></li>`,
               )
               .join('')}</ul></section>`,
           )
@@ -845,7 +847,6 @@ function changelogPage() {
     description: 'Every change to PR Sift, grouped by area.',
     metaDescription: `Release notes for every PR Sift version: what was added, changed and fixed, by area.${released[0] ? ` Latest: ${released[0].version} (${released[0].date}).` : ''}`,
     body: subscribe + chips + releases,
-    alternates: [['text/markdown', `${SITE_URL}changelog.md`, 'PR Sift changelog as Markdown']],
     jsonLd: [
       {
         '@context': 'https://schema.org',
@@ -866,7 +867,7 @@ function changelogPage() {
               name: `PR Sift ${r.version}`,
               url: releaseUrl(r.version),
               datePublished: r.date,
-              text: r.sections.map((sec) => `${sec.kind}: ${sec.items.map((it) => `${it.area}: ${it.text}`).join(' ')}`).join(' '),
+              text: r.sections.map((sec) => `${sec.kind}: ${sec.items.map((it) => `${areaLabel(it)}: ${it.text}`).join(' ')}`).join(' '),
             },
           })),
         },
@@ -893,7 +894,7 @@ ${changelog
     <link href="${releaseUrl(r.version)}" />
     <id>${releaseUrl(r.version)}</id>
     <updated>${stamp(r.date)}</updated>
-    <content type="html">${esc(r.sections.map((s) => `<h3>${s.kind}</h3><ul>${s.items.map((i) => `<li>${i.area}: ${i.text}</li>`).join('')}</ul>`).join(''))}</content>
+    <content type="html">${esc(r.sections.map((s) => `<h3>${s.kind}</h3><ul>${s.items.map((i) => `<li>${areaLabel(i)}: ${i.text}</li>`).join('')}</ul>`).join(''))}</content>
   </entry>`,
   )
   .join('\n')}
@@ -961,7 +962,83 @@ function privacyPage() {
   })
 }
 
-const GUIDE_ICONS = ['bot', 'list-checks', 'eye-off', 'funnel', 'message-square-text']
+// Every page has the same content as plain Markdown, linked from its <head> and from llms.txt, for AI agents.
+const mdPath = (path) => (path ? path.replace(/\/$/, '.md') : 'index.md')
+const mdLink = (path) => SITE_URL + mdPath(path)
+const mdFaq = (items) => items.map(([q, a]) => `### ${q}\n\n${a}`).join('\n\n')
+const mdPoints = (points) => points.map(([, a, b]) => `- **${a}** ${b}`).join('\n')
+const mdHead = (title, description, path) =>
+  `# ${title}\n\n${description}\n\nWeb page: ${SITE_URL}${path}\nAll pages for agents: ${SITE_URL}llms.txt\n\n`
+const mdState = ([state, note]) => `${STATE[state][2]}: ${note}`.replace(/\|/g, '\\|').replace(/^(.+): \1$/, '$1')
+const mdTable = (columns) =>
+  `| Feature | ${columns.map((c) => c.name).join(' | ')} |\n| :-- | ${columns.map(() => ':--').join(' | ')} |\n${FEATURES.map(([key, , label]) => `| ${label} | ${columns.map((c) => mdState(c.values[key])).join(' | ')} |`).join('\n')}`
+const mcpMarkdown = () =>
+  `${home.mcp.setup}\n\n${MCP_CLIENTS.map(([, name, how, code]) => `**${name}.** ${how}:\n\n\`\`\`\n${code}\n\`\`\``).join('\n\n')}`
+
+const facts = () => `- Install: ${INSTALL_URL}
+- Price: free, including at work. License: MIT (open source). Source: ${REPO_URL}
+- Current version: ${VERSION}${released[0] ? `, released ${released[0].date}` : ''}. Changes: ${mdLink('changelog/')}
+- Browsers: Chrome, Edge, Brave, Arc, Dia, Opera, Vivaldi and other Chromium browsers.
+- Privacy: no server, no account, no analytics. It talks only to GitHub, and to your own assistant if you connect one.
+- A GitHub token is optional. It is needed to read comments, post notes, approve and merge from the review.
+- Not affiliated with GitHub. Made by ${AUTHOR.name} (${AUTHOR.url}).`
+
+const homeMarkdown = () => `${mdHead('PR Sift', home.description, '')}${home.hero.lead}
+
+${facts()}
+
+${Object.values(home.core)
+  .map((c) => `## ${c.title}\n\n${c.lead}${c.points.length ? `\n\n${mdPoints(c.points)}` : ''}`)
+  .join('\n\n')}
+
+## ${home.mcp.title} (beta)
+
+${home.mcp.lead}
+
+${mdPoints(home.mcp.points.map(([ic, a, b]) => [ic, `${a}.`, b]))}
+
+${mcpMarkdown()}
+
+## ${home.featuresIntro.title}
+
+${home.features.map((f) => `- **${f.title}.** ${f.text}`).join('\n')}
+
+## Questions
+
+${mdFaq(home.faq)}
+`
+const guideMarkdown = (g) =>
+  `${mdHead(g.title, g.description, `guides/${g.slug}/`)}${g.sections.map(([, h, p], i) => `${i + 1}. **${h}.** ${p}`).join('\n')}\n${g.setup ? `\n## Commands\n\n${mcpMarkdown()}\n` : ''}`
+const compareMarkdown = (
+  c,
+) => `${mdHead(c.title, c.description, `compare/${c.slug}/`)}Checked ${c.checked ?? CHECKED}, from official pages. "Not listed" means nothing was found there, not that it is missing.
+
+${mdTable([prSift, c])}
+
+## Choose PR Sift if
+
+${c.choosePrSift.map((t) => `- ${t}`).join('\n')}
+
+## Choose ${c.name} if
+
+${c.chooseThem.map((t) => `- ${t}`).join('\n')}
+
+## Questions
+
+${mdFaq(c.faq)}
+
+Sources: ${c.sources.join(', ')}
+`
+
+const markdown = {
+  '': homeMarkdown(),
+  'privacy/': readFileSync(fileURLToPath(new URL('../../../PRIVACY.md', import.meta.url)), 'utf8'),
+  'changelog/': changelogMarkdown(),
+  'guides/': `${mdHead('Guides', 'Short, practical guides for reviewing large GitHub pull requests.', 'guides/')}${guides.map((g) => `- [${g.title}](${mdLink(`guides/${g.slug}/`)}): ${g.description}`).join('\n')}\n`,
+  'compare/': `${mdHead('Compare PR Sift', 'PR Sift next to GitHub and other pull request extensions, feature by feature, from their official pages.', 'compare/')}${mdTable([prSift, ...compare])}\n\n${compare.map((c) => `- [PR Sift vs ${c.name}](${mdLink(`compare/${c.slug}/`)}): ${c.summary}`).join('\n')}\n`,
+}
+for (const g of guides) markdown[`guides/${g.slug}/`] = guideMarkdown(g)
+for (const c of compare) markdown[`compare/${c.slug}/`] = compareMarkdown(c)
 
 const pages = {
   'index.html': homePage(),
@@ -973,7 +1050,7 @@ const pages = {
     kicker: '',
     title: 'Guides',
     description: 'Short, practical guides for reviewing large GitHub pull requests.',
-    items: guides.map((g, i) => [`guides/${g.slug}/`, g.title, g.description, GUIDE_ICONS[i] ?? 'file-text']),
+    items: guides.map((g) => [`guides/${g.slug}/`, g.title, g.description, g.icon]),
   }),
   'compare/index.html': listPage({
     path: 'compare/',
@@ -1003,6 +1080,8 @@ writeFileSync(
   }),
 )
 cpSync(here('src'), here('pages/src'), { recursive: true })
+// The themes panel on the home page shows the extension's real colours.
+for (const file of ['themes.css', 'codethemes.css']) cpSync(here(`../extension/src/content/${file}`), here(`pages/src/${file}`))
 
 rmSync(here('public'), { recursive: true, force: true })
 mkdirSync(here('public/brand'), { recursive: true })
@@ -1033,13 +1112,18 @@ writeFileSync(
 writeFileSync(here('public/brand/pr-sift-logo.svg'), logoFile('#000000', '#ffffff'))
 writeFileSync(here('public/brand/pr-sift-logo-light.svg'), logoFile('#ffffff', '#000000'))
 writeFileSync(here('public/changelog/feed.xml'), changelogFeed())
-writeFileSync(here('public/changelog.md'), changelogMarkdown())
+for (const [path, text] of Object.entries(markdown)) {
+  const target = here(`public/${mdPath(path)}`)
+  mkdirSync(dirname(target), { recursive: true })
+  writeFileSync(target, text)
+}
 
-const today = new Date().toISOString().slice(0, 10)
+// Only the changelog knows its real date. A date that changes on every build teaches crawlers to ignore it.
+const lastmod = (file) => (file === 'changelog/index.html' && released[0] ? `<lastmod>${released[0].date}</lastmod>` : '')
 writeFileSync(
   here('public/sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Object.keys(pages)
-    .map((f) => `  <url><loc>${SITE_URL}${f.replace(/index\.html$/, '')}</loc><lastmod>${today}</lastmod></url>`)
+    .map((f) => `  <url><loc>${SITE_URL}${f.replace(/index\.html$/, '')}</loc>${lastmod(f)}</url>`)
     .join('\n')}\n</urlset>\n`,
 )
 writeFileSync(here('public/robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}sitemap.xml\n`)
@@ -1049,43 +1133,36 @@ writeFileSync(
 
 > ${home.description}
 
-PR Sift is a browser extension for github.com. It opens a review workspace on top of a pull request's "Files changed" tab. Made by ${AUTHOR.name} (${AUTHOR.url}).
+PR Sift opens a review workspace on top of a pull request's "Files changed" tab on github.com. Every page below is plain Markdown.
 
-Current version: ${VERSION}${changelog[0]?.date ? `, released ${changelog[0].date}` : ''}. Changelog: ${SITE_URL}changelog/
+${facts()}
 
-## Private notes
+## Product
 
-${home.notesStory.lead}
-${home.notesStory.cases.map(([, t, d]) => `- ${t}: ${d}`).join('\n')}
-- ${home.ai.title}. ${home.ai.lead}
-- ${home.merge.title}. ${home.merge.lead}
-
-## Features
-
-${home.features.map((f) => `- ${f.title}. ${f.text}`).join('\n')}
-
-## Facts
-
-- Price: free, including at work. License: MIT (open source). Source: ${REPO_URL}
-- Browsers: Chrome, Edge, Brave, Arc, Dia, Opera, Vivaldi and other Chromium browsers.
-- Privacy: no server, no account, no analytics. Data stays in the browser. Talks only to GitHub.
-- A GitHub token is optional and only used to post a note as a review comment.
+- [Overview](${mdLink('')}): what it does, setup for AI assistants, and common questions
+- [Changelog](${mdLink('changelog/')}): every release, newest first. Atom feed: ${SITE_URL}changelog/feed.xml
+- [Privacy](${mdLink('privacy/')}): what it stores and what it never sends
 
 ## Guides
 
-${guides.map((g) => `- [${g.title}](${SITE_URL}guides/${g.slug}/): ${g.description}`).join('\n')}
+${guides.map((g) => `- [${g.title}](${mdLink(`guides/${g.slug}/`)}): ${g.description}`).join('\n')}
 
 ## Comparisons
 
-${compare.map((c) => `- [PR Sift vs ${c.name}](${SITE_URL}compare/${c.slug}/): ${c.description}`).join('\n')}
+- [All tools side by side](${mdLink('compare/')}): one table, from official pages
+${compare.map((c) => `- [PR Sift vs ${c.name}](${mdLink(`compare/${c.slug}/`)}): ${c.summary}`).join('\n')}
 
-## Changelog
+## Optional
 
-${SITE_URL}changelog/ (Markdown: ${SITE_URL}changelog.md, Atom feed: ${SITE_URL}changelog/feed.xml). Link to one version with its anchor, for example ${released[0] ? releaseUrl(released[0].version) : SITE_URL + 'changelog/'}.
-${released[0] ? `\nLatest release, ${released[0].version} (${released[0].date}):\n\n${released[0].sections.map((sec) => sec.items.map((i) => `- ${sec.kind}, ${i.area}: ${i.text}`).join('\n')).join('\n')}\n` : ''}
-## FAQ
-
-${home.faq.map(([q, a]) => `### ${q}\n\n${a}`).join('\n\n')}
+- [Everything in one file](${SITE_URL}llms-full.txt)
+- [Source code](${REPO_URL})
 `,
+)
+writeFileSync(
+  here('public/llms-full.txt'),
+  Object.entries(markdown)
+    .filter(([path]) => path !== 'changelog/' && path !== 'guides/')
+    .map(([, text]) => text.trim())
+    .join('\n\n---\n\n') + '\n',
 )
 console.log(`${Object.keys(pages).length + 1} pages written`)

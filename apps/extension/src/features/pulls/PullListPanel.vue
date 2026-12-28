@@ -12,6 +12,8 @@ import {
   RefreshCw,
   Search,
   Settings as SettingsIcon,
+  Timer,
+  WifiOff,
   X,
 } from '@lucide/vue'
 import {
@@ -43,6 +45,7 @@ import AutoOpenTip from '../review/AutoOpenTip.vue'
 import LoadProblem from '../review/LoadProblem.vue'
 import ReviewPanel from '../review/ReviewPanel.vue'
 import { watchToken } from '../review/github'
+import { clock as clockOf } from '../review/problem'
 import { prefetchPr } from '../review/pull'
 import { useConnection } from '../review/useConnection'
 import SettingsSheet from '../settings/SettingsSheet.vue'
@@ -69,7 +72,7 @@ const emit = defineEmits<{ close: [] }>()
 /** The pull request open on top of the list. */
 const reviewing = defineModel<PullItem | null>('reviewing', { default: null })
 
-const { page, pulls, at, loading, loadingMore, error, failure, outcomes, start, refresh, refreshIfStale, more, reviewed, finished } =
+const { page, pulls, at, loading, loadingMore, problem, outcomes, start, refresh, refreshIfStale, more, reviewed, finished } =
   usePulls(list)
 const store = usePullView()
 const { view } = store
@@ -195,10 +198,40 @@ provide(settingsOpenerKey, (section) => {
   settingsOpen.value = true
 })
 
-const status = computed(() => (page.value ? 'ready' : error.value ? 'error' : 'loading'))
+const status = computed(() => (page.value ? 'ready' : problem.value ? 'error' : 'loading'))
+// The rows stay on screen when a refresh fails, with how old they are.
+const notice = computed(() => {
+  if (!problem.value) return null
+  const from = `This is the list from ${timeAgo(new Date(at.value).toISOString(), now.value)}.`
+  switch (problem.value.kind) {
+    case 'token':
+      return { icon: KeyRound, tone: 'text-destructive', title: 'Your GitHub token stopped working.', text: from, token: true }
+    case 'offline':
+      return {
+        icon: WifiOff,
+        tone: 'text-attention',
+        title: 'No internet connection.',
+        text: `${from} It refreshes once you are back online.`,
+      }
+    case 'limit':
+      return {
+        icon: Timer,
+        tone: 'text-attention',
+        title: 'GitHub asked PR Sift to wait.',
+        text: `${from} Try again at ${clockOf(problem.value.until ?? 0)}.`,
+      }
+    case 'timeout':
+    case 'network':
+      return { icon: CircleAlert, tone: 'text-attention', title: 'Could not reach GitHub.', text: from }
+    case 'down':
+      return { icon: CircleAlert, tone: 'text-attention', title: 'GitHub is having a problem.', text: from }
+    default:
+      return { icon: CircleAlert, tone: 'text-attention', title: 'Could not refresh the list.', text: `${problem.value.detail} ${from}` }
+  }
+})
 useConnection({
   status,
-  failure,
+  problem,
   load: refresh,
   lostConnection: () => undefined,
   onBack: () => void refresh(),
@@ -225,7 +258,8 @@ onMounted(async () => {
   stopToken = watchToken((present) => {
     const before = connected.value
     connected.value = present
-    if (present && !before) void ready.then(start)
+    // A new token in place of the old one may be what the list was waiting for.
+    if (present) void (before ? refresh() : ready.then(start))
   })
   settings.value = await getSettings()
 })
@@ -288,10 +322,13 @@ watch(at, () => (now.value = Date.now()))
     </header>
 
     <AutoOpenTip v-if="connected && page" setting="autoOpenList" :enabled="settings.autoOpenList" />
-    <NoticeBar v-if="page && error" title="Could not refresh the list.">
-      <template #icon><CircleAlert class="text-attention" /></template>
-      {{ failure ? 'Check your internet connection.' : error }}
-      <template #actions><Button variant="outline" size="sm" @click="refresh">Try again</Button></template>
+    <NoticeBar v-if="page && notice" :title="notice.title">
+      <template #icon><component :is="notice.icon" :class="notice.tone" /></template>
+      {{ notice.text }}
+      <template #actions>
+        <Button v-if="notice.token" size="sm" @click="openOptions('token')">Update token</Button>
+        <Button v-else variant="outline" size="sm" @click="refresh">Try again</Button>
+      </template>
     </NoticeBar>
 
     <main class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
@@ -303,7 +340,14 @@ watch(at, () => (now.value = Date.now()))
         </EmptyHeader>
         <Button @click="openOptions('token')">Connect GitHub</Button>
       </Empty>
-      <LoadProblem v-else-if="status === 'error'" what="list" :failure="failure" :error="error" @retry="refresh" />
+      <LoadProblem
+        v-else-if="status === 'error' && problem"
+        what="list"
+        :problem="problem"
+        v-bind="list.scope === 'repo' ? { owner: list.owner, repo: list.repo } : {}"
+        :url="list.scope === 'repo' ? `https://github.com/${list.owner}/${list.repo}/pulls` : 'https://github.com/pulls'"
+        @retry="refresh"
+      />
       <div v-else class="flex flex-col gap-3">
         <div class="flex flex-wrap items-center gap-3">
           <InputGroup class="w-64 max-w-full">

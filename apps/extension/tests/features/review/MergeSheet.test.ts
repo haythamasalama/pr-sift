@@ -5,7 +5,7 @@ import MergeSheet from '../../../src/features/review/MergeSheet.vue'
 import { portalTargetKey } from '../../../src/lib/portal'
 import { PR } from '@pr-sift/core/testing'
 import { installChrome } from '../../helpers/chrome'
-import { explain } from '../../../src/features/review/actions'
+import { explain } from '../../../src/features/review/problem'
 import { GhError } from '../../../src/features/review/github'
 
 enableAutoUnmount(afterEach)
@@ -163,10 +163,10 @@ describe('MergeSheet', () => {
     [
       403,
       'Resource protected by organization SAML enforcement. You must grant your Personal Access token access to this organization.',
-      'This organization uses single sign-on. On GitHub, open your token, choose Configure SSO and authorize the organization, then try again.',
+      'On GitHub, open your token, choose Configure SSO and authorize the organization, then try again.',
     ],
   ])('says why GitHub refused to load the merge (%i: %s)', (status, message, expected) => {
-    expect(explain(new GhError(`${status}: ${message}`, status), 'merge')).toContain(expected)
+    expect(explain(new GhError(`${status}: ${message}`, status), 'merge').text).toContain(expected)
   })
 
   it('explains that merging needs a token', async () => {

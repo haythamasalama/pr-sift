@@ -19,6 +19,17 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Settings: "Open PR Sift automatically" is now one "Open automatically" row, with a choice for pull requests and one for
   the list.
 
+### Fixed
+
+- Review: An error now says what went wrong and offers what fixes it. A token that expired or was deleted says so instead
+  of "Bad credentials", with Update token, and the review opens by itself once you add a new one. The same goes for a
+  token that can't see the repository, single sign-on, too many requests, GitHub being down, a pull request that can't be
+  opened and a page left open while PR Sift was updated.
+- Review: When the token stops working while you review, a bar says so and you can keep reading. Approve and Merge say
+  they were not sent, keep your comment, and offer Update token.
+- Settings: A saved token that stopped working says so, with the field for a new one right under it. A lost connection is
+  no longer reported as a token GitHub didn't accept.
+
 ## 1.8.0 - 2026-12-28
 
 ### Added

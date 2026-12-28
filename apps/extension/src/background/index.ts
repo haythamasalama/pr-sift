@@ -81,7 +81,7 @@ async function api(msg: ApiMessage) {
     },
     body: msg.body ? JSON.stringify(msg.body) : undefined,
   })
-  return { ok: res.ok, status: res.status, data: parseJson(res.text) }
+  return { ok: res.ok, status: res.status, retryAt: res.retryAt, data: parseJson(res.text) }
 }
 
 const ACCEPT = /^application\/vnd\.github(\.[a-z-]+)?\+json$/

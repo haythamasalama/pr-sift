@@ -12,6 +12,8 @@ import BrandPulse from '../../components/BrandPulse.vue'
 import { contentStylesKey } from '../../lib/shadow'
 import type { PrRef } from '../../lib/types'
 import { watchToken } from '../review/github'
+import ActionAlert from '../review/ActionAlert.vue'
+import FixButton from '../review/FixButton.vue'
 import { useMergeBoxAnchor } from './useMergeBoxAnchor'
 import { useQuickMerge } from './useQuickMerge'
 
@@ -52,7 +54,7 @@ const blocked = computed(() => {
   // GitHub's own button is the live truth: when GitHub lets you merge, so does PR Sift. Opening it loads the details
   // again if they failed, and says why if they still can't load.
   if (enabled.value) return ''
-  if (!plan.value) return error.value || 'GitHub is still checking it'
+  if (!plan.value) return error.value?.title || error.value?.text || 'GitHub is still checking it'
   return BLOCKED[mergeReadiness(context.value?.mergeableState)] ?? 'GitHub is still checking it'
 })
 const action = computed(() => (plan.value ? MERGE_ACTIONS[plan.value.method] : ''))
@@ -138,10 +140,10 @@ onBeforeUnmount(() => {
           </Button>
         </PopoverTrigger>
         <PopoverContent v-if="!plan" align="end" side="top" class="w-96 gap-3 p-3">
-          <Alert v-if="error && !loading" variant="destructive">
-            <CircleAlert />
-            <AlertDescription>{{ error }}</AlertDescription>
-          </Alert>
+          <template v-if="error && !loading">
+            <ActionAlert :problem="error" />
+            <div v-if="error.fix" class="flex justify-end"><FixButton :fix="error.fix" :pr="pr" @used="open = false" /></div>
+          </template>
           <div v-else class="flex flex-col gap-2" aria-label="Loading the merge details">
             <Skeleton class="h-4 w-32" /><Skeleton class="h-16 w-full" /><Skeleton class="ml-auto h-8 w-36" />
           </div>
@@ -169,17 +171,15 @@ onBeforeUnmount(() => {
           <p v-else-if="plan.method === 'merge' && plan.kept.length" class="text-xs text-muted-foreground">
             A merge commit keeps every commit as it is, so their co-authors stay in the history.
           </p>
-          <Alert v-if="error" variant="destructive">
-            <CircleAlert />
-            <AlertDescription>{{ error }}</AlertDescription>
-          </Alert>
+          <ActionAlert v-if="error" :problem="error" />
           <Alert v-else-if="!loading && !mergeable">
             <CircleAlert />
             <AlertDescription>GitHub can’t merge this pull request right now.</AlertDescription>
           </Alert>
           <div class="flex justify-end gap-2">
             <Button variant="outline" size="sm" @click="open = false">Cancel</Button>
-            <Button variant="success" size="sm" :disabled="busy || loading || !mergeable" @click="confirm">
+            <FixButton v-if="error?.fix" :fix="error.fix" :pr="pr" @used="error = null" />
+            <Button v-else variant="success" size="sm" :disabled="busy || loading || !mergeable" @click="confirm">
               <Spinner v-if="busy || loading" />
               <GitMerge v-else />
               {{ action }}
