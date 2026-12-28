@@ -4,7 +4,7 @@
 
 <h1 align="center">PR Sift</h1>
 
-<p align="center"><strong>Review large GitHub pull requests without the noise.</strong></p>
+<p align="center"><strong>Review big GitHub pull requests without the noise.</strong></p>
 
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/pr-sift/kdbgdnoafohnnojmoaaabdomgfigdhln"><strong>🧩 Add to Chrome, it’s free</strong></a> ·
@@ -19,91 +19,64 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black.svg" alt="MIT license" /></a>
 </p>
 
-```diff
-- Scroll 214 changed files.
-+ Review the 12 that matter.
-```
+<img src="media/product-hunt/1-see-what-matters.jpg" alt="AI writes a lot. See what matters. Hundreds of file names pour into a funnel and three files come out" />
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="media/videos/before-after-dark.gif" />
-  <img src="media/videos/before-after.gif" alt="A 214-file pull request cut down to the 12 files that matter" />
-</picture>
+PR Sift is a free Chrome extension for reviewing big GitHub pull requests. Hide the files you don't need to read, tick
+off the ones you have, and see only what is left. Then approve and merge from the same screen. Open source, no account.
 
-Cut a pull request down to the files that matter, and keep notes only you can see. Send them to your AI, or post them
-when you choose.
+## What it does
 
-## ✨ What it does
+### Hide the noise
 
-### 🗒️ Write notes on the code. Your AI fixes them.
+Tick a folder such as `tests/` or `lang/` and its files leave the list. Shift-click a file type or a folder to hide it on
+every pull request. The ring shows how much is left.
 
-Write on any lines while you review. Notes stay in your browser until you decide otherwise. Copy them as one prompt for
-Claude Code, Codex, Cursor, Copilot, Claude or ChatGPT, resolve what got fixed, or post one to GitHub.
+<img src="media/product-hunt/2-hide-the-noise.jpg" alt="A 214-file pull request cut down to 12 files, with tests, translations, docs and lock files hidden" />
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="media/videos/notes-dark.gif" />
-  <img src="media/videos/notes.gif" alt="Writing a private note and sending it to an assistant" />
-</picture>
+### Ask your AI on the side (beta)
 
-### 🤖 Talk to your AI about the review (beta)
+Connect Claude Code, Codex, Cursor, Copilot CLI, Antigravity or any other MCP client to the pull request you have open,
+from **Settings › AI**. Then ask:
 
-Connect Claude Code, Codex, Antigravity, Cursor, Copilot CLI or any other MCP client to the pull request you have open, from
-**Settings › AI**. Then ask:
-
+- _"Mark every file where only an import path changed as viewed."_
 - _"What changed here, and which files changed most?"_
-- _"What should I watch out for?"_
-- _"Mark every file where only the `use` paths changed as viewed."_
-- _"Which notes did I write?"_
-- _"Open the merge, without AI co-authors."_
+- _"Which file should I read first?"_
 
-It marks the files in one go, shows you which, and Undo puts them back. It can never comment, approve or merge: the merge window
-opens, and you press Merge.
+It marks the files in one go and Undo puts them back. It can never comment, approve or merge. It can open the merge
+window, but only you press Merge.
 
-### 🔀 Merge without AI co-authors
+<img src="media/product-hunt/3-ask-your-ai.jpg" alt="An AI chat beside the review. It hid 160 files where only an import path changed and left 12 to read" />
 
-```diff
-- Co-authored-by: Claude <noreply@anthropic.com>
-+ Your name on your commit.
-```
+### Read only what changed after a push
+
+New commits after your review? A bar counts what changed. Refresh, and only those files come back, labelled **Changed
+since last view**. What you already read stays read.
+
+<img src="media/product-hunt/4-new-commits.jpg" alt="Three files labelled Changed since last view after two new commits, and 209 files still viewed" />
+
+### Comment on the exact line
+
+Write private notes on any lines while you review. They stay in your browser until you post one to GitHub, or copy them
+all as one prompt for your AI to fix.
+
+<img src="media/product-hunt/6-comment.jpg" alt="Writing a private note on lines 20 to 22 of a diff" />
+
+### Merge without AI co-authors
 
 Approve, then squash and merge from the review. Claude, ChatGPT, Gemini, Copilot and other AI tools start unchecked, so
 they stay out of your history unless you keep them.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="media/videos/merge-dark.gif" />
-  <img src="media/videos/merge.gif" alt="Squash and merge with Claude and Codex left unchecked as co-authors" />
-</picture>
+<img src="media/product-hunt/7-merge.jpg" alt="The squash and merge window with Claude and Codex unchecked as co-authors" />
 
-### 🔍 Find the files that matter
+### Make it look like your editor
 
-Click a type or change to show only that. Shift-click hides it on every pull request. Open or close whole folders, or
-jump straight to tests, migrations, translations, config and CI.
+Five themes (GitHub, PR Sift, Minimal, Soft, Mono) and seven code color schemes, in light, dark or your system's mode.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="media/videos/filters-dark.gif" />
-  <img src="media/videos/filters.gif" alt="Filtering by type and change status" />
-</picture>
+<img src="media/product-hunt/5-themes.jpg" alt="The same file in the five themes, light and dark, each with a different code color scheme" />
 
-### ✅ Read each file once
+### And more
 
-Mark files or whole folders as viewed and they leave the list. The ring shows what is left, and a new push brings
-changed files back.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="media/videos/review-dark.gif" />
-  <img src="media/videos/review.gif" alt="Marking folders as viewed" />
-</picture>
-
-### 💬 Comments where the code is
-
-GitHub threads show under their lines, and the conversation opens above the files. No trip back to GitHub.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="media/screenshots/comments-dark.webp" />
-  <img src="media/screenshots/comments.webp" alt="A GitHub comment thread under its line, and the conversation above the files" />
-</picture>
-
-### 🧰 And more
-
+- 💬 GitHub comment threads under their lines, and the conversation above the files
 - 🪟 Unified or split diffs, for every file or just one
 - 📋 Copy a file's name, path, diff or added lines
 - 📄 The pull request description one click away
@@ -111,51 +84,32 @@ GitHub threads show under their lines, and the conversation opens above the file
 - 🔖 Saved filters as buttons beside the file types
 - ⚙️ Settings in a floating sheet: the gear opens it right where you need it
 - ⚡ Pull requests that open straight in PR Sift, if you want
-- 🎨 Themes (GitHub, PR Sift, Minimal, Soft, Mono), code colors, and light, dark or your system
+- 🔎 Interface size and code size, each on its own
 
 See them all on the [website](https://pr-sift.haythamasalama.me/).
 
-## 📦 Install
+## 🧩 Install from Chrome
 
 Add PR Sift from the [Chrome Web Store](https://chromewebstore.google.com/detail/pr-sift/kdbgdnoafohnnojmoaaabdomgfigdhln),
 then open any pull request on github.com and press **PR Sift** at the bottom right. It works in Chrome and Chromium
 browsers such as Edge, Brave, Arc, Dia, Opera and Vivaldi.
 
-### 🔑 Connect GitHub (optional)
+## Connect GitHub (optional)
 
 Filtering, viewed files and notes work without a token. To approve, comment, post notes and merge from the review, open
 Settings › GitHub and press **Create a token**. GitHub opens a classic token named PR Sift with the `repo` scope checked.
 Create it and paste it back in PR Sift.
 
-### 🛠️ Install by hand
-
-1. Download `pr-sift-<version>.zip` from the [latest release](https://github.com/haythamasalama/pr-sift/releases/latest)
-   and unzip it.
-2. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the unzipped folder.
-3. Open any pull request on github.com and press **PR Sift** at the bottom right.
-
-To build it from source, run the commands below and load `apps/extension` the same way:
-
-```bash
-git clone https://github.com/haythamasalama/pr-sift.git
-cd pr-sift
-pnpm install
-pnpm build
-```
-
-What changed in each version is in the [changelog](CHANGELOG.md), and the [guide](docs/USAGE.md) covers every action and
-setting.
-
-## 🔒 Privacy
+## Privacy
 
 Your code stays in your browser. PR Sift talks only to GitHub, stores filters, viewed marks and notes locally, and has
 no server, account or analytics. A GitHub token is optional. Details in [PRIVACY.md](PRIVACY.md).
 
-## 🤝 Contributing
+## Contributing
 
 How it works is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and how to help is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## ⚖️ License
+## License
 
 [MIT](LICENSE): free and open source. Use it, change it and share it. Not affiliated with GitHub.
 
