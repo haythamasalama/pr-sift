@@ -88,13 +88,12 @@ function weight(bytes: number) {
 <template>
   <div ref="el" data-image class="grid gap-3 p-3" :class="sides.length > 1 ? 'grid-cols-2' : ''">
     <figure v-for="side in sides" :key="side" class="flex min-w-0 flex-col gap-2">
-      <figcaption class="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
-        <span v-if="sides.length > 1" class="font-medium" :class="side === 'before' ? 'text-del-fg' : 'text-add-fg'">{{
-          LABEL[side]
-        }}</span>
-        <span v-if="pictures[side].bytes"
-          ><template v-if="pictures[side].size">{{ pictures[side].size }} · </template>{{ weight(pictures[side].bytes) }}</span
-        >
+      <figcaption
+        v-if="sides.length > 1"
+        class="text-center text-xs font-medium"
+        :class="side === 'before' ? 'text-del-fg' : 'text-add-fg'"
+      >
+        {{ LABEL[side] }}
       </figcaption>
       <div
         v-if="pictures[side].failed"
@@ -106,18 +105,22 @@ function weight(bytes: number) {
           ><a :href="githubUrl" target="_blank" rel="noreferrer"><ExternalLink /> Open on GitHub</a></Button
         >
       </div>
-      <!-- Light squares in both modes: most icons are drawn in black and would vanish on a dark card. -->
       <div
         v-else-if="pictures[side].url"
-        class="flex min-h-40 flex-1 items-center justify-center rounded-md border bg-[conic-gradient(#e2e2e2_25%,#fff_0_50%,#e2e2e2_0_75%,#fff_0)] bg-size-[16px_16px] p-4"
+        class="flex min-h-40 flex-1 flex-col items-center justify-center gap-3 rounded-md bg-muted/40 p-6"
       >
+        <!-- As on GitHub: squares only behind the picture, light in both modes so an icon drawn in black still shows. -->
         <img
           :src="pictures[side].url"
           :alt="`${file.filename}, ${LABEL[side].toLowerCase()}`"
-          class="max-h-96 max-w-full object-contain"
+          class="max-h-96 max-w-full border bg-[conic-gradient(#e5e5e5_25%,#fff_0_50%,#e5e5e5_0_75%,#fff_0)] bg-size-[10px_10px] object-contain"
+          :class="side === 'before' ? 'border-del-fg' : 'border-add-fg'"
           @load="measured(side, $event)"
           @error="pictures[side].failed = true"
         />
+        <span class="text-xs text-muted-foreground tabular-nums"
+          ><template v-if="pictures[side].size">{{ pictures[side].size }} · </template>{{ weight(pictures[side].bytes) }}</span
+        >
       </div>
       <Skeleton v-else class="h-40 w-full" />
     </figure>
