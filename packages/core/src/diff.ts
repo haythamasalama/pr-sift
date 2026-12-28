@@ -62,6 +62,7 @@ export function parseDiff(text: string, base: string): PrFile[] {
           : /^rename from/m.test(part)
             ? 'renamed'
             : 'modified'
+      const previous = /^rename from (.+)$/m.exec(at === -1 ? part : part.slice(0, at))?.[1]
       return {
         filename: filenameOf(part),
         status,
@@ -70,6 +71,7 @@ export function parseDiff(text: string, base: string): PrFile[] {
         patch: patch || undefined,
         hash: hashText(patch || (/^index (\S+)/m.exec(part)?.[1] ?? `${status}:${additions}:${deletions}`)),
         blob_url: base + '/files',
+        ...(previous ? { previous: unquotePath(previous) } : {}),
       }
     })
 }

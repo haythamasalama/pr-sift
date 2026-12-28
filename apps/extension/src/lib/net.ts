@@ -22,14 +22,15 @@ export class ConnectionError extends Error {
 /** Chrome stops a service worker whose fetch waits 30 seconds for an answer, so give up before that and say why. */
 export const STALL_MS = 25_000
 
-export interface TextResult {
+interface Answer {
   ok: boolean
   status: number
   url: string
-  text: string
   /** When GitHub, having refused for too many requests, takes the next one. */
   retryAt?: number
 }
+
+export type TextResult = Answer & { text: string }
 
 function retryAt(headers: Headers): number | undefined {
   const seconds = Number(headers.get('retry-after'))
@@ -39,10 +40,15 @@ function retryAt(headers: Headers): number | undefined {
 }
 
 /**
- * Reads a text answer. The limit is on silence, not on the whole download: a slow connection that keeps sending is left
- * to finish, and one that stops sending fails instead of waiting forever.
+ * Reads an answer piece by piece. The limit is on silence, not on the whole download: a slow connection that keeps
+ * sending is left to finish, and one that stops sending fails instead of waiting forever.
  */
-export async function readText(url: string | URL, init: RequestInit = {}, stallMs = STALL_MS): Promise<TextResult> {
+async function read(
+  url: string | URL,
+  init: RequestInit,
+  stallMs: number,
+  take: (chunk: Uint8Array<ArrayBuffer>) => void,
+): Promise<Answer> {
   const controller = new AbortController()
   let stalled = false
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -57,20 +63,30 @@ export async function readText(url: string | URL, init: RequestInit = {}, stallM
   try {
     const res = await fetch(url, { ...init, signal: controller.signal })
     heard()
-    let text = ''
     if (res.body) {
       const reader = res.body.getReader()
-      const decoder = new TextDecoder()
       for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
         heard()
-        text += decoder.decode(chunk.value, { stream: true })
+        take(chunk.value)
       }
-      text += decoder.decode()
     }
-    return { ok: res.ok, status: res.status, url: res.url, text, ...(res.ok ? {} : { retryAt: retryAt(res.headers) }) }
+    return { ok: res.ok, status: res.status, url: res.url, ...(res.ok ? {} : { retryAt: retryAt(res.headers) }) }
   } catch {
     throw new ConnectionError(stalled ? 'timeout' : 'network')
   } finally {
     clearTimeout(timer)
   }
+}
+
+export async function readText(url: string | URL, init: RequestInit = {}, stallMs = STALL_MS): Promise<TextResult> {
+  const decoder = new TextDecoder()
+  let text = ''
+  const answer = await read(url, init, stallMs, (chunk) => (text += decoder.decode(chunk, { stream: true })))
+  return { ...answer, text: text + decoder.decode() }
+}
+
+export async function readBytes(url: string | URL, init: RequestInit = {}): Promise<Answer & { bytes: Uint8Array<ArrayBuffer>[] }> {
+  const bytes: Uint8Array<ArrayBuffer>[] = []
+  const answer = await read(url, init, STALL_MS, (chunk) => bytes.push(chunk))
+  return { ...answer, bytes }
 }

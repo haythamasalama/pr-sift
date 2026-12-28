@@ -139,7 +139,6 @@ const hasUpdated = computed(() => (after?.updated ?? 0) + (after?.added ?? 0) > 
         <FileStatusIcon v-else :status="STATUS[c.kind]" decorative class="size-3" />
         <span class="font-semibold text-foreground tabular-nums">{{ c.n }}</span>{{ ' ' }}{{ c.kind }}
       </span>
-      <span v-if="!afterCounts.length" class="text-muted-foreground">Nothing changed in files you viewed</span>
     </div>
     <template v-if="hasUpdated">
       <Button size="sm" variant="outline" class="shrink-0" :aria-pressed="onlyUpdated" @click="emit('showOnly')">

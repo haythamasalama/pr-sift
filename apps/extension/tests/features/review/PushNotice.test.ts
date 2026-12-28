@@ -40,12 +40,6 @@ describe('PushNotice', () => {
     await wrapper.get('button[aria-pressed]').trigger('click')
     expect(wrapper.emitted('showOnly')).toHaveLength(1)
   })
-
-  it('says so when nothing viewed changed', () => {
-    const wrapper = mount(PushNotice, { props: { after: { updated: 0, added: 0, removed: 0 } } })
-    expect(wrapper.text()).toContain('Nothing changed in files you viewed')
-    expect(wrapper.text()).not.toContain('Next changed')
-  })
 })
 
 describe('compareFiles', () => {
@@ -53,5 +47,12 @@ describe('compareFiles', () => {
     const before = [file('a.ts', { hash: '1' }), file('b.ts', { hash: '1' }), file('gone.ts')]
     const after = [file('a.ts', { hash: '2' }), file('b.ts', { hash: '1' }), file('new.ts')]
     expect(compareFiles(before, after)).toEqual({ changed: 1, added: 1, removed: 1, changedNames: ['a.ts'], addedNames: ['new.ts'] })
+  })
+
+  it('leaves out pictures when the two versions come from different sources', () => {
+    const before = [file('logo.png', { patch: undefined, hash: 'a' }), file('a.ts', { hash: 'a' })]
+    const after = [file('logo.png', { patch: undefined, hash: 'b' }), file('a.ts', { hash: 'b' })]
+    expect(compareFiles(before, after).changedNames).toEqual(['logo.png', 'a.ts'])
+    expect(compareFiles(before, after, false).changedNames).toEqual(['a.ts'])
   })
 })

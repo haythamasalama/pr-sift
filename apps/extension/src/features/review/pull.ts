@@ -1,7 +1,7 @@
 import { GhError, ReloadedError, backgroundText, gh, hasToken } from './github'
 import { avatarUrl, hashText, infoFromPagePayload, parseDiff, prState } from '@pr-sift/core'
 import { takeEarlyDiff } from '../../lib/earlyDiff'
-import { ConnectionError, readText } from '../../lib/net'
+import { ConnectionError, readBytes, readText } from '../../lib/net'
 import { prKey, type PrFile, type PrInfo, type PrRef, type Via } from '../../lib/types'
 
 export interface Loaded {
@@ -116,6 +116,7 @@ interface ApiFile {
   patch?: string
   sha: string
   blob_url: string
+  previous_filename?: string
 }
 
 // Few at a time: on a slow connection thirty pages at once starve each other until all of them time out.
@@ -159,6 +160,7 @@ async function loadViaApi(pr: PrRef): Promise<Omit<Loaded, 'via'>> {
     // The same fingerprint the session load gives a file, so viewed marks survive a load that falls back to the API.
     hash: f.patch ? hashText(f.patch.replace(/\n$/, '')) : f.sha,
     blob_url: f.blob_url,
+    ...(f.previous_filename ? { previous: f.previous_filename } : {}),
   }))
   const info: PrInfo = {
     title: data.title,
@@ -246,20 +248,41 @@ export async function fetchProbe(pr: PrRef, via: Via): Promise<Probe> {
   return { signature: hashText(diffText), headSha, state: info.state, info }
 }
 
-function decodeBase64(content: string): string {
-  const binary = atob(content.replace(/\n/g, ''))
-  return new TextDecoder().decode(Uint8Array.from(binary, (ch) => ch.charCodeAt(0)))
-}
+const decodeBase64 = (content: string) => Uint8Array.from(atob(content.replace(/\n/g, '')), (ch) => ch.charCodeAt(0))
+
+const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/')
 
 export async function fetchFileLines(pr: PrRef, sha: string, path: string): Promise<string[]> {
-  const encoded = path.split('/').map(encodeURIComponent).join('/')
+  const encoded = encodePath(path)
   let text: string | null = null
   const res = await readText(`/${pr.owner}/${pr.repo}/raw/${sha}/${encoded}`, { credentials: 'same-origin' }).catch(() => null)
   if (res?.ok) text = res.text
   if (text === null && (await hasToken())) {
     const data = await gh<{ content?: string; encoding?: string }>(`/repos/${pr.owner}/${pr.repo}/contents/${encoded}?ref=${sha}`)
-    if (data.encoding === 'base64' && data.content) text = decodeBase64(data.content)
+    if (data.encoding === 'base64' && data.content) text = new TextDecoder().decode(decodeBase64(data.content))
   }
   if (text === null) throw new Error('Could not load ' + path)
   return (text.endsWith('\n') ? text.slice(0, -1) : text).split('\n')
+}
+
+/** The file itself at a commit or a branch, for pictures. */
+export async function fetchFileBytes(pr: PrRef, ref: string, path: string): Promise<Uint8Array<ArrayBuffer>[]> {
+  const encoded = encodePath(path)
+  const repo = `/repos/${pr.owner}/${pr.repo}`
+  const res = await readBytes(`/${pr.owner}/${pr.repo}/raw/${encodePath(ref)}/${encoded}`, { credentials: 'same-origin' }).catch(() => null)
+  if (res?.ok) return res.bytes
+  if (!(await hasToken())) throw new Error('Could not load ' + path)
+  const data = await gh<{ content?: string; encoding?: string; sha: string }>(`${repo}/contents/${encoded}?ref=${encodeURIComponent(ref)}`)
+  if (data.encoding === 'base64' && data.content) return [decodeBase64(data.content)]
+  // Past 1 MB the contents come without the content.
+  const blob = await gh<{ content: string }>(`${repo}/git/blobs/${data.sha}`)
+  return [decodeBase64(blob.content)]
+}
+
+/** The commit the pull request's changes start from. A merged one still answers with the base it was merged into. */
+export async function fetchMergeBase(pr: PrRef): Promise<string> {
+  const repo = `/repos/${pr.owner}/${pr.repo}`
+  const { base, head } = await gh<{ base: { sha: string }; head: { sha: string } }>(`${repo}/pulls/${pr.number}`)
+  const compared = await gh<{ merge_base_commit: { sha: string } }>(`${repo}/compare/${base.sha}...${head.sha}?per_page=1`)
+  return compared.merge_base_commit.sha
 }

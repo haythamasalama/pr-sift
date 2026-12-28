@@ -12,6 +12,8 @@ export interface PrFile {
   patch?: string
   hash: string
   blob_url: string
+  /** The path before a rename. */
+  previous?: string
 }
 
 export type PrState = 'open' | 'draft' | 'merged' | 'closed'
