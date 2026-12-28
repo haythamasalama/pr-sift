@@ -6,6 +6,7 @@ import {
   FolderTree,
   GitCommitHorizontal,
   Hourglass,
+  KeyRound,
   PanelLeftClose,
   PanelLeftOpen,
   RefreshCw,
@@ -38,8 +39,8 @@ import {
   cleanSavedFilters,
   patternsFromView,
 } from '@pr-sift/core'
-import { pageViewer, watchToken } from './github'
-import { fetchFileLines } from './pull'
+import { pageViewer, tokenRejected, watchToken } from './github'
+import { basePath, fetchFileLines } from './pull'
 import { fetchCommits, loadCommitFiles, type CommitRange, type PrCommit } from './commits'
 import { fetchConversation, type Conversation, type Thread } from './conversation'
 import { POLL_DELAYS, pollState } from './mergeState'
@@ -88,7 +89,7 @@ onBeforeUnmount(() => {
 })
 
 const settings = shallowRef<Settings>(DEFAULTS)
-const { files: prFiles, info, status, error, failure, headSha, outdated, load, lostConnection, hasUpdate, peek, refresh } = usePullRequest()
+const { files: prFiles, info, status, problem, headSha, outdated, load, lostConnection, hasUpdate, peek, refresh } = usePullRequest()
 
 // Commits: pick one or a range to see only those changes. Viewed marks follow the pull request's own files.
 const commitList = shallowRef<PrCommit[]>([])
@@ -249,7 +250,7 @@ function readDetails() {
 }
 const { online, slow } = useConnection({
   status,
-  failure,
+  problem,
   load: (options) => load(pr, options),
   lostConnection,
   onBack: readDetails,
@@ -604,8 +605,11 @@ onMounted(async () => {
   settings.value = await getSettings()
   stopWatchingToken = watchToken((present) => {
     tokenAvailable.value = present
-    if (present) readDetails()
-    else {
+    if (present) {
+      readDetails()
+      // A new token may be what the review was waiting for.
+      if (status.value === 'error') void load(pr)
+    } else {
       conversation.value = null
       commitList.value = []
     }
@@ -759,6 +763,11 @@ watch(
       <template #icon><WifiOff class="text-attention" /></template>
       You can keep reading. Reviews, merging and new changes wait until you are back online.
     </NoticeBar>
+    <NoticeBar v-else-if="tokenRejected && status === 'ready'" title="Your GitHub token stopped working.">
+      <template #icon><KeyRound class="text-destructive" /></template>
+      You can keep reading. Approve, comments and merge need a new one.
+      <template #actions><Button size="sm" @click="openOptions('token')">Update token</Button></template>
+    </NoticeBar>
     <NoticeBar v-else-if="slow" title="Slow connection">
       <template #icon><Hourglass class="text-attention" /></template>
       GitHub is taking longer than usual to answer.
@@ -770,7 +779,14 @@ watch(
 
     <ReviewSkeleton v-if="status === 'loading'" :compact="compact" :sidebar-width="sidebarWidth" />
 
-    <LoadProblem v-else-if="status === 'error'" :failure="failure" :error="error" @retry="load(pr)" />
+    <LoadProblem
+      v-else-if="status === 'error' && problem"
+      :problem="problem"
+      :owner="pr.owner"
+      :repo="pr.repo"
+      :url="`https://github.com${basePath(pr)}`"
+      @retry="load(pr)"
+    />
 
     <div
       v-else

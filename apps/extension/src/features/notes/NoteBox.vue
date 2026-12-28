@@ -7,6 +7,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { useNotesContext } from './useNotes'
 import { describeLines, lineText, startOf, type LineRange } from '@pr-sift/core'
 import type { DiffRow, Note } from '../../lib/types'
+import { reason } from '../review/github'
 import NoteEditor from './NoteEditor.vue'
 import CodeQuote from './CodeQuote.vue'
 
@@ -47,7 +48,7 @@ async function post() {
   try {
     await ctx.post(note)
   } catch (e) {
-    error.value = e instanceof Error ? e.message : String(e)
+    error.value = reason(e)
   } finally {
     posting.value = false
   }

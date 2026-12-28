@@ -209,8 +209,8 @@ describe('SettingsForm connection', () => {
       status: 401,
       data: { message: 'Bad credentials' },
     }))
-    expect(section(wrapper, 'token').text()).toContain('GitHub didn’t accept this token')
-    expect(section(wrapper, 'token').text()).toContain('Bad credentials')
+    expect(section(wrapper, 'token').text()).toContain('The saved token stopped working')
+    expect(section(wrapper, 'token').text()).toContain('expired or was deleted on GitHub')
   })
 
   it('sends you to PR Sift’s own page to type a token from inside the review', async () => {

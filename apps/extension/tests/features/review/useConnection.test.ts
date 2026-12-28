@@ -1,17 +1,17 @@
 import { effectScope, shallowRef } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RETRY_EVERY, SLOW_AFTER, useConnection, type ConnectionTarget } from '../../../src/features/review/useConnection'
-import type { ConnectionFailure } from '../../../src/lib/net'
+import type { Problem, ProblemKind } from '../../../src/features/review/problem'
 
-function setup(start: 'loading' | 'ready' | 'error' = 'loading', failed: ConnectionFailure | null = null) {
+function setup(start: 'loading' | 'ready' | 'error' = 'loading', failed: ProblemKind | null = null, until?: number) {
   const status: ConnectionTarget['status'] = shallowRef(start)
-  const failure = shallowRef<ConnectionFailure | null>(failed)
+  const problem = shallowRef<Problem | null>(failed && { kind: failed, detail: '', until })
   const load = vi.fn(async (_options: { quiet: boolean }) => {})
   const lostConnection = vi.fn()
   const onBack = vi.fn()
   const scope = effectScope()
-  const { online, slow } = scope.run(() => useConnection({ status, failure, load, lostConnection, onBack }))!
-  return { status, failure, load, lostConnection, onBack, online, slow, scope }
+  const { online, slow } = scope.run(() => useConnection({ status, problem, load, lostConnection, onBack }))!
+  return { status, problem, load, lostConnection, onBack, online, slow, scope }
 }
 
 const event = (name: string) => window.dispatchEvent(new Event(name))
@@ -33,12 +33,12 @@ describe('useConnection', () => {
   })
 
   it('reports a dropped connection and loads again once it is back', async () => {
-    const { status, failure, load, lostConnection, scope } = setup()
+    const { status, problem, load, lostConnection, scope } = setup()
     event('offline')
     await vi.advanceTimersByTimeAsync(0)
     expect(lostConnection).toHaveBeenCalledOnce()
     status.value = 'error'
-    failure.value = 'offline'
+    problem.value = { kind: 'offline', detail: '' }
     await vi.advanceTimersByTimeAsync(RETRY_EVERY * 2)
     expect(load).not.toHaveBeenCalled()
     event('online')
@@ -74,9 +74,18 @@ describe('useConnection', () => {
   })
 
   it('does not repeat a load that GitHub answered with an error', async () => {
-    const { load, scope } = setup('error', null)
+    const { load, scope } = setup('error', 'token')
     await vi.advanceTimersByTimeAsync(RETRY_EVERY * 2)
     expect(load).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
+  it('waits as long as GitHub asked before it tries again', async () => {
+    const { load, scope } = setup('error', 'limit', Date.now() + RETRY_EVERY * 3 - 1)
+    await vi.advanceTimersByTimeAsync(RETRY_EVERY * 2)
+    expect(load).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(RETRY_EVERY)
+    expect(load).toHaveBeenCalledExactlyOnceWith({ quiet: true })
     scope.stop()
   })
 })

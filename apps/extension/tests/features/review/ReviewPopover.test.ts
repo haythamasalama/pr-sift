@@ -51,6 +51,19 @@ describe('ReviewPopover', () => {
     })
   })
 
+  it('opens to say why when the one click Approve was not sent', async () => {
+    installChrome(() => ({ ok: false, status: 401, data: { message: 'Bad credentials' } }))
+    const wrapper = mountPopover()
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Approve')!
+      .trigger('click')
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-slot="popover-content"]')?.textContent).toContain('Your GitHub token stopped working'),
+    )
+    expect(wrapper.emitted('reviewed')).toBeUndefined()
+  })
+
   it('approves in one click from the main button, without a comment', async () => {
     const { sent } = installChrome(() => ({ ok: true, status: 200, data: {} }))
     const wrapper = mountPopover()

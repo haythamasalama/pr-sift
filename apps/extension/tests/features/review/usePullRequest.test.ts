@@ -97,11 +97,11 @@ describe('usePullRequest', () => {
     const loading = pull.load(PR)
     pull.lostConnection()
     expect(pull.status.value).toBe('error')
-    expect(pull.failure.value).toBe('offline')
+    expect(pull.problem.value?.kind).toBe('offline')
     release()
     await loading
     expect(pull.status.value).toBe('ready')
-    expect(pull.failure.value).toBeNull()
+    expect(pull.problem.value).toBeNull()
   })
 
   it('keeps the message on screen during a quiet retry', async () => {
@@ -112,7 +112,7 @@ describe('usePullRequest', () => {
     )
     const pull = usePullRequest()
     await pull.load(PR)
-    expect(pull.failure.value).toBe('timeout')
+    expect(pull.problem.value?.kind).toBe('timeout')
     installChrome()
     const release = serve(SAMPLE_DIFF)
     const retry = pull.load(PR, { quiet: true })

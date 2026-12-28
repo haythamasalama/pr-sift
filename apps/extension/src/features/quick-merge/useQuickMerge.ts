@@ -9,7 +9,8 @@ import {
 } from '@pr-sift/core'
 import { DEFAULTS, getSettings, onSettingsChange } from '../../lib/settings'
 import type { PrRef, Settings } from '../../lib/types'
-import { explain, loadMergeContext, merge, type MergeContext } from '../review/actions'
+import { loadMergeContext, merge, type MergeContext } from '../review/actions'
+import { explain, type ActionProblem } from '../review/problem'
 import { pollMergeState, type MergeState } from '../review/mergeState'
 
 const UNMERGEABLE: MergeReadiness[] = ['conflicts', 'blocked', 'behind', 'draft']
@@ -26,7 +27,7 @@ export function useQuickMerge(pr: PrRef, githubReady: Ref<boolean> = shallowRef(
   const settings = shallowRef<Settings>(DEFAULTS)
   const loading = shallowRef(false)
   const busy = shallowRef(false)
-  const error = shallowRef('')
+  const error = shallowRef<ActionProblem | null>(null)
 
   const stop = onSettingsChange((next) => (settings.value = next))
 
@@ -84,7 +85,7 @@ export function useQuickMerge(pr: PrRef, githubReady: Ref<boolean> = shallowRef(
 
   async function load() {
     loading.value = true
-    error.value = ''
+    error.value = null
     try {
       settings.value = await getSettings()
       context.value = await loadMergeContext(pr)
@@ -104,7 +105,7 @@ export function useQuickMerge(pr: PrRef, githubReady: Ref<boolean> = shallowRef(
     const next = plan.value
     if (!ctx || !next || busy.value) return null
     busy.value = true
-    error.value = ''
+    error.value = null
     try {
       return await merge(pr, { method: next.method, sha: ctx.headSha, title: next.title.trim(), message: next.message })
     } catch (e) {

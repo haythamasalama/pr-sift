@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch, type Component } from 'vue'
-import { Check, ChevronDown, CircleAlert, KeyRound, MessageSquare, FileDiff, CheckCheck } from '@lucide/vue'
+import { Check, ChevronDown, KeyRound, MessageSquare, FileDiff, CheckCheck } from '@lucide/vue'
 import type { ReviewEvent, ReviewVerdict } from '@pr-sift/core'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Spinner } from '@/components/ui/spinner'
@@ -11,7 +10,10 @@ import { FieldLabel } from '@/components/ui/field'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { useSettingsOpener } from '../settings/useSettingsOpener'
 import type { PrRef } from '../../lib/types'
-import { explain, submitReview } from './actions'
+import { submitReview } from './actions'
+import ActionAlert from './ActionAlert.vue'
+import FixButton from './FixButton.vue'
+import { explain, type ActionProblem } from './problem'
 
 const {
   pr,
@@ -49,7 +51,7 @@ const openSettings = useSettingsOpener()
 const event = shallowRef<ReviewEvent>('APPROVE')
 const comment = shallowRef('')
 const busy = shallowRef(false)
-const error = shallowRef('')
+const error = shallowRef<ActionProblem | null>(null)
 
 const reasonFor = (value: ReviewEvent) => (value === 'APPROVE' ? blocked : value === 'REQUEST_CHANGES' ? changesBlocked : '')
 const firstAllowed = () => EVENTS.find((e) => !reasonFor(e.value))?.value ?? 'COMMENT'
@@ -58,8 +60,11 @@ const needsComment = computed(() => event.value !== 'APPROVE' && !comment.value.
 const current = computed(() => EVENTS.find((e) => e.value === event.value)!)
 
 watch(open, (value) => {
-  if (!value) return
-  error.value = ''
+  // Cleared on the way out: an Approve that failed opens this to say why.
+  if (!value) {
+    error.value = null
+    return
+  }
   if (reasonFor(event.value)) event.value = firstAllowed()
 })
 
@@ -76,7 +81,7 @@ async function approveNow() {
 async function submit() {
   if (!canAct || busy.value || needsComment.value || reasonFor(event.value)) return
   busy.value = true
-  error.value = ''
+  error.value = null
   try {
     await submitReview(pr, headSha, event.value, comment.value)
     emit('reviewed', event.value)
@@ -187,14 +192,13 @@ async function submit() {
             </span>
           </FieldLabel>
         </RadioGroup>
-        <Alert v-if="error" variant="destructive" class="py-2">
-          <CircleAlert />
-          <AlertDescription class="text-xs">{{ error }}</AlertDescription>
-        </Alert>
+        <ActionAlert v-if="error" :problem="error" />
         <div class="flex items-center justify-end gap-2">
           <span class="mr-auto text-[11px] text-muted-foreground">Ctrl/⌘ + Enter</span>
           <Button variant="outline" size="sm" @click="open = false">Cancel</Button>
+          <FixButton v-if="error?.fix" :fix="error.fix" :pr="pr" @used="error = null" />
           <Button
+            v-else
             :variant="event === 'APPROVE' ? 'success' : 'default'"
             size="sm"
             :disabled="busy || needsComment || !!reasonFor(event)"

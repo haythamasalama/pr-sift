@@ -27,6 +27,15 @@ export interface TextResult {
   status: number
   url: string
   text: string
+  /** When GitHub, having refused for too many requests, takes the next one. */
+  retryAt?: number
+}
+
+function retryAt(headers: Headers): number | undefined {
+  const seconds = Number(headers.get('retry-after'))
+  if (seconds > 0) return Date.now() + seconds * 1000
+  const reset = Number(headers.get('x-ratelimit-reset'))
+  return headers.get('x-ratelimit-remaining') === '0' && reset > 0 ? reset * 1000 : undefined
 }
 
 /**
@@ -58,7 +67,7 @@ export async function readText(url: string | URL, init: RequestInit = {}, stallM
       }
       text += decoder.decode()
     }
-    return { ok: res.ok, status: res.status, url: res.url, text }
+    return { ok: res.ok, status: res.status, url: res.url, text, ...(res.ok ? {} : { retryAt: retryAt(res.headers) }) }
   } catch {
     throw new ConnectionError(stalled ? 'timeout' : 'network')
   } finally {

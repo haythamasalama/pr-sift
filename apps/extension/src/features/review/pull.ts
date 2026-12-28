@@ -1,4 +1,4 @@
-import { GhError, backgroundText, gh, hasToken } from './github'
+import { GhError, ReloadedError, backgroundText, gh, hasToken } from './github'
 import { avatarUrl, hashText, infoFromPagePayload, parseDiff, prState } from '@pr-sift/core'
 import { takeEarlyDiff } from '../../lib/earlyDiff'
 import { ConnectionError, readText } from '../../lib/net'
@@ -38,13 +38,16 @@ async function readPage(base: string, fresh = false): Promise<string> {
 export async function fetchDiff(base: string, fresh = false): Promise<string> {
   const problems: string[] = []
   let lost: ConnectionError | null = null
+  let refused: { status: number; retryAt?: number } = { status: 0 }
   // GitHub answers a .diff with a redirect to patch-diff.githubusercontent.com, which a fetch from the page may not
   // follow, so the background worker reads it first and the page fetch is the fallback.
   try {
     const res = await steady(() => backgroundText('https://github.com' + base + '.diff', fresh))
     if (res.ok) return res.text
+    refused = res
     problems.push(`background fetch: ${res.error ?? res.status} (${res.url})`)
   } catch (e) {
+    if (e instanceof ReloadedError) throw e
     if (e instanceof ConnectionError) lost = e
     // Without a connection, or on one that went quiet, the page would only wait again for the same answer.
     if (lost?.failure === 'offline' || lost?.failure === 'timeout') throw lost
@@ -53,11 +56,12 @@ export async function fetchDiff(base: string, fresh = false): Promise<string> {
   try {
     const res = await readText(base + '.diff', { credentials: 'same-origin', cache: fresh ? 'no-store' : 'default' })
     if (res.ok) return res.text
+    refused = res
     problems.push(`page fetch: ${res.status}`)
   } catch (e) {
     problems.push(`page fetch: ${(e as Error).message}`)
   }
-  throw lost ?? new Error(problems.join('; '))
+  throw lost ?? new GhError(problems.join('; '), refused.status, refused.retryAt)
 }
 
 async function diffForLoad(base: string): Promise<string> {
@@ -169,19 +173,27 @@ async function loadViaApi(pr: PrRef): Promise<Omit<Loaded, 'via'>> {
   return { info, files, signature: data.head.sha, headSha: data.head.sha }
 }
 
+/** The page's own session can't read the diff, and there is no token to ask the API with. */
+export class NeedsTokenError extends Error {}
+
+// A token would not help with a missing pull request, a limit or a GitHub that is down.
+const hasOwnFix = (status: number) => status === 404 || status === 429 || status >= 500
+
 export async function loadPr(pr: PrRef): Promise<Loaded> {
-  let sessionError: Error
+  let sessionError: unknown
   try {
     return { ...(await loadViaSession(pr)), via: 'session' }
   } catch (e) {
-    sessionError = e as Error
+    if (e instanceof ReloadedError) throw e
+    sessionError = e
   }
   const lost = sessionError instanceof ConnectionError ? sessionError : null
   if (lost?.failure === 'offline') throw lost
   if (!(await hasToken())) {
     if (lost) throw lost
-    throw new Error(
-      `Could not read this pull request with your GitHub session (${sessionError.message}). Add a token in the extension options to use the API instead.`,
+    if (sessionError instanceof GhError && hasOwnFix(sessionError.status)) throw sessionError
+    throw new NeedsTokenError(
+      `Could not read this pull request with your GitHub session (${(sessionError as Error).message}). Add a token in the extension options to use the API instead.`,
     )
   }
   try {
