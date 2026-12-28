@@ -146,4 +146,49 @@ describe('usePullRequest', () => {
     expect(pull.info.value?.author).toBe('sam')
     expect(pull.headSha.value).toBe('a'.repeat(40))
   })
+
+  const pageWithHead = (sha: string) => `<html><body><script type="application/json">{"headSha":"${sha.repeat(40)}"}</script></body></html>`
+  function serveVersion(diff: string, sha: string) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => new Response(String(url).endsWith('.diff') ? diff : pageWithHead(sha))),
+    )
+  }
+
+  it('takes a push that changes no file without a word, once', async () => {
+    installChrome()
+    serveVersion(SAMPLE_DIFF, 'a')
+    const pull = usePullRequest()
+    await pull.load(PR)
+    const files = pull.files.value
+    serveVersion(SAMPLE_DIFF.replace('index 111..222', 'index 1111..2222'), 'b')
+    expect(await pull.hasUpdate(PR)).toBe(false)
+    expect(pull.headSha.value).toBe('b'.repeat(40))
+    expect(pull.files.value).toBe(files)
+    const fetches = vi.mocked(fetch).mock.calls.length
+    expect(await pull.hasUpdate(PR)).toBe(false)
+    // Only the check itself, the diff and the page, and no second load.
+    expect(vi.mocked(fetch).mock.calls.length - fetches).toBe(2)
+  })
+
+  it('tells of a push that changes a file', async () => {
+    installChrome()
+    serveVersion(SAMPLE_DIFF, 'a')
+    const pull = usePullRequest()
+    await pull.load(PR)
+    serveVersion(SAMPLE_DIFF + EXTRA_FILE, 'b')
+    expect(await pull.hasUpdate(PR)).toBe(true)
+    expect((await pull.refresh(PR))?.addedNames).toEqual(['new.md'])
+  })
+
+  it('opens a saved copy without a notice when only its commit is old', async () => {
+    installChrome()
+    serveVersion(SAMPLE_DIFF, 'a')
+    await cachePr(PR, await loadPr(PR))
+    serveVersion(SAMPLE_DIFF.replace('index 111..222', 'index 1111..2222'), 'b')
+    const pull = usePullRequest()
+    await pull.load(PR)
+    expect(pull.outdated.value).toBe(false)
+    expect(pull.headSha.value).toBe('b'.repeat(40))
+  })
 })

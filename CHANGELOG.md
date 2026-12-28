@@ -3,6 +3,18 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## Unreleased
+
+### Added
+
+- Review: Pictures now show in the review, before and after side by side with their size: PNG, JPG, GIF, WebP, AVIF, BMP,
+  ICO and SVG. An SVG keeps its code under the picture.
+
+### Fixed
+
+- Review: The New changes bar shows only when a push changes a file. A merge of the base branch, a rebase or a comment no
+  longer asks you to refresh for nothing.
+
 ## 1.8.1 - 2026-12-28
 
 ### Fixed

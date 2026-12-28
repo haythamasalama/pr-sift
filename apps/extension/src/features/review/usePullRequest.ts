@@ -15,10 +15,19 @@ export interface RefreshSummary {
   addedNames: string[]
 }
 
-export function compareFiles(before: PrFile[], after: PrFile[]): RefreshSummary {
-  const old = new Map(before.map((f) => [f.filename, f.hash]))
+/**
+ * What `after` changes. A file without a readable diff, such as a picture, gets another fingerprint from the API than
+ * from the page, so with `sameSource` off only the files that have a diff on both sides are compared.
+ */
+export function compareFiles(before: PrFile[], after: PrFile[], sameSource = true): RefreshSummary {
+  const old = new Map(before.map((f) => [f.filename, f]))
   const now = new Set(after.map((f) => f.filename))
-  const changedNames = after.filter((f) => old.has(f.filename) && old.get(f.filename) !== f.hash).map((f) => f.filename)
+  const changedNames = after
+    .filter((f) => {
+      const was = old.get(f.filename)
+      return was && was.hash !== f.hash && (sameSource || (was.patch && f.patch))
+    })
+    .map((f) => f.filename)
   const addedNames = after.filter((f) => !old.has(f.filename)).map((f) => f.filename)
   return {
     changed: changedNames.length,
@@ -28,6 +37,8 @@ export function compareFiles(before: PrFile[], after: PrFile[]): RefreshSummary 
     addedNames,
   }
 }
+
+export const isEmpty = ({ changed, added, removed }: RefreshSummary) => !changed && !added && !removed
 
 export function usePullRequest() {
   const files = shallowRef<PrFile[]>([])
@@ -52,6 +63,15 @@ export function usePullRequest() {
     via.value = result.via
     signature.value = result.signature
     headSha.value = result.headSha
+  }
+
+  const compare = (next: Loaded) => compareFiles(files.value, next.files, next.via === via.value)
+
+  /** Takes a version whose files are the ones on screen: only the commit it belongs to is new. */
+  function adopt(pr: PrRef, next: Loaded) {
+    signature.value = next.signature
+    if (next.headSha) headSha.value = next.headSha
+    void cachePr(pr, { ...next, files: files.value })
   }
 
   function fail(e: unknown) {
@@ -98,6 +118,7 @@ export function usePullRequest() {
         headSha.value = result.headSha
       } else {
         info.value = result.info
+        if (isEmpty(compare(result))) return adopt(pr, result)
         pending = result
         pendingAt = Date.now()
         outdated.value = true
@@ -120,10 +141,24 @@ export function usePullRequest() {
       const newHead = Boolean(probe.headSha && headSha.value && probe.headSha !== headSha.value)
       const changed = newHead || probe.signature !== signature.value
       if (!changed && !headSha.value && probe.headSha) headSha.value = probe.headSha
-      return changed
+      return changed && (await filesChanged(pr))
     } catch {
       return false
     }
+  }
+
+  /**
+   * A merge of the base branch, a rebase or a new commit message gives a new head with the same changes, and nobody
+   * needs to refresh for that. When the new version can't be read, the next check asks again.
+   */
+  async function filesChanged(pr: PrRef): Promise<boolean> {
+    const summary = await peek(pr)
+    if (!summary || !pending) return false
+    if (!isEmpty(summary)) return true
+    // The other source names versions differently, so taking its name would look like a push at the next check.
+    if (pending.via === via.value) adopt(pr, pending)
+    pending = null
+    return false
   }
 
   /** Loads the new version without showing it, so the review can say what a refresh will change. */
@@ -133,7 +168,7 @@ export function usePullRequest() {
         pending = await loadPr(pr)
         pendingAt = Date.now()
       }
-      return compareFiles(files.value, pending.files)
+      return compare(pending)
     } catch {
       return null
     }
@@ -144,7 +179,7 @@ export function usePullRequest() {
       const result = pending && Date.now() - pendingAt <= PENDING_FRESH_MS ? pending : await loadPr(pr)
       pending = null
       outdated.value = false
-      const summary = compareFiles(files.value, result.files)
+      const summary = compare(result)
       apply(result)
       void cachePr(pr, result)
       return summary

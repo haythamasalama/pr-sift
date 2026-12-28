@@ -13,6 +13,8 @@ import { cardsExpandKey, useExpandCommand } from '../tree/expandContext'
 import type { PrFile } from '../../lib/types'
 import DiffTable from './DiffTable.vue'
 import { useFileContext } from './fileContext'
+import ImageDiff from './ImageDiff.vue'
+import { imageType } from './imageType'
 import FileStatusIcon from './FileStatusIcon.vue'
 import { useFreshness } from '../review/freshness'
 import { mountWhenIdle } from '../../lib/mountQueue'
@@ -32,6 +34,8 @@ watch(
 )
 const commentCount = computed(() => fileContext?.comments?.value.get(file.filename) ?? 0)
 const expandable = computed(() => !!fileContext?.canExpand.value && file.status !== 'added' && file.status !== 'removed')
+
+const isImage = computed(() => imageType(file.filename) !== null)
 
 const globalMode = useDiffMode()
 const override = shallowRef<'unified' | 'split' | null>(null)
@@ -204,7 +208,12 @@ defineExpose({ reveal, flash, el })
     </div>
 
     <div v-if="seen" :hidden.attr="collapsed ? 'until-found' : undefined" @beforematch="collapsed = false">
-      <div data-code :style="{ contentVisibility: 'auto', containIntrinsicSize: `auto ${estimatedHeight}px` }">
+      <ImageDiff v-if="isImage" :file="file" :github-url="githubUrl" />
+      <div
+        v-if="file.patch || !isImage"
+        data-code
+        :style="{ contentVisibility: 'auto', containIntrinsicSize: `auto ${estimatedHeight}px` }"
+      >
         <DiffTable v-if="file.patch" :filename="file.filename" :patch="file.patch" :mode="mode" :expandable="expandable" />
         <p v-else class="p-4 text-xs text-muted-foreground">No inline diff available (binary, renamed without changes, or too large).</p>
       </div>
