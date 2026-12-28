@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { prFromPath } from '../../src/lib/prPath'
+import { asksForClosed, prFromPath, pullListFromPath } from '../../src/lib/prPath'
 
 describe('prFromPath', () => {
   it('reads the pull request on its pages', () => {
@@ -14,5 +14,26 @@ describe('prFromPath', () => {
   it('ignores pages that are not pull requests', () => {
     expect(prFromPath('/o/r/issues/7')).toBeNull()
     expect(prFromPath('/o/r/pulls')).toBeNull()
+  })
+})
+
+describe('pullListFromPath', () => {
+  it.each([
+    ['/acme/shop/pulls', { scope: 'repo', owner: 'acme', repo: 'shop' }],
+    ['/acme/shop/pulls/', { scope: 'repo', owner: 'acme', repo: 'shop' }],
+    ['/acme/shop/pulls/samchen', { scope: 'repo', owner: 'acme', repo: 'shop' }],
+    ['/pulls', { scope: 'all' }],
+    ['/pulls/review-requested', { scope: 'all' }],
+    ['/acme/shop/pull/12', null],
+    ['/acme/shop/issues', null],
+    ['/acme/pulls', null],
+    ['/orgs/acme/pulls', null],
+  ])('reads %s', (path, list) => expect(pullListFromPath(path)).toEqual(list))
+
+  it('knows when GitHub was asked for closed or merged ones', () => {
+    expect(asksForClosed('?q=is%3Apr+is%3Aclosed')).toBe(true)
+    expect(asksForClosed('?q=is%3Apr+is%3Amerged+author%3Asam')).toBe(true)
+    expect(asksForClosed('?q=is%3Apr+is%3Aopen')).toBe(false)
+    expect(asksForClosed('')).toBe(false)
   })
 })

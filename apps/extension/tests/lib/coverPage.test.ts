@@ -19,4 +19,14 @@ describe('coverPage', () => {
     expect(document.body.inert).toBe(true)
     document.body.inert = false
   })
+
+  it('brings the page back only when the last of several stacked panels closes, in any order', () => {
+    const list = coverPage()
+    const review = coverPage()
+    list()
+    list()
+    expect(document.body.inert).toBe(true)
+    review()
+    expect(document.body.inert).toBe(false)
+  })
 })

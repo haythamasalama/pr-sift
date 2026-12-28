@@ -639,6 +639,7 @@ watch(
       @open-notes="notesOpen = true"
       @close="emit('close')"
     >
+      <template #lead><slot name="lead" /></template>
       <template #meta>
         <PrSummary
           v-if="status === 'ready'"

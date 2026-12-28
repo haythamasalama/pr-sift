@@ -109,4 +109,33 @@ describe('App launcher', () => {
     expect(launcher(wrapper)!.find('[data-update-badge]').exists()).toBe(false)
     wrapper.unmount()
   })
+
+  it('offers the list on a pull requests page, and asks GitHub nothing until it opens', async () => {
+    const { store, sent } = installChrome()
+    store.token = 't'
+    history.pushState({}, '', '/o/r/pulls')
+    const wrapper = mount(App, { attachTo: document.body })
+    await vi.waitFor(() => expect(launcher(wrapper)).toBeDefined())
+    await new Promise((done) => setTimeout(done, 50))
+    expect(sent.filter((m) => m.type === 'gh')).toEqual([])
+    await launcher(wrapper)!.trigger('click')
+    await vi.waitFor(() => expect(sent.some((m) => m.path === '/graphql')).toBe(true))
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['/o/r/pulls', { autoOpenList: true }, true],
+    ['/o/r/pulls', { autoOpen: true }, false],
+    ['/o/r/pull/1', { autoOpenList: true }, false],
+    ['/o/r/pulls?q=is%3Apr+is%3Aclosed', { autoOpenList: true }, false],
+  ])('on %s with %o opens by itself: %s', async (path, settings, opens) => {
+    const { store } = installChrome()
+    store.settings = settings
+    history.pushState({}, '', path)
+    const wrapper = mount(App, { attachTo: document.body })
+    await vi.waitFor(() => expect(launcher(wrapper) ?? closeButton(wrapper).exists()).toBeTruthy())
+    await new Promise((done) => setTimeout(done, 100))
+    expect(closeButton(wrapper).exists()).toBe(opens)
+    wrapper.unmount()
+  })
 })

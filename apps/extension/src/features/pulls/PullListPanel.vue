@@ -1,0 +1,377 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronUp,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  CircleAlert,
+  GitPullRequest,
+  KeyRound,
+  RefreshCw,
+  Search,
+  Settings as SettingsIcon,
+  X,
+} from '@lucide/vue'
+import {
+  NO_PULL_FILTERS,
+  filterPulls,
+  groupPulls,
+  pullFilterCount,
+  pullSections,
+  showsPull,
+  timeAgo,
+  type MergeMethod,
+  type PullItem,
+  type PullShow,
+  type ReviewEvent,
+} from '@pr-sift/core'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { Skeleton } from '@/components/ui/skeleton'
+import BrandMark from '../../components/BrandMark.vue'
+import NoticeBar from '../../components/NoticeBar.vue'
+import { coverPage } from '../../lib/coverPage'
+import { openOptions } from '../../lib/extension'
+import { whenIdle } from '../../lib/idle'
+import { DEFAULTS, getSettings, onSettingsChange, saveSetting } from '../../lib/settings'
+import { prKey, type PullListRef, type Settings } from '../../lib/types'
+import AutoOpenTip from '../review/AutoOpenTip.vue'
+import LoadProblem from '../review/LoadProblem.vue'
+import ReviewPanel from '../review/ReviewPanel.vue'
+import { watchToken } from '../review/github'
+import { prefetchPr } from '../review/pull'
+import { useConnection } from '../review/useConnection'
+import SettingsSheet from '../settings/SettingsSheet.vue'
+import type { SettingsSectionId } from '../settings/sections'
+import { settingsOpenerKey } from '../settings/useSettingsOpener'
+import { pullListKey } from './context'
+import PullFilterMenu from './PullFilterMenu.vue'
+import PullListSkeleton from './PullListSkeleton.vue'
+import PullTable, { type TableSection } from './PullTable.vue'
+import PullViewMenu from './PullViewMenu.vue'
+import SegmentedTabs from './SegmentedTabs.vue'
+import { usePulls } from './usePulls'
+import { usePullView } from './usePullView'
+
+const { list } = defineProps<{ list: PullListRef }>()
+const emit = defineEmits<{ close: [] }>()
+/** The pull request open on top of the list. */
+const reviewing = defineModel<PullItem | null>('reviewing', { default: null })
+
+const { page, pulls, at, loading, loadingMore, error, failure, outcomes, start, refresh, refreshIfStale, more, reviewed, finished } =
+  usePulls(list)
+const store = usePullView()
+const { view } = store
+const settings = shallowRef<Settings>(DEFAULTS)
+const connected = shallowRef<boolean | null>(null)
+const now = shallowRef(Date.now())
+const me = computed(() => page.value?.me)
+
+const text = shallowRef('')
+const show = shallowRef<PullShow>('all')
+const filters = shallowRef(NO_PULL_FILTERS)
+
+const SHOWS: { value: PullShow; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'review', label: 'Needs review' },
+  { value: 'mine', label: 'Mine' },
+  { value: 'drafts', label: 'Drafts' },
+]
+const shows = computed(() =>
+  SHOWS.map((option) => ({ ...option, count: pulls.value.filter((pull) => showsPull(pull, option.value, me.value)).length })),
+)
+const visible = computed(() => filterPulls(pulls.value, { text: text.value, show: show.value, filters: filters.value, me: me.value }))
+const how = computed(() => view.value.grouping[list.scope])
+const sections = computed<TableSection[]>(() =>
+  pullSections(visible.value, list.scope).map(({ title, pulls: items }) => ({
+    title,
+    count: items.length,
+    groups: groupPulls(items, how.value).map((group) => ({
+      ...group,
+      foldKey: `${list.scope}:${how.value}:${title}:${group.key}`,
+    })),
+  })),
+)
+// Previous and Next walk the list as it is shown.
+const order = computed(() => sections.value.flatMap((section) => section.groups.flatMap((group) => group.items)))
+const foldKeys = computed(() => (how.value === 'none' ? [] : sections.value.flatMap((s) => s.groups.map((g) => g.foldKey))))
+const allFolded = computed(() => foldKeys.value.every((key) => view.value.folded.includes(key)))
+
+function clear() {
+  text.value = ''
+  show.value = 'all'
+  filters.value = NO_PULL_FILTERS
+}
+// Escape empties the search first, and only then closes the list.
+function onSearchEscape(e: KeyboardEvent) {
+  if (!text.value) return
+  e.stopPropagation()
+  text.value = ''
+}
+const narrowed = computed(() => !!text.value.trim() || show.value !== 'all' || pullFilterCount(filters.value) > 0)
+
+// About a screen and a half of rows.
+const FIRST_ROWS = 20
+const limit = shallowRef(FIRST_ROWS)
+let cancelGrow = () => {}
+function grow() {
+  cancelGrow()
+  if (limit.value >= pulls.value.length) return
+  cancelGrow = whenIdle(() => {
+    limit.value += FIRST_ROWS
+    grow()
+  })
+}
+watch(() => pulls.value.length, grow)
+// Clearing a search brings every row back; drawing them in turns keeps typing smooth.
+watch([text, show, filters, how], () => {
+  limit.value = FIRST_ROWS
+  grow()
+})
+
+const REVIEWS: Record<ReviewEvent, Parameters<typeof reviewed>[1]> = {
+  APPROVE: 'APPROVED',
+  REQUEST_CHANGES: 'CHANGES_REQUESTED',
+  COMMENT: 'COMMENTED',
+}
+const refOf = (pull: PullItem) => ({ owner: pull.owner, repo: pull.repo, number: pull.number })
+
+provide(pullListKey, {
+  me,
+  now,
+  view,
+  method: computed(() => settings.value.mergeMethod),
+  outcomes,
+  pickMethod: (method: MergeMethod) => {
+    settings.value = { ...settings.value, mergeMethod: method }
+    void saveSetting('mergeMethod', method)
+  },
+  open: (pull) => (reviewing.value = pull),
+  prefetch: (pull) => prefetchPr(refOf(pull)),
+  reviewed: (pull, event) => reviewed(pull, REVIEWS[event]),
+  finished,
+})
+
+const position = computed(() => (reviewing.value ? order.value.findIndex((pull) => pull.url === reviewing.value!.url) : -1))
+const step = (by: number) => {
+  const next = order.value[position.value + by]
+  if (position.value >= 0 && next) reviewing.value = next
+}
+// The review may have approved or merged it.
+watch(reviewing, (pull) => {
+  if (!pull) void refresh()
+})
+
+const settingsOpen = shallowRef(false)
+const settingsSection = shallowRef<SettingsSectionId>()
+provide(settingsOpenerKey, (section) => {
+  // The token is typed on PR Sift's own page, never inside GitHub's.
+  if (section === 'token') return openOptions('token')
+  settingsSection.value = section
+  settingsOpen.value = true
+})
+
+const status = computed(() => (page.value ? 'ready' : error.value ? 'error' : 'loading'))
+useConnection({
+  status,
+  failure,
+  load: refresh,
+  lostConnection: () => undefined,
+  onBack: () => void refresh(),
+})
+
+const place = list.scope === 'all' ? 'github.com/pulls' : `${list.owner}/${list.repo}`
+const root = useTemplateRef<HTMLElement>('root')
+const onReturn = () => {
+  now.value = Date.now()
+  if (!document.hidden && !reviewing.value && connected.value) refreshIfStale()
+}
+let clock = 0
+let uncover = () => {}
+let stopSettings = () => {}
+let stopToken = () => {}
+
+onMounted(async () => {
+  uncover = coverPage()
+  root.value?.focus({ preventScroll: true })
+  clock = window.setInterval(() => (now.value = Date.now()), 60_000)
+  document.addEventListener('visibilitychange', onReturn)
+  stopSettings = onSettingsChange((next) => (settings.value = next))
+  // The look comes before the rows, or a grouped list would first flash ungrouped.
+  const ready = store.load()
+  stopToken = watchToken((present) => {
+    const before = connected.value
+    connected.value = present
+    if (present && !before) void ready.then(start)
+  })
+  settings.value = await getSettings()
+})
+onBeforeUnmount(() => {
+  uncover()
+  cancelGrow()
+  window.clearInterval(clock)
+  document.removeEventListener('visibilitychange', onReturn)
+  stopSettings()
+  stopToken()
+})
+watch(at, () => (now.value = Date.now()))
+</script>
+
+<template>
+  <div
+    ref="root"
+    tabindex="-1"
+    class="fixed inset-0 z-40 flex flex-col bg-background text-foreground outline-none"
+    :class="reviewing ? 'invisible' : ''"
+    :inert="!!reviewing"
+  >
+    <header class="flex min-h-14 shrink-0 items-center gap-3 border-b bg-sidebar px-4 py-2">
+      <span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+        <BrandMark class="size-4" />
+      </span>
+      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <h1 class="text-sm leading-5 font-semibold">Pull requests</h1>
+        <p class="flex h-4 items-center gap-1.5 text-xs text-muted-foreground">
+          <span class="truncate">{{ place }}</span>
+          <template v-if="page"
+            ><span aria-hidden="true">·</span><span class="shrink-0 tabular-nums">{{ page.total }} open</span></template
+          >
+          <Skeleton v-else-if="status === 'loading' && connected !== false" class="h-2.5 w-12" />
+        </p>
+      </div>
+      <Button
+        variant="ghost"
+        size="icon"
+        class="text-muted-foreground"
+        aria-label="Settings"
+        title="Settings"
+        @click="
+          () => {
+            settingsSection = undefined
+            settingsOpen = true
+          }
+        "
+        ><SettingsIcon
+      /></Button>
+      <Button variant="ghost" size="icon" class="text-muted-foreground" aria-label="Close" @click="emit('close')"><X /></Button>
+    </header>
+
+    <AutoOpenTip v-if="connected && page" setting="autoOpenList" :enabled="settings.autoOpenList" />
+    <NoticeBar v-if="page && error" title="Could not refresh the list.">
+      <template #icon><CircleAlert class="text-attention" /></template>
+      {{ failure ? 'Check your internet connection.' : error }}
+      <template #actions><Button variant="outline" size="sm" @click="refresh">Try again</Button></template>
+    </NoticeBar>
+
+    <main class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+      <Empty v-if="connected === false" class="mx-auto mt-16 max-w-md flex-none border-0">
+        <EmptyHeader>
+          <EmptyMedia variant="icon"><KeyRound /></EmptyMedia>
+          <EmptyTitle class="text-sm">Connect GitHub to see the list</EmptyTitle>
+          <EmptyDescription>It uses the same token as Approve and Merge in the review.</EmptyDescription>
+        </EmptyHeader>
+        <Button @click="openOptions('token')">Connect GitHub</Button>
+      </Empty>
+      <LoadProblem v-else-if="status === 'error'" what="list" :failure="failure" :error="error" @retry="refresh" />
+      <div v-else class="flex flex-col gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <InputGroup class="w-80 max-w-full">
+            <InputGroupAddon><Search /></InputGroupAddon>
+            <InputGroupInput
+              v-model="text"
+              placeholder="Filter by title, branch, author"
+              aria-label="Filter pull requests"
+              :disabled="!page"
+              @keydown.esc="onSearchEscape"
+            />
+          </InputGroup>
+          <template v-if="page">
+            <SegmentedTabs v-model="show" :options="shows" label="Show" />
+            <PullFilterMenu v-model="filters" :pulls="pulls" />
+          </template>
+          <Skeleton v-else class="h-7 w-80 max-w-full" />
+          <span class="ml-auto flex items-center gap-2">
+            <template v-if="page">
+              <span class="text-xs text-muted-foreground">Updated {{ timeAgo(new Date(at).toISOString(), now) }}</span>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                class="text-muted-foreground"
+                aria-label="Refresh"
+                title="Refresh"
+                :disabled="loading"
+                @click="refresh"
+              >
+                <RefreshCw :class="loading ? 'animate-spin' : ''" />
+              </Button>
+              <Button
+                v-if="foldKeys.length"
+                variant="outline"
+                size="icon-sm"
+                :aria-label="allFolded ? 'Expand all' : 'Collapse all'"
+                :title="allFolded ? 'Expand all' : 'Collapse all'"
+                @click="store.fold(foldKeys, !allFolded)"
+              >
+                <ChevronsUpDown v-if="allFolded" /><ChevronsDownUp v-else />
+              </Button>
+            </template>
+            <PullViewMenu :scope="list.scope" :store="store" />
+          </span>
+        </div>
+
+        <PullListSkeleton v-if="!page" />
+        <Empty v-else-if="!visible.length" class="mx-auto mt-12 max-w-md flex-none border-0">
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><GitPullRequest /></EmptyMedia>
+            <EmptyTitle class="text-sm">{{ narrowed ? 'No pull requests match' : 'No open pull requests' }}</EmptyTitle>
+          </EmptyHeader>
+          <Button v-if="narrowed" variant="outline" size="sm" @click="clear">Clear filters</Button>
+        </Empty>
+        <PullTable v-else :sections="sections" :scope="list.scope" :limit="limit" @fold="(key, on) => store.fold([key], on)" />
+
+        <div v-if="page && page.total > pulls.length" class="flex items-center justify-center gap-3 py-1 text-xs text-muted-foreground">
+          <span class="tabular-nums">Showing the {{ pulls.length }} updated last, of {{ page.total }}</span>
+          <Button v-if="page.next" variant="outline" size="sm" :disabled="loadingMore" @click="more">
+            <RefreshCw v-if="loadingMore" class="animate-spin" />Show more
+          </Button>
+        </div>
+      </div>
+    </main>
+
+    <SettingsSheet v-model:open="settingsOpen" :section="settingsSection" />
+  </div>
+
+  <ReviewPanel v-if="reviewing" :key="prKey(refOf(reviewing))" :pr="refOf(reviewing)" @close="emit('close')">
+    <template #lead>
+      <div class="order-1 flex shrink-0 items-center gap-1 @min-[640px]:order-none">
+        <Button variant="ghost" size="icon-sm" aria-label="Back to the list" title="Back to the list" @click="reviewing = null"
+          ><ArrowLeft
+        /></Button>
+        <div v-if="position >= 0" class="flex items-center text-xs text-muted-foreground">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Previous pull request"
+            title="Previous pull request"
+            :disabled="position === 0"
+            @click="step(-1)"
+            ><ChevronUp
+          /></Button>
+          <span class="tabular-nums">{{ position + 1 }}/{{ order.length }}</span>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Next pull request"
+            title="Next pull request"
+            :disabled="position === order.length - 1"
+            @click="step(1)"
+            ><ChevronDown
+          /></Button>
+        </div>
+      </div>
+    </template>
+  </ReviewPanel>
+</template>

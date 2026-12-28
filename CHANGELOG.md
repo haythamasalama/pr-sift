@@ -3,6 +3,16 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## Unreleased
+
+### Added
+
+- Review: PR Sift now opens on GitHub's pull requests pages too. One repository's list, or every repository on
+  github.com/pulls, with what waits for you first. Search, filter by author, label, review and checks, group by author,
+  status, owner or repository, and approve, merge or close from the row. Opening one shows its review with Back, Previous
+  and Next. Needs a GitHub token. It opens from the PR Sift button, or by itself with the new "Open the pull request list
+  automatically" setting, off by default.
+
 ## 1.8.0 - 2026-12-28
 
 ### Added

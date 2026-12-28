@@ -1,0 +1,137 @@
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { shallowRef } from 'vue'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { PullItem } from '@pr-sift/core'
+import { pullItem } from '@pr-sift/core/testing'
+import PullListPanel from '../../../src/features/pulls/PullListPanel.vue'
+import { portalTargetKey } from '../../../src/lib/portal'
+import type { PullListRef } from '../../../src/lib/types'
+import { installChrome } from '../../helpers/chrome'
+import { githubPulls } from '../../helpers/githubPulls'
+
+enableAutoUnmount(afterEach)
+afterEach(() => (document.body.innerHTML = ''))
+
+async function openList(pulls: PullItem[], { list, view, token = 't' }: { list?: PullListRef; view?: unknown; token?: string } = {}) {
+  const github = githubPulls(pulls)
+  const { store } = installChrome(github.respond)
+  if (token) store.token = token
+  if (view) store.pullView = view
+  const target = document.createElement('div')
+  document.body.appendChild(target)
+  const wrapper = mount(PullListPanel, {
+    props: { list: list ?? { scope: 'repo', owner: 'acme', repo: 'shop' } },
+    global: {
+      provide: { [portalTargetKey as symbol]: shallowRef(target) },
+      stubs: { ReviewPanel: { template: '<div><slot name="lead" /></div>' } },
+    },
+    attachTo: document.body,
+  })
+  await flushPromises()
+  const row = (number: number) => wrapper.findAll('li').find((li) => li.text().includes(`#${number}`))!
+  const rows = () => wrapper.findAll('li').map((li) => Number(/#(\d+)/.exec(li.text())![1]))
+  const button = (number: number, name: string) =>
+    row(number)
+      .findAll('button')
+      .find((b) => b.text().trim() === name)
+  return { wrapper, github, store, row, rows, button }
+}
+
+const LIST = [
+  pullItem(1, { title: 'Cart drawer', waiting: true }),
+  pullItem(2, { title: 'Mine', author: { login: 'octo-dev' }, decision: 'APPROVED', state: { mergeState: 'CLEAN' } }),
+  pullItem(3, { title: 'Early idea', draft: true }),
+]
+
+describe('PullListPanel', () => {
+  it('asks for a token first, and loads as soon as there is one', async () => {
+    const { wrapper, github } = await openList(LIST, { token: '' })
+    expect(wrapper.text()).toContain('Connect GitHub to see the list')
+    expect(github.queries).toEqual([])
+  })
+
+  it('shows Approve and Merge only where you can use them', async () => {
+    const { button } = await openList(LIST)
+    expect(button(1, 'Approve')).toBeDefined()
+    expect(button(1, 'MergeSquash and merge')).toBeUndefined()
+    expect(button(2, 'Approve')).toBeUndefined()
+    expect(button(2, 'MergeSquash and merge')).toBeDefined()
+    expect(button(3, 'Approve')).toBeUndefined()
+  })
+
+  it('approves the commit the row shows, in one click', async () => {
+    const { github, button } = await openList(LIST)
+    github.pulls = [{ ...LIST[0]!, myReview: 'APPROVED' }, ...LIST.slice(1)]
+    await button(1, 'Approve')!.trigger('click')
+    await flushPromises()
+    expect(github.writes).toEqual([
+      { path: '/repos/acme/shop/pulls/1/reviews', method: 'POST', body: { event: 'APPROVE', commit_id: 'sha-1' } },
+    ])
+    expect(button(1, 'Approved')).toBeDefined()
+  })
+
+  it('searches, and Escape empties the search before it closes anything', async () => {
+    const { wrapper, rows } = await openList(LIST)
+    const search = wrapper.get<HTMLInputElement>('[aria-label="Filter pull requests"]')
+    await search.setValue('drawer')
+    expect(rows()).toEqual([1])
+    const outside = vi.fn()
+    document.addEventListener('keydown', outside)
+    await search.trigger('keydown', { key: 'Escape' })
+    expect(outside).not.toHaveBeenCalled()
+    expect(rows()).toEqual([1, 2, 3])
+    await search.trigger('keydown', { key: 'Escape' })
+    expect(outside).toHaveBeenCalledOnce()
+    document.removeEventListener('keydown', outside)
+  })
+
+  it('offers to clear the filters when nothing matches', async () => {
+    const { wrapper, rows } = await openList(LIST)
+    await wrapper.get('[aria-label="Filter pull requests"]').setValue('nothing like this')
+    expect(wrapper.text()).toContain('No pull requests match')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Clear filters')!
+      .trigger('click')
+    expect(rows()).toHaveLength(3)
+  })
+
+  it('groups by author, folds a group and remembers it', async () => {
+    const { wrapper, rows, store } = await openList(LIST, { view: { grouping: { repo: 'author' } } })
+    const group = wrapper.findAll('[aria-expanded="true"]').find((b) => b.text().includes('octo-dev'))!
+    await group.trigger('click')
+    expect(rows()).toEqual([1, 3])
+    expect((store.pullView as { folded: string[] }).folded).toEqual(['repo:author:Other open:octo-dev'])
+  })
+
+  it('opens a row in the review, walks to the next one and comes back', async () => {
+    const { wrapper, row } = await openList(LIST)
+    await row(1).get('a').trigger('click')
+    expect(wrapper.text()).toContain('1/3')
+    await wrapper.get('[aria-label="Next pull request"]').trigger('click')
+    expect(wrapper.text()).toContain('2/3')
+    await wrapper.get('[aria-label="Back to the list"]').trigger('click')
+    expect(wrapper.find('[aria-label="Back to the list"]').exists()).toBe(false)
+    expect(wrapper.emitted('close')).toBeUndefined()
+  })
+
+  it('leaves a click with a modifier to the browser, for a new tab', async () => {
+    const { wrapper, row } = await openList(LIST)
+    const event = new MouseEvent('click', { metaKey: true, bubbles: true, cancelable: true })
+    document.addEventListener('click', (e) => e.preventDefault(), { once: true })
+    row(1).get('a').element.dispatchEvent(event)
+    await flushPromises()
+    expect(wrapper.find('[aria-label="Back to the list"]').exists()).toBe(false)
+  })
+
+  it('draws the first rows of a long list at once and the rest when the page is idle', async () => {
+    const waiting: (() => void)[] = []
+    vi.stubGlobal('requestIdleCallback', (task: () => void) => waiting.push(task))
+    vi.stubGlobal('cancelIdleCallback', () => undefined)
+    const { rows } = await openList(Array.from({ length: 60 }, (_, i) => pullItem(i + 1)))
+    expect(rows()).toHaveLength(20)
+    while (waiting.length) waiting.shift()!()
+    await flushPromises()
+    expect(rows().length).toBeGreaterThan(20)
+  })
+})

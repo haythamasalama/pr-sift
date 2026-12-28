@@ -1,3 +1,4 @@
+import type { PullItem } from '../pulls'
 import type { PrFile } from '../types'
 
 export const SAMPLE_DIFF = `diff --git a/src/Domain/Order/Actions/GetOrder.php b/src/Domain/Order/Actions/GetOrder.php
@@ -49,3 +50,29 @@ export function file(filename: string, overrides: Partial<PrFile> = {}): PrFile 
 }
 
 export const PR = { owner: 'o', repo: 'r', number: 7 }
+
+export function pullItem(number: number, overrides: Partial<PullItem> = {}): PullItem {
+  return {
+    owner: 'acme',
+    repo: 'shop',
+    number,
+    title: `Pull request ${number}`,
+    url: `https://github.com/acme/shop/pull/${number}`,
+    draft: false,
+    updatedAt: '2026-01-02T10:00:00Z',
+    author: { login: 'samchen' },
+    branch: `feat/${number}`,
+    base: 'main',
+    headSha: `sha-${number}`,
+    decision: 'REVIEW_REQUIRED',
+    labels: [],
+    comments: 0,
+    additions: 1,
+    deletions: 1,
+    waiting: false,
+    canPush: true,
+    sameRepo: true,
+    state: { checks: 'SUCCESS', mergeable: 'MERGEABLE', mergeState: 'BLOCKED' },
+    ...overrides,
+  }
+}

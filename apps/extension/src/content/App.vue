@@ -11,14 +11,22 @@ import { useGithubDark } from '../features/appearance/useGithubDark'
 import { useUpdates } from '../features/updates/useUpdates'
 import { portalTargetKey } from '../lib/portal'
 import { getSettings, onSettingsChange } from '../lib/settings'
-import { prKey, type PrRef } from '../lib/types'
-import { prFromPath } from '../lib/prPath'
+import type { PullItem } from '@pr-sift/core'
+import { prKey, pullListKey, type PrRef, type PullListRef, type Settings } from '../lib/types'
+import { asksForClosed, prFromPath, pullListFromPath } from '../lib/prPath'
 import { prefetchPr } from '../features/review/pull'
+import { prefetchPulls } from '../features/pulls/usePulls'
+import PullListPanel from '../features/pulls/PullListPanel.vue'
+import { hasToken } from '../features/review/github'
 import ReviewPanel from '../features/review/ReviewPanel.vue'
 import QuickMerge from '../features/quick-merge/QuickMerge.vue'
 
 let timer = 0
 const pr = shallowRef<PrRef | null>(null)
+const list = shallowRef<PullListRef | null>(null)
+// A pull request opened from the list, on top of it.
+const reviewing = shallowRef<PullItem | null>(null)
+const pageKey = computed(() => (pr.value ? prKey(pr.value) : list.value ? `list:${pullListKey(list.value)}` : ''))
 const open = shallowRef(false)
 const dead = shallowRef(false)
 const { dark, rootAttrs, zoomStyle } = useAppearance()
@@ -45,34 +53,50 @@ function sync() {
     return
   }
   const next = prFromPath(location.pathname)
+  const nextList = next ? null : pullListFromPath(location.pathname)
   if (prKey(next) !== prKey(pr.value)) pr.value = next
-  if (!next) open.value = false
+  if (pullListKey(nextList) !== pullListKey(list.value)) {
+    list.value = nextList
+    reviewing.value = null
+    open.value = false
+  }
+  if (!next && !nextList) open.value = false
   maybeAutoOpen()
 }
 
-const autoOpen = shallowRef<boolean | null>(null)
+const auto = shallowRef<Pick<Settings, 'autoOpen' | 'autoOpenList'> | null>(null)
 let decidedFor = ''
 let stopWatchingSettings = () => {}
 
-// Each pull request gets one automatic open, so closing the review keeps it closed until the next pull request.
+// Each page gets one automatic open, so closing PR Sift keeps it closed until the next pull request or list.
 function maybeAutoOpen() {
-  if (autoOpen.value === null || !pr.value || prKey(pr.value) === decidedFor) return
-  decidedFor = prKey(pr.value)
-  if (autoOpen.value && !dead.value) open.value = true
+  if (!auto.value || !pageKey.value || pageKey.value === decidedFor) return
+  decidedFor = pageKey.value
+  const wanted = pr.value ? auto.value.autoOpen : auto.value.autoOpenList && !asksForClosed(location.search)
+  if (wanted && !dead.value) open.value = true
+}
+
+function close() {
+  open.value = false
+  reviewing.value = null
 }
 
 const reload = () => location.reload()
 
 function onKey(e: KeyboardEvent) {
-  if (e.key === 'Escape' && !rootEl.value?.querySelector('[role="dialog"], [role="menu"]')) open.value = false
+  if (e.key !== 'Escape' || rootEl.value?.querySelector('[role="dialog"], [role="menu"]')) return
+  if (reviewing.value) reviewing.value = null
+  else close()
 }
 
 // GitHub moves between pages without reloading. The Navigation API reports that at once; the timer covers browsers
 // without it.
 const navigation = (window as { navigation?: EventTarget }).navigation
 
-const prefetch = () => {
-  if (pr.value && !dead.value) prefetchPr(pr.value)
+async function prefetch() {
+  if (dead.value) return
+  if (pr.value) prefetchPr(pr.value)
+  else if (list.value && (await hasToken()) && list.value) prefetchPulls(list.value)
 }
 
 onMounted(async () => {
@@ -80,8 +104,8 @@ onMounted(async () => {
   timer = window.setInterval(sync, 800)
   navigation?.addEventListener('navigatesuccess', sync)
   document.addEventListener('keydown', onKey)
-  stopWatchingSettings = onSettingsChange((next) => (autoOpen.value = next.autoOpen))
-  autoOpen.value = (await getSettings()).autoOpen
+  stopWatchingSettings = onSettingsChange((next) => (auto.value = next))
+  auto.value = await getSettings()
   maybeAutoOpen()
 })
 onBeforeUnmount(() => {
@@ -94,7 +118,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="ps-root" :class="{ dark }" v-bind="rootAttrs" :style="zoomStyle">
-    <div v-if="pr && (dead || !open)" class="ps-root" :class="{ dark: githubDark }">
+    <div v-if="(pr || list) && (dead || !open)" class="ps-root" :class="{ dark: githubDark }">
       <Button
         variant="outline"
         :class="[
@@ -143,8 +167,9 @@ onBeforeUnmount(() => {
       :pr="pr"
       :external-update="externalUpdate"
       @refreshed="acknowledged = githubRefresh"
-      @close="open = false"
+      @close="close"
     />
+    <PullListPanel v-if="list && open && !dead" :key="pullListKey(list)" v-model:reviewing="reviewing" :list="list" @close="close" />
     <div ref="portal" />
   </div>
 </template>

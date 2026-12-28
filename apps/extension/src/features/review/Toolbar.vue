@@ -35,6 +35,7 @@ const openSettings = useSettingsOpener()
     <header
       class="flex min-h-14 flex-wrap items-center gap-x-2 gap-y-2 border-b bg-sidebar px-3 py-2 @min-[480px]:gap-x-3 @min-[480px]:px-4 @min-[640px]:flex-nowrap"
     >
+      <slot name="lead" />
       <Button
         v-if="compact"
         variant="outline"

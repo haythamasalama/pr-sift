@@ -277,6 +277,23 @@ defineExpose({ scrollToSection })
           "
         />
       </SettingsRow>
+      <SettingsRow
+        label="Open the pull request list automatically"
+        description="The same, on GitHub's pull requests pages."
+        control-id="settings-auto-open-list"
+        :is-new="isNew('auto-open-list')"
+      >
+        <Switch
+          id="settings-auto-open-list"
+          :model-value="settings.autoOpenList"
+          @update:model-value="
+            (v) => {
+              update('autoOpenList', v)
+              markSeen('auto-open-list')
+            }
+          "
+        />
+      </SettingsRow>
       <SettingsRow label="Hide files once viewed" description="The list gets shorter as you go." control-id="settings-review-mode">
         <Switch id="settings-review-mode" :model-value="settings.reviewMode" @update:model-value="(v) => update('reviewMode', v)" />
       </SettingsRow>
