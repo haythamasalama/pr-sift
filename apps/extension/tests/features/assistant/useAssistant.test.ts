@@ -37,6 +37,7 @@ async function setup({ enabled = true, ready = true } = {}) {
       notes,
       addNote: async (note) => (notes.value = [...notes.value, { ...note, id: 'n', createdAt: 0 }]),
       onlyFiles,
+      openMerge: (withoutAi) => (withoutAi ? '' : 'This branch has conflicts'),
       goToFile: vi.fn(async () => {}),
     })
     return { viewed, assistant }
@@ -119,6 +120,12 @@ describe('useAssistant', () => {
     })
     expect(result).toEqual({ added: 1, failed: ['a.ts:99'] })
     expect(t.notes.value[0]).toMatchObject({ file: 'a.ts', side: 'old', line: 11, lineText: 'old', text: 'Why?' })
+  })
+
+  it('opens the merge window, or says why it cannot', async () => {
+    const t = await setup()
+    expect((await t.ask('openMerge', { withoutAi: true })).result).toEqual({ opened: true })
+    expect((await t.ask('openMerge', { withoutAi: false })).result).toEqual({ opened: false, reason: 'This branch has conflicts' })
   })
 
   it('answers with an error before the review has loaded and for unknown requests', async () => {

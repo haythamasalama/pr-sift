@@ -167,28 +167,48 @@ export const home = {
     ],
   },
   mcp: {
-    title: 'Talk to Claude about the review you have open',
-    lead: 'The PR Sift MCP server joins Claude Code to your open review. Ask in your own words, and it works on the same files you see.',
+    title: 'Talk to your AI about the review you have open',
+    lead: 'Connect the assistant you already use. It reads the same files you see, and what it does shows up in the review right away.',
     chat: [
       {
         ask: 'What is in this pull request?',
-        answer: '1,893 files. In 1,776 of them only an import path moved. 117 have real changes, and app/Billing changed most.',
+        answer: '1,893 files. In 1,776 of them only an import path moved. That leaves 117 to read.',
       },
-      { ask: 'Mark the ones where only the path changed as viewed.', answer: 'Done. 117 files are left to read.', marked: 1776 },
+      { ask: 'Mark the ones where only the path changed as viewed.', answer: 'Done, 1,776 files. Undo puts them back.' },
       {
         ask: 'What should I watch out for in the rest?',
         answer: 'A permission check was removed in Kernel.php, line 11, and one migration drops a column.',
       },
-      { ask: 'Which notes did I leave?', answer: 'One, on Invoice.php, line 42: "Round before the tax, not after."' },
     ],
+    review: {
+      title: 'Move models to the domain layer',
+      viewed: 1776,
+      total: 1893,
+      reason: 'only import paths changed',
+      files: [
+        { path: 'app/Http/Kernel.php', add: 1, del: 1, tag: 'Check removed', tone: 'del' },
+        { path: 'database/migrations/drop_legacy_total.php', add: 12, del: 0, tag: 'Drops a column', tone: 'attention' },
+        { path: 'app/Billing/Invoice.php', add: 84, del: 31, tag: '1 note', tone: 'muted' },
+        { path: 'app/Billing/Tax.php', add: 40, del: 12 },
+        { path: 'resources/js/invoice.ts', add: 27, del: 9 },
+        { path: 'config/services.php', add: 6, del: 2 },
+      ],
+      diff: {
+        file: 'app/Http/Kernel.php',
+        removed: "$this->authorize('manage', $order);",
+        added: '// checked in the domain layer',
+        line: 11,
+      },
+    },
     points: [
       ['chart-no-axes-column', 'Ask about the changes', 'Numbers, the most changed files, or any line you search for.'],
-      ['check-check', 'Clear the noise in one go', 'Describe a kind of change and every match is marked viewed. Undo puts them back.'],
+      ['check-check', 'Clear the noise in one go', 'Describe a kind of change and every match is marked viewed.'],
       ['eye', 'Know where to look', 'Removed checks, migrations, possible secrets and missing tests, with the line.'],
-      ['notebook-pen', 'Bring your notes along', 'It reads the private notes you wrote, with their lines, and adds new ones when you ask.'],
+      ['notebook-pen', 'Bring your notes along', 'It reads the private notes you wrote, and adds new ones when you ask.'],
+      ['git-merge', 'Merge without AI', 'Ask, and the merge window opens with AI co-authors left out. You press Merge.'],
       ['shield-check', 'You stay in charge', 'Off until you turn it on. It can never comment, approve or merge.'],
     ],
-    setup: 'Turn it on in Settings, AI, and copy the command from there.',
+    setup: 'First turn on Settings › AI › Connect an assistant.',
   },
   openSource: {
     title: 'Built in the open',
@@ -217,8 +237,8 @@ export const home = {
       'Yes. When you squash and merge from PR Sift, AI co-authors such as Claude, ChatGPT, Gemini and Copilot start unchecked, so the commit only credits the people you keep. You can edit the list in Settings.',
     ],
     [
-      'Can Claude work with the pull request I have open?',
-      'Yes, in beta. Connect Claude Code from Settings, AI. It can answer questions about the changes, mark files as viewed and add private notes. It can never comment, approve or merge.',
+      'Can Claude, Codex or Antigravity work with the pull request I have open?',
+      'Yes, in beta. Connect one from Settings, AI. Cursor, Copilot CLI and any other assistant that runs MCP servers work too. It can answer questions about the changes, mark files as viewed and add private notes. It can never comment, approve or merge.',
     ],
     [
       'Do I need a GitHub token?',

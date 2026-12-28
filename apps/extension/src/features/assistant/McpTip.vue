@@ -33,7 +33,7 @@ function setUp() {
     <template #icon><Sparkles /></template>
     <span class="font-medium text-foreground">Try the PR Sift MCP</span>
     <Badge variant="outline" class="mx-1.5 h-4 px-1.5 text-[10px]">Beta</Badge>
-    Ask Claude about this pull request, or have it mark files viewed for you.
+    Ask Claude, Codex or another assistant about this pull request, or have it mark files viewed.
     <template #actions>
       <Button variant="outline" size="sm" @click="setUp">Set up</Button>
       <Button variant="ghost" size="icon-sm" aria-label="Dismiss" title="Dismiss" @click="open = false"><X /></Button>

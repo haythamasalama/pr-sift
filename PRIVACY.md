@@ -42,7 +42,8 @@ the notes yourself.
 server on this computer (`127.0.0.1`, ports 47821 to 47826) and answers what the assistant asks about that review:
 
 - it can read the pull request's title, branches, files, changes and your private notes on it;
-- it can mark files viewed or not viewed, choose which files the list shows, scroll to a file and add private notes;
+- it can mark files viewed or not viewed, choose which files the list shows, scroll to a file, add private notes and
+  open the merge window, where only you can press Merge;
 - it cannot read your GitHub token, and cannot comment, approve or merge.
 
 The server is a program you add to your assistant yourself. It passes the answers to that assistant, such as Claude Code,

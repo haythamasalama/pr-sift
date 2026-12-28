@@ -28,13 +28,15 @@ export interface AssistantOptions {
   restore: (before: Before) => Promise<unknown>
   addNote: (note: NewNote) => Promise<unknown>
   onlyFiles: Ref<ReadonlySet<string> | null>
+  /** Opens the merge window, or says why this pull request cannot be merged now. */
+  openMerge: (withoutAi: boolean) => string
   goToFile: (name: string) => Promise<unknown>
 }
 
 const REASON_LENGTH = 80
 const short = (reason?: string) => reason?.trim().slice(0, REASON_LENGTH) || undefined
 
-/** What an assistant may do in a review: read it, tick files, narrow the list and leave private notes. Nothing reaches GitHub. */
+/** What an assistant may do in a review: read it, tick files, narrow the list, leave private notes and open the merge window. Nothing reaches GitHub. */
 export function useAssistant(o: AssistantOptions) {
   const result = shallowRef<AssistantResult | null>(null)
   let last: { before: Before; after: Record<string, string | null> } | null = null
@@ -144,6 +146,11 @@ export function useAssistant(o: AssistantOptions) {
       }
       if (added.length) result.value = { kind: 'notes', count: added.length, files: [...new Set(added)] }
       return { added: added.length, failed }
+    },
+
+    openMerge: ({ withoutAi }) => {
+      const reason = o.openMerge(withoutAi)
+      return reason ? { opened: false, reason } : { opened: true }
     },
 
     async openFile({ file }) {

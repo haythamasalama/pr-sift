@@ -44,15 +44,19 @@ Claude Code, Codex, Cursor, Copilot, Claude or ChatGPT, resolve what got fixed, 
   <img src="media/videos/notes.gif" alt="Writing a private note and sending it to an assistant" />
 </picture>
 
-### 🤖 Talk to Claude about the review (beta)
+### 🤖 Talk to your AI about the review (beta)
 
-Connect Claude Code to the pull request you have open, from **Settings › AI**. Then ask:
+Connect Claude Code, Codex, Antigravity, Cursor, Copilot CLI or any other MCP client to the pull request you have open, from
+**Settings › AI**. Then ask:
 
 - _"What changed here, and which files changed most?"_
 - _"What should I watch out for?"_
 - _"Mark every file where only the `use` paths changed as viewed."_
+- _"Which notes did I write?"_
+- _"Open the merge, without AI co-authors."_
 
-It marks the files in one go, shows you which, and Undo puts them back. It can never comment, approve or merge.
+It marks the files in one go, shows you which, and Undo puts them back. It can never comment, approve or merge: the merge window
+opens, and you press Merge.
 
 ### 🔀 Merge without AI co-authors
 

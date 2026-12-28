@@ -39,6 +39,8 @@ export interface BridgeMethods {
   undo: { params: Record<string, never>; result: { restored: number } }
   showOnly: { params: { files: string[] | null; reason?: string }; result: { shown: number } }
   addNotes: { params: { notes: BridgeNote[] }; result: { added: number; failed: string[] } }
+  /** Opens the merge window. Only the person can press Merge in it. */
+  openMerge: { params: { withoutAi: boolean }; result: { opened: boolean; reason?: string } }
   openFile: { params: { file: string }; result: { opened: boolean } }
 }
 

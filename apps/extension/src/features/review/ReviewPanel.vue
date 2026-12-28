@@ -513,6 +513,7 @@ async function goToFile(name: string) {
   await list.value?.scrollTo(name)
 }
 
+const reviewActions = useTemplateRef('actions')
 const assistant = useAssistant({
   enabled: computed(() => settings.value.assistantAccess),
   pr,
@@ -529,6 +530,7 @@ const assistant = useAssistant({
   restore,
   addNote: notesStore.add,
   onlyFiles: filter.onlyFiles,
+  openMerge: (withoutAi) => reviewActions.value?.openMerge(withoutAi) ?? 'The review has not loaded yet',
   goToFile,
 })
 
@@ -655,6 +657,7 @@ watch(
       <template #actions>
         <ReviewActions
           v-if="status === 'ready'"
+          ref="actions"
           v-model:method="mergeMethod"
           :pr="pr"
           :info="info"
