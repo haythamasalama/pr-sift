@@ -1,6 +1,6 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { shallowRef } from 'vue'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import ReviewActions from '../../../src/features/review/ReviewActions.vue'
 import type { Conversation } from '../../../src/features/review/conversation'
 import { portalTargetKey } from '../../../src/lib/portal'
@@ -39,6 +39,14 @@ function mountActions(props: { info?: PrInfo; conversation?: Conversation | null
 const mergeButton = (wrapper: ReturnType<typeof mountActions>) => wrapper.get('button[aria-label^="Squash and merge"]')
 
 describe('ReviewActions', () => {
+  it('opens the merge window for an assistant only when the button could', async () => {
+    const open = (wrapper: ReturnType<typeof mountActions>) => (wrapper.vm as unknown as { openMerge(ai: boolean): string }).openMerge(true)
+    expect(open(mountActions({ canAct: false }))).toBe('Add a GitHub token in settings')
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(open(mountActions())).toBe('')
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull())
+  })
+
   it('leads with Approve until you approve, then with Merge', () => {
     const before = mountActions()
     expect(before.text()).toContain('Approve')

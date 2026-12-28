@@ -1,9 +1,10 @@
 # Architecture
 
-PR Sift is a pnpm workspace with one app and one package.
+PR Sift is a pnpm workspace with one extension, its website and two packages.
 
 ```
 packages/core        pure TypeScript, no DOM, no chrome.*, no Vue
+packages/mcp         the MCP server an assistant runs to reach an open review (Node, stdio and a local WebSocket)
 apps/extension       the Chrome extension (Vue 3, Vite, Tailwind 4, shadcn-vue)
 apps/site            the static website (English and Arabic), deployed to GitHub Pages
 tools/capture        Playwright script that records every screenshot and video from a demo pull request
@@ -11,7 +12,8 @@ tools/capture        Playwright script that records every screenshot and video f
 
 ## Dependency rule
 
-`apps/extension` depends on `packages/core`. `packages/core` depends on nothing in the repository. Browser APIs are
+`apps/extension` depends on `packages/core`. So does `packages/mcp`, and the two never import
+each other. `packages/core` depends on nothing in the repository. Browser APIs are
 only touched in `apps/extension/src/lib/extension.ts` (storage), `apps/extension/src/lib/updates.ts` (version and
 updates) and `apps/extension/src/background` (network), so everything else can be tested without a browser.
 
@@ -19,12 +21,17 @@ updates) and `apps/extension/src/background` (network), so everything else can b
 
 | Module         | Responsibility                                                        |
 | -------------- | --------------------------------------------------------------------- |
+| `attention`    | Places in a change worth a look, found by pattern                     |
+| `bridge`       | The messages the MCP server and the extension exchange                |
+| `changeKinds`  | Whether a file's whole change is import paths, whitespace, comments…  |
 | `comments`     | Group GitHub review comments into threads; relative times             |
 | `diff`         | Parse GitHub patches into rows; build split rows; hash file content   |
 | `tree`         | Build the folder tree and collect files below a node                  |
 | `scopes`       | Smart filters: categories, repeated folders, folder grouping          |
 | `extensions`   | File type chips, including compound suffixes such as `.blade.php`     |
+| `fileQuery`    | Find files by path, type, status, size or what changed                |
 | `glob`         | Path patterns used by hidden-file rules                               |
+| `imports`      | Read import statements out of a diff, per language                    |
 | `merge`        | Squash commit messages and the co-authors kept or left out            |
 | `notes`        | Note anchors, the prompt exported to an assistant, GitHub line URLs   |
 | `overview`     | Pull request state, author and branches from GitHub's page data       |
@@ -45,7 +52,7 @@ updates) and `apps/extension/src/background` (network), so everything else can b
   badge while an update is ready or was just installed.
 - `options/` is the settings page, a thin page around `features/settings/SettingsForm.vue`.
 - `features/` holds one folder per feature. A feature owns its components, state (`use*.ts`) and tests:
-  `diff`, `tree`, `filters`, `notes`, `review`, `quick-merge`, `appearance`, `updates`, `settings`.
+  `diff`, `tree`, `filters`, `notes`, `review`, `quick-merge`, `appearance`, `updates`, `settings`, `assistant`.
 - `features/quick-merge` puts a "Merge without AI" button next to GitHub's own merge button on the Conversation page. It
   lives in a small shadow root of its own beside the merge box and is moved back when GitHub re-renders the box.
 - `features/settings` is the settings form. The options page shows it, and `SettingsSheet.vue` shows it in a side sheet
@@ -55,6 +62,27 @@ updates) and `apps/extension/src/background` (network), so everything else can b
 - `lib/net.ts` reads every GitHub answer, in the worker and in the page. It gives up after 25 seconds of silence, because
   Chrome stops a worker whose fetch waits 30, and throws a `ConnectionError` that says why. `useConnection` turns that
   into the slow and offline messages and the automatic retries.
+
+## packages/mcp
+
+An assistant such as Claude Code starts `pr-sift-mcp` and talks to it over stdio. The server holds no pull request data of
+its own: it asks the open review and does the counting, searching and classifying with `packages/core`.
+
+```
+assistant ── stdio ── pr-sift-mcp ── ws://127.0.0.1 ── service worker ── port ── open review
+```
+
+- Each assistant session runs its own server on the first free port of `BRIDGE_PORTS`. `background/bridge.ts` looks at all
+  of them, only while a review is open with **Connect an assistant** on. No extra permission is needed.
+- The server accepts only connections whose origin is a browser extension, so a web page cannot reach it. The extension
+  sends a nonce and expects it signed with the key in `~/.pr-sift/mcp-key`, which it keeps from the first connection on.
+  If that file is deleted, turn the setting off and on to pair again.
+- `mark_viewed` takes a selection that `list_files` made, with each file's hash, so a push in between cannot mark code
+  nobody listed. `features/assistant/useAssistant.ts` holds everything an assistant can do; none of it calls GitHub.
+- A change kind is only given when every changed line fits it and the patch is complete.
+
+Build it with `pnpm --filter pr-sift-mcp build` and try it with
+`claude mcp add pr-sift -- node <repo>/packages/mcp/dist/pr-sift-mcp.mjs`.
 
 ## Data flow
 

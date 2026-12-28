@@ -2,6 +2,23 @@ import { vi } from 'vitest'
 
 type Responder = (message: { type: string; [key: string]: unknown }) => unknown
 
+/** One end of a port. `receive` and `drop` play the other end. */
+export function fakePort(name: string, sender: { id: string } = { id: 'test-extension' }) {
+  const onMessage = new Set<(message: never) => void>()
+  const onDisconnect = new Set<() => void>()
+  return {
+    name,
+    sender,
+    postMessage: vi.fn((_message: unknown) => {}),
+    disconnect: vi.fn(),
+    onMessage: { addListener: (l: (message: never) => void) => void onMessage.add(l) },
+    onDisconnect: { addListener: (l: () => void) => void onDisconnect.add(l) },
+    receive: (message: unknown) => onMessage.forEach((l) => l(message as never)),
+    drop: () => onDisconnect.forEach((l) => l()),
+  }
+}
+export type FakePort = ReturnType<typeof fakePort>
+
 export function installChrome(responder: Responder = () => ({ ok: false, status: 401, data: { message: 'no token' } })) {
   const store: Record<string, unknown> = {}
   const sent: { type: string; [key: string]: unknown }[] = []
@@ -63,6 +80,8 @@ export function installChrome(responder: Responder = () => ({ ok: false, status:
       onUpdateAvailable: event<(details: { version: string }) => void>(),
       onInstalled: event<(details: { reason: string; previousVersion?: string }) => void>(),
       onStartup: event<() => void>(),
+      onConnect: event<(port: FakePort) => void>(),
+      connect: vi.fn((info: { name: string }) => fakePort(info.name)),
     },
     tabs: {
       create: vi.fn(async (_properties: { url: string }) => ({})),

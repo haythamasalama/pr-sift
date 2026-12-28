@@ -50,6 +50,7 @@ const DOT: Record<StatusTone, string> = {
 }
 
 const sheetOpen = shallowRef(false)
+const withoutAi = shallowRef(false)
 const verdict = shallowRef<ReviewVerdict | null | undefined>(undefined)
 
 const state = computed(() => info?.state)
@@ -89,6 +90,18 @@ const mergeTitle = computed(() =>
   mergeBlocked.value ? `Can’t merge: ${mergeBlocked.value}` : [current.value.action, status?.chip?.label].filter(Boolean).join(' · '),
 )
 
+function openSheet(leaveOutAi = false) {
+  withoutAi.value = leaveOutAi
+  sheetOpen.value = true
+}
+
+/** Opens the merge window as the button does. Gives the reason instead when the button is off. */
+function openMerge(leaveOutAi: boolean): string {
+  if (!mergeBlocked.value) openSheet(leaveOutAi)
+  return mergeBlocked.value
+}
+defineExpose({ openMerge })
+
 function onReviewed(event: ReviewEvent) {
   if (event === 'APPROVE') verdict.value = 'approved'
   else if (event === 'REQUEST_CHANGES') verdict.value = 'changes_requested'
@@ -119,7 +132,7 @@ function onReviewed(event: ReviewEvent) {
       :class="mergeIsPrimary ? 'border-r-0' : ''"
       :title="mergeTitle"
       :aria-label="mergeBlocked ? `${mergeLabel}, not possible: ${mergeBlocked}` : mergeTitle"
-      @click="sheetOpen = true"
+      @click="openSheet()"
     >
       <span v-if="dot" class="absolute -top-1 -left-1 size-2 rounded-full ring-2 ring-sidebar" :class="dot" />
       <GitMerge />
@@ -160,7 +173,8 @@ function onReviewed(event: ReviewEvent) {
     :pr="pr"
     :info="info"
     :can-act="canAct"
-    :method="method"
+    :method="withoutAi ? 'squash' : method"
+    :without-ai="withoutAi"
     @close="sheetOpen = false"
     @merged="
       (sha) => {

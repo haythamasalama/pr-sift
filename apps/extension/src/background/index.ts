@@ -1,5 +1,6 @@
 import { ConnectionError, readText } from '../lib/net'
 import { BADGE_KEYS, refreshBadge } from './badge'
+import { startBridge } from './bridge'
 
 interface ApiMessage {
   type: 'gh'
@@ -134,6 +135,8 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, send) => {
   keepAwake(task).then(send, (e: unknown) => send(noAnswer(e)))
   return true
 })
+
+startBridge()
 
 chrome.action.onClicked.addListener(() => {
   void chrome.runtime.openOptionsPage()

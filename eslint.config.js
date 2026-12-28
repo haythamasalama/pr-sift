@@ -43,6 +43,7 @@ export default tseslint.config(
     rules: { 'vue/no-v-html': 'off' },
   },
   { files: ['**/*.config.{js,ts}', '**/scripts/**/*.mjs'], languageOptions: { globals: globals.node } },
+  { files: ['packages/mcp/**/*.ts'], languageOptions: { globals: globals.node } },
   { files: ['apps/site/src/**/*.js'], languageOptions: { globals: globals.browser } },
   { files: ['apps/site/scripts/**/*.mjs'], languageOptions: { globals: globals.node } },
   // The demo's chrome shim is serialised into the page and runs in the browser.

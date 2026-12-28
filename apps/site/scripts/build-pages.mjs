@@ -33,7 +33,7 @@ function icon(name, cls = 'size-5') {
     .replace(/\n\s*/g, ' ')
 }
 
-const VENDORED_BRANDS = new Set(['microsoftedge', 'openai'])
+const VENDORED_BRANDS = new Set(['microsoftedge', 'openai', 'antigravity'])
 const brandIcon = (slug, cls = 'size-5') => {
   const path = VENDORED_BRANDS.has(slug) ? here(`assets/brands/${slug}.svg`) : here(`node_modules/simple-icons/icons/${slug}.svg`)
   return readFileSync(path, 'utf8')
@@ -48,6 +48,18 @@ const AI_TOOLS = [
   ['githubcopilot', 'GitHub Copilot'],
   ['claude', 'Claude'],
   ['openai', 'ChatGPT'],
+]
+
+// The same setups as Settings, AI in the extension (mcpClients.ts).
+const MCP_SERVER = 'https://github.com/haythamasalama/pr-sift/releases/latest/download/pr-sift-mcp.tgz'
+const mcpConfig = (extra = {}) =>
+  JSON.stringify({ mcpServers: { 'pr-sift': { ...extra, command: 'npx', args: ['-y', MCP_SERVER] } } }, null, 2)
+const MCP_CLIENTS = [
+  ['claude', 'Claude Code', 'Then run this once in a terminal', `claude mcp add pr-sift --scope user -- npx -y ${MCP_SERVER}`],
+  ['openai', 'Codex', 'Then run this once in a terminal', `codex mcp add pr-sift -- npx -y ${MCP_SERVER}`],
+  ['antigravity', 'Antigravity', 'Then run this once in a terminal', `agy mcp add pr-sift -- npx -y ${MCP_SERVER}`],
+  ['cursor', 'Cursor', 'Then add this to ~/.cursor/mcp.json', mcpConfig({ type: 'stdio' })],
+  ['githubcopilot', 'Copilot CLI', 'Then run this once in a terminal', `copilot mcp add pr-sift -- npx -y ${MCP_SERVER}`],
 ]
 
 const MARK = 'M22 28h56L57 53v20l-14-7V53L22 28Z'
@@ -139,6 +151,7 @@ const browsers = (cls = '') =>
 
 const NAV = [
   ['Notes', '#ai'],
+  ['MCP', '#mcp'],
   ['Features', '#features'],
   ['Guides', 'guides/'],
   ['Compare', 'compare/'],
@@ -198,6 +211,7 @@ function footer() {
       </div>
       ${column('Product', [
         ['Private notes', link() + '#ai'],
+        ['MCP server', link() + '#mcp'],
         ['Features', link() + '#features'],
         ['Changelog', link('changelog/')],
       ])}
@@ -390,6 +404,67 @@ const liveDemo = (live) => `<div id="try" class="mt-14 scroll-mt-24">
         </div>
       </div>`
 
+const MCP_TONES = { del: 'bg-del-bg text-del', attention: 'bg-attention-bg text-attention', muted: 'bg-raised text-muted' }
+
+const mcpReview = ({ title, viewed, total, reason, files, diff }) => `<div class="flex min-w-0 flex-col text-sm">
+            <div class="flex items-center gap-3 border-b border-line px-5 py-3">
+              ${logo('size-5 shrink-0')}<p class="min-w-0 flex-1 truncate font-medium">${esc(title)}</p>
+              <p class="shrink-0 text-muted tabular-nums"><span class="font-medium text-ink">${viewed.toLocaleString('en')}</span>/${total.toLocaleString('en')}</p>
+            </div>
+            <div class="h-0.5 bg-line"><div class="h-full bg-add" style="width:${((viewed / total) * 100).toFixed(1)}%"></div></div>
+            <p class="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-line bg-raised px-5 py-2.5">${icon('check-check', 'size-4 shrink-0 text-add')}<span class="font-medium">${viewed.toLocaleString('en')} files marked viewed</span><span class="text-muted">${esc(reason)}</span></p>
+            <p class="px-5 pt-4 pb-1.5 text-[13px] font-medium text-muted">${total - viewed} files left</p>
+            <ul class="pb-3">
+              ${files
+                .map((f) => {
+                  const at = f.path.lastIndexOf('/') + 1
+                  return `<li class="flex items-center gap-3 px-5 py-1.5"><span class="min-w-0 flex-1 truncate font-mono text-[13px]"><span class="hidden text-muted sm:inline lg:hidden xl:inline">${esc(f.path.slice(0, at))}</span>${esc(f.path.slice(at))}</span>${f.tag ? `<span class="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${MCP_TONES[f.tone]}">${esc(f.tag)}</span>` : ''}<span class="w-16 shrink-0 text-right font-mono text-xs"><span class="text-add">+${f.add}</span> <span class="text-del">−${f.del}</span></span></li>`
+                })
+                .join('\n              ')}
+            </ul>
+            <div class="mt-auto border-t border-line font-mono text-[13px] leading-6">
+              <p class="truncate border-b border-line bg-raised px-5 py-1.5 text-muted">${esc(diff.file)}</p>
+              <p class="flex bg-del-bg px-5"><span class="w-8 shrink-0 text-muted">${diff.line}</span><span class="w-4 shrink-0 text-del">−</span><span class="min-w-0 truncate">${esc(diff.removed)}</span></p>
+              <p class="flex bg-add-bg px-5"><span class="w-8 shrink-0 text-muted">${diff.line}</span><span class="w-4 shrink-0 text-add">+</span><span class="min-w-0 truncate">${esc(diff.added)}</span></p>
+            </div>
+          </div>`
+
+const mcpDemo = ({ chat, review, setup }) => `<div data-mcp class="mt-10">
+        <div role="group" aria-label="Your assistant" class="flex flex-wrap gap-2">
+          ${MCP_CLIENTS.map(([slug, name], i) => `<button type="button" data-mcp-tab="${i}" aria-pressed="${i === 0}" class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-line bg-paper px-3.5 py-2 text-sm font-medium text-muted transition-colors hover:text-ink aria-pressed:border-ink aria-pressed:text-ink">${brandIcon(slug, 'size-[18px]')}${esc(name)}</button>`).join('\n          ')}
+          <span class="inline-flex items-center gap-2 rounded-md border border-dashed border-line px-3.5 py-2 text-sm text-muted">${icon('plug', 'size-4')}Any MCP client</span>
+        </div>
+        <div class="mt-4 overflow-hidden rounded-xl border border-line bg-paper">
+          <div class="grid lg:grid-cols-2">
+            <div class="flex min-w-0 flex-col border-b border-line lg:border-r lg:border-b-0">
+              ${MCP_CLIENTS.map(([slug, name], i) => `<p data-mcp-pane="${i}"${i ? ' hidden' : ''} class="border-b border-line px-5 py-3 text-sm font-medium"><span class="flex items-center gap-2">${brandIcon(slug, 'size-5')}${esc(name)}</span></p>`).join('\n              ')}
+              <ol class="flex flex-1 flex-col justify-center gap-6 p-5 sm:p-6">
+                ${chat
+                  .map(
+                    ({ ask, answer }) => `<li class="flex flex-col gap-3">
+                  <p class="max-w-[85%] self-end rounded-lg bg-raised px-3.5 py-2">${esc(ask)}</p>
+                  <p class="max-w-[90%] leading-relaxed text-muted">${esc(answer)}</p>
+                </li>`,
+                  )
+                  .join('\n                ')}
+              </ol>
+            </div>
+            ${mcpReview(review)}
+          </div>
+          <div class="border-t border-line bg-raised px-5 py-4">
+            ${MCP_CLIENTS.map(
+              ([, , how, code], i) => `<div data-mcp-pane="${i}"${i ? ' hidden' : ''}>
+              <p class="text-sm text-muted">${esc(setup)} ${esc(how)}:</p>
+              <div class="mt-2.5 flex items-start gap-2 rounded-md border border-line bg-paper py-1.5 pr-1.5 pl-3.5">
+                <pre class="min-w-0 flex-1 py-1 font-mono text-[13px] leading-5 break-all whitespace-pre-wrap">${esc(code)}</pre>
+                <button type="button" data-mcp-copy aria-label="Copy" title="Copy" class="group flex size-7 shrink-0 cursor-pointer items-center justify-center rounded text-muted hover:bg-raised hover:text-ink">${icon('copy', 'size-4 group-data-done:hidden')}${icon('check', 'hidden size-4 text-add group-data-done:block')}</button>
+              </div>
+            </div>`,
+            ).join('\n            ')}
+          </div>
+        </div>
+      </div>`
+
 function homePage() {
   const h = home
   const demoTabs = `<div class="grid grid-cols-1 gap-8 lg:grid-cols-[18rem_1fr]" data-demo>
@@ -435,6 +510,17 @@ function homePage() {
         ${h.ai.steps.map(([ic, title, text], i) => `<li class="flex gap-3 bg-paper p-5 sm:last:col-span-2 lg:last:col-span-1"><span class="font-mono text-sm text-muted">${i + 1}</span><span>${icon(ic, 'size-[18px]')}<span class="mt-2 block font-medium">${esc(title)}</span><span class="text-muted">${esc(text)}</span></span></li>`).join('\n        ')}
       </ol>
       <div class="mt-10">${shot('ai-export', 'Copying notes for Codex, Cursor and Claude Code')}</div>`,
+    ],
+    [
+      'mcp',
+      `<div class="max-w-3xl">
+        <p class="flex items-center gap-3">${iconBox('message-square-code')}<span class="rounded-full border border-line px-2.5 py-0.5 text-sm font-medium text-muted">Beta</span></p>
+        ${h2(h.mcp.title, 'mt-5')}${lead(h.mcp.lead)}
+      </div>
+      ${mcpDemo(h.mcp)}
+      <ul class="mt-12 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+        ${h.mcp.points.map(([ic, title, text]) => `<li class="flex gap-3">${icon(ic, 'mt-0.5 size-[18px] shrink-0 text-muted')}<span><span class="block font-medium">${esc(title)}</span><span class="text-muted">${esc(text)}</span></span></li>`).join('\n        ')}
+      </ul>`,
     ],
     [
       'merge',

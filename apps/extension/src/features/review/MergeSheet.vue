@@ -33,11 +33,14 @@ const {
   info,
   canAct,
   method: initialMethod,
+  withoutAi = false,
 } = defineProps<{
   pr: PrRef
   info: PrInfo | null
   canAct: boolean
   method?: MergeMethod
+  /** Leaves AI co-authors out of this merge, also when the setting for it is off. */
+  withoutAi?: boolean
 }>()
 const emit = defineEmits<{ close: []; merged: [sha: string] }>()
 
@@ -99,7 +102,7 @@ function choose(value: MergeMethod) {
 async function load() {
   loadError.value = ''
   const settings = await getSettings()
-  leaveOut.value = settings.leaveOutCoAuthors
+  leaveOut.value = withoutAi || settings.leaveOutCoAuthors
   removed.value = settings.removedCoAuthors
   kept.value = settings.keptCoAuthors
   try {
