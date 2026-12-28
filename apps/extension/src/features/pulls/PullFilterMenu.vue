@@ -1,17 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ListFilter, X } from '@lucide/vue'
-import {
-  CHECK_CHOICES,
-  NO_PULL_FILTERS,
-  REVIEW_CHOICES,
-  pullFilterChoices,
-  pullFilterCount,
-  type PullFilterKind,
-  type PullFilters,
-  type PullItem,
-} from '@pr-sift/core'
+import { ListFilter } from '@lucide/vue'
+import { NO_PULL_FILTERS, pullFilterCount, type PullFilters, type PullItem } from '@pr-sift/core'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -24,50 +16,20 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { filterKinds, toggleFilter } from './filterKinds'
 
 const { pulls } = defineProps<{ pulls: PullItem[] }>()
 const model = defineModel<PullFilters>({ required: true })
 
-interface Choice {
-  value: string
-  label: string
-  count?: number
-  avatar?: string
-  color?: string
-}
-
-const kinds = computed<{ kind: PullFilterKind; name: string; choices: Choice[] }[]>(() => {
-  const { authors, labels } = pullFilterChoices(pulls)
-  return [
-    {
-      kind: 'author',
-      name: 'Author',
-      choices: authors.map((a) => ({ value: a.login, label: a.login, count: a.count, avatar: a.avatarUrl ?? '' })),
-    },
-    { kind: 'label', name: 'Label', choices: labels.map((l) => ({ value: l.name, label: l.name, count: l.count, color: l.color })) },
-    { kind: 'review', name: 'Review', choices: [...REVIEW_CHOICES] },
-    { kind: 'checks', name: 'Checks', choices: [...CHECK_CHOICES] },
-  ]
-})
-
+const kinds = computed(() => filterKinds(pulls))
 const count = computed(() => pullFilterCount(model.value))
-const active = computed(() =>
-  kinds.value.flatMap(({ kind, name, choices }) =>
-    model.value[kind].map((value) => ({ kind, name, ...(choices.find((c) => c.value === value) ?? { value, label: value }) }) as const),
-  ),
-)
-
-function toggle(kind: PullFilterKind, value: string, on: boolean) {
-  const others = model.value[kind].filter((v) => v !== value)
-  model.value = { ...model.value, [kind]: on ? [...others, value] : others }
-}
 </script>
 
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button size="sm" variant="outline"
-        ><ListFilter /> Filter<span v-if="count" class="text-muted-foreground">· {{ count }}</span></Button
+      <Button size="sm" variant="outline" :class="count ? 'border-foreground/60' : ''"
+        ><ListFilter /> Filter<Badge v-if="count" class="h-4 min-w-4 px-1 text-[11px] tabular-nums">{{ count }}</Badge></Button
       >
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" class="w-48">
@@ -78,7 +40,7 @@ function toggle(kind: PullFilterKind, value: string, on: boolean) {
             v-for="c in k.choices"
             :key="c.value"
             :model-value="model[k.kind].includes(c.value)"
-            @update:model-value="(v) => toggle(k.kind, c.value, !!v)"
+            @update:model-value="(v) => (model = toggleFilter(model, k.kind, c.value, !!v))"
             @select.prevent
           >
             <Avatar v-if="c.avatar !== undefined" class="size-4"
@@ -98,21 +60,4 @@ function toggle(kind: PullFilterKind, value: string, on: boolean) {
       </template>
     </DropdownMenuContent>
   </DropdownMenu>
-  <span
-    v-for="f in active"
-    :key="`${f.kind}:${f.value}`"
-    class="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-muted pr-1 pl-2 text-xs"
-  >
-    <span class="text-muted-foreground">{{ f.name }}</span>
-    <span v-if="f.color" class="size-1.5 rounded-full" :style="{ backgroundColor: `#${f.color}` }" />
-    {{ f.label }}
-    <Button
-      variant="ghost"
-      size="icon-xs"
-      class="size-5 text-muted-foreground"
-      :aria-label="`Remove the ${f.name.toLowerCase()} filter ${f.label}`"
-      @click="toggle(f.kind, f.value, false)"
-      ><X
-    /></Button>
-  </span>
 </template>

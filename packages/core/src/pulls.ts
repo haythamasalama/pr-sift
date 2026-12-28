@@ -114,6 +114,7 @@ export const REVIEW_CHOICES = [
   { value: 'approved', label: 'Approved' },
   { value: 'changes', label: 'Changes asked' },
   { value: 'draft', label: 'Draft' },
+  { value: 'conflicts', label: 'Conflicts' },
 ] as const
 
 export const CHECK_CHOICES = [
@@ -162,7 +163,7 @@ export function filterPulls(pulls: PullItem[], { text, show, filters, me }: Pull
     if (!showsPull(pull, show, me)) return false
     if (!picked('author', (login) => sameLogin(login, pull.author?.login))) return false
     if (!picked('label', (name) => pull.labels.some((label) => label.name === name))) return false
-    if (!picked('review', (value) => value === reviewChoice(pull))) return false
+    if (!picked('review', (value) => (value === 'conflicts' ? conflicts(pull) : value === reviewChoice(pull)))) return false
     if (!picked('checks', (value) => value === checkChoice(pull))) return false
     if (!words.length) return true
     const labels = pull.labels.map((label) => label.name).join(' ')
@@ -216,6 +217,30 @@ export function reviewPill(pull: PullItem, me?: string): PullPill {
   if (isMine(pull, me)) return { text: 'Waiting for review', tone: 'neutral', hint: 'Nobody has approved it yet' }
   return { text: 'Needs review', tone: 'attention', hint: 'Nobody has approved it yet' }
 }
+
+export interface PullFilterPick {
+  kind: PullFilterKind
+  value: string
+}
+
+/** What clicking the pill filters by. The failed checks and the conflicts it can name have filters of their own. */
+export function reviewPick(pull: PullItem, me?: string): PullFilterPick {
+  if (!pull.draft && pull.decision !== 'CHANGES_REQUESTED' && isMine(pull, me)) {
+    if (checksFailed(pull)) return { kind: 'checks', value: 'failed' }
+    if (conflicts(pull)) return { kind: 'review', value: 'conflicts' }
+  }
+  return { kind: 'review', value: reviewChoice(pull) }
+}
+
+export const checksPick = (pull: PullItem): PullFilterPick => ({ kind: 'checks', value: checkChoice(pull) })
+
+const isPicked = (filters: PullFilters, { kind, value }: PullFilterPick) => filters[kind].length === 1 && filters[kind][0] === value
+
+/** Clicking a value on a row shows only that one of its kind, and clicking it again shows everything. */
+export const pickPullFilter = (filters: PullFilters, pick: PullFilterPick): PullFilters => ({
+  ...filters,
+  [pick.kind]: isPicked(filters, pick) ? [] : [pick.value],
+})
 
 export function checksPill(pull: PullItem): PullPill | null {
   const choice = checkChoice(pull)

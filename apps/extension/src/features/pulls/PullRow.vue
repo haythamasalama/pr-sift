@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount } from 'vue'
 import { MessageSquare } from '@lucide/vue'
-import { checksPill, isMine, reviewPill, timeAgo, type PullItem } from '@pr-sift/core'
+import { checksPick, checksPill, isMine, reviewPick, reviewPill, timeAgo, type PullItem } from '@pr-sift/core'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePullList } from './context'
 import { TONE_DOT } from './tones'
+import FilterButton from './FilterButton.vue'
 import LabelChip from './LabelChip.vue'
 import OwnerIcon from './OwnerIcon.vue'
 import PullActions from './PullActions.vue'
@@ -39,33 +40,49 @@ onBeforeUnmount(leave)
 
 <template>
   <li
-    class="flex items-center gap-4 border-t border-accent pr-4 transition-colors first:border-t-0 hover:bg-muted/60"
+    class="relative flex items-center gap-4 border-t border-accent pr-4 transition-colors first:border-t-0 hover:bg-muted/60"
     :class="indent ? 'pl-10' : 'pl-4'"
   >
-    <a
-      :href="pull.url"
-      class="flex min-w-0 flex-1 items-center gap-4 text-foreground no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-      :class="compact ? 'py-1.5' : 'py-2.5'"
-      @click="onClick"
-      @pointerenter="linger"
-      @pointerleave="leave"
-    >
+    <div class="flex min-w-0 flex-1 items-center gap-4" :class="compact ? 'py-1.5' : 'py-2.5'">
       <div class="flex min-w-0 flex-1 flex-col" :class="compact ? 'gap-0.5' : 'gap-1'">
         <div class="flex min-w-0 items-center gap-2 overflow-hidden">
-          <span
-            class="truncate font-semibold"
-            :class="[compact ? 'text-[13px] leading-[18px]' : 'text-[15px] leading-5', pull.draft ? 'text-muted-foreground' : '']"
-            :title="pull.title"
-            >{{ pull.title }}</span
+          <!-- The link covers the row, so a click anywhere but on a filter or an action opens the pull request. -->
+          <a
+            :href="pull.url"
+            class="truncate font-semibold no-underline outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+            :class="[
+              compact ? 'text-[13px] leading-[18px]' : 'text-[15px] leading-5',
+              pull.draft ? 'text-muted-foreground' : 'text-foreground',
+            ]"
+            :title="`${pull.title}\n${pull.branch} into ${pull.base}`"
+            @click="onClick"
+            @pointerenter="linger"
+            @pointerleave="leave"
+            >{{ pull.title }}</a
           >
-          <template v-if="shown.labels"><LabelChip v-for="l in pull.labels" :key="l.name" :label="l" class="@max-3xl:hidden" /></template>
-          <StatusPill v-if="conflicts" tone="danger" title="It conflicts with the base branch">Conflicts</StatusPill>
+          <template v-if="shown.labels">
+            <FilterButton
+              v-for="l in pull.labels"
+              :key="l.name"
+              :by="{ kind: 'label', value: l.name }"
+              :name="`the label ${l.name}`"
+              class="rounded-full @max-3xl:hidden"
+              ><LabelChip :label="l"
+            /></FilterButton>
+          </template>
+          <FilterButton
+            v-if="conflicts"
+            :by="{ kind: 'review', value: 'conflicts' }"
+            name="conflicts"
+            title="It conflicts with the base branch"
+            ><StatusPill tone="danger">Conflicts</StatusPill></FilterButton
+          >
         </div>
         <div
           class="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-muted-foreground"
           :class="compact ? 'text-[11px]' : 'text-xs'"
         >
-          <span class="flex shrink-0 items-center gap-1.5 tabular-nums" :title="`${pull.branch} into ${pull.base}`">
+          <span class="flex shrink-0 items-center gap-1.5 tabular-nums">
             <OwnerIcon v-if="where === 'full'" :owner="pull.owner" />
             <span
               ><template v-if="where === 'full'">{{ pull.owner }}/</template><template v-if="where !== 'number'">{{ pull.repo }}</template
@@ -74,39 +91,48 @@ onBeforeUnmount(leave)
           </span>
           <!-- In a narrow list the status moves here, so the title keeps its room. -->
           <span v-if="shown.review || shown.checks" class="hidden items-center gap-1.5 @max-3xl:flex">
-            <span v-if="shown.checks && checks" class="size-[7px] rounded-full" :class="TONE_DOT[checks.tone]" :title="checks.hint" />
-            <StatusPill v-if="shown.review" :tone="review.tone" class="h-4 px-1.5 text-[11px]" :title="review.hint">{{
-              review.text
-            }}</StatusPill>
+            <FilterButton v-if="shown.checks && checks" :by="checksPick(pull)" :name="checks.hint" :title="checks.hint" class="p-1"
+              ><span class="size-[7px] rounded-full" :class="TONE_DOT[checks.tone]"
+            /></FilterButton>
+            <FilterButton v-if="shown.review" :by="reviewPick(pull, me)" :name="review.text" :title="review.hint"
+              ><StatusPill :tone="review.tone" class="h-4 px-1.5 text-[11px]">{{ review.text }}</StatusPill></FilterButton
+            >
           </span>
-          <span v-if="shown.author && pull.author" class="flex shrink-0 items-center gap-1.5">
+          <FilterButton
+            v-if="shown.author && pull.author"
+            :by="{ kind: 'author', value: pull.author.login }"
+            :name="`the author ${pull.author.login}`"
+            class="gap-1.5 hover:text-foreground hover:underline"
+          >
             <Avatar class="size-4"
               ><AvatarImage v-if="pull.author.avatarUrl" :src="pull.author.avatarUrl" alt="" /><AvatarFallback
                 class="text-[9px] uppercase"
                 >{{ pull.author.login.slice(0, 1) }}</AvatarFallback
               ></Avatar
             >{{ pull.author.login }}
-          </span>
-          <span v-if="shown.branch" class="min-w-[8ch] truncate font-mono text-[11px]" :title="pull.branch">{{ pull.branch }}</span>
+          </FilterButton>
+          <span v-if="shown.branch" class="min-w-[8ch] truncate font-mono text-[11px]">{{ pull.branch }}</span>
           <time v-if="shown.time" :datetime="pull.updatedAt" class="shrink-0">{{ updated }}</time>
           <span v-if="shown.size" class="shrink-0 tabular-nums @max-xl:hidden"
             ><span class="text-success-fg">+{{ pull.additions }}</span> <span class="text-destructive">−{{ pull.deletions }}</span></span
           >
-          <span v-if="shown.comments && pull.comments" class="flex shrink-0 items-center gap-1" :title="`${pull.comments} comments`"
-            ><MessageSquare class="size-3.5" />{{ pull.comments }}</span
+          <span v-if="shown.comments && pull.comments" class="flex shrink-0 items-center gap-1"
+            ><MessageSquare class="size-3.5" />{{ pull.comments }}<span class="sr-only"> comments</span></span
           >
         </div>
       </div>
       <span v-if="shown.review || shown.checks" class="flex w-44 shrink-0 items-center gap-2 text-xs @max-3xl:hidden">
         <span v-if="shown.checks" class="flex w-3 shrink-0 justify-center">
           <Skeleton v-if="!pull.state" class="size-[7px] rounded-full" />
-          <span v-else-if="checks" class="size-[7px] rounded-full" :class="TONE_DOT[checks.tone]" :title="checks.hint">
-            <span class="sr-only">{{ checks.hint }}</span>
-          </span>
+          <FilterButton v-else-if="checks" :by="checksPick(pull)" :name="checks.hint" :title="checks.hint" class="p-1">
+            <span class="size-[7px] rounded-full" :class="TONE_DOT[checks.tone]" />
+          </FilterButton>
         </span>
-        <StatusPill v-if="shown.review" :tone="review.tone" :title="review.hint">{{ review.text }}</StatusPill>
+        <FilterButton v-if="shown.review" :by="reviewPick(pull, me)" :name="review.text" :title="review.hint"
+          ><StatusPill :tone="review.tone">{{ review.text }}</StatusPill></FilterButton
+        >
       </span>
-    </a>
-    <PullActions :pull="pull" class="w-64 justify-end @max-3xl:w-auto @5xl:w-[21rem]" />
+    </div>
+    <PullActions :pull="pull" class="relative z-1 w-64 justify-end @max-3xl:w-auto @5xl:w-[21rem]" />
   </li>
 </template>

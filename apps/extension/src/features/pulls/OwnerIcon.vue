@@ -6,7 +6,7 @@ const { owner } = defineProps<{ owner: string }>()
 
 <template>
   <Avatar class="size-4 rounded-sm after:hidden">
-    <AvatarImage :src="`https://github.com/${encodeURIComponent(owner)}.png?size=40`" alt="" class="rounded-sm" />
+    <AvatarImage :src="`https://github.com/${encodeURIComponent(owner)}.png?size=64`" alt="" class="rounded-sm" />
     <AvatarFallback class="rounded-sm text-[10px] uppercase">{{ owner.slice(0, 1) }}</AvatarFallback>
   </Avatar>
 </template>

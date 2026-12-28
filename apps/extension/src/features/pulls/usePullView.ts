@@ -21,17 +21,17 @@ export const DEFAULT_VIEW: PullView = {
   folded: [],
 }
 
-export const GROUPINGS: Record<PullScope, { value: PullGrouping; label: string; hint: string }[]> = {
+export const GROUPINGS: Record<PullScope, { value: PullGrouping; label: string }[]> = {
   repo: [
-    { value: 'none', label: 'None', hint: 'One list.' },
-    { value: 'author', label: 'Author', hint: 'One group per author, biggest first.' },
-    { value: 'status', label: 'Status', hint: 'Needs review, Approved, Needs work, Draft.' },
+    { value: 'none', label: 'None' },
+    { value: 'author', label: 'Author' },
+    { value: 'status', label: 'Status' },
   ],
   all: [
-    { value: 'none', label: 'None', hint: 'One list. Each row says where it lives.' },
-    { value: 'owner', label: 'Owner', hint: 'One group per organization or person, biggest first.' },
-    { value: 'repo', label: 'Repository', hint: 'One group per repository, biggest first.' },
-    { value: 'status', label: 'Status', hint: 'Needs review, Approved, Needs work, Draft.' },
+    { value: 'none', label: 'None' },
+    { value: 'owner', label: 'Owner' },
+    { value: 'repo', label: 'Repository' },
+    { value: 'status', label: 'Status' },
   ],
 }
 
@@ -63,12 +63,14 @@ export function usePullView() {
   const hidden = computed(
     () => (Object.keys(DEFAULT_VIEW.shown) as PullDetail[]).filter((d) => DEFAULT_VIEW.shown[d] && !view.value.shown[d]).length,
   )
-  const isDefault = computed(() => JSON.stringify({ ...view.value, folded: [] }) === JSON.stringify(DEFAULT_VIEW))
+  const showsDefault = computed(() =>
+    (Object.keys(DEFAULT_VIEW.shown) as PullDetail[]).every((d) => DEFAULT_VIEW.shown[d] === view.value.shown[d]),
+  )
 
   return {
     view,
     hidden,
-    isDefault,
+    showsDefault,
     load,
     show: (detail: PullDetail, on: boolean) => change({ shown: { ...view.value.shown, [detail]: on } }),
     setDensity: (density: PullDensity) => change({ density }),
@@ -77,7 +79,7 @@ export function usePullView() {
       const others = view.value.folded.filter((key) => !keys.includes(key))
       change({ folded: on ? [...others, ...keys] : others })
     },
-    reset: () => change({ ...DEFAULT_VIEW, folded: view.value.folded }),
+    resetShown: () => change({ shown: DEFAULT_VIEW.shown }),
   }
 }
 

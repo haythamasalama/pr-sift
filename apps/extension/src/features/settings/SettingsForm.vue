@@ -62,6 +62,11 @@ const MERGE_METHODS: { value: MergeMethod; label: string; hint: string }[] = [
 
 const TAB_ICONS = { github: GithubMark, review: Eye, files: FolderTree, appearance: Palette, ai: Sparkles, about: BrandIcon }
 
+const AUTO_OPEN = [
+  { setting: 'autoOpen', id: 'settings-auto-open', label: 'Pull requests' },
+  { setting: 'autoOpenList', id: 'settings-auto-open-list', label: 'Pull request list' },
+] as const
+
 const hintOf = <T extends string>(options: { value: T; hint: string }[], value: T) => options.find((o) => o.value === value)?.hint ?? ''
 
 const { section, files, layout = 'tabs' } = defineProps<{ section?: SettingsSectionId; files?: PrFile[]; layout?: 'tabs' | 'page' }>()
@@ -260,39 +265,22 @@ defineExpose({ scrollToSection })
       description="How each review starts."
       area="files"
     >
-      <SettingsRow
-        label="Open PR Sift automatically"
-        description="Pull requests open straight in PR Sift. Close it to see GitHub's page."
-        control-id="settings-auto-open"
-        :is-new="isNew('auto-open')"
-      >
-        <Switch
-          id="settings-auto-open"
-          :model-value="settings.autoOpen"
-          @update:model-value="
-            (v) => {
-              update('autoOpen', v)
-              markSeen('auto-open')
-            }
-          "
-        />
-      </SettingsRow>
-      <SettingsRow
-        label="Open the pull request list automatically"
-        description="The same, on GitHub's pull requests pages."
-        control-id="settings-auto-open-list"
-        :is-new="isNew('auto-open-list')"
-      >
-        <Switch
-          id="settings-auto-open-list"
-          :model-value="settings.autoOpenList"
-          @update:model-value="
-            (v) => {
-              update('autoOpenList', v)
-              markSeen('auto-open-list')
-            }
-          "
-        />
+      <SettingsRow label="Open automatically" description="In place of GitHub's page." :is-new="isNew('auto-open-list')">
+        <div role="group" aria-label="Open automatically" class="flex flex-wrap gap-x-4 gap-y-2">
+          <div v-for="page in AUTO_OPEN" :key="page.setting" class="flex items-center gap-1.5">
+            <Checkbox
+              :id="page.id"
+              :model-value="settings[page.setting]"
+              @update:model-value="
+                (v) => {
+                  update(page.setting, v === true)
+                  markSeen('auto-open-list')
+                }
+              "
+            />
+            <FieldLabel :for="page.id" class="text-xs font-normal">{{ page.label }}</FieldLabel>
+          </div>
+        </div>
       </SettingsRow>
       <SettingsRow label="Hide files once viewed" description="The list gets shorter as you go." control-id="settings-review-mode">
         <Switch id="settings-review-mode" :model-value="settings.reviewMode" @update:model-value="(v) => update('reviewMode', v)" />

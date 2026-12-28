@@ -50,6 +50,13 @@ describe('PullListPanel', () => {
     expect(github.queries).toEqual([])
   })
 
+  it('names the repository it shows, with its owner’s picture', async () => {
+    const { wrapper } = await openList(LIST)
+    expect(wrapper.get('h1').text()).toBe('acme/shop')
+    expect(wrapper.get('header').text()).toContain('Pull requests·3 open·updated')
+    expect(wrapper.get('header [data-slot="avatar"]').text()).toBe('a')
+  })
+
   it('shows Approve and Merge only where you can use them', async () => {
     const { button } = await openList(LIST)
     expect(button(1, 'Approve')).toBeDefined()
@@ -83,6 +90,40 @@ describe('PullListPanel', () => {
     await search.trigger('keydown', { key: 'Escape' })
     expect(outside).toHaveBeenCalledOnce()
     document.removeEventListener('keydown', outside)
+  })
+
+  it('filters by the label, author or status clicked on a row, without opening it', async () => {
+    const labels = [{ name: 'bug', color: 'd73a4a' }]
+    const { wrapper, row, rows } = await openList([
+      pullItem(1, { labels, author: { login: 'samchen' } }),
+      pullItem(2, { author: { login: 'samchen' }, decision: 'APPROVED' }),
+      pullItem(3, { labels, author: { login: 'ninapark' } }),
+    ])
+    const click = (number: number, name: string) => row(number).get(`[aria-label="Filter by ${name}"]`).trigger('click')
+
+    await click(1, 'the label bug')
+    expect(rows()).toEqual([1, 3])
+    await click(3, 'the author ninapark')
+    expect(rows()).toEqual([3])
+    await click(3, 'the author ninapark')
+    await click(3, 'the label bug')
+    expect(rows()).toEqual([1, 2, 3])
+    await click(2, 'Approved')
+    expect(rows()).toEqual([2])
+    const bar = wrapper.get('[aria-label="Active filters"]')
+    expect(bar.text()).toContain('Showing 1 of 3')
+    expect(bar.text()).toContain('ReviewApproved')
+    expect(wrapper.find('[aria-label="Back to the list"]').exists()).toBe(false)
+
+    await row(2).get('a').trigger('click')
+    expect(wrapper.find('[aria-label="Back to the list"]').exists()).toBe(true)
+
+    await bar
+      .findAll('button')
+      .find((b) => b.text() === 'Clear all')!
+      .trigger('click')
+    expect(rows()).toEqual([1, 2, 3])
+    expect(wrapper.find('[aria-label="Active filters"]').exists()).toBe(false)
   })
 
   it('offers to clear the filters when nothing matches', async () => {

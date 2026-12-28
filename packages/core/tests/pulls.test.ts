@@ -5,9 +5,11 @@ import {
   checksPill,
   filterPulls,
   groupPulls,
+  pickPullFilter,
   pullFilterChoices,
   pullSections,
   pullStatus,
+  reviewPick,
   reviewPill,
   withMyReview,
   type PullItem,
@@ -108,6 +110,32 @@ describe('filterPulls', () => {
       ['bug', 2],
       ['feature', 1],
     ])
+  })
+})
+
+describe('filters clicked on a row', () => {
+  it('shows only that value, and everything when it is clicked again', () => {
+    const bug = { kind: 'label', value: 'bug' } as const
+    const filters = { ...NO_PULL_FILTERS, author: ['samchen'], label: ['feature', 'bug'] }
+    const picked = pickPullFilter(filters, bug)
+    expect(picked).toEqual({ ...NO_PULL_FILTERS, author: ['samchen'], label: ['bug'] })
+    expect(pickPullFilter(picked, bug).label).toEqual([])
+  })
+
+  it('picks a filter that keeps the row whose status was clicked', () => {
+    const me = 'samchen'
+    const rows = [
+      pull(1, { draft: true }),
+      pull(2, { author: { login: me }, state: { checks: 'FAILURE' } }),
+      pull(3, { author: { login: me }, state: { mergeable: 'CONFLICTING' } }),
+      pull(4, { decision: 'APPROVED' }),
+      pull(5, { waiting: true }),
+    ]
+    for (const row of rows) {
+      const filters = pickPullFilter(NO_PULL_FILTERS, reviewPick(row, me))
+      expect(numbers(filterPulls(rows, { text: '', show: 'all', filters, me }))).toContain(row.number)
+    }
+    expect(reviewPick(rows[2]!, me)).toEqual({ kind: 'review', value: 'conflicts' })
   })
 })
 

@@ -18,6 +18,7 @@ import {
   NO_PULL_FILTERS,
   filterPulls,
   groupPulls,
+  pickPullFilter,
   pullFilterCount,
   pullSections,
   showsPull,
@@ -48,7 +49,11 @@ import SettingsSheet from '../settings/SettingsSheet.vue'
 import type { SettingsSectionId } from '../settings/sections'
 import { settingsOpenerKey } from '../settings/useSettingsOpener'
 import { pullListKey } from './context'
+import OwnerIcon from './OwnerIcon.vue'
+import DensityToggle from './DensityToggle.vue'
+import PullFilterBar from './PullFilterBar.vue'
 import PullFilterMenu from './PullFilterMenu.vue'
+import PullGroupMenu from './PullGroupMenu.vue'
 import PullListSkeleton from './PullListSkeleton.vue'
 import PullTable, { type TableSection } from './PullTable.vue'
 import PullViewMenu from './PullViewMenu.vue'
@@ -112,6 +117,8 @@ function onSearchEscape(e: KeyboardEvent) {
   text.value = ''
 }
 const narrowed = computed(() => !!text.value.trim() || show.value !== 'all' || pullFilterCount(filters.value) > 0)
+// The tabs show what they narrow themselves.
+const filtering = computed(() => !!text.value.trim() || pullFilterCount(filters.value) > 0)
 
 // About a screen and a half of rows.
 const FIRST_ROWS = 20
@@ -150,6 +157,7 @@ provide(pullListKey, {
     void saveSetting('mergeMethod', method)
   },
   open: (pull) => (reviewing.value = pull),
+  pick: (filter) => (filters.value = pickPullFilter(filters.value, filter)),
   prefetch: (pull) => prefetchPr(refOf(pull)),
   reviewed: (pull, event) => reviewed(pull, REVIEWS[event]),
   finished,
@@ -183,7 +191,6 @@ useConnection({
   onBack: () => void refresh(),
 })
 
-const place = list.scope === 'all' ? 'github.com/pulls' : `${list.owner}/${list.repo}`
 const root = useTemplateRef<HTMLElement>('root')
 const onReturn = () => {
   now.value = Date.now()
@@ -229,15 +236,22 @@ watch(at, () => (now.value = Date.now()))
     :inert="!!reviewing"
   >
     <header class="flex min-h-14 shrink-0 items-center gap-3 border-b bg-sidebar px-4 py-2">
-      <span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+      <OwnerIcon v-if="list.scope === 'repo'" :owner="list.owner" class="size-7 rounded-md" />
+      <span v-else class="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
         <BrandMark class="size-4" />
       </span>
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h1 class="text-sm leading-5 font-semibold">Pull requests</h1>
+        <h1 class="truncate text-sm leading-5 font-semibold">
+          <template v-if="list.scope === 'repo'"
+            ><span class="font-normal text-muted-foreground">{{ list.owner }}/</span>{{ list.repo }}</template
+          >
+          <template v-else>All repositories</template>
+        </h1>
         <p class="flex h-4 items-center gap-1.5 text-xs text-muted-foreground">
-          <span class="truncate">{{ place }}</span>
+          <span class="truncate">Pull requests</span>
           <template v-if="page"
-            ><span aria-hidden="true">·</span><span class="shrink-0 tabular-nums">{{ page.total }} open</span></template
+            ><span aria-hidden="true">·</span><span class="shrink-0 tabular-nums">{{ page.total }} open</span
+            ><span aria-hidden="true">·</span><span class="shrink-0">updated {{ timeAgo(new Date(at).toISOString(), now) }}</span></template
           >
           <Skeleton v-else-if="status === 'loading' && connected !== false" class="h-2.5 w-12" />
         </p>
@@ -278,7 +292,7 @@ watch(at, () => (now.value = Date.now()))
       <LoadProblem v-else-if="status === 'error'" what="list" :failure="failure" :error="error" @retry="refresh" />
       <div v-else class="flex flex-col gap-3">
         <div class="flex flex-wrap items-center gap-3">
-          <InputGroup class="w-80 max-w-full">
+          <InputGroup class="w-64 max-w-full">
             <InputGroupAddon><Search /></InputGroupAddon>
             <InputGroupInput
               v-model="text"
@@ -293,9 +307,8 @@ watch(at, () => (now.value = Date.now()))
             <PullFilterMenu v-model="filters" :pulls="pulls" />
           </template>
           <Skeleton v-else class="h-7 w-80 max-w-full" />
-          <span class="ml-auto flex items-center gap-2">
+          <span class="ml-auto flex flex-wrap items-center gap-2">
             <template v-if="page">
-              <span class="text-xs text-muted-foreground">Updated {{ timeAgo(new Date(at).toISOString(), now) }}</span>
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -318,9 +331,20 @@ watch(at, () => (now.value = Date.now()))
                 <ChevronsUpDown v-if="allFolded" /><ChevronsDownUp v-else />
               </Button>
             </template>
-            <PullViewMenu :scope="list.scope" :store="store" />
+            <PullGroupMenu :model-value="how" :scope="list.scope" @update:model-value="(v) => store.groupBy(list.scope, v)" />
+            <DensityToggle :model-value="view.density" @update:model-value="store.setDensity" />
+            <PullViewMenu :store="store" />
           </span>
         </div>
+
+        <PullFilterBar
+          v-if="page && filtering"
+          v-model:filters="filters"
+          v-model:text="text"
+          :pulls="pulls"
+          :shown="visible.length"
+          @clear="clear"
+        />
 
         <PullListSkeleton v-if="!page" />
         <Empty v-else-if="!visible.length" class="mx-auto mt-12 max-w-md flex-none border-0">

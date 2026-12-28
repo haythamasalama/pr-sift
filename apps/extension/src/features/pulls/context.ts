@@ -1,5 +1,5 @@
 import { inject, type InjectionKey, type Ref } from 'vue'
-import type { MergeMethod, PullItem, ReviewEvent } from '@pr-sift/core'
+import type { MergeMethod, PullFilterPick, PullItem, ReviewEvent } from '@pr-sift/core'
 import type { PullView } from './usePullView'
 import type { Outcome } from './usePulls'
 
@@ -12,6 +12,8 @@ export interface PullListContext {
   outcomes: Ref<Map<string, Outcome>>
   pickMethod: (method: MergeMethod) => void
   open: (pull: PullItem) => void
+  /** Narrows the list to a label, an author or a status clicked on a row. */
+  pick: (filter: PullFilterPick) => void
   prefetch: (pull: PullItem) => void
   reviewed: (pull: PullItem, event: ReviewEvent) => void
   finished: (pull: PullItem, outcome: Outcome) => void
