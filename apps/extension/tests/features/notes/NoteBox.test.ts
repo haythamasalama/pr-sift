@@ -37,11 +37,11 @@ describe('NoteBox', () => {
   it('shows the API error when posting fails', async () => {
     const context = notesContext({
       canPost: shallowRef(true),
-      post: vi.fn(async () => Promise.reject(new Error('422: Line could not be resolved'))),
+      post: vi.fn(async () => Promise.reject(new Error('Line could not be resolved'))),
     })
     const wrapper = mountBox(context)
     await post(wrapper).trigger('click')
-    await vi.waitFor(() => expect(wrapper.text()).toContain('422: Line could not be resolved'))
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Line could not be resolved'))
   })
 
   it('hides the post button once posted', () => {

@@ -7,10 +7,8 @@ import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import { Spinner } from '@/components/ui/spinner'
 import { onStorageKey, openOptions, storageGet, storageRemove, storageSet } from '../../lib/extension'
-import { gh } from '../review/github'
-
-// A classic token with the repo scope works for organization repositories without an approval step.
-const CREATE_TOKEN_URL = 'https://github.com/settings/tokens/new?description=PR%20Sift&scopes=repo'
+import { CREATE_TOKEN_URL } from '../../lib/links'
+import { GhError, gh, reason } from '../review/github'
 
 // Inside GitHub's page the token field would sit in an open shadow root that page scripts can read, so the token is typed
 // on PR Sift's own options page and the review only shows the connection.
@@ -23,11 +21,12 @@ const visible = shallowRef(false)
 const notice = shallowRef('')
 const account = shallowRef<{ login: string; avatar?: string } | null>(null)
 const problem = shallowRef('')
+const rejected = shallowRef(false)
 const checking = shallowRef(false)
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
 
 const trimmed = computed(() => draft.value.trim())
-const showForm = computed(() => tokenEntry && (editing.value || !saved.value))
+const showForm = computed(() => tokenEntry && (editing.value || !saved.value || rejected.value))
 const changeToken = () => (tokenEntry ? (editing.value = true) : openOptions('token'))
 
 function adopt(value: string | undefined) {
@@ -47,22 +46,29 @@ async function verify(token: string) {
   const current = ++check
   account.value = null
   problem.value = ''
+  rejected.value = false
   checking.value = Boolean(token)
   if (!token) return
   try {
     const user = await gh<{ login: string; avatar_url?: string }>('/user')
     if (current === check) account.value = { login: user.login, avatar: avatarUrl(user.avatar_url) }
   } catch (e) {
-    if (current === check) problem.value = e instanceof Error ? e.message.replace(/^\d+: /, '') : String(e)
+    if (current !== check) return
+    rejected.value = e instanceof GhError && e.status === 401
+    problem.value = rejected.value
+      ? `It expired or was deleted on GitHub. ${tokenEntry ? 'Paste a new one to replace it.' : 'Add a new one to replace it.'}`
+      : reason(e)
   } finally {
     if (current === check) checking.value = false
   }
 }
 
 async function save() {
-  if (!trimmed.value) return
-  await storageSet({ token: trimmed.value })
-  saved.value = trimmed.value
+  // Saving empties the field through the storage listener, so the token is read once.
+  const token = trimmed.value
+  if (!token) return
+  await storageSet({ token })
+  saved.value = token
   draft.value = ''
   editing.value = false
   visible.value = false
@@ -93,12 +99,15 @@ onMounted(async () => adopt(await storageGet<string>('token')))
         <p class="flex items-center gap-1.5 text-sm font-medium">
           <template v-if="checking"><Spinner class="size-3.5" /> Checking your token…</template>
           <template v-else-if="account">Connected as @{{ account.login }}</template>
-          <template v-else><CircleAlert class="size-3.5 text-destructive" /> GitHub didn’t accept this token</template>
+          <template v-else
+            ><CircleAlert class="size-3.5 text-destructive" />
+            {{ rejected ? 'The saved token stopped working' : 'Could not check your token' }}</template
+          >
         </p>
         <p v-if="problem" class="text-xs text-muted-foreground">{{ problem }}</p>
       </div>
       <div class="flex gap-2">
-        <Button variant="outline" size="sm" @click="changeToken">Change</Button>
+        <Button v-if="!showForm" variant="outline" size="sm" @click="changeToken">Change</Button>
         <Button variant="outline" size="sm" @click="remove">Remove</Button>
       </div>
     </div>
@@ -126,7 +135,7 @@ onMounted(async () => adopt(await storageGet<string>('token')))
       </InputGroup>
       <div class="flex flex-wrap items-center gap-2">
         <Button type="submit" size="sm" :disabled="!trimmed">Connect</Button>
-        <Button v-if="saved" type="button" variant="outline" size="sm" @click="editing = false">Cancel</Button>
+        <Button v-if="editing" type="button" variant="outline" size="sm" @click="editing = false">Cancel</Button>
         <Button as-child variant="outline" size="sm">
           <a :href="CREATE_TOKEN_URL" target="_blank" rel="noopener noreferrer"><ExternalLink /> Create a token</a>
         </Button>

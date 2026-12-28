@@ -1,5 +1,5 @@
 import type { CommitSummary, MergeMethod, ReviewEvent, SquashMessageMode, SquashTitleMode } from '@pr-sift/core'
-import { GhError, gh } from './github'
+import { gh } from './github'
 import type { PrRef } from '../../lib/types'
 
 export interface MergeContext {
@@ -95,25 +95,4 @@ export async function merge(pr: PrRef, request: MergeRequest): Promise<string> {
     ...(request.method === 'rebase' ? {} : { commit_title: request.title, commit_message: request.message }),
   })
   return result.sha
-}
-
-export const TOKENS_URL = 'https://github.com/settings/tokens'
-
-// GitHub's own reason tells a missing permission apart from a repository the token cannot see or a pending SSO step.
-export function explain(error: unknown, action: 'review' | 'merge'): string {
-  if (error instanceof GhError && (error.status === 403 || error.status === 404)) {
-    const reason = error.message
-      .replace(/^\d+: /, '')
-      .replace(/\.$/, '')
-      .trim()
-    if (/saml|single sign-on|\bsso\b/i.test(reason))
-      return 'This organization uses single sign-on. On GitHub, open your token, choose Configure SSO and authorize the organization, then try again.'
-    const advice =
-      error.status === 404
-        ? 'Your token can’t see this repository. Use a classic token with the repo scope, then try again.'
-        : `Your token can’t ${action} here. Use a classic token with the repo scope, and check that you can ${action} in this repository.`
-    return reason && !/^(not found|request failed)$/i.test(reason) ? `${advice} GitHub said: “${reason}.”` : advice
-  }
-  if (error instanceof GhError && error.status === 409) return 'New commits were pushed. Refresh the review and try again.'
-  return error instanceof Error ? error.message.replace(/^\d+: /, '') : String(error)
 }

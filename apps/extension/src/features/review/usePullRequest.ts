@@ -1,7 +1,8 @@
 import { shallowRef } from 'vue'
 import { fetchProbe, loadPr, takePrefetched, type Loaded } from './pull'
 import { cachePr, readCachedPr } from './prCache'
-import { ConnectionError, type ConnectionFailure } from '../../lib/net'
+import { ConnectionError } from '../../lib/net'
+import { problemOf, type Problem } from './problem'
 import { prKey, type PrFile, type PrInfo, type PrRef, type Via } from '../../lib/types'
 
 export interface RefreshSummary {
@@ -33,9 +34,7 @@ export function usePullRequest() {
   const info = shallowRef<PrInfo | null>(null)
   const via = shallowRef<Via>('session')
   const status = shallowRef<'loading' | 'ready' | 'error'>('loading')
-  const error = shallowRef('')
-  /** Set when the load failed because of the connection rather than an answer from GitHub. */
-  const failure = shallowRef<ConnectionFailure | null>(null)
+  const problem = shallowRef<Problem | null>(null)
   const signature = shallowRef('')
   const headSha = shallowRef('')
   /** The review shows a saved copy and the fresh one has different changes, waiting for a refresh. */
@@ -56,8 +55,7 @@ export function usePullRequest() {
   }
 
   function fail(e: unknown) {
-    error.value = e instanceof Error ? e.message : String(e)
-    failure.value = e instanceof ConnectionError ? e.failure : null
+    problem.value = problemOf(e)
     status.value = 'error'
   }
 
@@ -75,8 +73,7 @@ export function usePullRequest() {
     outdated.value = false
     if (!quiet) {
       status.value = 'loading'
-      error.value = ''
-      failure.value = null
+      problem.value = null
     }
     const fresh = takePrefetched(pr) ?? loadPr(pr)
     fresh.catch(() => undefined)
@@ -84,14 +81,14 @@ export function usePullRequest() {
     if (current !== key) return
     if (cached) {
       apply(cached)
-      failure.value = null
+      problem.value = null
       status.value = 'ready'
     }
     try {
       const result = await fresh
       // An earlier try that still gets through is welcome, unless a later one already did.
       if (current !== key || (run !== runs && status.value === 'ready')) return
-      failure.value = null
+      problem.value = null
       void cachePr(pr, result)
       if (!cached || result.via !== cached.via) {
         apply(result)
@@ -156,5 +153,5 @@ export function usePullRequest() {
     }
   }
 
-  return { files, info, via, status, error, failure, headSha, outdated, load, lostConnection, hasUpdate, peek, refresh }
+  return { files, info, via, status, problem, headSha, outdated, load, lostConnection, hasUpdate, peek, refresh }
 }

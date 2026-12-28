@@ -1,5 +1,5 @@
 import { prState, summarizeChecks, type ChecksSummary, type PrState } from '@pr-sift/core'
-import { gh } from './github'
+import { gh, reason } from './github'
 import type { PrRef } from '../../lib/types'
 
 /** What GitHub says about a pull request's state, its merge and its checks, for the review header. */
@@ -99,7 +99,7 @@ export type StatusActionResult = { ok: true } | { ok: false; message: string }
 
 const failed = (e: unknown): StatusActionResult => ({
   ok: false,
-  message: e instanceof Error ? e.message.replace(/^\d+: /, '') : String(e),
+  message: reason(e),
 })
 
 export async function updateBranch(pr: PrRef, headSha: string): Promise<StatusActionResult> {
