@@ -19,6 +19,8 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Settings: "Open PR Sift automatically" is now one "Open automatically" row, with a choice for pull requests and one for
   the list.
 
+## 1.8.1 - 2026-12-28
+
 ### Fixed
 
 - Review: An error now says what went wrong and offers what fixes it. A token that expired or was deleted says so instead
