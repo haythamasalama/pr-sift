@@ -4,4 +4,6 @@ export const TOOL_ICON = 'size-[26px] rounded-sm text-muted-foreground hover:tex
 export const TRACK = 'gap-0.5 rounded-md bg-muted p-0.5'
 export const TRACK_ITEM =
   'h-[22px] min-w-0 rounded-sm px-2 text-xs data-[state=on]:bg-background data-[state=on]:shadow-xs dark:data-[state=on]:bg-accent [&_svg]:size-[13px]'
+// An empty box has to be seen on a plain row and on a ticked one, where the usual input border fades.
+export const TICK = 'border-muted-foreground/60'
 export const COUNT = 'h-4 min-w-4 rounded-sm px-1 text-[11px] leading-none tabular-nums'

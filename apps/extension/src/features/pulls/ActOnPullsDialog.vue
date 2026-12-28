@@ -63,7 +63,7 @@ async function confirm() {
         <DialogTitle>{{ verb }} {{ count }}?</DialogTitle>
         <DialogDescription>{{ about }}</DialogDescription>
       </DialogHeader>
-      <ul class="max-h-52 divide-y divide-accent overflow-y-auto rounded-md border text-sm">
+      <ul class="max-h-52 divide-y divide-border overflow-y-auto rounded-md border text-sm">
         <li v-for="pull in left" :key="pull.url" class="flex min-w-0 gap-2 px-3 py-2">
           <span class="shrink-0 text-muted-foreground tabular-nums">{{ nameOf(pull) }}</span>
           <span class="min-w-0 flex-1 truncate" :title="pull.title">{{ pull.title }}</span>

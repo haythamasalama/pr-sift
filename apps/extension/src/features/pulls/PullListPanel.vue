@@ -299,24 +299,26 @@ watch(at, () => (now.value = Date.now()))
     @keydown.esc="onEscape"
   >
     <header class="flex min-h-14 shrink-0 items-center gap-3 border-b bg-sidebar px-4 py-2">
-      <OwnerIcon v-if="list.scope === 'repo'" :owner="list.owner" class="size-7 rounded-md" />
-      <span v-else class="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-        <BrandMark class="size-4" />
+      <OwnerIcon v-if="list.scope === 'repo'" :owner="list.owner" class="size-9 rounded-md" />
+      <span v-else class="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+        <BrandMark class="size-5" />
       </span>
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h1 class="truncate text-sm leading-5 font-semibold">
+        <h1 class="truncate text-base leading-5 font-semibold">
           <template v-if="list.scope === 'repo'"
             ><span class="font-normal text-muted-foreground">{{ list.owner }}/</span>{{ list.repo }}</template
           >
           <template v-else>All repositories</template>
         </h1>
         <p class="flex h-4 items-center gap-1.5 text-xs text-muted-foreground">
-          <span class="truncate">Pull requests</span>
+          <GitPullRequest class="size-3.5 shrink-0" :class="page ? 'text-success-fg' : ''" />
           <template v-if="page"
-            ><span aria-hidden="true">·</span><span class="shrink-0 tabular-nums">{{ page.total }} open</span
-            ><span aria-hidden="true">·</span><span class="shrink-0">updated {{ timeAgo(new Date(at).toISOString(), now) }}</span></template
+            ><span class="shrink-0 font-medium text-foreground tabular-nums"
+              >{{ page.total }} open {{ page.total === 1 ? 'pull request' : 'pull requests' }}</span
+            ><span aria-hidden="true">·</span><span class="truncate">updated {{ timeAgo(new Date(at).toISOString(), now) }}</span></template
           >
-          <Skeleton v-else-if="status === 'loading' && connected !== false" class="h-2.5 w-12" />
+          <span v-else class="truncate">Pull requests</span>
+          <Skeleton v-if="!page && status === 'loading' && connected !== false" class="h-2.5 w-12" />
         </p>
       </div>
       <Button

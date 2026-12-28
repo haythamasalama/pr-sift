@@ -5,6 +5,7 @@ import { canActOnPull, type PullGroup, type PullItem, type PullScope } from '@pr
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Checkbox } from '@/components/ui/checkbox'
 import { usePullList } from './context'
+import { TICK } from './controls'
 import { TONE_DOT } from './tones'
 import OwnerIcon from './OwnerIcon.vue'
 import PullRow from './PullRow.vue'
@@ -60,6 +61,7 @@ const drawn = computed(() => {
         :class="i ? 'h-8 border-y border-border bg-muted/60' : 'h-9 border-b border-border'"
       >
         <Checkbox
+          :class="TICK"
           :model-value="section.ticked"
           :disabled="!section.items.length"
           :aria-label="`Select all: ${section.title}`"
@@ -77,7 +79,7 @@ const drawn = computed(() => {
           v-if="how !== 'none'"
           type="button"
           class="flex h-9 w-full items-center gap-2.5 bg-muted/40 px-4 text-left hover:bg-muted"
-          :class="[j ? 'border-t border-border' : '', group.open ? 'border-b border-b-accent' : '']"
+          :class="[j ? 'border-t border-border' : '', group.open ? 'border-b border-b-border' : '']"
           :aria-expanded="group.open"
           @click="emit('fold', group.foldKey, group.open)"
         >

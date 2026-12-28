@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePullList } from './context'
+import { TICK } from './controls'
 import { TONE_DOT } from './tones'
 import FilterButton from './FilterButton.vue'
 import LabelChip from './LabelChip.vue'
@@ -42,11 +43,12 @@ onBeforeUnmount(leave)
 
 <template>
   <li
-    class="relative flex items-center gap-4 border-t border-accent px-4 transition-colors first:border-t-0"
-    :class="selected.has(pull.url) ? 'bg-accent' : 'hover:bg-muted/60'"
+    class="relative flex items-center gap-4 border-t border-border px-4 transition-colors first:border-t-0"
+    :class="selected.has(pull.url) ? 'bg-accent shadow-[inset_2px_0_0_var(--primary)]' : 'hover:bg-muted/60'"
   >
     <span class="relative z-1 flex" :title="locked ? 'There is nothing for you to do on this one' : undefined">
       <Checkbox
+        :class="TICK"
         :model-value="selected.has(pull.url)"
         :disabled="locked || outcomes.has(pull.url)"
         :aria-label="`Select #${pull.number}`"

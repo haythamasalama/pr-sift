@@ -53,7 +53,7 @@ describe('PullListPanel', () => {
   it('names the repository it shows, with its owner’s picture', async () => {
     const { wrapper } = await openList(LIST)
     expect(wrapper.get('h1').text()).toBe('acme/shop')
-    expect(wrapper.get('header').text()).toContain('Pull requests·3 open·updated')
+    expect(wrapper.get('header').text()).toContain('3 open pull requests·updated')
     expect(wrapper.get('header [data-slot="avatar"]').text()).toBe('a')
   })
 
