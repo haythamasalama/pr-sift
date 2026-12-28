@@ -45,11 +45,11 @@ function github({ blocked = false, admin = false } = {}) {
   return chrome
 }
 
-function mountDialog(canAct = true, method?: 'squash' | 'merge' | 'rebase') {
+function mountDialog(canAct = true, method?: 'squash' | 'merge' | 'rebase', withoutAi = false) {
   const target = document.createElement('div')
   document.body.appendChild(target)
   return mount(MergeSheet, {
-    props: { pr: PR, info: { title: 'Ship invoices', base: 'main', head: 'feat/x' }, canAct, method },
+    props: { pr: PR, info: { title: 'Ship invoices', base: 'main', head: 'feat/x' }, canAct, method, withoutAi },
     global: { provide: { [portalTargetKey as symbol]: shallowRef(target) } },
     attachTo: document.body,
   })
@@ -59,6 +59,15 @@ const button = (text: string) => [...document.querySelectorAll('button')].find((
 const checked = (id: string) => document.querySelector(`#${id}`)?.getAttribute('aria-checked')
 
 describe('MergeSheet', () => {
+  it('leaves AI co-authors out when asked to, also with the setting off', async () => {
+    const { store } = github()
+    store.settings = { leaveOutCoAuthors: false }
+    mountDialog(true, 'squash', true)
+    await vi.waitFor(() => expect(document.querySelector('#co-author-0')).not.toBeNull())
+    const ai = [...document.querySelectorAll('label')].find((l) => l.textContent?.includes('Claude'))!
+    expect(checked(ai.getAttribute('for')!)).toBe('false')
+  })
+
   it('opens on the method picked on the button and explains co-authors outside a squash', async () => {
     github()
     mountDialog(true, 'merge')

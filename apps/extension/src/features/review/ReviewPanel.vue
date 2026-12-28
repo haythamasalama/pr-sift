@@ -70,6 +70,9 @@ import PushNotice, { type AfterRefresh, type IncomingPush } from './PushNotice.v
 import { freshnessKey, type Freshness } from './freshness'
 import { UPDATED_CHIP } from '../filters/useFileFilter'
 import { REVIEWS_URL } from '../../lib/updates'
+import AssistantNotice from '../assistant/AssistantNotice.vue'
+import McpTip from '../assistant/McpTip.vue'
+import { useAssistant } from '../assistant/useAssistant'
 import { coverPage } from '../../lib/coverPage'
 
 // back: the desktop app shows the panel as a page, so it leaves with a Back arrow instead of a close button.
@@ -131,7 +134,7 @@ const commitBanner = computed(() => {
     ? { what: `commit ${last.short}`, detail: `${last.message} · ${r.to + 1} of ${commitList.value.length}` }
     : { what: `commits ${first.short}..${last.short}`, detail: `${r.to - r.from + 1} of ${commitList.value.length} commits` }
 })
-const { viewed, isViewed, isStale, setViewed, setMany, clearAll, undo } = useViewed(computed(() => prKey(pr)))
+const { viewed, isViewed, isStale, setViewed, setMany, clearAll, undo, restore } = useViewed(computed(() => prKey(pr)))
 // Files a refresh brought in during this visit. Files changed since you viewed them come from the viewed marks themselves.
 const newFiles = shallowRef<ReadonlySet<string>>(new Set())
 const changedFiles = shallowRef<ReadonlySet<string>>(new Set())
@@ -527,6 +530,27 @@ async function goToFile(name: string) {
   await list.value?.scrollTo(name)
 }
 
+const reviewActions = useTemplateRef('actions')
+const assistant = useAssistant({
+  enabled: computed(() => settings.value.assistantAccess),
+  pr,
+  ready: computed(() => status.value === 'ready'),
+  files: prFiles,
+  info,
+  headSha,
+  pushWaiting,
+  notes: notesStore.notes,
+  viewed,
+  isViewed,
+  isStale,
+  setMany,
+  restore,
+  addNote: notesStore.add,
+  onlyFiles: filter.onlyFiles,
+  openMerge: (withoutAi) => reviewActions.value?.openMerge(withoutAi) ?? 'The review has not loaded yet',
+  goToFile,
+})
+
 function jumpToFolder(path: string) {
   if (path) list.value?.scrollToFolder(path)
   else main.value?.scrollTo({ top: 0 })
@@ -656,6 +680,7 @@ watch(
       <template #actions>
         <ReviewActions
           v-if="status === 'ready'"
+          ref="actions"
           v-model:method="mergeMethod"
           :pr="pr"
           :info="info"
@@ -735,6 +760,14 @@ watch(
       @next="nextUpdated"
       @dismiss="dismissAfterRefresh"
     />
+    <AssistantNotice
+      v-if="status === 'ready' && assistant.result.value"
+      :result="assistant.result.value"
+      :showing="assistant.showing.value"
+      @toggle-only="assistant.toggleOnly"
+      @undo="assistant.undo"
+      @dismiss="assistant.dismiss"
+    />
     <NoticeBar v-if="refreshNote">
       <template #icon><RefreshCw class="text-attention" /></template>
       {{ refreshNote }}
@@ -756,6 +789,7 @@ watch(
 
     <UpdateNotice />
     <AutoOpenTip v-if="status === 'ready'" :enabled="settings.autoOpen" />
+    <McpTip v-if="status === 'ready'" :connected="settings.assistantAccess" :auto-open="settings.autoOpen" />
 
     <ReviewSkeleton v-if="status === 'loading'" :compact="compact" :sidebar-width="sidebarWidth" />
 

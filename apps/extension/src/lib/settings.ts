@@ -27,6 +27,7 @@ export const DEFAULTS: Settings = {
   keptCoAuthors: [],
   showResolved: false,
   sidebarCollapsed: false,
+  assistantAccess: false,
   assistant: 'claude-code',
 }
 

@@ -133,6 +133,22 @@ if (features) {
   })
 }
 
+// The MCP section shows the chat header and the setup of the chosen assistant.
+const mcp = document.querySelector('[data-mcp]')
+mcp?.addEventListener('click', async (event) => {
+  const tab = event.target.closest('[data-mcp-tab]')
+  if (tab) {
+    for (const t of mcp.querySelectorAll('[data-mcp-tab]')) t.setAttribute('aria-pressed', String(t === tab))
+    for (const pane of mcp.querySelectorAll('[data-mcp-pane]')) pane.hidden = pane.dataset.mcpPane !== tab.dataset.mcpTab
+    return
+  }
+  const copy = event.target.closest('[data-mcp-copy]')
+  if (!copy) return
+  await navigator.clipboard.writeText(copy.previousElementSibling.textContent)
+  copy.dataset.done = ''
+  setTimeout(() => delete copy.dataset.done, 1800)
+})
+
 const menu = document.querySelector('[data-menu]')
 if (menu) {
   document.addEventListener('click', (event) => {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef } from 'vue'
-import { Eye, FolderTree, Palette } from '@lucide/vue'
+import { Eye, FolderTree, Palette, Sparkles } from '@lucide/vue'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import BrandLogo from '../components/BrandLogo.vue'
 import BrandIcon from '../components/BrandIcon.vue'
@@ -10,7 +11,7 @@ import { portalTargetKey } from '../lib/portal'
 import SettingsForm from '../features/settings/SettingsForm.vue'
 import { SETTINGS_TABS, TAB_OF, type SettingsSectionId, type SettingsTab } from '../features/settings/sections'
 
-const ICONS = { about: BrandIcon, github: GithubMark, review: Eye, files: FolderTree, appearance: Palette }
+const ICONS = { about: BrandIcon, github: GithubMark, review: Eye, files: FolderTree, appearance: Palette, ai: Sparkles }
 
 const { dark, rootAttrs, zoomStyle } = useAppearance()
 const section = (location.hash.slice(1) || undefined) as SettingsSectionId | undefined
@@ -66,7 +67,8 @@ onBeforeUnmount(() => window.removeEventListener('scroll', track))
             :aria-current="current === t.id ? 'true' : undefined"
             @click="go(t.id)"
           >
-            <component :is="ICONS[t.id]" class="size-4" />{{ t.label }}
+            <component :is="ICONS[t.id]" class="size-4" />{{ t.label
+            }}<Badge v-if="t.beta" variant="outline" class="h-4 px-1.5 text-[10px]">Beta</Badge>
           </Button>
         </nav>
         <main class="min-w-0">

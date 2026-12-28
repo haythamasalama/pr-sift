@@ -1,7 +1,7 @@
 {
   "name": "pr-sift-workspace",
   "private": true,
-  "version": "1.7.2",
+  "version": "1.7.3",
   "type": "module",
   "description": "Review big GitHub pull requests: filter files, track what you read, send private notes to your AI and merge without AI co-authors.",
   "author": "Haytham A. Salama (https://haythamasalama.me/)",
@@ -10,6 +10,7 @@
   "scripts": {
     "build": "pnpm --filter @pr-sift/extension build",
     "package": "pnpm --filter @pr-sift/extension package",
+    "package:mcp": "pnpm --filter pr-sift-mcp build && pnpm --filter pr-sift-mcp pack --out pr-sift-mcp.tgz",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",

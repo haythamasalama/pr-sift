@@ -49,7 +49,7 @@ afterEach(() => {
 describe('SettingsForm', () => {
   it('groups settings by what you want to do, starts on GitHub and keeps About last', async () => {
     const wrapper = await mountForm()
-    expect(wrapper.findAll('[role="tab"]').map((b) => b.text())).toEqual(['GitHub', 'Reviewing', 'Files', 'Appearance', 'About'])
+    expect(wrapper.findAll('[role="tab"]').map((b) => b.text())).toEqual(['GitHub', 'Reviewing', 'Files', 'Appearance', 'AIBeta', 'About'])
     const visible = () =>
       wrapper
         .findAll('section[data-section]')

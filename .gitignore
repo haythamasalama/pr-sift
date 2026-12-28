@@ -10,3 +10,4 @@ apps/site/public/
 apps/site/pages/
 apps/desktop/out/
 apps/desktop/release/
+*.tgz

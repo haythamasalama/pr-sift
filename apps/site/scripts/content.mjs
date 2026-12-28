@@ -166,6 +166,50 @@ export const home = {
       ['circle-check', 'Resolve', 'what got fixed. It leaves the diff and the next prompt, and you can reopen it.'],
     ],
   },
+  mcp: {
+    title: 'Talk to your AI about the review you have open',
+    lead: 'Connect the assistant you already use. It reads the same files you see, and what it does shows up in the review right away.',
+    chat: [
+      {
+        ask: 'What is in this pull request?',
+        answer: '1,893 files. In 1,776 of them only an import path moved. That leaves 117 to read.',
+      },
+      { ask: 'Mark the ones where only the path changed as viewed.', answer: 'Done, 1,776 files. Undo puts them back.' },
+      {
+        ask: 'What should I watch out for in the rest?',
+        answer: 'A permission check was removed in Kernel.php, line 11, and one migration drops a column.',
+      },
+    ],
+    review: {
+      title: 'Move models to the domain layer',
+      viewed: 1776,
+      total: 1893,
+      reason: 'only import paths changed',
+      files: [
+        { path: 'app/Http/Kernel.php', add: 1, del: 1, tag: 'Check removed', tone: 'del' },
+        { path: 'database/migrations/drop_legacy_total.php', add: 12, del: 0, tag: 'Drops a column', tone: 'attention' },
+        { path: 'app/Billing/Invoice.php', add: 84, del: 31, tag: '1 note', tone: 'muted' },
+        { path: 'app/Billing/Tax.php', add: 40, del: 12 },
+        { path: 'resources/js/invoice.ts', add: 27, del: 9 },
+        { path: 'config/services.php', add: 6, del: 2 },
+      ],
+      diff: {
+        file: 'app/Http/Kernel.php',
+        removed: "$this->authorize('manage', $order);",
+        added: '// checked in the domain layer',
+        line: 11,
+      },
+    },
+    points: [
+      ['chart-no-axes-column', 'Ask about the changes', 'Numbers, the most changed files, or any line you search for.'],
+      ['check-check', 'Clear the noise in one go', 'Describe a kind of change and every match is marked viewed.'],
+      ['eye', 'Know where to look', 'Removed checks, migrations, possible secrets and missing tests, with the line.'],
+      ['notebook-pen', 'Bring your notes along', 'It reads the private notes you wrote, and adds new ones when you ask.'],
+      ['git-merge', 'Merge without AI', 'Ask, and the merge window opens with AI co-authors left out. You press Merge.'],
+      ['shield-check', 'You stay in charge', 'Off until you turn it on. It can never comment, approve or merge.'],
+    ],
+    setup: 'First turn on Settings › AI › Connect an assistant.',
+  },
   openSource: {
     title: 'Built in the open',
     text: 'PR Sift is open source under MIT. Read the code, report a bug or send a pull request.',
@@ -180,14 +224,21 @@ export const home = {
   },
   privacy: {
     title: 'Your code stays in your browser',
-    text: 'No server, no account, no analytics. PR Sift only talks to GitHub.',
+    text: 'No account and no analytics. PR Sift only talks to GitHub, and to your own assistant if you connect one.',
   },
   faq: [
     ['Is PR Sift free?', 'Yes, for everyone, including at work. PR Sift is open source under the MIT license.'],
-    ['Does it send my code anywhere?', 'No. It only talks to GitHub. Notes go to your clipboard when you copy them.'],
+    [
+      'Does it send my code anywhere?',
+      'Not on its own. It only talks to GitHub, and notes go to your clipboard when you copy them. If you connect an assistant, the code you ask about goes to that assistant.',
+    ],
     [
       'Can PR Sift keep Claude or ChatGPT out of my commits?',
       'Yes. When you squash and merge from PR Sift, AI co-authors such as Claude, ChatGPT, Gemini and Copilot start unchecked, so the commit only credits the people you keep. You can edit the list in Settings.',
+    ],
+    [
+      'Can Claude, Codex or Antigravity work with the pull request I have open?',
+      'Yes, in beta. Connect one from Settings, AI. Cursor, Copilot CLI and any other assistant that runs MCP servers work too. It can answer questions about the changes, mark files as viewed and add private notes. It can never comment, approve or merge.',
     ],
     [
       'Do I need a GitHub token?',

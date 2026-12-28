@@ -8,6 +8,7 @@ const FILES = [
   'apps/extension/package.json',
   'apps/site/package.json',
   'packages/core/package.json',
+  'packages/mcp/package.json',
   'tools/capture/package.json',
 ]
 

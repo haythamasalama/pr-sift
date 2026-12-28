@@ -24,6 +24,8 @@ export function useFileFilter(
   const reviewMode = shallowRef(true)
   const shownOnly = shallowRef<string[]>([])
   const alwaysHidden = shallowRef<string[]>([])
+  /** Files picked by name, viewed and hidden ones too. */
+  const onlyFiles = shallowRef<ReadonlySet<string> | null>(null)
 
   const activePreset = computed(() => settings.value.presets.find((p) => p.name === presetName.value))
 
@@ -31,7 +33,8 @@ export function useFileFilter(
     const inPreset = activePreset.value ? matcher(activePreset.value.include) : () => true
     const q = query.value.trim().toLowerCase()
     const matchesQuery = (name: string) => !q || (q.startsWith('.') ? name.toLowerCase().endsWith(q) : name.toLowerCase().includes(q))
-    return files.value.filter((f) => inPreset(f.filename) && matchesQuery(f.filename))
+    const picked = (name: string) => onlyFiles.value?.has(name) ?? true
+    return files.value.filter((f) => picked(f.filename) && inPreset(f.filename) && matchesQuery(f.filename))
   })
 
   const stateOf = (key: string): ExtChip['state'] =>
@@ -118,12 +121,12 @@ export function useFileFilter(
     return (f: PrFile) => !presetShowsHidden && (byGlob(f.filename) || statuses.has(f.status))
   })
 
-  const isHidden = computed(() => (f: PrFile) => !shownOnly.value.some((k) => matches(f, k)) && hiddenByRules.value(f))
+  const isHidden = computed(() => (f: PrFile) => !onlyFiles.value && !shownOnly.value.some((k) => matches(f, k)) && hiddenByRules.value(f))
 
   const hiddenCount = computed(() => byChip.value.filter(isHidden.value).length)
   const candidates = computed(() => (showHidden.value ? byChip.value : byChip.value.filter((f) => !isHidden.value(f))))
   const inScopeKeys = (f: PrFile) => scopes.value.some((k) => matchesScope(f.filename, k))
-  const pool = computed(() => (reviewMode.value ? candidates.value.filter((f) => !isViewed(f)) : candidates.value))
+  const pool = computed(() => (reviewMode.value && !onlyFiles.value ? candidates.value.filter((f) => !isViewed(f)) : candidates.value))
   const inScope = computed(() => (scopes.value.length ? pool.value.filter(inScopeKeys) : pool.value))
   const scopedAll = computed(() => (scopes.value.length ? candidates.value.filter(inScopeKeys) : candidates.value))
   const viewedInView = computed(() => scopedAll.value.filter(isViewed))
@@ -148,6 +151,7 @@ export function useFileFilter(
       scopes.value.length > 0 ||
       query.value.trim().length > 0 ||
       presetName.value !== '' ||
+      onlyFiles.value !== null ||
       showHidden.value,
   )
 
@@ -173,6 +177,7 @@ export function useFileFilter(
     query.value = ''
     presetName.value = ''
     showHidden.value = false
+    onlyFiles.value = null
     alwaysHidden.value = []
     return options.persist === false ? Promise.resolve() : saveSetting('hiddenTypes', [])
   }
@@ -198,6 +203,7 @@ export function useFileFilter(
     scopes,
     showHidden,
     reviewMode,
+    onlyFiles,
     chips,
     hiddenCount,
     candidates,
