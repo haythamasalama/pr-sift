@@ -7,6 +7,8 @@ import type { Outcome } from './usePulls'
 export interface PullListContext {
   me: Ref<string | undefined>
   now: Ref<number>
+  /** False once GitHub's answer shows that nothing here runs CI. */
+  ci: Ref<boolean>
   view: Ref<PullView>
   method: Ref<MergeMethod>
   outcomes: Ref<Map<string, Outcome>>

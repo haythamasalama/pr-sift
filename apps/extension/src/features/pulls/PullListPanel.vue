@@ -61,6 +61,7 @@ import { TOOL_ICON } from './controls'
 import ActOnPullsDialog from './ActOnPullsDialog.vue'
 import ClosePullDialog from './ClosePullDialog.vue'
 import PullFilterBar from './PullFilterBar.vue'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import PullFilterMenu from './PullFilterMenu.vue'
 import PullGroupMenu from './PullGroupMenu.vue'
 import PullListSkeleton from './PullListSkeleton.vue'
@@ -96,6 +97,8 @@ const SHOWS: { value: PullShow; label: string }[] = [
   { value: 'mine', label: 'Mine' },
   { value: 'drafts', label: 'Drafts' },
 ]
+// While nothing is known yet the column stays, so it doesn't jump in for the many repositories that have CI.
+const ci = computed(() => pulls.value.some((pull) => pull.state?.checks) || pulls.value.every((pull) => !pull.state))
 const shows = computed(() =>
   SHOWS.map((option) => ({ ...option, count: pulls.value.filter((pull) => showsPull(pull, option.value, me.value)).length })),
 )
@@ -178,6 +181,7 @@ const refOf = (pull: PullItem) => ({ owner: pull.owner, repo: pull.repo, number:
 provide(pullListKey, {
   me,
   now,
+  ci,
   view,
   method: computed(() => settings.value.mergeMethod),
   outcomes,
@@ -354,7 +358,7 @@ watch(at, () => (now.value = Date.now()))
         </InputGroup>
         <template v-if="page">
           <SegmentedTabs v-model="show" :options="shows" label="Show" />
-          <PullFilterMenu v-model="filters" :pulls="pulls" />
+          <PullFilterMenu v-model="filters" :pulls="pulls" :ci="ci" />
         </template>
         <Skeleton v-else class="h-7 w-80 max-w-full" />
         <span class="ml-auto flex flex-wrap items-center gap-2.5">
@@ -384,7 +388,7 @@ watch(at, () => (now.value = Date.now()))
           </template>
           <PullGroupMenu :model-value="how" :scope="list.scope" @update:model-value="(v) => store.groupBy(list.scope, v)" />
           <DensityToggle :model-value="view.density" @update:model-value="store.setDensity" />
-          <PullViewMenu :store="store" />
+          <PullViewMenu :store="store" :ci="ci" />
         </span>
       </div>
 
@@ -434,7 +438,9 @@ watch(at, () => (now.value = Date.now()))
           </EmptyHeader>
           <Button v-if="narrowed" variant="outline" size="sm" @click="clear">Clear filters</Button>
         </Empty>
-        <PullTable v-else :sections="sections" :scope="list.scope" :limit="limit" @fold="(key, on) => store.fold([key], on)" />
+        <TooltipProvider v-else :delay-duration="200">
+          <PullTable :sections="sections" :scope="list.scope" :limit="limit" @fold="(key, on) => store.fold([key], on)" />
+        </TooltipProvider>
 
         <PullSelectionBar
           v-if="picked.length"

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount } from 'vue'
 import { MessageSquare } from '@lucide/vue'
-import { canActOnPull, checksPick, checksPill, isMine, reviewPick, reviewPill, timeAgo, type PullItem } from '@pr-sift/core'
+import { canActOnPull, isMine, reviewPick, reviewPill, timeAgo, type PullItem } from '@pr-sift/core'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePullList } from './context'
-import { TICK } from './controls'
-import { TONE_DOT } from './tones'
+import { CLICKABLE, TICK } from './controls'
+import ChecksIcon from './ChecksIcon.vue'
 import FilterButton from './FilterButton.vue'
 import LabelChip from './LabelChip.vue'
 import OwnerIcon from './OwnerIcon.vue'
@@ -17,11 +17,10 @@ import StatusPill from './StatusPill.vue'
 // `where` leaves out what the group heading already says.
 const { pull, where } = defineProps<{ pull: PullItem; where: 'full' | 'repo' | 'number' }>()
 
-const { me, now, view, outcomes, selected, select, open, prefetch } = usePullList()
+const { me, now, view, ci, outcomes, selected, select, open, prefetch } = usePullList()
 const shown = computed(() => view.value.shown)
 const compact = computed(() => view.value.density === 'compact')
 const review = computed(() => reviewPill(pull, me.value))
-const checks = computed(() => checksPill(pull))
 const conflicts = computed(() => pull.state?.mergeable === 'CONFLICTING' && !isMine(pull, me.value))
 const locked = computed(() => !canActOnPull(pull, me.value))
 const updated = computed(() => timeAgo(pull.updatedAt, now.value))
@@ -43,8 +42,9 @@ onBeforeUnmount(leave)
 
 <template>
   <li
-    class="relative flex items-center gap-4 border-t border-border px-4 transition-colors first:border-t-0"
-    :class="selected.has(pull.url) ? 'bg-accent shadow-[inset_2px_0_0_var(--primary)]' : 'hover:bg-muted/60'"
+    class="relative flex items-center gap-4 border-t px-4 transition-colors first:border-t-0 [[data-ticked]+&]:border-foreground/15"
+    :class="selected.has(pull.url) ? 'border-foreground/15 bg-accent' : 'border-border hover:bg-muted/60'"
+    :data-ticked="selected.has(pull.url) || undefined"
   >
     <span class="relative z-1 flex" :title="locked ? 'There is nothing for you to do on this one' : undefined">
       <Checkbox
@@ -79,7 +79,7 @@ onBeforeUnmount(leave)
               :by="{ kind: 'label', value: l.name }"
               :name="`the label ${l.name}`"
               class="rounded-full @max-3xl:hidden"
-              ><LabelChip :label="l"
+              ><LabelChip :label="l" :class="CLICKABLE"
             /></FilterButton>
           </template>
           <FilterButton
@@ -87,7 +87,7 @@ onBeforeUnmount(leave)
             :by="{ kind: 'review', value: 'conflicts' }"
             name="conflicts"
             title="It conflicts with the base branch"
-            ><StatusPill tone="danger">Conflicts</StatusPill></FilterButton
+            ><StatusPill tone="danger" :class="CLICKABLE">Conflicts</StatusPill></FilterButton
           >
         </div>
         <div
@@ -103,25 +103,25 @@ onBeforeUnmount(leave)
           </span>
           <!-- In a narrow list the status moves here, so the title keeps its room. -->
           <span v-if="shown.review || shown.checks" class="hidden items-center gap-1.5 @max-3xl:flex">
-            <FilterButton v-if="shown.checks && checks" :by="checksPick(pull)" :name="checks.hint" :title="checks.hint" class="p-1"
-              ><span class="size-[7px] rounded-full" :class="TONE_DOT[checks.tone]"
-            /></FilterButton>
+            <ChecksIcon v-if="shown.checks" :pull="pull" />
             <FilterButton v-if="shown.review" :by="reviewPick(pull, me)" :name="review.text" :title="review.hint"
-              ><StatusPill :tone="review.tone" class="h-4 px-1.5 text-[11px]">{{ review.text }}</StatusPill></FilterButton
+              ><StatusPill :tone="review.tone" class="h-4 px-1.5 text-[11px]" :class="CLICKABLE">{{
+                review.text
+              }}</StatusPill></FilterButton
             >
           </span>
           <FilterButton
             v-if="shown.author && pull.author"
             :by="{ kind: 'author', value: pull.author.login }"
             :name="`the author ${pull.author.login}`"
-            class="gap-1.5 hover:text-foreground hover:underline"
+            class="gap-1.5 hover:text-foreground"
           >
             <Avatar class="size-4"
               ><AvatarImage v-if="pull.author.avatarUrl" :src="pull.author.avatarUrl" alt="" /><AvatarFallback
                 class="text-[9px] uppercase"
                 >{{ pull.author.login.slice(0, 1) }}</AvatarFallback
               ></Avatar
-            >{{ pull.author.login }}
+            ><span :class="CLICKABLE">{{ pull.author.login }}</span>
           </FilterButton>
           <span v-if="shown.branch" class="min-w-[8ch] truncate font-mono text-[11px]">{{ pull.branch }}</span>
           <time v-if="shown.time" :datetime="pull.updatedAt" class="shrink-0">{{ updated }}</time>
@@ -133,15 +133,13 @@ onBeforeUnmount(leave)
           >
         </div>
       </div>
-      <span v-if="shown.review || shown.checks" class="flex w-44 shrink-0 items-center gap-2 text-xs @max-3xl:hidden">
-        <span v-if="shown.checks" class="flex w-3 shrink-0 justify-center">
-          <Skeleton v-if="!pull.state" class="size-[7px] rounded-full" />
-          <FilterButton v-else-if="checks" :by="checksPick(pull)" :name="checks.hint" :title="checks.hint" class="p-1">
-            <span class="size-[7px] rounded-full" :class="TONE_DOT[checks.tone]" />
-          </FilterButton>
-        </span>
-        <FilterButton v-if="shown.review" :by="reviewPick(pull, me)" :name="review.text" :title="review.hint"
-          ><StatusPill :tone="review.tone">{{ review.text }}</StatusPill></FilterButton
+      <span v-if="shown.checks && ci" class="flex w-6 shrink-0 justify-center @max-3xl:hidden">
+        <Skeleton v-if="!pull.state" class="size-4 rounded-full" />
+        <ChecksIcon v-else :pull="pull" />
+      </span>
+      <span v-if="shown.review" class="flex w-36 shrink-0 items-center text-xs @max-3xl:hidden">
+        <FilterButton :by="reviewPick(pull, me)" :name="review.text" :title="review.hint"
+          ><StatusPill :tone="review.tone" :class="CLICKABLE">{{ review.text }}</StatusPill></FilterButton
         >
       </span>
     </div>

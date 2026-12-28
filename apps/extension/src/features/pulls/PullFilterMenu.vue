@@ -19,10 +19,10 @@ import {
 import { COUNT, TOOL } from './controls'
 import { filterKinds, toggleFilter } from './filterKinds'
 
-const { pulls } = defineProps<{ pulls: PullItem[] }>()
+const { pulls, ci } = defineProps<{ pulls: PullItem[]; ci: boolean }>()
 const model = defineModel<PullFilters>({ required: true })
 
-const kinds = computed(() => filterKinds(pulls))
+const kinds = computed(() => filterKinds(pulls).filter(({ kind }) => ci || kind !== 'checks' || model.value.checks.length > 0))
 const count = computed(() => pullFilterCount(model.value))
 </script>
 

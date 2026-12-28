@@ -204,7 +204,7 @@ export interface PullPill {
   hint: string
 }
 
-/** The words beside the checks dot. On your own pull request they say what it needs from you. */
+/** What the review needs next. On your own pull request they say what it needs from you. */
 export function reviewPill(pull: PullItem, me?: string): PullPill {
   if (pull.draft) return { text: 'Draft', tone: 'neutral', hint: 'The author has not marked it ready for review yet' }
   if (pull.decision === 'CHANGES_REQUESTED')
@@ -244,9 +244,9 @@ export const pickPullFilter = (filters: PullFilters, pick: PullFilterPick): Pull
 
 export function checksPill(pull: PullItem): PullPill | null {
   const choice = checkChoice(pull)
-  if (choice === 'passed') return { text: 'Passed', tone: 'success', hint: 'Checks passed' }
-  if (choice === 'failed') return { text: 'Failed', tone: 'danger', hint: 'Checks failed' }
-  if (choice === 'running') return { text: 'Running', tone: 'attention', hint: 'Checks are running' }
+  if (choice === 'passed') return { text: 'Passed', tone: 'success', hint: 'CI checks passed' }
+  if (choice === 'failed') return { text: 'Failed', tone: 'danger', hint: 'CI checks failed' }
+  if (choice === 'running') return { text: 'Running', tone: 'attention', hint: 'CI checks are running' }
   return null
 }
 

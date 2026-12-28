@@ -6,7 +6,7 @@ import { Toggle } from '@/components/ui/toggle'
 import { TOOL } from './controls'
 import type { PullDetail, PullViewStore } from './usePullView'
 
-const { store } = defineProps<{ store: PullViewStore }>()
+const { store, ci } = defineProps<{ store: PullViewStore; ci: boolean }>()
 const { view, hidden, showsDefault } = store
 
 const DETAILS: { value: PullDetail; label: string }[] = [
@@ -16,7 +16,7 @@ const DETAILS: { value: PullDetail; label: string }[] = [
   { value: 'time', label: 'Last update' },
   { value: 'size', label: 'Lines changed' },
   { value: 'comments', label: 'Comments' },
-  { value: 'checks', label: 'Checks' },
+  { value: 'checks', label: 'CI checks' },
   { value: 'review', label: 'Review' },
 ]
 </script>
@@ -35,7 +35,7 @@ const DETAILS: { value: PullDetail; label: string }[] = [
       </div>
       <div role="group" aria-label="Show on each row" class="flex flex-wrap gap-1.5">
         <Toggle
-          v-for="d in DETAILS"
+          v-for="d in DETAILS.filter((detail) => ci || detail.value !== 'checks')"
           :key="d.value"
           size="sm"
           variant="outline"

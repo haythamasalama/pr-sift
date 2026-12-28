@@ -18,7 +18,7 @@ export function filterKinds(pulls: PullItem[]): { kind: PullFilterKind; name: st
     },
     { kind: 'label', name: 'Label', choices: labels.map((l) => ({ value: l.name, label: l.name, count: l.count, color: l.color })) },
     { kind: 'review', name: 'Review', choices: [...REVIEW_CHOICES] },
-    { kind: 'checks', name: 'Checks', choices: [...CHECK_CHOICES] },
+    { kind: 'checks', name: 'CI checks', choices: [...CHECK_CHOICES] },
   ]
 }
 

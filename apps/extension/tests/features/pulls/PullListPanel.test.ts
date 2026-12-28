@@ -77,6 +77,17 @@ describe('PullListPanel', () => {
     expect(button(1, 'Approved')).toBeDefined()
   })
 
+  it('shows the CI column only where a pull request runs CI, and filters by its result', async () => {
+    const { wrapper, row, rows } = await openList([pullItem(1, { state: { checks: 'SUCCESS' } }), pullItem(2, { state: {} })])
+    expect(wrapper.get('main').text()).toContain('CIStatus')
+    expect(row(2).find('[aria-label^="Filter by CI"]').exists()).toBe(false)
+    await row(1).get('[aria-label="Filter by CI checks passed"]').trigger('click')
+    expect(rows()).toEqual([1])
+
+    const without = await openList([pullItem(1, { state: {} })])
+    expect(without.wrapper.get('main').text()).not.toContain('CIStatus')
+  })
+
   it('searches, and Escape empties the search before it closes anything', async () => {
     const { wrapper, rows } = await openList(LIST)
     const search = wrapper.get<HTMLInputElement>('[aria-label="Filter pull requests"]')

@@ -22,11 +22,10 @@ export interface TableSection {
 // `limit` is how many rows to draw for now: the first screen shows at once and the rest follows when the page is idle.
 const { sections, scope, limit } = defineProps<{ sections: TableSection[]; scope: PullScope; limit: number }>()
 const emit = defineEmits<{ fold: [key: string, on: boolean] }>()
-const { me, view, outcomes, selected, select } = usePullList()
+const { me, view, ci, outcomes, selected, select } = usePullList()
 
 const how = computed(() => view.value.grouping[scope])
 const where = computed(() => (scope === 'repo' || how.value === 'repo' ? 'number' : how.value === 'owner' ? 'repo' : 'full'))
-const status = computed(() => view.value.shown.review || view.value.shown.checks)
 
 // One tick for a whole section, over the rows you can do something with.
 function ticks(section: TableSection) {
@@ -70,7 +69,8 @@ const drawn = computed(() => {
         /></Checkbox>
         <h2 class="flex-1">{{ section.title }} · {{ section.count }}</h2>
         <template v-if="!i">
-          <span v-if="status" class="w-44 @max-3xl:hidden">Status</span>
+          <span v-if="view.shown.checks && ci" class="w-6 text-center @max-3xl:hidden" title="Checks that run on the last commit">CI</span>
+          <span v-if="view.shown.review" class="w-36 @max-3xl:hidden">Status</span>
           <span class="w-64 text-right @max-3xl:hidden @5xl:w-[21rem]">Actions</span>
         </template>
       </div>

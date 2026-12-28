@@ -10,7 +10,8 @@ const TITLES = ['w-[62%]', 'w-[48%]', 'w-[70%]', 'w-[54%]', 'w-[40%]', 'w-[58%]'
       <Skeleton class="size-4" />
       <Skeleton class="h-2.5 w-28" />
       <span class="flex-1" />
-      <span class="w-44 @max-3xl:hidden"><Skeleton class="h-2.5 w-12" /></span>
+      <span class="flex w-6 justify-center @max-3xl:hidden"><Skeleton class="h-2.5 w-4" /></span>
+      <span class="w-36 @max-3xl:hidden"><Skeleton class="h-2.5 w-12" /></span>
       <span class="flex w-64 justify-end @max-3xl:hidden @5xl:w-[21rem]"><Skeleton class="h-2.5 w-14" /></span>
     </div>
     <div v-for="title in TITLES" :key="title" class="flex h-[61px] items-center gap-4 border-t border-border px-4 first-of-type:border-t-0">
@@ -24,10 +25,8 @@ const TITLES = ['w-[62%]', 'w-[48%]', 'w-[70%]', 'w-[54%]', 'w-[40%]', 'w-[58%]'
           <Skeleton class="h-2.5 w-14" />
         </div>
       </div>
-      <div class="flex w-44 items-center gap-2 @max-3xl:hidden">
-        <Skeleton class="size-2 rounded-full" />
-        <Skeleton class="h-5 w-[74px]" />
-      </div>
+      <div class="flex w-6 justify-center @max-3xl:hidden"><Skeleton class="size-4 rounded-full" /></div>
+      <div class="w-36 @max-3xl:hidden"><Skeleton class="h-5 w-[74px]" /></div>
       <div class="flex w-64 justify-end @max-3xl:hidden @5xl:w-[21rem]"><Skeleton class="h-8 w-28" /></div>
     </div>
   </div>
