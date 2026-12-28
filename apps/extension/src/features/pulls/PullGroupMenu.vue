@@ -10,6 +10,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { TOOL } from './controls'
 import { GROUPINGS } from './usePullView'
 
 const { scope } = defineProps<{ scope: PullScope }>()
@@ -20,7 +21,7 @@ const label = computed(() => GROUPINGS[scope].find((g) => g.value === model.valu
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button size="sm" variant="outline"
+      <Button size="xs" variant="outline" :class="TOOL"
         ><Layers /> <span class="text-muted-foreground">Group by</span> {{ label }}<ChevronDown class="text-muted-foreground"
       /></Button>
     </DropdownMenuTrigger>

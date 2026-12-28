@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { ChevronRight, Minus, Check } from '@lucide/vue'
-import { canClosePull, type PullGroup, type PullItem, type PullScope } from '@pr-sift/core'
+import { canActOnPull, type PullGroup, type PullItem, type PullScope } from '@pr-sift/core'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Checkbox } from '@/components/ui/checkbox'
 import { usePullList } from './context'
@@ -27,9 +27,9 @@ const how = computed(() => view.value.grouping[scope])
 const where = computed(() => (scope === 'repo' || how.value === 'repo' ? 'number' : how.value === 'owner' ? 'repo' : 'full'))
 const status = computed(() => view.value.shown.review || view.value.shown.checks)
 
-// One tick for a whole section, over the rows you may close.
+// One tick for a whole section, over the rows you can do something with.
 function ticks(section: TableSection) {
-  const items = section.groups.flatMap((g) => g.items).filter((p) => canClosePull(p, me.value) && !outcomes.value.has(p.url))
+  const items = section.groups.flatMap((g) => g.items).filter((p) => canActOnPull(p, me.value) && !outcomes.value.has(p.url))
   const on = items.filter((p) => selected.value.has(p.url)).length
   return { items, ticked: on === 0 ? false : on === items.length ? true : ('indeterminate' as const) }
 }

@@ -9,39 +9,34 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Spinner } from '@/components/ui/spinner'
 import { reason } from '../review/github'
 import { closePull } from './github'
+import { usePullBatch } from './usePullBatch'
 
 const props = defineProps<{ pulls: PullItem[] }>()
 const emit = defineEmits<{ cancel: []; closed: [pull: PullItem]; done: [] }>()
 
-// Kept as they were when asked: the list behind drops each one as it closes.
-const left = shallowRef(props.pulls)
 const many = props.pulls.length > 1
-const busy = shallowRef(false)
-const problems = shallowRef<string[]>([])
 const alsoBranch = shallowRef(false)
 const ownBranch = (pull: PullItem) => pull.canPush && pull.sameRepo
+// Kept as they were when asked: the list behind drops each one as it closes.
+const {
+  left,
+  busy,
+  problems,
+  nameOf: name,
+  run,
+} = usePullBatch(
+  props.pulls,
+  async (pull) => {
+    const kept = await closePull(pull, alsoBranch.value && ownBranch(pull))
+    emit('closed', pull)
+    return kept
+  },
+  reason,
+)
 const branches = computed(() => left.value.filter(ownBranch))
-const name = (pull: PullItem) => (new Set(props.pulls.map((p) => `${p.owner}/${p.repo}`)).size > 1 ? `${pull.repo}#` : '#') + pull.number
 
 async function confirm() {
-  busy.value = true
-  const failed: PullItem[] = []
-  const said: string[] = []
-  // One at a time: GitHub refuses a burst of changes.
-  for (const pull of left.value) {
-    try {
-      const kept = await closePull(pull, alsoBranch.value && ownBranch(pull))
-      if (kept) said.push(many ? `${name(pull)}: ${kept}` : kept)
-      emit('closed', pull)
-    } catch (e) {
-      failed.push(pull)
-      said.push(many ? `${name(pull)}: ${reason(e)}` : reason(e))
-    }
-  }
-  busy.value = false
-  left.value = failed
-  problems.value = said
-  if (!said.length) emit('done')
+  if (await run()) emit('done')
 }
 </script>
 
@@ -57,7 +52,7 @@ async function confirm() {
         >
         <DialogDescription v-else>Something is left to do on GitHub.</DialogDescription>
       </DialogHeader>
-      <ul v-if="many && left.length" class="max-h-48 divide-y divide-accent overflow-y-auto rounded-md border text-sm">
+      <ul v-if="many && left.length" class="max-h-52 divide-y divide-accent overflow-y-auto rounded-md border text-sm">
         <li v-for="pull in left" :key="pull.url" class="flex flex-col gap-0.5 px-3 py-2">
           <span class="flex min-w-0 gap-2"
             ><span class="shrink-0 text-muted-foreground tabular-nums">{{ name(pull) }}</span
@@ -75,7 +70,9 @@ async function confirm() {
       </label>
       <Alert v-if="problems.length" variant="destructive">
         <CircleAlert />
-        <AlertDescription class="whitespace-pre-line">{{ problems.join('\n') }}</AlertDescription>
+        <AlertDescription class="whitespace-pre-line">{{
+          problems.map(({ pull, text }) => (many ? `${name(pull)}: ${text}` : text)).join('\n')
+        }}</AlertDescription>
       </Alert>
       <DialogFooter>
         <Button variant="outline" :disabled="busy" @click="emit('cancel')">{{ left.length ? 'Cancel' : 'Done' }}</Button>

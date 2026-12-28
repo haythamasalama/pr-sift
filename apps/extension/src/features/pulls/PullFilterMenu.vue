@@ -16,6 +16,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { COUNT, TOOL } from './controls'
 import { filterKinds, toggleFilter } from './filterKinds'
 
 const { pulls } = defineProps<{ pulls: PullItem[] }>()
@@ -28,10 +29,8 @@ const count = computed(() => pullFilterCount(model.value))
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button size="sm" variant="outline" :class="count ? 'border-foreground/60' : ''"
-        ><ListFilter /> Filter<Badge v-if="count" class="h-[18px] min-w-[18px] rounded-full px-1.5 text-[11px] leading-none tabular-nums">{{
-          count
-        }}</Badge></Button
+      <Button size="xs" variant="outline" :class="[TOOL, count ? 'border-foreground/60' : '']"
+        ><ListFilter /> Filter<Badge v-if="count" :class="COUNT">{{ count }}</Badge></Button
       >
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" class="w-48">

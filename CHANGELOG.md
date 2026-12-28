@@ -10,7 +10,7 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Review: PR Sift now opens on GitHub's pull requests pages too. One repository's list, or every repository on
   github.com/pulls, with what waits for you first. Search, filter by author, label, review and checks, or click one of
   them on a row to filter by it. Group by author, status, owner or repository, and approve, merge or close from the row.
-  Tick several to close them at once, where you are allowed to.
+  Tick several to approve them with one comment, merge or close them at once, where you are allowed to.
   Opening one shows its review with Back, Previous and Next. Needs a GitHub token. It opens from the PR Sift button, or by
   itself when "Pull request list" is on under Open automatically in settings, off by default.
 

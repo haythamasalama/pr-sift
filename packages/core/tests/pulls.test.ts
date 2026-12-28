@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   NO_PULL_FILTERS,
+  canActOnPull,
+  canApprovePull,
   canMergeNow,
   checksPill,
   filterPulls,
@@ -170,6 +172,17 @@ describe('pills', () => {
     expect(own({})).toBe('Waiting for review')
   })
   it('have no checks dot without checks', () => expect(checksPill(pull(1, { state: {} }))).toBeNull())
+})
+
+describe('canApprovePull', () => {
+  it('leaves out your own, drafts and what you approved, until a new review is asked of you', () => {
+    expect(canApprovePull(pull(1), 'me')).toBe(true)
+    expect(canApprovePull(pull(1, { author: { login: 'me' } }), 'me')).toBe(false)
+    expect(canApprovePull(pull(1, { draft: true }), 'me')).toBe(false)
+    expect(canApprovePull(pull(1, { myReview: 'APPROVED' }), 'me')).toBe(false)
+    expect(canApprovePull(pull(1, { myReview: 'APPROVED', waiting: true }), 'me')).toBe(true)
+    expect(canActOnPull(pull(1, { myReview: 'APPROVED', canPush: false }), 'me')).toBe(false)
+  })
 })
 
 describe('canMergeNow', () => {

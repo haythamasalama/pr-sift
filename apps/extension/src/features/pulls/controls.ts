@@ -1,0 +1,7 @@
+// The same shapes as the review's filter bar, so the two screens read as one in every theme.
+export const TOOL = 'h-[26px] gap-[5px] rounded-sm px-2 text-xs font-normal shadow-none [&_svg]:size-[13px]'
+export const TOOL_ICON = 'size-[26px] rounded-sm text-muted-foreground hover:text-foreground [&_svg]:size-[13px]'
+export const TRACK = 'gap-0.5 rounded-md bg-muted p-0.5'
+export const TRACK_ITEM =
+  'h-[22px] min-w-0 rounded-sm px-2 text-xs data-[state=on]:bg-background data-[state=on]:shadow-xs dark:data-[state=on]:bg-accent [&_svg]:size-[13px]'
+export const COUNT = 'h-4 min-w-4 rounded-sm px-1 text-[11px] leading-none tabular-nums'

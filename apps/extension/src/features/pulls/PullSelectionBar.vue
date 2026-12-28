@@ -1,13 +1,45 @@
 <script setup lang="ts">
-import { GitPullRequestClosed, X } from '@lucide/vue'
+import { computed } from 'vue'
+import { Check, GitMerge, GitPullRequestClosed, X } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 
-defineProps<{ count: number }>()
-const emit = defineEmits<{ close: []; clear: [] }>()
+/** How many of the ticked rows each action works on. */
+const { count, approve, merge, close } = defineProps<{ count: number; approve: number; merge: number; close: number }>()
+const emit = defineEmits<{ approve: []; merge: []; close: []; clear: [] }>()
+
+// The number shows only when an action leaves some of the ticked rows out.
+const some = (n: number) => (n && n < count ? n : '')
+// All three keep their place, so what a tick can do is always in sight; one that can't be used says why.
+const actions = computed(() => [
+  {
+    name: 'Approve',
+    icon: Check,
+    n: approve,
+    variant: approve ? ('success' as const) : ('outline' as const),
+    title: approve ? 'Approve, with a comment if you like' : 'Nothing here for you to approve: your own, a draft, or already approved',
+    run: () => emit('approve'),
+  },
+  {
+    name: 'Merge',
+    icon: GitMerge,
+    n: merge,
+    variant: merge && !approve ? ('success' as const) : ('outline' as const),
+    title: merge ? 'Merge' : 'GitHub can’t merge any of these right now',
+    run: () => emit('merge'),
+  },
+  {
+    name: 'Close',
+    icon: GitPullRequestClosed,
+    n: close,
+    variant: 'outline' as const,
+    title: close ? 'Close without merging' : 'You can’t close any of these',
+    run: () => emit('close'),
+  },
+])
 </script>
 
 <template>
-  <!-- Floats over the list while rows are ticked, so the action stays in reach. -->
+  <!-- Floats over the list while rows are ticked, so the actions stay in reach. -->
   <div
     role="region"
     aria-label="Selected pull requests"
@@ -15,9 +47,17 @@ const emit = defineEmits<{ close: []; clear: [] }>()
   >
     <span role="status" class="font-semibold whitespace-nowrap tabular-nums">{{ count }} selected</span>
     <span class="h-5 w-px shrink-0 bg-border" aria-hidden="true" />
-    <Button size="sm" variant="destructive" @click="emit('close')"
-      ><GitPullRequestClosed /> Close {{ count === 1 ? 'pull request' : `${count} pull requests` }}</Button
-    >
+    <div class="flex items-center gap-2">
+      <span v-for="action in actions" :key="action.name" class="flex" :title="action.title">
+        <Button
+          :variant="action.variant"
+          :disabled="!action.n"
+          :class="['px-3 text-[13px]', action.name === 'Close' && action.n ? 'text-destructive hover:text-destructive' : '']"
+          @click="action.run"
+          ><component :is="action.icon" /> {{ action.name }} <span v-if="some(action.n)" class="tabular-nums">{{ action.n }}</span></Button
+        >
+      </span>
+    </div>
     <Button size="icon-sm" variant="ghost" class="text-muted-foreground" aria-label="Clear the selection" @click="emit('clear')"
       ><X
     /></Button>

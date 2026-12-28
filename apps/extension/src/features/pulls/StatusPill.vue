@@ -7,5 +7,5 @@ defineProps<{ tone: PullTone }>()
 </script>
 
 <template>
-  <Badge variant="secondary" class="rounded-md font-normal" :class="TONE_PILL[tone]"><slot /></Badge>
+  <Badge variant="secondary" class="rounded-full font-medium" :class="TONE_PILL[tone]"><slot /></Badge>
 </template>

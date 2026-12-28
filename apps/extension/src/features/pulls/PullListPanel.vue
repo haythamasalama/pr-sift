@@ -18,6 +18,9 @@ import {
 } from '@lucide/vue'
 import {
   NO_PULL_FILTERS,
+  canApprovePull,
+  canClosePull,
+  canMergeNow,
   filterPulls,
   groupPulls,
   pickPullFilter,
@@ -54,6 +57,8 @@ import { settingsOpenerKey } from '../settings/useSettingsOpener'
 import { pullListKey } from './context'
 import OwnerIcon from './OwnerIcon.vue'
 import DensityToggle from './DensityToggle.vue'
+import { TOOL_ICON } from './controls'
+import ActOnPullsDialog from './ActOnPullsDialog.vue'
 import ClosePullDialog from './ClosePullDialog.vue'
 import PullFilterBar from './PullFilterBar.vue'
 import PullFilterMenu from './PullFilterMenu.vue'
@@ -96,7 +101,17 @@ const shows = computed(() =>
 )
 const visible = computed(() => filterPulls(pulls.value, { text: text.value, show: show.value, filters: filters.value, me: me.value }))
 const { picked, selected, select, clear: unselect } = usePullSelection(visible, me, outcomes)
-const closing = shallowRef<PullItem[]>([])
+const usable = computed(() => ({
+  approve: picked.value.filter((pull) => canApprovePull(pull, me.value)),
+  merge: picked.value.filter(canMergeNow),
+  close: picked.value.filter((pull) => canClosePull(pull, me.value)),
+}))
+// What was asked about stays as it was: the rows behind change as each one is done.
+const asking = shallowRef<{ action: 'approve' | 'merge' | 'close'; pulls: PullItem[]; skipped: number } | null>(null)
+const ask = (action: 'approve' | 'merge' | 'close') => {
+  const chosen = usable.value[action]
+  asking.value = { action, pulls: chosen, skipped: picked.value.length - chosen.length }
+}
 // Escape drops the selection first, and only then closes the list.
 function onEscape(e: KeyboardEvent) {
   if (!picked.value.length) return
@@ -321,6 +336,66 @@ watch(at, () => (now.value = Date.now()))
       <Button variant="ghost" size="icon" class="text-muted-foreground" aria-label="Close" @click="emit('close')"><X /></Button>
     </header>
 
+    <!-- One strip under the header, as in the review. -->
+    <div v-if="connected !== false && status !== 'error'" class="flex shrink-0 flex-col border-b bg-sidebar">
+      <div class="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 sm:px-4">
+        <InputGroup class="h-7 w-60 max-w-full rounded-md bg-background shadow-none">
+          <InputGroupAddon><Search class="size-3.5" /></InputGroupAddon>
+          <InputGroupInput
+            v-model="text"
+            class="text-xs md:text-xs"
+            placeholder="Filter by title, branch, author"
+            aria-label="Filter pull requests"
+            :disabled="!page"
+            @keydown.esc="onSearchEscape"
+          />
+        </InputGroup>
+        <template v-if="page">
+          <SegmentedTabs v-model="show" :options="shows" label="Show" />
+          <PullFilterMenu v-model="filters" :pulls="pulls" />
+        </template>
+        <Skeleton v-else class="h-7 w-80 max-w-full" />
+        <span class="ml-auto flex flex-wrap items-center gap-2.5">
+          <template v-if="page">
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              :class="TOOL_ICON"
+              aria-label="Refresh"
+              title="Refresh"
+              :disabled="loading"
+              @click="refresh"
+            >
+              <RefreshCw :class="loading ? 'animate-spin' : ''" />
+            </Button>
+            <Button
+              v-if="foldKeys.length"
+              variant="ghost"
+              size="icon-xs"
+              :class="TOOL_ICON"
+              :aria-label="allFolded ? 'Expand all' : 'Collapse all'"
+              :title="allFolded ? 'Expand all' : 'Collapse all'"
+              @click="store.fold(foldKeys, !allFolded)"
+            >
+              <ChevronsUpDown v-if="allFolded" /><ChevronsDownUp v-else />
+            </Button>
+          </template>
+          <PullGroupMenu :model-value="how" :scope="list.scope" @update:model-value="(v) => store.groupBy(list.scope, v)" />
+          <DensityToggle :model-value="view.density" @update:model-value="store.setDensity" />
+          <PullViewMenu :store="store" />
+        </span>
+      </div>
+
+      <PullFilterBar
+        v-if="page && filtering"
+        v-model:filters="filters"
+        v-model:text="text"
+        :pulls="pulls"
+        :shown="visible.length"
+        @clear="clear"
+      />
+    </div>
+
     <AutoOpenTip v-if="connected && page" setting="autoOpenList" :enabled="settings.autoOpenList" />
     <NoticeBar v-if="page && notice" :title="notice.title">
       <template #icon><component :is="notice.icon" :class="notice.tone" /></template>
@@ -331,7 +406,7 @@ watch(at, () => (now.value = Date.now()))
       </template>
     </NoticeBar>
 
-    <main class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+    <main class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-4">
       <Empty v-if="connected === false" class="mx-auto mt-16 max-w-md flex-none border-0">
         <EmptyHeader>
           <EmptyMedia variant="icon"><KeyRound /></EmptyMedia>
@@ -349,61 +424,6 @@ watch(at, () => (now.value = Date.now()))
         @retry="refresh"
       />
       <div v-else class="flex flex-col gap-3">
-        <div class="flex flex-wrap items-center gap-3">
-          <InputGroup class="w-64 max-w-full">
-            <InputGroupAddon><Search /></InputGroupAddon>
-            <InputGroupInput
-              v-model="text"
-              placeholder="Filter by title, branch, author"
-              aria-label="Filter pull requests"
-              :disabled="!page"
-              @keydown.esc="onSearchEscape"
-            />
-          </InputGroup>
-          <template v-if="page">
-            <SegmentedTabs v-model="show" :options="shows" label="Show" />
-            <PullFilterMenu v-model="filters" :pulls="pulls" />
-          </template>
-          <Skeleton v-else class="h-7 w-80 max-w-full" />
-          <span class="ml-auto flex flex-wrap items-center gap-2">
-            <template v-if="page">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                class="text-muted-foreground"
-                aria-label="Refresh"
-                title="Refresh"
-                :disabled="loading"
-                @click="refresh"
-              >
-                <RefreshCw :class="loading ? 'animate-spin' : ''" />
-              </Button>
-              <Button
-                v-if="foldKeys.length"
-                variant="outline"
-                size="icon-sm"
-                :aria-label="allFolded ? 'Expand all' : 'Collapse all'"
-                :title="allFolded ? 'Expand all' : 'Collapse all'"
-                @click="store.fold(foldKeys, !allFolded)"
-              >
-                <ChevronsUpDown v-if="allFolded" /><ChevronsDownUp v-else />
-              </Button>
-            </template>
-            <PullGroupMenu :model-value="how" :scope="list.scope" @update:model-value="(v) => store.groupBy(list.scope, v)" />
-            <DensityToggle :model-value="view.density" @update:model-value="store.setDensity" />
-            <PullViewMenu :store="store" />
-          </span>
-        </div>
-
-        <PullFilterBar
-          v-if="page && filtering"
-          v-model:filters="filters"
-          v-model:text="text"
-          :pulls="pulls"
-          :shown="visible.length"
-          @clear="clear"
-        />
-
         <PullListSkeleton v-if="!page" />
         <Empty v-else-if="!visible.length" class="mx-auto mt-12 max-w-md flex-none border-0">
           <EmptyHeader>
@@ -414,14 +434,25 @@ watch(at, () => (now.value = Date.now()))
         </Empty>
         <PullTable v-else :sections="sections" :scope="list.scope" :limit="limit" @fold="(key, on) => store.fold([key], on)" />
 
-        <PullSelectionBar v-if="picked.length" :count="picked.length" @close="closing = picked" @clear="unselect" />
-        <ClosePullDialog
-          v-if="closing.length"
-          :pulls="closing"
-          @closed="(pull) => finished(pull, { kind: 'closed' })"
-          @cancel="closing = []"
-          @done="closing = []"
+        <PullSelectionBar
+          v-if="picked.length"
+          :count="picked.length"
+          :approve="usable.approve.length"
+          :merge="usable.merge.length"
+          :close="usable.close.length"
+          @approve="ask('approve')"
+          @merge="ask('merge')"
+          @close="ask('close')"
+          @clear="unselect"
         />
+        <ClosePullDialog
+          v-if="asking?.action === 'close'"
+          :pulls="asking.pulls"
+          @closed="(pull) => finished(pull, { kind: 'closed' })"
+          @cancel="asking = null"
+          @done="asking = null"
+        />
+        <ActOnPullsDialog v-else-if="asking" v-bind="{ ...asking, action: asking.action }" @cancel="asking = null" @done="asking = null" />
 
         <div v-if="page && page.total > pulls.length" class="flex items-center justify-center gap-3 py-1 text-xs text-muted-foreground">
           <span class="tabular-nums">Showing the {{ pulls.length }} updated last, of {{ page.total }}</span>

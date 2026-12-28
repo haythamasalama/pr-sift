@@ -258,6 +258,13 @@ export const canMergeNow = (pull: PullItem) => !pull.draft && pull.canPush && ME
 /** GitHub lets you close your own pull requests, and anyone's where you can push. */
 export const canClosePull = (pull: PullItem, me?: string) => pull.canPush || isMine(pull, me)
 
+/** A draft, your own, and one you already approved have nothing for you to approve. */
+export const canApprovePull = (pull: PullItem, me?: string) =>
+  !pull.draft && !isMine(pull, me) && (pull.waiting || pull.myReview !== 'APPROVED')
+
+/** Whether ticking a row leads anywhere. Merging needs push access, which already covers closing. */
+export const canActOnPull = (pull: PullItem, me?: string) => canClosePull(pull, me) || canApprovePull(pull, me)
+
 /** Puts your review on a row right away, before GitHub's next answer. */
 export function withMyReview(pull: PullItem, review: 'APPROVED' | 'CHANGES_REQUESTED' | 'COMMENTED'): PullItem {
   if (review === 'COMMENTED') return pull

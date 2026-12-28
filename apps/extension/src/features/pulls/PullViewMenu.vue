@@ -3,6 +3,7 @@ import { SlidersHorizontal } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Toggle } from '@/components/ui/toggle'
+import { TOOL } from './controls'
 import type { PullDetail, PullViewStore } from './usePullView'
 
 const { store } = defineProps<{ store: PullViewStore }>()
@@ -23,7 +24,7 @@ const DETAILS: { value: PullDetail; label: string }[] = [
 <template>
   <Popover>
     <PopoverTrigger as-child>
-      <Button size="sm" variant="outline"
+      <Button size="xs" variant="outline" :class="TOOL"
         ><SlidersHorizontal /> View<span v-if="hidden" class="text-muted-foreground">· {{ hidden }} hidden</span></Button
       >
     </PopoverTrigger>

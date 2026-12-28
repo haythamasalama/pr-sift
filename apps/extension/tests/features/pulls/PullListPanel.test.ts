@@ -176,21 +176,21 @@ describe('PullListPanel', () => {
     expect(rows().length).toBeGreaterThan(20)
   })
 
-  describe('closing several at once', () => {
+  describe('acting on several at once', () => {
     const bodyButton = (name: string) => [...document.body.querySelectorAll('button')].find((b) => b.textContent!.trim() === name)
     const PULLS = [
       pullItem(1),
       pullItem(2, { labels: [{ name: 'bug', color: 'd73a4a' }] }),
-      pullItem(3, { canPush: false }),
+      pullItem(3, { canPush: false, myReview: 'APPROVED' }),
       pullItem(4, { canPush: false, author: { login: 'octo-dev' } }),
     ]
 
-    it('ticks only what you may close, and closes it after asking', async () => {
+    it('ticks only what you can act on, and closes it after asking', async () => {
       const { wrapper, github, row } = await openList(PULLS)
       expect(row(3).get('[role="checkbox"]').attributes('disabled')).toBeDefined()
       await wrapper.get('[aria-label^="Select all"]').trigger('click')
       expect(wrapper.get('[aria-label="Selected pull requests"]').text()).toContain('3 selected')
-      bodyButton('Close 3 pull requests')!.click()
+      bodyButton('Close')!.click()
       await flushPromises()
       expect(github.writes).toEqual([])
       const dialog = document.body.querySelector('[role="dialog"]')!
@@ -199,6 +199,42 @@ describe('PullListPanel', () => {
       expect(github.writes.map((w) => `${w.method} ${w.path}`)).toEqual([1, 2, 4].map((n) => `PATCH /repos/acme/shop/pulls/${n}`))
       expect(row(1).text()).toContain('Closed')
       expect(wrapper.find('[aria-label="Selected pull requests"]').exists()).toBe(false)
+    })
+
+    const inDialog = (name: string) =>
+      [...document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(
+        (b) => b.textContent!.trim().replace(/\s+/g, ' ') === name,
+      )!
+
+    it('approves with one comment on each, leaving out your own', async () => {
+      const { wrapper, github } = await openList(PULLS)
+      await wrapper.get('[aria-label^="Select all"]').trigger('click')
+      bodyButton('Approve 2')!.click()
+      await flushPromises()
+      expect(document.body.querySelector('[role="dialog"]')!.textContent).toContain('1 selected can’t be approved by you')
+      const comment = document.body.querySelector<HTMLTextAreaElement>('[role="dialog"] textarea')!
+      comment.value = 'Looks good'
+      comment.dispatchEvent(new Event('input'))
+      await flushPromises()
+      inDialog('Approve 2').click()
+      await flushPromises()
+      expect(github.writes).toEqual(
+        [1, 2].map((n) => ({
+          path: `/repos/acme/shop/pulls/${n}/reviews`,
+          method: 'POST',
+          body: { event: 'APPROVE', commit_id: pullItem(n).headSha, body: 'Looks good' },
+        })),
+      )
+      expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+    })
+
+    it('offers Merge only for the rows GitHub can merge, and says so when there are none', async () => {
+      const { wrapper, row } = await openList([pullItem(1), pullItem(2, { state: { mergeState: 'CLEAN' } })])
+      await row(1).get('[role="checkbox"]').trigger('click')
+      const bar = () => wrapper.get('[aria-label="Selected pull requests"]')
+      expect(bar().get('[title="GitHub can’t merge any of these right now"] button').attributes('disabled')).toBeDefined()
+      await row(2).get('[role="checkbox"]').trigger('click')
+      expect(bar().text()).toContain('Merge 1')
     })
 
     it('leaves out a ticked row once a filter hides it, and Escape drops the selection', async () => {

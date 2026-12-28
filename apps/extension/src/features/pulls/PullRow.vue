@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount } from 'vue'
 import { MessageSquare } from '@lucide/vue'
-import { canClosePull, checksPick, checksPill, isMine, reviewPick, reviewPill, timeAgo, type PullItem } from '@pr-sift/core'
+import { canActOnPull, checksPick, checksPill, isMine, reviewPick, reviewPill, timeAgo, type PullItem } from '@pr-sift/core'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -22,7 +22,7 @@ const compact = computed(() => view.value.density === 'compact')
 const review = computed(() => reviewPill(pull, me.value))
 const checks = computed(() => checksPill(pull))
 const conflicts = computed(() => pull.state?.mergeable === 'CONFLICTING' && !isMine(pull, me.value))
-const locked = computed(() => !canClosePull(pull, me.value))
+const locked = computed(() => !canActOnPull(pull, me.value))
 const updated = computed(() => timeAgo(pull.updatedAt, now.value))
 
 // A click with a modifier keeps the browser's own meaning: a new tab, a new window, a download.
@@ -43,9 +43,9 @@ onBeforeUnmount(leave)
 <template>
   <li
     class="relative flex items-center gap-4 border-t border-accent px-4 transition-colors first:border-t-0"
-    :class="selected.has(pull.url) ? 'bg-emphasis/8' : 'hover:bg-muted/60'"
+    :class="selected.has(pull.url) ? 'bg-accent' : 'hover:bg-muted/60'"
   >
-    <span class="relative z-1 flex" :title="locked ? 'You can’t close this one' : undefined">
+    <span class="relative z-1 flex" :title="locked ? 'There is nothing for you to do on this one' : undefined">
       <Checkbox
         :model-value="selected.has(pull.url)"
         :disabled="locked || outcomes.has(pull.url)"
