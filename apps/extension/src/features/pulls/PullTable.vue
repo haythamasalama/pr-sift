@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ChevronRight } from '@lucide/vue'
-import type { PullGroup, PullItem, PullScope } from '@pr-sift/core'
+import { ChevronRight, Minus, Check } from '@lucide/vue'
+import { canClosePull, type PullGroup, type PullItem, type PullScope } from '@pr-sift/core'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Checkbox } from '@/components/ui/checkbox'
 import { usePullList } from './context'
 import { TONE_DOT } from './tones'
 import OwnerIcon from './OwnerIcon.vue'
@@ -20,11 +21,18 @@ export interface TableSection {
 // `limit` is how many rows to draw for now: the first screen shows at once and the rest follows when the page is idle.
 const { sections, scope, limit } = defineProps<{ sections: TableSection[]; scope: PullScope; limit: number }>()
 const emit = defineEmits<{ fold: [key: string, on: boolean] }>()
-const { view } = usePullList()
+const { me, view, outcomes, selected, select } = usePullList()
 
 const how = computed(() => view.value.grouping[scope])
 const where = computed(() => (scope === 'repo' || how.value === 'repo' ? 'number' : how.value === 'owner' ? 'repo' : 'full'))
 const status = computed(() => view.value.shown.review || view.value.shown.checks)
+
+// One tick for a whole section, over the rows you may close.
+function ticks(section: TableSection) {
+  const items = section.groups.flatMap((g) => g.items).filter((p) => canClosePull(p, me.value) && !outcomes.value.has(p.url))
+  const on = items.filter((p) => selected.value.has(p.url)).length
+  return { items, ticked: on === 0 ? false : on === items.length ? true : ('indeterminate' as const) }
+}
 
 const drawn = computed(() => {
   let left = limit
@@ -35,6 +43,7 @@ const drawn = computed(() => {
   }
   return sections.map((section) => ({
     ...section,
+    ...ticks(section),
     groups: section.groups.map((group) => {
       const open = how.value === 'none' || !view.value.folded.includes(group.foldKey)
       return { ...group, open, rows: open ? take(group.items) : [] }
@@ -50,6 +59,13 @@ const drawn = computed(() => {
         class="flex items-center gap-4 px-4 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase"
         :class="i ? 'h-8 border-y border-border bg-muted/60' : 'h-9 border-b border-border'"
       >
+        <Checkbox
+          :model-value="section.ticked"
+          :disabled="!section.items.length"
+          :aria-label="`Select all: ${section.title}`"
+          @update:model-value="(v) => select(section.items, v === true)"
+          ><Minus v-if="section.ticked === 'indeterminate'" /><Check v-else
+        /></Checkbox>
         <h2 class="flex-1">{{ section.title }} · {{ section.count }}</h2>
         <template v-if="!i">
           <span v-if="status" class="w-44 @max-3xl:hidden">Status</span>
@@ -78,7 +94,7 @@ const drawn = computed(() => {
           <span class="text-xs text-muted-foreground tabular-nums">{{ group.items.length }}</span>
         </button>
         <ul v-if="group.rows.length">
-          <PullRow v-for="pull in group.rows" :key="pull.url" :pull="pull" :where="where" :indent="how !== 'none'" />
+          <PullRow v-for="pull in group.rows" :key="pull.url" :pull="pull" :where="where" />
         </ul>
       </template>
     </section>

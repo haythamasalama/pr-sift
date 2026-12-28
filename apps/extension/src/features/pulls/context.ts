@@ -14,6 +14,8 @@ export interface PullListContext {
   open: (pull: PullItem) => void
   /** Narrows the list to a label, an author or a status clicked on a row. */
   pick: (filter: PullFilterPick) => void
+  selected: Ref<Set<string>>
+  select: (pulls: PullItem[], on: boolean) => void
   prefetch: (pull: PullItem) => void
   reviewed: (pull: PullItem, event: ReviewEvent) => void
   finished: (pull: PullItem, outcome: Outcome) => void

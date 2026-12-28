@@ -2,7 +2,7 @@ import { computed, onScopeDispose, shallowRef } from 'vue'
 import { withMyReview, type PullItem, type PullState } from '@pr-sift/core'
 import { ConnectionError, type ConnectionFailure } from '../../lib/net'
 import { pullListKey, type PullListRef } from '../../lib/types'
-import { PAGE_SIZE, loadPullStates, loadPulls, type PageRequest, type PullPage } from './github'
+import { PAGE_SIZE, loadPullStates, loadPulls, reason, type PageRequest, type PullPage } from './github'
 import { cachePulls, readCachedPulls } from './pullCache'
 
 export type Outcome = { kind: 'merged'; sha: string } | { kind: 'closed' }
@@ -51,6 +51,7 @@ export function usePulls(list: PullListRef) {
   const outcomes = shallowRef(new Map<string, Outcome>())
   let run = 0
   let timer = 0
+  let settling = 0
   let disposed = false
 
   const pulls = computed(() => page.value?.pulls ?? [])
@@ -65,7 +66,7 @@ export function usePulls(list: PullListRef) {
 
   function fail(e: unknown) {
     failure.value = e instanceof ConnectionError ? e.failure : null
-    error.value = e instanceof Error ? e.message.replace(/^\d+: /, '') : String(e)
+    error.value = reason(e)
   }
 
   /** Keeps a row's place, and the state it already shows while its commit is the same, so refreshing never flashes. */
@@ -164,7 +165,9 @@ export function usePulls(list: PullListRef) {
   // The row says what happened to it until GitHub's next answer leaves it out.
   function finished(pull: PullItem, outcome: Outcome) {
     outcomes.value = new Map(outcomes.value).set(pull.url, outcome)
-    window.setTimeout(() => !disposed && void refresh(), 1500)
+    // Closing several asks once, after the last.
+    window.clearTimeout(settling)
+    settling = window.setTimeout(() => !disposed && void refresh(), 1500)
   }
 
   function refreshIfStale() {

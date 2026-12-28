@@ -51,14 +51,17 @@ import { settingsOpenerKey } from '../settings/useSettingsOpener'
 import { pullListKey } from './context'
 import OwnerIcon from './OwnerIcon.vue'
 import DensityToggle from './DensityToggle.vue'
+import ClosePullDialog from './ClosePullDialog.vue'
 import PullFilterBar from './PullFilterBar.vue'
 import PullFilterMenu from './PullFilterMenu.vue'
 import PullGroupMenu from './PullGroupMenu.vue'
 import PullListSkeleton from './PullListSkeleton.vue'
+import PullSelectionBar from './PullSelectionBar.vue'
 import PullTable, { type TableSection } from './PullTable.vue'
 import PullViewMenu from './PullViewMenu.vue'
 import SegmentedTabs from './SegmentedTabs.vue'
 import { usePulls } from './usePulls'
+import { usePullSelection } from './usePullSelection'
 import { usePullView } from './usePullView'
 
 const { list } = defineProps<{ list: PullListRef }>()
@@ -89,6 +92,14 @@ const shows = computed(() =>
   SHOWS.map((option) => ({ ...option, count: pulls.value.filter((pull) => showsPull(pull, option.value, me.value)).length })),
 )
 const visible = computed(() => filterPulls(pulls.value, { text: text.value, show: show.value, filters: filters.value, me: me.value }))
+const { picked, selected, select, clear: unselect } = usePullSelection(visible, me, outcomes)
+const closing = shallowRef<PullItem[]>([])
+// Escape drops the selection first, and only then closes the list.
+function onEscape(e: KeyboardEvent) {
+  if (!picked.value.length) return
+  e.stopPropagation()
+  unselect()
+}
 const how = computed(() => view.value.grouping[list.scope])
 const sections = computed<TableSection[]>(() =>
   pullSections(visible.value, list.scope).map(({ title, pulls: items }) => ({
@@ -158,6 +169,8 @@ provide(pullListKey, {
   },
   open: (pull) => (reviewing.value = pull),
   pick: (filter) => (filters.value = pickPullFilter(filters.value, filter)),
+  selected,
+  select,
   prefetch: (pull) => prefetchPr(refOf(pull)),
   reviewed: (pull, event) => reviewed(pull, REVIEWS[event]),
   finished,
@@ -234,6 +247,7 @@ watch(at, () => (now.value = Date.now()))
     class="fixed inset-0 z-40 flex flex-col bg-background text-foreground outline-none"
     :class="reviewing ? 'invisible' : ''"
     :inert="!!reviewing"
+    @keydown.esc="onEscape"
   >
     <header class="flex min-h-14 shrink-0 items-center gap-3 border-b bg-sidebar px-4 py-2">
       <OwnerIcon v-if="list.scope === 'repo'" :owner="list.owner" class="size-7 rounded-md" />
@@ -355,6 +369,15 @@ watch(at, () => (now.value = Date.now()))
           <Button v-if="narrowed" variant="outline" size="sm" @click="clear">Clear filters</Button>
         </Empty>
         <PullTable v-else :sections="sections" :scope="list.scope" :limit="limit" @fold="(key, on) => store.fold([key], on)" />
+
+        <PullSelectionBar v-if="picked.length" :count="picked.length" @close="closing = picked" @clear="unselect" />
+        <ClosePullDialog
+          v-if="closing.length"
+          :pulls="closing"
+          @closed="(pull) => finished(pull, { kind: 'closed' })"
+          @cancel="closing = []"
+          @done="closing = []"
+        />
 
         <div v-if="page && page.total > pulls.length" class="flex items-center justify-center gap-3 py-1 text-xs text-muted-foreground">
           <span class="tabular-nums">Showing the {{ pulls.length }} updated last, of {{ page.total }}</span>

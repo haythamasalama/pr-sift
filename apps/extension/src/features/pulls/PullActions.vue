@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
 import { ChevronDown, Ellipsis, GitMerge, GitPullRequestClosed } from '@lucide/vue'
-import { MERGE_ACTIONS, canMergeNow, isMine, type MergeMethod, type PullItem, type ReviewEvent, type ReviewVerdict } from '@pr-sift/core'
+import {
+  MERGE_ACTIONS,
+  canClosePull,
+  canMergeNow,
+  isMine,
+  type MergeMethod,
+  type PullItem,
+  type ReviewEvent,
+  type ReviewVerdict,
+} from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -44,6 +53,16 @@ const mergeTitle = computed(
 
 const merging = shallowRef(false)
 const closing = shallowRef(false)
+
+// Told once the dialog leaves: the row drops its buttons, and the dialog may still say the branch stayed.
+let closed = false
+const onClosed = () => {
+  closed = true
+}
+function leaveClose() {
+  closing.value = false
+  if (closed) finished(pull, { kind: 'closed' })
+}
 
 function onMerged(sha: string) {
   merging.value = false
@@ -116,7 +135,7 @@ function onMerged(sha: string) {
         </PopoverContent>
       </Popover>
 
-      <DropdownMenu v-if="own || pull.canPush">
+      <DropdownMenu v-if="canClosePull(pull, me)">
         <DropdownMenuTrigger as-child>
           <Button size="icon-sm" variant="ghost" class="text-muted-foreground" :aria-label="`More for #${pull.number}`"
             ><Ellipsis
@@ -127,7 +146,7 @@ function onMerged(sha: string) {
         </DropdownMenuContent>
       </DropdownMenu>
       <span v-else class="size-7 shrink-0 @max-3xl:hidden" aria-hidden="true" />
-      <ClosePullDialog v-if="closing" :pull="pull" @cancel="closing = false" @closed="finished(pull, { kind: 'closed' })" />
+      <ClosePullDialog v-if="closing" :pulls="[pull]" @closed="onClosed" @cancel="leaveClose" @done="leaveClose" />
     </template>
   </div>
 </template>

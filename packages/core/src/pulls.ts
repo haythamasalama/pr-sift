@@ -255,6 +255,9 @@ const MERGES_NOW = new Set(['CLEAN', 'HAS_HOOKS', 'UNSTABLE'])
 
 export const canMergeNow = (pull: PullItem) => !pull.draft && pull.canPush && MERGES_NOW.has(pull.state?.mergeState ?? '')
 
+/** GitHub lets you close your own pull requests, and anyone's where you can push. */
+export const canClosePull = (pull: PullItem, me?: string) => pull.canPush || isMine(pull, me)
+
 /** Puts your review on a row right away, before GitHub's next answer. */
 export function withMyReview(pull: PullItem, review: 'APPROVED' | 'CHANGES_REQUESTED' | 'COMMENTED'): PullItem {
   if (review === 'COMMENTED') return pull

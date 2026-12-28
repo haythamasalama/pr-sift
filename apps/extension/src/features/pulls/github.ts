@@ -179,9 +179,18 @@ export async function loadPullStates(list: PullListRef, page: PageRequest = {}):
   )
 }
 
-/** Closes a pull request without merging it, and deletes its branch when asked. */
-export async function closePull(pull: PullItem, deleteBranch: boolean): Promise<void> {
+/** Closes a pull request without merging it, and deletes its branch when asked. Returns why the branch stayed, if it did. */
+export async function closePull(pull: PullItem, deleteBranch: boolean): Promise<string> {
   const repo = `/repos/${pull.owner}/${pull.repo}`
   await gh(`${repo}/pulls/${pull.number}`, 'PATCH', { state: 'closed' })
-  if (deleteBranch) await gh(`${repo}/git/refs/heads/${pull.branch.split('/').map(encodeURIComponent).join('/')}`, 'DELETE')
+  if (!deleteBranch) return ''
+  try {
+    await gh(`${repo}/git/refs/heads/${pull.branch.split('/').map(encodeURIComponent).join('/')}`, 'DELETE')
+    return ''
+  } catch (e) {
+    return `Closed, but the branch ${pull.branch} is still there. ${reason(e)}`
+  }
 }
+
+/** GitHub's own words, without the status code in front. */
+export const reason = (e: unknown) => (e instanceof Error ? e.message.replace(/^\d+: /, '') : String(e))

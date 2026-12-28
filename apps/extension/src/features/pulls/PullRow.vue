@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount } from 'vue'
 import { MessageSquare } from '@lucide/vue'
-import { checksPick, checksPill, isMine, reviewPick, reviewPill, timeAgo, type PullItem } from '@pr-sift/core'
+import { canClosePull, checksPick, checksPill, isMine, reviewPick, reviewPill, timeAgo, type PullItem } from '@pr-sift/core'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePullList } from './context'
 import { TONE_DOT } from './tones'
@@ -13,14 +14,15 @@ import PullActions from './PullActions.vue'
 import StatusPill from './StatusPill.vue'
 
 // `where` leaves out what the group heading already says.
-const { pull, where, indent } = defineProps<{ pull: PullItem; where: 'full' | 'repo' | 'number'; indent?: boolean }>()
+const { pull, where } = defineProps<{ pull: PullItem; where: 'full' | 'repo' | 'number' }>()
 
-const { me, now, view, open, prefetch } = usePullList()
+const { me, now, view, outcomes, selected, select, open, prefetch } = usePullList()
 const shown = computed(() => view.value.shown)
 const compact = computed(() => view.value.density === 'compact')
 const review = computed(() => reviewPill(pull, me.value))
 const checks = computed(() => checksPill(pull))
 const conflicts = computed(() => pull.state?.mergeable === 'CONFLICTING' && !isMine(pull, me.value))
+const locked = computed(() => !canClosePull(pull, me.value))
 const updated = computed(() => timeAgo(pull.updatedAt, now.value))
 
 // A click with a modifier keeps the browser's own meaning: a new tab, a new window, a download.
@@ -40,9 +42,17 @@ onBeforeUnmount(leave)
 
 <template>
   <li
-    class="relative flex items-center gap-4 border-t border-accent pr-4 transition-colors first:border-t-0 hover:bg-muted/60"
-    :class="indent ? 'pl-10' : 'pl-4'"
+    class="relative flex items-center gap-4 border-t border-accent px-4 transition-colors first:border-t-0"
+    :class="selected.has(pull.url) ? 'bg-emphasis/8' : 'hover:bg-muted/60'"
   >
+    <span class="relative z-1 flex" :title="locked ? 'You can’t close this one' : undefined">
+      <Checkbox
+        :model-value="selected.has(pull.url)"
+        :disabled="locked || outcomes.has(pull.url)"
+        :aria-label="`Select #${pull.number}`"
+        @update:model-value="(v) => select([pull], v === true)"
+      />
+    </span>
     <div class="flex min-w-0 flex-1 items-center gap-4" :class="compact ? 'py-1.5' : 'py-2.5'">
       <div class="flex min-w-0 flex-1 flex-col" :class="compact ? 'gap-0.5' : 'gap-1'">
         <div class="flex min-w-0 items-center gap-2 overflow-hidden">

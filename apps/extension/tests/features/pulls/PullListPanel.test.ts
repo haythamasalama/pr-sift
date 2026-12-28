@@ -175,4 +175,41 @@ describe('PullListPanel', () => {
     await flushPromises()
     expect(rows().length).toBeGreaterThan(20)
   })
+
+  describe('closing several at once', () => {
+    const bodyButton = (name: string) => [...document.body.querySelectorAll('button')].find((b) => b.textContent!.trim() === name)
+    const PULLS = [
+      pullItem(1),
+      pullItem(2, { labels: [{ name: 'bug', color: 'd73a4a' }] }),
+      pullItem(3, { canPush: false }),
+      pullItem(4, { canPush: false, author: { login: 'octo-dev' } }),
+    ]
+
+    it('ticks only what you may close, and closes it after asking', async () => {
+      const { wrapper, github, row } = await openList(PULLS)
+      expect(row(3).get('[role="checkbox"]').attributes('disabled')).toBeDefined()
+      await wrapper.get('[aria-label^="Select all"]').trigger('click')
+      expect(wrapper.get('[aria-label="Selected pull requests"]').text()).toContain('3 selected')
+      bodyButton('Close 3 pull requests')!.click()
+      await flushPromises()
+      expect(github.writes).toEqual([])
+      const dialog = document.body.querySelector('[role="dialog"]')!
+      ;[...dialog.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Close 3 pull requests')!.click()
+      await flushPromises()
+      expect(github.writes.map((w) => `${w.method} ${w.path}`)).toEqual([1, 2, 4].map((n) => `PATCH /repos/acme/shop/pulls/${n}`))
+      expect(row(1).text()).toContain('Closed')
+      expect(wrapper.find('[aria-label="Selected pull requests"]').exists()).toBe(false)
+    })
+
+    it('leaves out a ticked row once a filter hides it, and Escape drops the selection', async () => {
+      const { wrapper, row } = await openList(PULLS)
+      await row(1).get('[role="checkbox"]').trigger('click')
+      await row(2).get('[role="checkbox"]').trigger('click')
+      expect(wrapper.find('[aria-label="Back to the list"]').exists()).toBe(false)
+      await row(2).get('[aria-label="Filter by the label bug"]').trigger('click')
+      expect(wrapper.get('[aria-label="Selected pull requests"]').text()).toContain('1 selected')
+      await row(2).get('a').trigger('keydown', { key: 'Escape' })
+      expect(wrapper.find('[aria-label="Selected pull requests"]').exists()).toBe(false)
+    })
+  })
 })
