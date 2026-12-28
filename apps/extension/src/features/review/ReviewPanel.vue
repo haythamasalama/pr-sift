@@ -25,7 +25,7 @@ import { diffModeKey } from '../diff/diffMode'
 import { cardsExpandKey, type ExpandCommand } from '../tree/expandContext'
 import { notesKey, useNotes } from '../notes/useNotes'
 import { useConnection } from './useConnection'
-import { usePullRequest } from './usePullRequest'
+import { isEmpty, usePullRequest } from './usePullRequest'
 import { useResizable } from './useResizable'
 import { useUpdateWatcher } from './useUpdateWatcher'
 import { useViewed } from './useViewed'
@@ -40,7 +40,7 @@ import {
   patternsFromView,
 } from '@pr-sift/core'
 import { pageViewer, tokenRejected, watchToken } from './github'
-import { basePath, fetchFileLines } from './pull'
+import { basePath, fetchFileBytes, fetchFileLines, fetchMergeBase } from './pull'
 import { fetchCommits, loadCommitFiles, type CommitRange, type PrCommit } from './commits'
 import { fetchConversation, type Conversation, type Thread } from './conversation'
 import { POLL_DELAYS, pollState } from './mergeState'
@@ -375,6 +375,19 @@ provide(notesKey, {
   },
 })
 
+let mergeBaseOf: { head: string; sha: Promise<string> } | null = null
+/** Without a token only the base branch's name is known. Once merged, that branch already has the new files. */
+async function mergeBase(): Promise<string> {
+  if (!tokenAvailable.value) {
+    if (!info.value?.base || info.value.state === 'merged') throw new Error('The version before needs a GitHub token.')
+    return info.value.base
+  }
+  if (mergeBaseOf?.head !== headSha.value) mergeBaseOf = { head: headSha.value, sha: fetchMergeBase(pr) }
+  const asked = mergeBaseOf
+  asked.sha.catch(() => mergeBaseOf === asked && (mergeBaseOf = null))
+  return asked.sha
+}
+
 const fileLines = new Map<string, Promise<string[]>>()
 provide(fileContextKey, {
   canExpand: computed(() => headSha.value !== ''),
@@ -388,6 +401,12 @@ provide(fileContextKey, {
     }
     return pending
   },
+  loadImage: async (file, side) => {
+    const range = commitRange.value
+    if (side === 'after') return fetchFileBytes(pr, range ? commitList.value[range.to]!.sha : headSha.value, file.filename)
+    const parent = range?.from ? commitList.value[range.from - 1]!.sha : await mergeBase()
+    return fetchFileBytes(pr, parent, file.previous ?? file.filename)
+  },
   githubUrl: (filename) => githubFileUrl(pr, filename),
   comments: computed(() => conversation.value?.byFile ?? new Map<string, number>()),
   threads: computed(() => conversation.value?.threads ?? new Map<string, Thread[]>()),
@@ -399,7 +418,22 @@ watch(outdated, (value) => {
 })
 const refreshing = shallowRef(false)
 const refreshNote = shallowRef('')
-const pushWaiting = computed(() => updates.available.value || externalUpdate)
+const pushWaiting = updates.available
+// GitHub's own Refresh button also shows for a comment or a label, so it only makes the review look for itself.
+watch(
+  () => externalUpdate,
+  async (asked) => {
+    if (!asked) return
+    void loadConversation()
+    await updates.check()
+    if (!pushWaiting.value) emit('refreshed')
+  },
+  { immediate: true },
+)
+// A push that changed no file raises no notice, so the commits follow it by themselves.
+watch(headSha, (_, before) => {
+  if (before && tokenAvailable.value && !commitRange.value) void loadCommitList()
+})
 const incoming = shallowRef<IncomingPush | null>(null)
 const afterRefresh = shallowRef<AfterRefresh | null>(null)
 
@@ -453,6 +487,7 @@ async function doRefresh() {
   // Labels describe the latest push only, so older pushes stop marking files.
   newFiles.value = new Set(summary.addedNames)
   changedFiles.value = new Set(summary.changedNames)
+  if (isEmpty(summary)) return (afterRefresh.value = null)
   afterRefresh.value = {
     updated: prFiles.value.filter(isStale).length,
     modified: summary.changedNames.filter((name) => viewed.value[name] === undefined).length,

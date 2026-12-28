@@ -13,6 +13,13 @@ goes under `## Unreleased` until the next release moves it under its version and
   Tick several to approve them with one comment, merge or close them at once, where you are allowed to.
   Opening one shows its review with Back, Previous and Next. Needs a GitHub token. It opens from the PR Sift button, or by
   itself when "On the Pull requests page" is on under Open PR Sift automatically in settings, off by default.
+- Review: Pictures now show in the review, before and after side by side with their size: PNG, JPG, GIF, WebP, AVIF, BMP,
+  ICO and SVG. An SVG keeps its code under the picture.
+
+### Fixed
+
+- Review: The New changes bar shows only when a push changes a file. A merge of the base branch, a rebase or a comment no
+  longer asks you to refresh for nothing.
 
 ### Changed
 

@@ -29,5 +29,5 @@ export function useUpdateWatcher(check: () => Promise<boolean>, intervalMs = 30_
     window.removeEventListener('online', onVisible)
   })
 
-  return { available, dismiss: () => (available.value = false) }
+  return { available, check: tick, dismiss: () => (available.value = false) }
 }
