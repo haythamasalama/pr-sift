@@ -29,7 +29,9 @@ const count = computed(() => pullFilterCount(model.value))
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
       <Button size="sm" variant="outline" :class="count ? 'border-foreground/60' : ''"
-        ><ListFilter /> Filter<Badge v-if="count" class="h-4 min-w-4 px-1 text-[11px] tabular-nums">{{ count }}</Badge></Button
+        ><ListFilter /> Filter<Badge v-if="count" class="h-[18px] min-w-[18px] rounded-full px-1.5 text-[11px] leading-none tabular-nums">{{
+          count
+        }}</Badge></Button
       >
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" class="w-48">
