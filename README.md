@@ -88,36 +88,17 @@ Five themes (GitHub, PR Sift, Minimal, Soft, Mono) and seven code color schemes,
 
 See them all on the [website](https://pr-sift.haythamasalama.me/).
 
-## Install
+## 🧩 Install from Chrome
 
 Add PR Sift from the [Chrome Web Store](https://chromewebstore.google.com/detail/pr-sift/kdbgdnoafohnnojmoaaabdomgfigdhln),
 then open any pull request on github.com and press **PR Sift** at the bottom right. It works in Chrome and Chromium
 browsers such as Edge, Brave, Arc, Dia, Opera and Vivaldi.
 
-### Connect GitHub (optional)
+## Connect GitHub (optional)
 
 Filtering, viewed files and notes work without a token. To approve, comment, post notes and merge from the review, open
 Settings › GitHub and press **Create a token**. GitHub opens a classic token named PR Sift with the `repo` scope checked.
 Create it and paste it back in PR Sift.
-
-### Install by hand
-
-1. Download `pr-sift-<version>.zip` from the [latest release](https://github.com/haythamasalama/pr-sift/releases/latest)
-   and unzip it.
-2. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the unzipped folder.
-3. Open any pull request on github.com and press **PR Sift** at the bottom right.
-
-To build it from source, run the commands below and load `apps/extension` the same way:
-
-```bash
-git clone https://github.com/haythamasalama/pr-sift.git
-cd pr-sift
-pnpm install
-pnpm build
-```
-
-What changed in each version is in the [changelog](CHANGELOG.md), and the [guide](docs/USAGE.md) covers every action and
-setting.
 
 ## Privacy
 
