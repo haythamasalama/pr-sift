@@ -4,6 +4,8 @@
 @import '@fontsource/ibm-plex-sans/600.css';
 @import '@fontsource/ibm-plex-mono/400.css';
 @import '@fontsource/ibm-plex-mono/500.css';
+@import './themes.css';
+@import './codethemes.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -25,6 +27,37 @@
   --color-modified: var(--modified);
   --color-code-keyword: var(--code-keyword);
   --color-code-fn: var(--code-fn);
+  --color-field-hide: var(--field-hide);
+  --color-field-push: var(--field-push);
+  --color-field-themes: var(--field-themes);
+  --color-field-merge: var(--field-merge);
+  --color-field-mcp: var(--field-mcp);
+  --color-field-notes: var(--field-notes);
+  --color-on-field: var(--on-field);
+  --color-on-field-soft: var(--on-field-soft);
+}
+
+/* The fields behind the core features. On html only: a dark panel inside a light page must not change them. */
+html {
+  --field-hide: #a6f0b5;
+  --field-push: #ffd04a;
+  --field-themes: #f3f1ea;
+  --field-merge: #7c4ddb;
+  --field-mcp: #9cc8ff;
+  --field-notes: #ff9f8c;
+  --on-field: #000000;
+  --on-field-soft: rgb(0 0 0 / 0.75);
+}
+
+html.dark {
+  --field-hide: #10291a;
+  --field-push: #30260a;
+  --field-themes: #1b1a17;
+  --field-merge: #241a40;
+  --field-mcp: #11233d;
+  --field-notes: #351d18;
+  --on-field: #f5f5f5;
+  --on-field-soft: rgb(255 255 255 / 0.72);
 }
 
 :root,

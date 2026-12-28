@@ -2,7 +2,7 @@
 
 <img src="apps/extension/icons/logo.svg" alt="PR Sift logo" width="72" />
 
-This file describes the brand as the code ships it (November 2026). Every colour, size and file below is read from the code: the site
+This file describes the brand as the code ships it (December 2026). Every colour, size and file below is read from the code: the site
 tokens in `apps/site/src/style.css`, the extension tokens in `apps/extension/src/content/style.css`, the logo in
 `apps/site/scripts/build-pages.mjs` and the social cards in `tools/capture/cards.mjs`. Change a value there and here
 together.
@@ -15,7 +15,8 @@ and white, like GitHub's own interface, so the code and the red and green diff c
 Principles:
 
 1. **The diff is the hero.** Red and green lines are the only strong colour, and they always mean removed and added.
-2. **Black and white, no accent colour.** Buttons, the logo and links use ink on paper. There is no brand blue.
+2. **Black and white first.** Buttons, the logo and links use ink on paper. There is no brand blue. Colour appears only
+   as one flat field behind each core feature on the home page.
 3. **Feels like GitHub, is not GitHub.** The extension uses GitHub's own colours so it sits naturally on github.com.
    The site is quieter and its own. Every listing says "Not affiliated with GitHub".
 4. **Private by default, in the design too.** No remote fonts, no CDNs, no analytics. Every font and icon is bundled.
@@ -26,8 +27,8 @@ Principles:
 - **PR Sift**: two words, "PR" in capitals, capital S. "Sift", as in a sieve, not "Shift".
 - Never "PRSift", "Pr Sift", "PR-Sift" or "PR sift". In code identifiers: `pr-sift` and `prSift`.
 - One line: **Review large GitHub pull requests without the noise.**
-- Short: PR Sift is a free Chrome extension for large GitHub pull requests: smart file filters, viewed tracking and
-  private notes for Claude Code, Codex, Cursor or ChatGPT.
+- Short: PR Sift is a free Chrome extension for large GitHub pull requests: it hides the noise, brings
+  back only what a new push changed, merges without AI co-authors and lets your own AI answer questions about the review.
 
 ## Logo
 
@@ -70,6 +71,19 @@ A rounded square tile with a funnel drawn as one stroke.
 - The browser `theme-color` is `#ffffff` in light and `#000000` in dark.
 - Primary button: `ink` background with `paper` text. Secondary: `paper` with a `line` border, `raised` on hover.
 - The dark theme is the same deep black as the logo, with neutral greys and no blue tint. Sections are told apart by a `line` border, not by a different shade.
+- Core features on the home page each sit on their own flat field, with a black panel of the interface on top. Light fields
+  are bright, dark ones are deep and quiet so they don't glare. Don't use these colours for buttons, links or icons, or
+  anywhere else on the site.
+
+| Field              | Light     | Dark      |
+| :----------------- | :-------- | :-------- |
+| Hide the noise     | `#a6f0b5` | `#10291a` |
+| New pushes         | `#ffd04a` | `#30260a` |
+| Themes             | `#f3f1ea` | `#1b1a17` |
+| Merge (white text) | `#7c4ddb` | `#241a40` |
+| Ask your AI        | `#9cc8ff` | `#11233d` |
+| Private notes      | `#ff9f8c` | `#351d18` |
+
 - The press kit lists three colours: Black `#000000`, White `#ffffff`, Gray `#57606a`.
 
 ### Extension
@@ -219,9 +233,16 @@ All media is generated from a demo pull request by `tools/capture` (`pnpm --filt
 - The theme changes instantly, with no animation.
 - Smooth scrolling for in-page links.
 
+## Home page
+
+- Order: hero with the live demo, the six core features, the problem, the smaller features, source code, compare, questions.
+- Each fact appears once. A core feature gets one headline, one or two lines and one panel you can click.
+- The badge above the headline names the newest thing in the current version. Update it with every release.
+
 ## Site footer
 
-- Columns: Product, Guides, Compare, Resources. The System, Light and Dark switch sits under Resources.
+- Columns: Product, Guides, Compare, Resources. The System, Light and Dark switch sits under Resources. The header has
+  one sun or moon button for light and dark; a first visit follows the system.
 - **Sibling apps**: the other apps by the same maker, each as a card with its own logo in its own colours. EasyShoot
   (blue tile, "Easy" in ink and "Shoot" in `#1a63d6` light / `#8cc4ff` dark) and WhatsApp Business Monitor (green
   tile). The whole card is the link, with a `raised` background on hover and no underline.
