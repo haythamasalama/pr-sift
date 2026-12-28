@@ -53,17 +53,17 @@ Free and open source (MIT). No account, no server, no analytics. PR Sift talks o
 Not affiliated with GitHub.
 ```
 
-| Field              | Value                                                                                     |
-| ------------------ | ----------------------------------------------------------------------------------------- |
-| Category           | Developer Tools                                                                           |
-| Language           | English                                                                                   |
-| Store icon         | `apps/extension/icons/icon-128.png`                                                       |
-| Screenshots        | `media/store/screenshot-1-sift.png` to `screenshot-5-merge.png` (1280x800), in this order |
-| Small promo tile   | `media/store/promo-small-440x280.png`                                                     |
-| Marquee promo tile | `media/store/promo-marquee-1400x560.png`                                                  |
-| Promo video        | https://www.youtube.com/watch?v=qxMYc_At-fY                                               |
-| Homepage URL       | https://pr-sift.haythamasalama.me/                                                        |
-| Support URL        | https://github.com/haythamasalama/pr-sift/issues                                          |
+| Field              | Value                                                                                               |
+| ------------------ | --------------------------------------------------------------------------------------------------- |
+| Category           | Developer Tools                                                                                     |
+| Language           | English                                                                                             |
+| Store icon         | `apps/extension/icons/icon-128.png`                                                                 |
+| Screenshots        | `media/store/screenshot-1-hide-the-noise.png` to `screenshot-5-merge.png` (1280x800), in this order |
+| Small promo tile   | `media/store/promo-small-440x280.png`                                                               |
+| Marquee promo tile | `media/store/promo-marquee-1400x560.png`                                                            |
+| Promo video        | https://www.youtube.com/watch?v=qxMYc_At-fY                                                         |
+| Homepage URL       | https://pr-sift.haythamasalama.me/                                                                  |
+| Support URL        | https://github.com/haythamasalama/pr-sift/issues                                                    |
 
 ## Privacy tab
 
