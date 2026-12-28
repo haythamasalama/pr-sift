@@ -28,6 +28,12 @@ for (const button of themeButtons) {
   })
 }
 
+document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
+  const mode = html.classList.contains('dark') ? 'light' : 'dark'
+  saveTheme(mode)
+  applyTheme(mode)
+})
+
 // Feature panels and cards on the home page. Each control keeps its state in an ARIA attribute that the card's classes read.
 const features = document.querySelector('[data-home]')
 if (features) {

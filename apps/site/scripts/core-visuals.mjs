@@ -111,7 +111,7 @@ export function themesVisual(icon) {
       </div>
     </div>`
   const picker = (label, attr, items) =>
-    `<div><p class="text-sm font-medium text-black">${label}</p><div role="group" aria-label="${label}" class="mt-2 flex flex-wrap gap-1.5">${items.map(([value, name], i) => `<button type="button" ${attr}="${value}" aria-pressed="${i === 0}" class="h-9 cursor-pointer rounded-md border border-black/25 px-3 text-sm text-black transition-colors hover:border-black aria-pressed:border-black aria-pressed:bg-black aria-pressed:text-white">${name}</button>`).join('')}</div></div>`
+    `<div><p class="text-sm font-medium text-on-field">${label}</p><div role="group" aria-label="${label}" class="mt-2 flex flex-wrap gap-1.5">${items.map(([value, name], i) => `<button type="button" ${attr}="${value}" aria-pressed="${i === 0}" class="h-9 cursor-pointer rounded-md border border-on-field/25 px-3 text-sm text-on-field transition-colors hover:border-on-field aria-pressed:border-on-field aria-pressed:bg-on-field aria-pressed:text-field-themes">${name}</button>`).join('')}</div></div>`
   return `<div data-themes class="flex flex-col gap-6">
     <div class="grid gap-5 lg:grid-cols-[auto_1fr] lg:gap-10">${picker('Theme', 'data-pick-theme', THEMES)}${picker('Code colors', 'data-pick-code', CODES)}</div>
     <div class="grid gap-4 md:grid-cols-2">${pane(false)}${pane(true)}</div>

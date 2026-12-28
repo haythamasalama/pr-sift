@@ -71,10 +71,19 @@ A rounded square tile with a funnel drawn as one stroke.
 - The browser `theme-color` is `#ffffff` in light and `#000000` in dark.
 - Primary button: `ink` background with `paper` text. Secondary: `paper` with a `line` border, `raised` on hover.
 - The dark theme is the same deep black as the logo, with neutral greys and no blue tint. Sections are told apart by a `line` border, not by a different shade.
-- Core features on the home page each sit on their own flat field, the same in light and dark, with a black panel of the
-  interface on top: hide the noise `#a6f0b5`, new pushes `#ffd04a`, themes `#f3f1ea`, merge `#7c4ddb` (white text), ask
-  your AI `#9cc8ff`, private notes `#ff9f8c`. Text on the other fields is black. Don't use these colours for buttons, links or
-  icons, or anywhere else on the site.
+- Core features on the home page each sit on their own flat field, with a black panel of the interface on top. Light fields
+  are bright, dark ones are deep and quiet so they don't glare. Don't use these colours for buttons, links or icons, or
+  anywhere else on the site.
+
+| Field              | Light     | Dark      |
+| :----------------- | :-------- | :-------- |
+| Hide the noise     | `#a6f0b5` | `#10291a` |
+| New pushes         | `#ffd04a` | `#30260a` |
+| Themes             | `#f3f1ea` | `#1b1a17` |
+| Merge (white text) | `#7c4ddb` | `#241a40` |
+| Ask your AI        | `#9cc8ff` | `#11233d` |
+| Private notes      | `#ff9f8c` | `#351d18` |
+
 - The press kit lists three colours: Black `#000000`, White `#ffffff`, Gray `#57606a`.
 
 ### Extension
@@ -232,7 +241,8 @@ All media is generated from a demo pull request by `tools/capture` (`pnpm --filt
 
 ## Site footer
 
-- Columns: Product, Guides, Compare, Resources. The System, Light and Dark switch sits under Resources.
+- Columns: Product, Guides, Compare, Resources. The System, Light and Dark switch sits under Resources. The header has
+  one sun or moon button for light and dark; a first visit follows the system.
 - **Sibling apps**: the other apps by the same maker, each as a card with its own logo in its own colours. EasyShoot
   (blue tile, "Easy" in ink and "Shoot" in `#1a63d6` light / `#8cc4ff` dark) and WhatsApp Business Monitor (green
   tile). The whole card is the link, with a `raised` background on hover and no underline.

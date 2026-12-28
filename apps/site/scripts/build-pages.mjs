@@ -159,6 +159,7 @@ const header = () => `<header class="sticky top-0 z-30 border-b border-line bg-p
       </div>
       <span class="flex-1"></span>
       <a href="${REPO_URL}" aria-label="PR Sift on GitHub" title="PR Sift on GitHub" class="hidden size-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-raised hover:text-ink sm:inline-flex">${icon('github', 'size-4')}</a>
+      <button type="button" data-theme-toggle aria-label="Switch between light and dark" title="Switch between light and dark" class="-ms-4 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-raised hover:text-ink">${icon('moon', 'size-4 dark:hidden')}${icon('sun', 'hidden size-4 dark:block')}</button>
       <a href="${storeLink('header')}" class="inline-flex h-8 shrink-0 items-center gap-2 rounded-md bg-ink px-3 text-sm font-medium text-paper hover:opacity-85">${brandIcon('googlechrome', 'size-4')}<span class="hidden sm:inline">${esc(home.hero.cta)}</span><span class="sm:hidden">Install</span></a>
       <details data-menu class="relative md:hidden">
         <summary aria-label="Menu" class="flex size-8 cursor-pointer list-none items-center justify-center rounded-md border border-line text-muted hover:text-ink [&::-webkit-details-marker]:hidden">${icon('menu', 'size-4')}</summary>
@@ -445,7 +446,7 @@ const mcpSetup = (setup) =>
 const mcpDemo = ({ chat, review, setup }) => `<div data-mcp class="dark mt-8 text-ink">
         <div role="group" aria-label="Your assistant" class="flex flex-wrap gap-2">
           ${MCP_CLIENTS.map(([slug, name], i) => `<button type="button" data-mcp-tab="${i}" aria-pressed="${i === 0}" class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-line bg-paper px-3.5 py-2 text-sm font-medium text-muted transition-colors hover:text-ink aria-pressed:border-white aria-pressed:bg-white aria-pressed:text-black">${brandIcon(slug, 'size-[18px]')}${esc(name)}</button>`).join('\n          ')}
-          <span class="inline-flex items-center gap-2 rounded-md border border-dashed border-black/40 px-3.5 py-2 text-sm text-black">${icon('plug', 'size-4')}Any MCP client</span>
+          <span class="inline-flex items-center gap-2 rounded-md border border-dashed border-on-field/40 px-3.5 py-2 text-sm text-on-field">${icon('plug', 'size-4')}Any MCP client</span>
         </div>
         <div class="mt-4 overflow-hidden rounded-xl border border-line bg-paper">
           <div class="grid lg:grid-cols-2">
@@ -474,11 +475,11 @@ function homePage() {
   const h = home
   // One coloured field per core feature, the same colours as the store and Product Hunt images.
   const TONES = {
-    hide: ['bg-[#a6f0b5]', 'text-black', 'text-black/75'],
-    push: ['bg-[#ffd04a]', 'text-black', 'text-black/75'],
-    themes: ['bg-[#f3f1ea]', 'text-black', 'text-black/75'],
-    merge: ['bg-[#7c4ddb]', 'text-white', 'text-white/85'],
-    notes: ['bg-[#ff9f8c]', 'text-black', 'text-black/75'],
+    hide: ['bg-field-hide', 'text-on-field', 'text-on-field-soft'],
+    push: ['bg-field-push', 'text-on-field', 'text-on-field-soft'],
+    themes: ['bg-field-themes', 'text-on-field', 'text-on-field-soft'],
+    merge: ['bg-field-merge', 'text-white', 'text-white/85'],
+    notes: ['bg-field-notes', 'text-on-field', 'text-on-field-soft'],
   }
   const coreText = (id, wide = false) => {
     const { title, lead: text, points } = h.core[id]
@@ -517,12 +518,12 @@ function homePage() {
       </div>`,
   ]
 
-  const mcp = `<section id="mcp" class="scroll-mt-20 rounded-2xl bg-[#9cc8ff] p-5 text-black sm:p-9 lg:p-12">
+  const mcp = `<section id="mcp" class="scroll-mt-20 rounded-2xl bg-field-mcp p-5 text-on-field sm:p-9 lg:p-12">
         <h2 class="max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-[2.5rem] sm:leading-[1.1]">${esc(h.mcp.title)}</h2>
-        <p class="mt-4 max-w-2xl text-lg leading-relaxed text-black/75">${esc(h.mcp.lead)} <span class="whitespace-nowrap">In beta.</span></p>
+        <p class="mt-4 max-w-2xl text-lg leading-relaxed text-on-field-soft">${esc(h.mcp.lead)} <span class="whitespace-nowrap">In beta.</span></p>
         ${mcpDemo(h.mcp)}
         <ul class="mt-9 grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
-          ${h.mcp.points.map(([ic, title, text]) => `<li class="flex gap-3">${icon(ic, 'mt-0.5 size-[18px] shrink-0')}<span><span class="block font-medium">${esc(title)}</span><span class="text-black/75">${esc(text)}</span></span></li>`).join('\n          ')}
+          ${h.mcp.points.map(([ic, title, text]) => `<li class="flex gap-3">${icon(ic, 'mt-0.5 size-[18px] shrink-0')}<span><span class="block font-medium">${esc(title)}</span><span class="text-on-field-soft">${esc(text)}</span></span></li>`).join('\n          ')}
         </ul>
       </section>`
   const core = `<div class="mx-auto flex max-w-6xl flex-col gap-5 px-4 pb-20 sm:px-6 lg:pb-24">
