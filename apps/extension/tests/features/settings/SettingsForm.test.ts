@@ -69,16 +69,15 @@ describe('SettingsForm', () => {
     await wrapper.find('#settings-auto-open').trigger('click')
     await flushPromises()
     expect(marked()).toBe(3)
-    expect(store.seenNew).toEqual(['auto-open-list'])
+    expect(store.seenNew).toEqual(['auto-open'])
 
-    const again = await mountForm({ seenNew: ['auto-open-list', 'co-authors'] })
+    const again = await mountForm({ seenNew: ['auto-open', 'co-authors'] })
     expect(again.findAll('[data-new-dot]').length).toBe(2)
   })
 
   it('saves switches, choices and checkboxes as soon as they change', async () => {
     const wrapper = await mountForm()
     await wrapper.find('#settings-auto-open').trigger('click')
-    await wrapper.find('#settings-auto-open-list').trigger('click')
     await wrapper.find('#settings-review-mode').trigger('click')
     await wrapper.find('#settings-diff-split').trigger('click')
     await wrapper.find('#settings-merge-rebase').trigger('click')
@@ -88,7 +87,6 @@ describe('SettingsForm', () => {
     await flushPromises()
     expect(saved()).toMatchObject({
       autoOpen: true,
-      autoOpenList: true,
       reviewMode: false,
       diffView: 'split',
       mergeMethod: 'rebase',

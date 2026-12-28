@@ -64,7 +64,7 @@ function sync() {
   maybeAutoOpen()
 }
 
-const auto = shallowRef<Pick<Settings, 'autoOpen' | 'autoOpenList'> | null>(null)
+const auto = shallowRef<Pick<Settings, 'autoOpen'> | null>(null)
 let decidedFor = ''
 let stopWatchingSettings = () => {}
 
@@ -72,8 +72,14 @@ let stopWatchingSettings = () => {}
 function maybeAutoOpen() {
   if (!auto.value || !pageKey.value || pageKey.value === decidedFor) return
   decidedFor = pageKey.value
-  const wanted = pr.value ? auto.value.autoOpen : auto.value.autoOpenList && !asksForClosed(location.search)
-  if (wanted && !dead.value) open.value = true
+  if (!auto.value.autoOpen || dead.value) return
+  if (pr.value) open.value = true
+  else if (!asksForClosed(location.search)) void openListWithToken(pageKey.value)
+}
+
+// Without a token the list can only ask for one, which should not cover GitHub's page unasked.
+async function openListWithToken(key: string) {
+  if ((await hasToken()) && pageKey.value === key) open.value = true
 }
 
 function close() {

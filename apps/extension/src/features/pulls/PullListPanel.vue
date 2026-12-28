@@ -402,7 +402,7 @@ watch(at, () => (now.value = Date.now()))
       />
     </div>
 
-    <AutoOpenTip v-if="connected && page" setting="autoOpenList" :enabled="settings.autoOpenList" />
+    <AutoOpenTip v-if="connected && page" :enabled="settings.autoOpen" />
     <NoticeBar v-if="page && notice" :title="notice.title">
       <template #icon><component :is="notice.icon" :class="notice.tone" /></template>
       {{ notice.text }}

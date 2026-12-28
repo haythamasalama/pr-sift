@@ -12,7 +12,7 @@ goes under `## Unreleased` until the next release moves it under its version and
   them on a row to filter by it. Group by author, status, owner or repository, and approve, merge or close from the row.
   Tick several to approve them with one comment, merge or close them at once, where you are allowed to.
   Opening one shows its review with Back, Previous and Next. Needs a GitHub token. It opens from the PR Sift button, or by
-  itself when "On the Pull requests page" is on under Open PR Sift automatically in settings, off by default.
+  itself when Open PR Sift automatically is on in settings and a token is saved.
 - Review: Pictures now show in the review, before and after side by side with their size: PNG, JPG, GIF, WebP, AVIF, BMP,
   ICO and SVG. An SVG keeps its code under the picture.
 
@@ -20,11 +20,6 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 - Review: The New changes bar shows only when a push changes a file. A merge of the base branch, a rebase or a comment no
   longer asks you to refresh for nothing.
-
-### Changed
-
-- Settings: "Open PR Sift automatically" now has two switches, one for a pull request and one for the Pull requests page,
-  each saying what it opens.
 
 ## 1.8.1 - 2026-12-28
 

@@ -37,7 +37,6 @@ export interface Settings {
   hiddenTypes: string[]
   reviewMode: boolean
   autoOpen: boolean
-  autoOpenList: boolean
   diffView: DiffMode
   sidebarWidth: number
   theme: ThemeMode

@@ -124,13 +124,15 @@ describe('App launcher', () => {
   })
 
   it.each([
-    ['/o/r/pulls', { autoOpenList: true }, true],
-    ['/o/r/pulls', { autoOpen: true }, false],
-    ['/o/r/pull/1', { autoOpenList: true }, false],
-    ['/o/r/pulls?q=is%3Apr+is%3Aclosed', { autoOpenList: true }, false],
-  ])('on %s with %o opens by itself: %s', async (path, settings, opens) => {
+    ['/o/r/pull/1', undefined, true],
+    ['/o/r/pulls', 't', true],
+    ['/pulls', 't', true],
+    ['/o/r/pulls', undefined, false],
+    ['/o/r/pulls?q=is%3Apr+is%3Aclosed', 't', false],
+  ])('on %s with token %s opens by itself: %s', async (path, token, opens) => {
     const { store } = installChrome()
-    store.settings = settings
+    store.settings = { autoOpen: true }
+    store.token = token
     history.pushState({}, '', path)
     const wrapper = mount(App, { attachTo: document.body })
     await vi.waitFor(() => expect(launcher(wrapper) ?? closeButton(wrapper).exists()).toBeTruthy())

@@ -1,19 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, type Component, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
-import {
-  ChevronRight,
-  CircleCheck,
-  Eye,
-  FolderTree,
-  GitPullRequest,
-  ListChecks,
-  Monitor,
-  Moon,
-  Palette,
-  RotateCcw,
-  Sparkles,
-  Sun,
-} from '@lucide/vue'
+import { ChevronRight, CircleCheck, Eye, FolderTree, Monitor, Moon, Palette, RotateCcw, Sparkles, Sun } from '@lucide/vue'
 import { DEFAULT_REMOVED_CO_AUTHORS } from '@pr-sift/core'
 import { matcher } from '@pr-sift/core'
 import { Badge } from '@/components/ui/badge'
@@ -74,23 +61,6 @@ const MERGE_METHODS: { value: MergeMethod; label: string; hint: string }[] = [
 ]
 
 const TAB_ICONS = { github: GithubMark, review: Eye, files: FolderTree, appearance: Palette, ai: Sparkles, about: BrandIcon }
-
-const AUTO_OPEN = [
-  {
-    setting: 'autoOpen',
-    id: 'settings-auto-open',
-    icon: GitPullRequest,
-    label: 'On a pull request',
-    hint: 'Shows its changes, ready to review.',
-  },
-  {
-    setting: 'autoOpenList',
-    id: 'settings-auto-open-list',
-    icon: ListChecks,
-    label: 'On the Pull requests page',
-    hint: 'Shows the whole list, with filters, Approve and Merge.',
-  },
-] as const
 
 const hintOf = <T extends string>(options: { value: T; hint: string }[], value: T) => options.find((o) => o.value === value)?.hint ?? ''
 
@@ -292,29 +262,20 @@ defineExpose({ scrollToSection })
     >
       <SettingsRow
         label="Open PR Sift automatically"
-        description="In place of GitHub's page, on the pages you choose."
-        stacked
-        :is-new="isNew('auto-open-list')"
+        description="Pull requests and their list open straight in PR Sift. Close it to see GitHub's page."
+        control-id="settings-auto-open"
+        :is-new="isNew('auto-open')"
       >
-        <div role="group" aria-label="Open PR Sift automatically" class="flex flex-col gap-3 pt-1">
-          <div v-for="page in AUTO_OPEN" :key="page.setting" class="flex items-center gap-3">
-            <component :is="page.icon" class="size-4 shrink-0 text-muted-foreground" />
-            <FieldLabel :for="page.id" class="flex flex-1 flex-col items-start gap-0.5">
-              <span class="text-sm">{{ page.label }}</span>
-              <span class="text-xs font-normal text-muted-foreground">{{ page.hint }}</span>
-            </FieldLabel>
-            <Switch
-              :id="page.id"
-              :model-value="settings[page.setting]"
-              @update:model-value="
-                (v) => {
-                  update(page.setting, v)
-                  markSeen('auto-open-list')
-                }
-              "
-            />
-          </div>
-        </div>
+        <Switch
+          id="settings-auto-open"
+          :model-value="settings.autoOpen"
+          @update:model-value="
+            (v) => {
+              update('autoOpen', v)
+              markSeen('auto-open')
+            }
+          "
+        />
       </SettingsRow>
       <SettingsRow label="Hide files once viewed" description="The list gets shorter as you go." control-id="settings-review-mode">
         <Switch id="settings-review-mode" :model-value="settings.reviewMode" @update:model-value="(v) => update('reviewMode', v)" />
