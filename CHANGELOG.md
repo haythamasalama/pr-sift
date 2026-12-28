@@ -3,15 +3,15 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
-## Unreleased
+## 1.8.0 - 2026-12-28
 
 ### Added
 
-- AI (beta): Connect Claude Code, Codex, Antigravity, Cursor, Copilot CLI or any other MCP client to the review you have open, from the new AI tab in settings. Ask
-  what changed, which files changed most and what to watch out for, or have it mark every file whose only change is an import
-  path as viewed. A bar shows what it did, with Show only these and Undo. It can also
-  read your private notes and open the merge window with AI co-authors left out, where only you can press Merge. Off until you
-  turn it on. A short tip points to it once.
+- AI (beta): Connect Claude Code, Codex, Antigravity, Cursor, Copilot CLI or any other MCP client to the review you have
+  open, from the new AI tab in settings. Ask what changed, which files changed most and what to watch out for, or have it
+  mark every file whose only change is an import path as viewed. A bar shows what it did, with Show only these and Undo.
+  It can also read your private notes and open the merge window with AI co-authors left out, where only you can press
+  Merge. Off until you turn it on. A short tip points to it once.
 
 ## 1.7.3 - 2026-12-25
 
