@@ -59,7 +59,7 @@ const API = {
     comments: 2,
     review_comments: 4,
     commits: 4,
-    mergeable_state: 'blocked',
+    mergeable_state: 'clean',
     user: me,
     head: { sha: 'a1b2c3d', label: 'haythamasalama:feat/usage-invoices' },
   },
@@ -156,6 +156,7 @@ const SEED = {
   token: 'demo',
   settings: { autoOpen: true },
   autoOpenTipDismissed: true,
+  mcpTipShown: true,
   seenNew: ['auto-open', 'co-authors', 'saved-filters', 'updates'],
   [`notes:${DEMO_PR.owner}/${DEMO_PR.repo}#${DEMO_PR.number}`]: NOTES,
 }
