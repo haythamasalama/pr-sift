@@ -171,6 +171,11 @@ describe('pills', () => {
     expect(own({ state: { mergeable: 'CONFLICTING' } })).toBe('Conflicts')
     expect(own({})).toBe('Waiting for review')
   })
+  it('leave failed checks to the CI column when it shows', () => {
+    const mine = pull(1, { author: { login: 'me' }, state: { checks: 'FAILURE' } })
+    expect(reviewPill(mine, 'me', true).text).toBe('Waiting for review')
+    expect(reviewPick(mine, 'me', true)).toEqual({ kind: 'review', value: 'needs' })
+  })
   it('have no checks dot without checks', () => expect(checksPill(pull(1, { state: {} }))).toBeNull())
 })
 

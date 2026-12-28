@@ -20,7 +20,7 @@ const { pull, where } = defineProps<{ pull: PullItem; where: 'full' | 'repo' | '
 const { me, now, view, ci, outcomes, selected, select, open, prefetch } = usePullList()
 const shown = computed(() => view.value.shown)
 const compact = computed(() => view.value.density === 'compact')
-const review = computed(() => reviewPill(pull, me.value))
+const review = computed(() => reviewPill(pull, me.value, shown.value.checks))
 const conflicts = computed(() => pull.state?.mergeable === 'CONFLICTING' && !isMine(pull, me.value))
 const locked = computed(() => !canActOnPull(pull, me.value))
 const updated = computed(() => timeAgo(pull.updatedAt, now.value))
@@ -103,8 +103,8 @@ onBeforeUnmount(leave)
           </span>
           <!-- In a narrow list the status moves here, so the title keeps its room. -->
           <span v-if="shown.review || shown.checks" class="hidden items-center gap-1.5 @max-3xl:flex">
-            <ChecksIcon v-if="shown.checks" :pull="pull" />
-            <FilterButton v-if="shown.review" :by="reviewPick(pull, me)" :name="review.text" :title="review.hint"
+            <ChecksIcon v-if="shown.checks && pull.state?.checks" :pull="pull" />
+            <FilterButton v-if="shown.review" :by="reviewPick(pull, me, shown.checks)" :name="review.text" :title="review.hint"
               ><StatusPill :tone="review.tone" class="h-4 px-1.5 text-[11px]" :class="PILL">{{ review.text }}</StatusPill></FilterButton
             >
           </span>
@@ -136,7 +136,7 @@ onBeforeUnmount(leave)
         <ChecksIcon v-else :pull="pull" />
       </span>
       <span v-if="shown.review" class="flex w-36 shrink-0 items-center text-xs @max-3xl:hidden">
-        <FilterButton :by="reviewPick(pull, me)" :name="review.text" :title="review.hint"
+        <FilterButton :by="reviewPick(pull, me, shown.checks)" :name="review.text" :title="review.hint"
           ><StatusPill :tone="review.tone" :class="PILL">{{ review.text }}</StatusPill></FilterButton
         >
       </span>

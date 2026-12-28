@@ -204,13 +204,13 @@ export interface PullPill {
   hint: string
 }
 
-/** What the review needs next. On your own pull request they say what it needs from you. */
-export function reviewPill(pull: PullItem, me?: string): PullPill {
+/** What the review needs next. On your own pull request it says what it needs from you. `ciShown` leaves failed checks to the CI column. */
+export function reviewPill(pull: PullItem, me?: string, ciShown = false): PullPill {
   if (pull.draft) return { text: 'Draft', tone: 'neutral', hint: 'The author has not marked it ready for review yet' }
   if (pull.decision === 'CHANGES_REQUESTED')
     return { text: 'Changes asked', tone: 'danger', hint: 'A reviewer asked for changes before it can merge' }
   if (isMine(pull, me)) {
-    if (checksFailed(pull)) return { text: 'Checks failed', tone: 'attention', hint: 'Some checks failed' }
+    if (checksFailed(pull) && !ciShown) return { text: 'Checks failed', tone: 'attention', hint: 'Some checks failed' }
     if (conflicts(pull)) return { text: 'Conflicts', tone: 'attention', hint: 'It conflicts with the base branch' }
   } else if (pull.waiting) return { text: 'Your review', tone: 'info', hint: 'You were asked to review it' }
   if (reviewChoice(pull) === 'approved') return { text: 'Approved', tone: 'success', hint: 'A reviewer approved it' }
@@ -224,9 +224,9 @@ export interface PullFilterPick {
 }
 
 /** What clicking the pill filters by. The failed checks and the conflicts it can name have filters of their own. */
-export function reviewPick(pull: PullItem, me?: string): PullFilterPick {
+export function reviewPick(pull: PullItem, me?: string, ciShown = false): PullFilterPick {
   if (!pull.draft && pull.decision !== 'CHANGES_REQUESTED' && isMine(pull, me)) {
-    if (checksFailed(pull)) return { kind: 'checks', value: 'failed' }
+    if (checksFailed(pull) && !ciShown) return { kind: 'checks', value: 'failed' }
     if (conflicts(pull)) return { kind: 'review', value: 'conflicts' }
   }
   return { kind: 'review', value: reviewChoice(pull) }
