@@ -71,6 +71,7 @@ import { freshnessKey, type Freshness } from './freshness'
 import { UPDATED_CHIP } from '../filters/useFileFilter'
 import { REVIEWS_URL } from '../../lib/updates'
 import AssistantNotice from '../assistant/AssistantNotice.vue'
+import McpTip from '../assistant/McpTip.vue'
 import { useAssistant } from '../assistant/useAssistant'
 import { coverPage } from '../../lib/coverPage'
 
@@ -762,6 +763,7 @@ watch(
 
     <UpdateNotice />
     <AutoOpenTip v-if="status === 'ready'" :enabled="settings.autoOpen" />
+    <McpTip v-if="status === 'ready'" :connected="settings.assistantAccess" :auto-open="settings.autoOpen" />
 
     <ReviewSkeleton v-if="status === 'loading'" :compact="compact" :sidebar-width="sidebarWidth" />
 

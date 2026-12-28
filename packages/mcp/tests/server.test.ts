@@ -135,6 +135,11 @@ describe('tools', () => {
     })
   })
 
+  it('counts each mechanical file once', async () => {
+    await connect()
+    expect(await text('pr_overview')).toContain('2 files in all, 1 file with other changes')
+  })
+
   it('asks for each patch once', async () => {
     const { asked } = await connect()
     await text('pr_overview')

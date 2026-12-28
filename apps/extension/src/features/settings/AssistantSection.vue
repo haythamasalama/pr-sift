@@ -67,7 +67,10 @@ async function copy() {
           </Button>
         </div>
       </SettingsRow>
-      <SettingsRow label="Status" :description="links ? undefined : 'Connects while a review and the assistant are both open.'">
+      <SettingsRow
+        label="Status"
+        :description="links ? undefined : 'Open a pull request in PR Sift and start Claude Code. It connects within a few seconds.'"
+      >
         <Badge variant="outline" data-link-status>
           <span class="size-1.5 rounded-full" :class="links ? 'bg-success' : 'bg-muted-foreground/50'" aria-hidden="true" />
           {{ links ? 'Connected' : 'Not connected' }}

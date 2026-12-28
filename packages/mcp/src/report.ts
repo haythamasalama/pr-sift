@@ -54,7 +54,13 @@ export function overview({ snapshot, files }: Review): string {
   const add = files.reduce((n, f) => n + f.additions, 0)
   const del = files.reduce((n, f) => n + f.deletions, 0)
   const kinds = new Map<ChangeKind, number>()
-  for (const f of files) for (const kind of summarizeChange(f).kinds) kinds.set(kind, (kinds.get(kind) ?? 0) + 1)
+  // Kinds contain each other, such as import_paths inside imports, so the total counts each file once.
+  let mechanical = 0
+  for (const f of files) {
+    const found = summarizeChange(f).kinds
+    if (found.length) mechanical++
+    for (const kind of found) kinds.set(kind, (kinds.get(kind) ?? 0) + 1)
+  }
   const facts = [
     info?.author && `by ${info.author}`,
     info?.state,
@@ -83,7 +89,7 @@ export function overview({ snapshot, files }: Review): string {
       ? [
           '',
           '## Files whose whole change is mechanical',
-          'A file can be in more than one group.',
+          `${plural(mechanical, 'file')} in all, ${plural(files.length - mechanical, 'file')} with other changes. The groups overlap, so do not add them up.`,
           ...[...kinds].sort((a, b) => b[1] - a[1]).map(([kind, n]) => `- ${kind}: ${plural(n, 'file')} (${KIND_LABELS[kind]})`),
         ]
       : []),

@@ -48,7 +48,8 @@ export function useAssistant(o: AssistantOptions) {
     // A file ticked by hand since then keeps what the person chose.
     const back = Object.fromEntries(Object.entries(before).filter(([name]) => (o.viewed.value[name] ?? null) === after[name]))
     void o.restore(back)
-    result.value = null
+    // The bar holds the only "Show all files" button, so the list cannot stay narrowed without it.
+    dismiss()
     return Object.keys(back).length
   }
 

@@ -9,7 +9,8 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 - AI (beta): Connect an assistant such as Claude Code to the review you have open, from the new AI tab in settings. Ask
   what changed, which files changed most and what to watch out for, or have it mark every file whose only change is an import
-  path as viewed. A bar shows what it did, with Show only these and Undo. Off until you turn it on.
+  path as viewed. A bar shows what it did, with Show only these and Undo. Off until you turn it on. A
+  short tip points to it once.
 
 ## 1.7.3 - 2026-12-25
 

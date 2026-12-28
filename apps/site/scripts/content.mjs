@@ -179,11 +179,13 @@ export const home = {
         ask: 'What should I watch out for in the rest?',
         answer: 'A permission check was removed in Kernel.php, line 11, and one migration drops a column.',
       },
+      { ask: 'Which notes did I leave?', answer: 'One, on Invoice.php, line 42: "Round before the tax, not after."' },
     ],
     points: [
       ['chart-no-axes-column', 'Ask about the changes', 'Numbers, the most changed files, or any line you search for.'],
       ['check-check', 'Clear the noise in one go', 'Describe a kind of change and every match is marked viewed. Undo puts them back.'],
       ['eye', 'Know where to look', 'Removed checks, migrations, possible secrets and missing tests, with the line.'],
+      ['notebook-pen', 'Bring your notes along', 'It reads the private notes you wrote, with their lines, and adds new ones when you ask.'],
       ['shield-check', 'You stay in charge', 'Off until you turn it on. It can never comment, approve or merge.'],
     ],
     setup: 'Turn it on in Settings, AI, and copy the command from there.',

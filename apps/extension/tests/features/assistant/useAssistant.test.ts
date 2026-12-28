@@ -99,6 +99,16 @@ describe('useAssistant', () => {
     expect(t.onlyFiles.value).toBeNull()
   })
 
+  it('shows everything again when undone while the list is narrowed', async () => {
+    const t = await setup()
+    await t.ask('setViewed', { files: pick('a.ts'), viewed: true })
+    t.assistant.toggleOnly()
+    expect(t.assistant.showing.value).toBe(true)
+    t.assistant.undo()
+    expect(t.onlyFiles.value).toBeNull()
+    expect(t.assistant.result.value).toBeNull()
+  })
+
   it('puts notes on lines of the diff and names the ones that are not there', async () => {
     const t = await setup()
     const { result } = await t.ask('addNotes', {
