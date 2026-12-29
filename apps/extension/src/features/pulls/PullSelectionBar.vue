@@ -1,14 +1,24 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Check, GitMerge, GitPullRequestClosed, X } from '@lucide/vue'
+import { Check, GitMerge, GitPullRequestClosed, Tag, X } from '@lucide/vue'
+import type { PullItem } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
+import LabelPicker from './LabelPicker.vue'
 
 /** How many of the ticked rows each action works on. */
-const { count, approve, merge, close } = defineProps<{ count: number; approve: number; merge: number; close: number }>()
+const { pulls, approve, merge, close } = defineProps<{ pulls: PullItem[]; approve: number; merge: number; close: number }>()
 const emit = defineEmits<{ approve: []; merge: []; close: []; clear: [] }>()
 
+const count = computed(() => pulls.length)
+// A label belongs to one repository, so one list of them can't serve rows from several.
+const labelProblem = computed(() => {
+  if (new Set(pulls.map((pull) => `${pull.owner}/${pull.repo}`)).size > 1)
+    return 'Pick pull requests of one repository to change their labels'
+  return pulls.every((pull) => pull.canLabel) ? '' : 'You can’t change labels in this repository'
+})
+
 // The number shows only when an action leaves some of the ticked rows out.
-const some = (n: number) => (n && n < count ? n : '')
+const some = (n: number) => (n && n < count.value ? n : '')
 // All three keep their place, so what a tick can do is always in sight; one that can't be used says why.
 const actions = computed(() => [
   {
@@ -57,6 +67,10 @@ const actions = computed(() => [
           ><component :is="action.icon" /> {{ action.name }} <span v-if="some(action.n)" class="tabular-nums">{{ action.n }}</span></Button
         >
       </span>
+      <Button v-if="labelProblem" variant="outline" class="px-3 text-[13px]" disabled :title="labelProblem"><Tag /> Labels</Button>
+      <LabelPicker v-else :pulls="pulls" side="top">
+        <Button variant="outline" class="px-3 text-[13px]"><Tag /> Labels</Button>
+      </LabelPicker>
     </div>
     <Button size="icon-sm" variant="ghost" class="text-muted-foreground" aria-label="Clear the selection" @click="emit('clear')"
       ><X

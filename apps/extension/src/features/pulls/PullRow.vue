@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount } from 'vue'
-import { MessageSquare } from '@lucide/vue'
+import { MessageSquare, Tag } from '@lucide/vue'
 import { canActOnPull, isMine, reviewPick, reviewPill, timeAgo, type PullItem } from '@pr-sift/core'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePullList } from './context'
@@ -10,6 +11,7 @@ import { CLICKABLE, PILL, TICK } from './controls'
 import ChecksIcon from './ChecksIcon.vue'
 import FilterButton from './FilterButton.vue'
 import LabelChip from './LabelChip.vue'
+import LabelPicker from './LabelPicker.vue'
 import OwnerIcon from './OwnerIcon.vue'
 import PullActions from './PullActions.vue'
 import StatusPill from './StatusPill.vue'
@@ -81,6 +83,16 @@ onBeforeUnmount(leave)
               class="rounded-full @max-3xl:hidden"
               ><LabelChip :label="l" :class="PILL"
             /></FilterButton>
+            <LabelPicker v-if="pull.canLabel && !outcomes.has(pull.url)" :pulls="[pull]">
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                class="relative z-1 shrink-0 text-muted-foreground hover:text-foreground"
+                :aria-label="`Edit the labels of #${pull.number}`"
+                title="Edit labels"
+                ><Tag
+              /></Button>
+            </LabelPicker>
           </template>
           <FilterButton
             v-if="conflicts"

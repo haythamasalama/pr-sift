@@ -10,7 +10,7 @@ const LIST_FIELDS = `
   viewerLatestReview { state }
   repository { name viewerPermission owner { login } }
   author { login avatarUrl(size: 40) }
-  labels(first: 6) { nodes { name color } }
+  labels(first: 20) { nodes { name color } }
   comments { totalCount }`
 
 // GitHub works these out for each pull request, which can take it seconds on a long list. They are asked for on their own,
@@ -53,6 +53,7 @@ interface Page<T> {
 }
 
 const PUSHERS = new Set(['ADMIN', 'MAINTAIN', 'WRITE'])
+const LABELLERS = new Set([...PUSHERS, 'TRIAGE'])
 
 const toPull = (raw: RawPull, waiting: boolean): PullItem => ({
   owner: raw.repository.owner.login,
@@ -74,6 +75,7 @@ const toPull = (raw: RawPull, waiting: boolean): PullItem => ({
   myReview: raw.viewerLatestReview?.state,
   waiting,
   canPush: PUSHERS.has(raw.repository.viewerPermission ?? ''),
+  canLabel: LABELLERS.has(raw.repository.viewerPermission ?? ''),
   sameRepo: !raw.isCrossRepository,
 })
 

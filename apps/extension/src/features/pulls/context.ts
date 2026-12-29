@@ -1,5 +1,5 @@
 import { inject, type InjectionKey, type Ref } from 'vue'
-import type { MergeMethod, PullFilterPick, PullItem, ReviewEvent } from '@pr-sift/core'
+import type { MergeMethod, PullFilterPick, PullItem, PullLabel, ReviewEvent } from '@pr-sift/core'
 import type { PullView } from './usePullView'
 import type { Outcome } from './usePulls'
 
@@ -20,6 +20,7 @@ export interface PullListContext {
   select: (pulls: PullItem[], on: boolean) => void
   prefetch: (pull: PullItem) => void
   reviewed: (pull: PullItem, event: ReviewEvent) => void
+  labelled: (pull: PullItem, label: PullLabel, on: boolean) => void
   finished: (pull: PullItem, outcome: Outcome) => void
 }
 

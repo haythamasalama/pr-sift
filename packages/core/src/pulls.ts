@@ -40,6 +40,8 @@ export interface PullItem {
   held?: boolean
   /** You can push to the repository, so GitHub may let you merge. */
   canPush: boolean
+  /** You can add and remove its labels, which GitHub allows from the triage role up. */
+  canLabel?: boolean
   /** The branch lives in this repository, not in a fork. */
   sameRepo: boolean
   /** Missing until the checks and the merge state arrive. */
@@ -264,6 +266,12 @@ export const canApprovePull = (pull: PullItem, me?: string) =>
 
 /** Whether ticking a row leads anywhere. Merging needs push access, which already covers closing. */
 export const canActOnPull = (pull: PullItem, me?: string) => canClosePull(pull, me) || canApprovePull(pull, me)
+
+/** Puts a label on a row, or takes it off, before GitHub's next answer. */
+export function withLabel(pull: PullItem, label: PullLabel, on: boolean): PullItem {
+  const others = pull.labels.filter((l) => l.name !== label.name)
+  return { ...pull, labels: on ? [...others, label] : others }
+}
 
 /** Puts your review on a row right away, before GitHub's next answer. */
 export function withMyReview(pull: PullItem, review: 'APPROVED' | 'CHANGES_REQUESTED' | 'COMMENTED'): PullItem {

@@ -1,5 +1,5 @@
 import { computed, onScopeDispose, shallowRef } from 'vue'
-import { withMyReview, type PullItem, type PullState } from '@pr-sift/core'
+import { withLabel, withMyReview, type PullItem, type PullLabel, type PullState } from '@pr-sift/core'
 import { pullListKey, type PullListRef } from '../../lib/types'
 import { problemOf, type Problem } from '../review/problem'
 import { PAGE_SIZE, loadPullStates, loadPulls, type PageRequest, type PullPage } from './github'
@@ -155,6 +155,12 @@ export function usePulls(list: PullListRef) {
     void refresh()
   }
 
+  function labelled(pull: PullItem, label: PullLabel, on: boolean) {
+    if (!page.value) return
+    page.value = { ...page.value, pulls: pulls.value.map((p) => (p.url === pull.url ? withLabel(p, label, on) : p)) }
+    save()
+  }
+
   // The row says what happened to it until GitHub's next answer leaves it out.
   function finished(pull: PullItem, outcome: Outcome) {
     outcomes.value = new Map(outcomes.value).set(pull.url, outcome)
@@ -167,5 +173,5 @@ export function usePulls(list: PullListRef) {
     if (page.value && !loading.value && Date.now() - at.value > STALE_AFTER) void refresh()
   }
 
-  return { page, pulls, at, loading, loadingMore, problem, outcomes, start, refresh, refreshIfStale, more, reviewed, finished }
+  return { page, pulls, at, loading, loadingMore, problem, outcomes, start, refresh, refreshIfStale, more, reviewed, labelled, finished }
 }

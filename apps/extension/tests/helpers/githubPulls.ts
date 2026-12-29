@@ -10,11 +10,15 @@ export function githubPulls(pulls: PullItem[], { me = 'octo-dev', pageSize = 100
   const github = {
     pulls,
     queries: [] as { state: boolean; variables: Record<string, unknown> }[],
+    labels: [] as { name: string; color: string }[],
+    refuse: undefined as undefined | { status: number; message: string },
     writes: [] as { path: string; method: string; body: unknown }[],
     fail: undefined as undefined | { list?: boolean; state?: boolean },
     respond(message: { type: string; [key: string]: unknown }) {
       if (message.type !== 'gh') return undefined
+      if (!message.method && /\/labels\?/.test(String(message.path))) return { ok: true, status: 200, data: github.labels }
       if (message.path !== '/graphql') {
+        if (github.refuse) return { ok: false, status: github.refuse.status, data: { message: github.refuse.message } }
         github.writes.push({ path: String(message.path), method: String(message.method ?? 'GET'), body: message.body })
         return { ok: true, status: 200, data: {} }
       }

@@ -78,7 +78,7 @@ const emit = defineEmits<{ close: [] }>()
 /** The pull request open on top of the list. */
 const reviewing = defineModel<PullItem | null>('reviewing', { default: null })
 
-const { page, pulls, at, loading, loadingMore, problem, outcomes, start, refresh, refreshIfStale, more, reviewed, finished } =
+const { page, pulls, at, loading, loadingMore, problem, outcomes, start, refresh, refreshIfStale, more, reviewed, labelled, finished } =
   usePulls(list)
 const store = usePullView()
 const { view } = store
@@ -195,6 +195,7 @@ provide(pullListKey, {
   select,
   prefetch: (pull) => prefetchPr(refOf(pull)),
   reviewed: (pull, event) => reviewed(pull, REVIEWS[event]),
+  labelled,
   finished,
 })
 
@@ -444,7 +445,7 @@ watch(at, () => (now.value = Date.now()))
 
         <PullSelectionBar
           v-if="picked.length"
-          :count="picked.length"
+          :pulls="picked"
           :approve="usable.approve.length"
           :merge="usable.merge.length"
           :close="usable.close.length"

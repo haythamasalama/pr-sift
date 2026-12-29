@@ -11,8 +11,9 @@ goes under `## Unreleased` until the next release moves it under its version and
   github.com/pulls, with what waits for you first. Search, filter by author, label, review and checks, or click one of
   them on a row to filter by it. Group by author, status, owner or repository, and approve, merge or close from the row.
   Tick several to approve them with one comment, merge or close them at once, where you are allowed to.
-  Opening one shows its review with Back, Previous and Next. Needs a GitHub token. It opens from the PR Sift button, or by
-  itself when Open PR Sift automatically is on in settings and a token is saved.
+  Add, remove or create labels from a row, or on every ticked one, and filter by them. Opening one shows its review
+  with Back, Previous and Next, under its own address to copy or share. Needs a GitHub token. It opens from the PR
+  Sift button, or by itself when Open PR Sift automatically is on in settings and a token is saved.
 
 ## 1.9.0 - 2026-12-29
 

@@ -46,20 +46,49 @@ const updateNote = computed(() => {
   return updated.value ? `PR Sift was updated to ${updated.value.version}` : ''
 })
 
+// The address of each pull request opened from the list, so it can be copied, shared and reloaded, and Back returns to the
+// list. GitHub's own page stays on the list behind it.
+const opened = new Map<string, PullItem>()
+const pathOf = (pull: PullItem) => new URL(pull.url).pathname
+
+watch(reviewing, (next, before) => {
+  if (!next) {
+    if (opened.has(location.pathname)) history.back()
+    return
+  }
+  const path = pathOf(next)
+  opened.set(path, next)
+  if (location.pathname === path) return
+  // Previous and Next stay one step away from the list.
+  if (before && opened.has(location.pathname)) history.replaceState(null, '', path)
+  else history.pushState(null, '', path)
+})
+
+function onHistory() {
+  const pull = list.value && opened.get(location.pathname)
+  if (!pull || dead.value) return sync()
+  reviewing.value = pull
+  open.value = true
+}
+
 function sync() {
   if (!chrome.runtime?.id) {
     dead.value = true
     clearInterval(timer)
     return
   }
+  if (list.value && opened.has(location.pathname)) return
   const next = prFromPath(location.pathname)
   const nextList = next ? null : pullListFromPath(location.pathname)
   if (prKey(next) !== prKey(pr.value)) pr.value = next
   if (pullListKey(nextList) !== pullListKey(list.value)) {
     list.value = nextList
+    opened.clear()
     reviewing.value = null
     open.value = false
   }
+  // Back from a pull request opened from the list.
+  if (reviewing.value) reviewing.value = null
   if (!next && !nextList) open.value = false
   maybeAutoOpen()
 }
@@ -109,6 +138,7 @@ onMounted(async () => {
   sync()
   timer = window.setInterval(sync, 800)
   navigation?.addEventListener('navigatesuccess', sync)
+  window.addEventListener('popstate', onHistory)
   document.addEventListener('keydown', onKey)
   stopWatchingSettings = onSettingsChange((next) => (auto.value = next))
   auto.value = await getSettings()
@@ -117,6 +147,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   clearInterval(timer)
   navigation?.removeEventListener('navigatesuccess', sync)
+  window.removeEventListener('popstate', onHistory)
   document.removeEventListener('keydown', onKey)
   stopWatchingSettings()
 })

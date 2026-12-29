@@ -7,11 +7,20 @@
 let covers = 0
 let restore = () => {}
 export function coverPage(doc: Document = document): () => void {
-  const { body, documentElement: root } = doc
+  const root = doc.documentElement
   if (covers++ === 0) {
+    let body = doc.body
     const wasInert = body.inert
     const overflow = root.style.overflow
+    // GitHub swaps the whole body when it moves between pages, such as on Back from a review to the list.
+    const swaps = new MutationObserver(() => {
+      if (doc.body === body || !doc.body) return
+      body = doc.body
+      body.inert = true
+    })
+    swaps.observe(root, { childList: true })
     restore = () => {
+      swaps.disconnect()
       body.inert = wasInert
       root.style.overflow = overflow
     }

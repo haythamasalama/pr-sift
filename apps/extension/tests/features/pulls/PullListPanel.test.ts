@@ -187,6 +187,84 @@ describe('PullListPanel', () => {
     expect(rows().length).toBeGreaterThan(20)
   })
 
+  describe('labels', () => {
+    const bug = { name: 'bug', color: 'd73a4a' }
+    const checked = { name: 'checked', color: '0e8a16' }
+    const option = (name: string) =>
+      [...document.body.querySelectorAll<HTMLElement>('[aria-label="Labels"] [role="checkbox"]')].find(
+        (o) => o.textContent!.trim() === name,
+      )!
+    // Each test has its own repository, since its labels are remembered for a while.
+    async function openLabels(repo: string, pulls = [pullItem(1, { labels: [bug] }), pullItem(2)]) {
+      const opened = await openList(
+        pulls.map((pull) => ({ ...pull, repo })),
+        { list: { scope: 'repo', owner: 'acme', repo } },
+      )
+      opened.github.labels = [checked, bug]
+      return opened
+    }
+
+    it('adds and removes a label from the row, with the ones in use first', async () => {
+      const { github, row } = await openLabels('one')
+      await row(1).get('[aria-label="Edit the labels of #1"]').trigger('click')
+      await flushPromises()
+      expect([...document.body.querySelectorAll('[aria-label="Labels"] [role="checkbox"]')].map((o) => o.textContent!.trim())).toEqual([
+        'bug',
+        'checked',
+      ])
+      option('checked').click()
+      option('bug').click()
+      await flushPromises()
+      expect(github.writes).toEqual([
+        { path: '/repos/acme/one/issues/1/labels', method: 'POST', body: { labels: ['checked'] } },
+        { path: '/repos/acme/one/issues/1/labels/bug', method: 'DELETE', body: undefined },
+      ])
+      expect(row(1).find('[aria-label="Filter by the label checked"]').exists()).toBe(true)
+      expect(row(1).find('[aria-label="Filter by the label bug"]').exists()).toBe(false)
+    })
+
+    it('puts the row back and says why when GitHub refuses', async () => {
+      const { github, row } = await openLabels('two')
+      github.refuse = { status: 403, message: 'Resource not accessible by personal access token' }
+      await row(2).get('[aria-label="Edit the labels of #2"]').trigger('click')
+      await flushPromises()
+      option('checked').click()
+      await flushPromises()
+      expect(row(2).find('[aria-label="Filter by the label checked"]').exists()).toBe(false)
+      expect(document.body.querySelector('[role="alert"]')!.textContent).toContain('Your token can’t change labels here.')
+    })
+
+    it('labels every ticked row that lacks it, and creates one that is missing', async () => {
+      const { wrapper, github } = await openLabels('three')
+      await wrapper.get('[aria-label^="Select all"]').trigger('click')
+      const button = wrapper
+        .get('[aria-label="Selected pull requests"]')
+        .findAll('button')
+        .find((b) => b.text() === 'Labels')!
+      await button.trigger('click')
+      await flushPromises()
+      expect(option('bug').getAttribute('aria-checked')).toBe('mixed')
+      option('bug').click()
+      const search = document.body.querySelector<HTMLInputElement>('[aria-label="Find a label"]')!
+      search.value = 'seen'
+      search.dispatchEvent(new Event('input'))
+      await flushPromises()
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+      await flushPromises()
+      expect(github.writes.map((w) => `${w.method} ${w.path}`)).toEqual([
+        'POST /repos/acme/three/issues/2/labels',
+        'POST /repos/acme/three/labels',
+        'POST /repos/acme/three/issues/1/labels',
+        'POST /repos/acme/three/issues/2/labels',
+      ])
+    })
+
+    it('hides the button where you may not label', async () => {
+      const { row } = await openLabels('four', [pullItem(1, { canPush: false })])
+      expect(row(1).find('[aria-label="Edit the labels of #1"]').exists()).toBe(false)
+    })
+  })
+
   describe('acting on several at once', () => {
     const bodyButton = (name: string) => [...document.body.querySelectorAll('button')].find((b) => b.textContent!.trim() === name)
     const PULLS = [
