@@ -13,6 +13,11 @@ goes under `## Unreleased` until the next release moves it under its version and
   Tick several to approve them with one comment, merge or close them at once, where you are allowed to.
   Opening one shows its review with Back, Previous and Next. Needs a GitHub token. It opens from the PR Sift button, or by
   itself when Open PR Sift automatically is on in settings and a token is saved.
+
+## 1.9.0 - 2026-12-29
+
+### Added
+
 - Review: Pictures now show in the review, before and after side by side with their size: PNG, JPG, GIF, WebP, AVIF, BMP,
   ICO and SVG. An SVG keeps its code under the picture.
 
