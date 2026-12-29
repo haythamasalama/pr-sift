@@ -14,6 +14,8 @@ goes under `## Unreleased` until the next release moves it under its version and
   Add, remove or create labels from a row, or on every ticked one, and filter by them. Opening one shows its review
   with Back, Previous and Next, under its own address to copy or share. Needs a GitHub token. It opens from the PR
   Sift button, or by itself when Open PR Sift automatically is on in settings and a token is saved.
+- Settings: Backup, in About. Export your notes, viewed files and settings to one file, and import it on another computer
+  or after a reinstall. Your token stays out of the file, and importing keeps the notes you already have.
 
 ## 1.9.0 - 2026-12-29
 
