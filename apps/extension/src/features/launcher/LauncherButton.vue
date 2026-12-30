@@ -11,6 +11,7 @@ import NewsArt from '../news/NewsArt.vue'
 import { useNews } from '../news/useNews'
 import { hideStart } from '../start/startState'
 import { useStart } from '../start/useStart'
+import GuideArt from './GuideArt.vue'
 
 const {
   place,
@@ -34,9 +35,9 @@ const emit = defineEmits<{ open: []; hover: [] }>()
 const OPENS_BEFORE_AUTO = 2
 
 const GUIDE = {
-  pr: { title: 'Press here', text: 'PR Sift opens these files, ready to filter.' },
+  pr: { title: 'Press PR Sift below', text: 'It opens these files, ready to filter.' },
   list: { title: 'Open any pull request', text: 'This button is on every one of them.' },
-  elsewhere: { title: 'PR Sift opens on pull requests', text: '' },
+  elsewhere: { title: 'It opens on pull requests', text: 'Go to one, and press PR Sift there.' },
 }
 
 const { news, unannounced, markSeen, markShown } = useNews()
@@ -111,14 +112,17 @@ function toggleAuto() {
             <button type="button" class="launcher-action" @click="readNews">See what’s new</button>
           </div>
         </template>
-        <div v-else class="launcher-words">
-          <b>{{ GUIDE[place].title }}</b>
-          <span v-if="GUIDE[place].text">{{ GUIDE[place].text }}</span>
-          <div v-if="place === 'elsewhere'" class="launcher-places">
-            <a :href="PULLS_URL" class="launcher-action">My pull requests</a>
-            <a :href="SAMPLE_PR_URL">Try a sample</a>
+        <template v-else>
+          <GuideArt :place="place" />
+          <div class="launcher-words">
+            <b>{{ GUIDE[place].title }}</b>
+            <span>{{ GUIDE[place].text }}</span>
+            <div v-if="place === 'elsewhere'" class="launcher-places">
+              <a :href="PULLS_URL" class="launcher-action">My pull requests</a>
+              <a :href="SAMPLE_PR_URL">Try a sample</a>
+            </div>
           </div>
-        </div>
+        </template>
       </div>
       <div v-else-if="offerAuto && !dead" class="launcher-tip-body">
         Open automatically

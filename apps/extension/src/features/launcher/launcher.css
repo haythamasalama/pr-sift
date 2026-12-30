@@ -180,20 +180,17 @@
   padding: 14px 12px 10px;
 }
 .launcher-words b {
-  padding-right: 24px;
   font-size: 18px;
   font-weight: 600;
   letter-spacing: -0.015em;
   line-height: 24px;
-}
-.news-art + .launcher-words b {
-  padding-right: 0;
 }
 .launcher-words span {
   color: var(--tip-soft);
   font-size: 15px;
   line-height: 21px;
 }
+/* On the picture, which keeps its light color in both modes. */
 .launcher-close {
   position: absolute;
   top: 14px;
@@ -203,24 +200,15 @@
   width: 28px;
   height: 28px;
   border-radius: 9px;
-  color: var(--tip-soft);
+  color: #0a0a0a;
   cursor: pointer;
 }
 .launcher-close svg {
   width: 16px;
   height: 16px;
 }
-.launcher-close:hover,
-.launcher-close:focus-visible {
+.launcher-close:is(:hover, :focus-visible) {
   outline: none;
-  background: var(--tip-hover);
-  color: var(--tip-word);
-}
-/* The picture keeps its light color in both modes, so the cross on it stays dark. */
-.launcher-card:has(.news-art) .launcher-close {
-  color: #0a0a0a;
-}
-.launcher-card:has(.news-art) .launcher-close:is(:hover, :focus-visible) {
   background: rgb(255 255 255 / 0.5);
 }
 .launcher-action,

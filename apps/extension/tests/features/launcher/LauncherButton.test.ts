@@ -38,7 +38,8 @@ describe('LauncherButton', () => {
   it('tells a new user where to press, until the card is closed', async () => {
     const { wrapper, card, store } = await mountButton({ start: FRESH_START })
     expect(card()).toBe('guide')
-    expect(wrapper.find('[data-card]').text()).toContain('Press here')
+    expect(wrapper.find('[data-card]').text()).toContain('Press PR Sift below')
+    expect(wrapper.find('[data-card] .news-art').exists()).toBe(true)
     await wrapper.find('[aria-label="Close this card"]').trigger('click')
     await flushPromises()
     expect(store.start).toMatchObject({ hidden: true })
