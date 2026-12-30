@@ -3,6 +3,7 @@ import {
   codeFile,
   codeFromPath,
   excerpt,
+  findNames,
   folderPaths,
   foldersAbove,
   frontFile,
@@ -97,5 +98,22 @@ describe('matches', () => {
 
   it('leaves a line without a match alone, and never matches inside a tag', () => {
     expect(markMatches('<span class="hljs">a</span>', 'hljs')).toBe('<span class="hljs">a</span>')
+  })
+})
+
+describe('findNames', () => {
+  const find = (query: string) =>
+    findNames(
+      ['app/Cart/Tax.php', 'src/useCart.ts', 'src/cart/index.ts', 'docs/cart.md', 'README.md'].map((name) => codeFile(name)),
+      query,
+    ).map((f) => f.filename)
+
+  it('puts names that start with the word first, then names that hold it, then folders', () => {
+    expect(find('cart')).toEqual(['docs/cart.md', 'src/useCart.ts', 'app/Cart/Tax.php', 'src/cart/index.ts'])
+  })
+
+  it('wants every word somewhere in the path, and nothing for no words', () => {
+    expect(find('index CART')).toEqual(['src/cart/index.ts'])
+    expect(find('  ')).toEqual([])
   })
 })

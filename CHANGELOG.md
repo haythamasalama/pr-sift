@@ -9,13 +9,18 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 - Code: The PR Sift button now shows on a repository's code too, and opens it in the same view as a review: the file tree,
   the file type, quick and saved filters, and hidden files. Click a file to read it alone, or a folder to read its files
-  one under the other. Find a file by name or search in every file, and switch branches. Pictures show as pictures.
+  one under the other. One search box finds files by name and words inside the code. Switch branches, and see pictures as
+  pictures.
 - Code: A README or any Markdown file opens as GitHub shows it, with Preview and Code to switch. Links to other files of the
   repository open in PR Sift.
-- Appearance: Seven colour themes, each with its own code colours, light and dark: Catppuccin, Gruvbox, Nord, Pierre, Rosé
-  Pine, Tokyo Night and Vitesse. Code colors has a new first choice, Same as theme.
+- Appearance: Code colors has seven more sets: Ayu, Material, Nord, Pierre, Rosé Pine, Vitesse and VS Code. Every set, old and
+  new, was tuned to read well in light and dark.
 - Tree: Files and folders have icons for what they are, in the review and in the code. Settings > Appearance > File icons
   picks Soft, in the theme's colours, Material, as in VS Code, or Plain, the grey icons from before.
+
+### Changed
+
+- Appearance: The PR Sift theme moved to softer greys and rounder corners, light and dark, with a quiet frame around the panel.
 
 ## 1.10.0 - 2026-12-30
 
@@ -220,8 +225,8 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Review: Approve and Merge stay on the title's row while there is room beside it, also with page zoom or a larger
   default font in Chrome.
 - Review: The commits menu uses smaller text, and the time of each commit is short and stays on one line.
-- Review: An approval you sent from GitHub, another tab or the desktop app turns Approve into Approved when you come back
-  to the review, and Approved has a light green fill so it reads as done.
+- Review: An approval you sent from GitHub or another tab turns Approve into Approved when you come back to the review,
+  and Approved has a light green fill so it reads as done.
 - Options: When Chrome limits Check for updates, About now says Chrome updates PR Sift on its own within a few hours,
   and Update in Chrome opens the extensions page, where Update checks right away.
 - Appearance: The settings page header shows the PR Sift logo, the same as About, instead of a blue tile.

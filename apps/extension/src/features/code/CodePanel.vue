@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch, type Component } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef } from 'vue'
 import { refDebounced, useMediaQuery } from '@vueuse/core'
 import {
   FileQuestionMark,
@@ -15,17 +15,7 @@ import {
   WifiOff,
   X,
 } from '@lucide/vue'
-import {
-  buildTree,
-  cleanSavedFilters,
-  compactTree,
-  folderChip,
-  folderPaths,
-  normalizeExtension,
-  patternsFromView,
-  treeRows,
-  type CodePage,
-} from '@pr-sift/core'
+import { buildTree, cleanSavedFilters, findNames, folderChip, normalizeExtension, patternsFromView, type CodePage } from '@pr-sift/core'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
@@ -79,29 +69,21 @@ const settings = shallowRef<Settings>(DEFAULTS)
 const filter = useFileFilter(files, settings, () => false)
 filter.reviewMode.value = false
 
-type SearchIn = 'names' | 'code'
-const TABS: { value: SearchIn; label: string; hint: string; icon: Component }[] = [
-  { value: 'names', label: 'Files', hint: 'Find a file', icon: FolderTree },
-  { value: 'code', label: 'Search', hint: 'Search in every file', icon: Search },
-]
-const hint = computed(() => TABS.find((tab) => tab.value === searchIn.value)!.hint)
-const searchIn = shallowRef<SearchIn>('names')
+// One box: the names are here already and show at once, the code is asked of GitHub after a pause. Empty, it leaves the tree.
 const words = shallowRef('')
 const settledWords = refDebounced(words, 120)
-watch([settledWords, searchIn], ([text, where]) => (filter.query.value = where === 'names' ? text : ''))
-const codeWords = computed(() => (searchIn.value === 'code' ? words.value : ''))
-const search = useCodeSearch(page, repoTree, codeWords)
+const named = computed(() => findNames(filter.inScope.value, settledWords.value))
+const search = useCodeSearch(page, repoTree, words)
+const searching = computed(() => !!settledWords.value.trim())
 const visible = computed(() => new Set(filter.inScope.value.map((f) => f.filename)))
 const hits = computed(() => search.hits.value.filter((hit) => visible.value.has(hit.path)))
-const marked = computed(() => (searchIn.value === 'code' && search.status.value === 'ready' ? search.searched.value : ''))
+// Only a file opened from a result in the code has its words lit up.
+const fromHit = shallowRef(false)
+const marked = computed(() => (fromHit.value && search.status.value === 'ready' ? search.searched.value : ''))
 
 const tree = computed(() => buildTree(filter.inScope.value))
 const narrowed = computed(
-  () =>
-    !!filter.query.value.trim() ||
-    filter.scopes.value.length > 0 ||
-    !!filter.activePreset.value ||
-    filter.chips.value.some((chip) => chip.state === 'include'),
+  () => filter.scopes.value.length > 0 || !!filter.activePreset.value || filter.chips.value.some((chip) => chip.state === 'include'),
 )
 
 const current = computed(() => (place.value.kind === 'file' ? files.value.find((f) => f.filename === place.value.path) : undefined))
@@ -111,7 +93,8 @@ const inFolder = computed(() => {
 })
 
 const main = useTemplateRef<HTMLElement>('main')
-function go(next: Place) {
+function go(next: Place, hit = false) {
+  fromHit.value = hit
   const same = next.kind === place.value.kind && next.path === place.value.path
   code.open(next)
   if (compact.value) sidebarOpen.value = false
@@ -120,11 +103,26 @@ function go(next: Place) {
 const openFolder = (path: string) => go({ kind: 'folder', path })
 
 function onEnter() {
-  if (searchIn.value === 'code') return void search.search()
-  filter.query.value = words.value
-  const shown = compactTree(tree.value)
-  const first = treeRows(shown, new Set(folderPaths(shown))).find((row) => row.kind === 'file')
-  if (first && words.value.trim()) go({ kind: 'file', path: first.path })
+  const first = findNames(filter.inScope.value, words.value)[0]
+  if (first) go({ kind: 'file', path: first.filename })
+  else void search.search()
+}
+
+// The arrow keys walk from the box through the results and back.
+const sidebar = useTemplateRef<HTMLElement>('sidebar')
+function onArrows(event: KeyboardEvent) {
+  const by = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
+  const rows = [...(sidebar.value?.querySelectorAll<HTMLElement>('[data-search], [data-results] button') ?? [])]
+  const at = rows.indexOf(event.target as HTMLElement)
+  if (!by || at < 0 || rows.length < 2) return
+  event.preventDefault()
+  rows[Math.max(0, Math.min(rows.length - 1, at + by))]!.focus()
+}
+// Escape empties the box first, and only then closes PR Sift.
+function onSearchEscape(event: KeyboardEvent) {
+  if (!words.value) return
+  event.stopPropagation()
+  words.value = ''
 }
 
 function resetFilters() {
@@ -178,19 +176,10 @@ function hideSidebar() {
   collapsed.value = true
   void saveSetting('sidebarCollapsed', true)
 }
-async function showSidebar(where = searchIn.value) {
-  searchIn.value = where
+async function showSidebar(focus = false) {
   collapsed.value = false
   void saveSetting('sidebarCollapsed', false)
-  await nextTick()
-  ;(searchInput.value?.$el as HTMLInputElement | undefined)?.focus()
-}
-function searchTheCode() {
-  void pickTab('code')
-  void search.search()
-}
-async function pickTab(where: SearchIn) {
-  searchIn.value = where
+  if (!focus) return
   await nextTick()
   ;(searchInput.value?.$el as HTMLInputElement | undefined)?.focus()
 }
@@ -330,6 +319,7 @@ onMounted(async () => {
       >
         <div v-if="compact && sidebarOpen" class="absolute inset-0 z-20 bg-black/40" @click="sidebarOpen = false" />
         <aside
+          ref="sidebar"
           v-show="!compact || sidebarOpen"
           class="flex min-h-0 flex-col border-r bg-sidebar"
           :class="compact ? 'absolute inset-y-0 left-0 z-30 w-[min(22rem,88vw)] shadow-xl' : 'relative'"
@@ -362,73 +352,70 @@ onMounted(async () => {
             /></Button>
             <span class="my-1 h-px w-5 bg-border" />
             <Button
-              v-for="tab in TABS"
-              :key="tab.value"
               variant="ghost"
               size="icon"
               class="size-8 text-muted-foreground hover:text-foreground"
-              :title="tab.label"
-              :aria-label="tab.label"
-              @click="showSidebar(tab.value)"
-              ><component :is="tab.icon"
+              title="Search files and code"
+              aria-label="Search files and code"
+              @click="showSidebar(true)"
+              ><Search
+            /></Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              class="size-8 text-muted-foreground hover:text-foreground"
+              title="Files"
+              aria-label="Show the files"
+              @click="showSidebar()"
+              ><FolderTree
             /></Button>
           </nav>
 
           <template v-else>
-            <div class="flex h-10 shrink-0 items-stretch border-b pr-2 pl-1.5">
-              <div role="group" aria-label="Sidebar" class="-mb-px flex flex-1">
-                <button
-                  v-for="tab in TABS"
-                  :key="tab.value"
-                  type="button"
-                  :aria-pressed="searchIn === tab.value"
-                  class="flex items-center gap-1.5 border-b-2 border-transparent px-2.5 text-[13px] font-medium text-muted-foreground hover:text-foreground aria-pressed:border-emphasis/70 aria-pressed:text-foreground"
-                  @click="pickTab(tab.value)"
-                >
-                  <component :is="tab.icon" class="size-[15px]" />{{ tab.label }}
-                </button>
+            <div class="flex shrink-0 items-center gap-1.5 px-3 pt-2.5 pb-1" @keydown="onArrows">
+              <div class="relative flex flex-1 items-center">
+                <Search class="pointer-events-none absolute left-2 size-3.5 text-muted-foreground" />
+                <Input
+                  ref="searchInput"
+                  v-model="words"
+                  data-search
+                  placeholder="Search files and code"
+                  aria-label="Search files and code"
+                  class="h-7 rounded-md bg-background pr-7 pl-7 text-xs shadow-none md:text-xs dark:bg-background"
+                  @keydown.enter="onEnter"
+                  @keydown.esc="onSearchEscape"
+                />
+                <Button v-if="words" variant="ghost" size="icon-xs" class="absolute right-0.5" aria-label="Clear search" @click="words = ''"
+                  ><X
+                /></Button>
               </div>
               <Button
                 variant="ghost"
                 size="icon-sm"
-                class="size-7 shrink-0 self-center text-muted-foreground hover:text-foreground"
+                class="-mr-1 size-7 shrink-0 text-muted-foreground hover:text-foreground"
                 title="Hide sidebar"
                 aria-label="Hide sidebar"
                 @click="hideSidebar"
                 ><PanelLeftClose
               /></Button>
             </div>
-            <div class="relative flex shrink-0 items-center px-3 pt-2.5 pb-1">
-              <Search class="pointer-events-none absolute left-5 size-3.5 text-muted-foreground" />
-              <Input
-                ref="searchInput"
-                v-model="words"
-                :placeholder="hint"
-                :aria-label="hint"
-                class="h-7 rounded-md bg-background pr-7 pl-7 text-xs shadow-none md:text-xs dark:bg-background"
-                @keydown.enter="onEnter"
-              />
-              <Button v-if="words" variant="ghost" size="icon-xs" class="absolute right-3.5" aria-label="Clear search" @click="words = ''"
-                ><X
-              /></Button>
-            </div>
-            <div class="min-h-0 flex-1">
+            <div class="min-h-0 flex-1" @keydown="onArrows">
               <RepoTree
-                v-show="searchIn === 'names'"
+                v-show="!searching"
                 :key="`${repoTree.ref}@${repoTree.at}`"
                 :tree="tree"
                 :total="files.length"
                 :place="place"
                 :narrowed="narrowed"
-                :query="settledWords.trim()"
                 :indent="settings.treeIndent"
                 :guides="settings.treeGuides"
                 @open="go"
                 @hide-folder="(path) => filter.toggleChip(folderChip(path), true)"
-                @search-code="searchTheCode"
               />
               <CodeSearch
-                v-if="searchIn === 'code'"
+                v-if="searching"
+                :words="settledWords"
+                :named="named"
                 :hits="hits"
                 :status="search.status.value"
                 :problem="search.problem.value"
@@ -437,6 +424,7 @@ onMounted(async () => {
                 :beyond="search.beyond.value"
                 :only-on="repoTree.ref === repoTree.defaultBranch ? '' : repoTree.defaultBranch"
                 @open="go"
+                @open-hit="(at) => go(at, true)"
                 @retry="search.search"
               />
             </div>

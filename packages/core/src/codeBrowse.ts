@@ -92,6 +92,20 @@ const README = /^readme(\.[a-z]+)?$/i
 export const frontFile = (files: readonly PrFile[]): string | undefined =>
   (files.find((f) => README.test(f.filename)) ?? files.find((f) => !f.filename.includes('/')) ?? files[0])?.filename
 
+/** Files whose path holds every word of the query, the ones named that way first. */
+export function findNames(files: readonly PrFile[], query: string): PrFile[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return []
+  const ranked: { file: PrFile; rank: number }[] = []
+  for (const file of files) {
+    const path = file.filename.toLowerCase()
+    if (!words.every((word) => path.includes(word))) continue
+    const at = path.slice(path.lastIndexOf('/') + 1).indexOf(words[0]!)
+    ranked.push({ file, rank: at === 0 ? 0 : at > 0 ? 1 : 2 })
+  }
+  return ranked.sort((a, b) => a.rank - b.rank || a.file.filename.length - b.file.filename.length).map(({ file }) => file)
+}
+
 export interface LineMatch {
   line: number
   text: string

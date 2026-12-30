@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { KeyRound, RefreshCw } from '@lucide/vue'
-import { excerpt } from '@pr-sift/core'
+import { excerpt, type PrFile } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { openOptions } from '../../lib/extension'
@@ -11,6 +11,8 @@ import type { Place } from './place'
 import type { CodeHit } from './useCodeSearch'
 
 const {
+  words,
+  named,
   hits,
   status,
   problem,
@@ -19,6 +21,10 @@ const {
   beyond = 0,
   onlyOn = '',
 } = defineProps<{
+  /** What is typed in the box. */
+  words: string
+  /** Files with that in their name or path. */
+  named: PrFile[]
   hits: CodeHit[]
   status: 'idle' | 'loading' | 'ready' | 'error'
   problem: Problem | null
@@ -30,9 +36,22 @@ const {
   /** The only branch GitHub searches, while another one is on screen. */
   onlyOn?: string
 }>()
-const emit = defineEmits<{ open: [place: Place]; retry: [] }>()
+const emit = defineEmits<{ open: [place: Place]; openHit: [place: Place]; retry: [] }>()
 
 const LINES_EACH = 3
+const NAMES_FIRST = 6
+
+const everyName = shallowRef(false)
+watch(
+  () => words,
+  () => (everyName.value = false),
+)
+const names = computed(() =>
+  named.slice(0, everyName.value ? 200 : NAMES_FIRST).map(({ filename }) => ({
+    path: filename,
+    ...excerpt(nameOf(filename), words.trim().split(/\s+/)[0]!),
+  })),
+)
 
 const reading = computed(() => hits.some((hit) => !hit.matches))
 const results = computed(() => hits.reduce((sum, hit) => sum + (hit.matches?.length ?? 0), 0))
@@ -65,60 +84,99 @@ const trouble = computed(() => {
 </script>
 
 <template>
-  <div class="h-full overflow-auto px-2 pb-2 text-[13px]">
-    <p v-if="status === 'idle'" class="px-1.5 py-3 text-xs text-muted-foreground">Type a word to find it in every file.</p>
+  <div class="h-full overflow-auto px-2 pb-3 text-[13px]" data-results>
+    <section v-if="named.length" aria-label="Files">
+      <h2 class="flex h-9 items-center gap-1.5 px-1.5 pt-1 text-xs font-medium text-muted-foreground">
+        Files <span class="font-normal tabular-nums">{{ named.length.toLocaleString() }}</span>
+      </h2>
+      <button
+        v-for="name in names"
+        :key="name.path"
+        type="button"
+        data-name
+        class="flex h-7 w-full items-center gap-1.5 rounded-sm px-1.5 text-left hover:bg-accent"
+        :class="place.path === name.path ? 'bg-accent' : ''"
+        :title="name.path"
+        @click="emit('open', { kind: 'file', path: name.path })"
+      >
+        <FileIcon :path="name.path" />
+        <span class="max-w-[75%] shrink-0 truncate"
+          >{{ name.before }}<mark v-if="name.match" class="rounded-[2px] bg-attention/30 text-inherit">{{ name.match }}</mark
+          >{{ name.after }}</span
+        >
+        <span class="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">{{ folderOf(name.path) }}</span>
+      </button>
+      <button
+        v-if="named.length > names.length && !everyName"
+        type="button"
+        class="flex h-7 items-center rounded-sm pr-2 pl-7 text-xs text-muted-foreground hover:text-foreground"
+        @click="everyName = true"
+      >
+        {{ (named.length - names.length).toLocaleString() }} more
+      </button>
+    </section>
 
-    <div v-else-if="status === 'loading'" role="status" aria-label="Searching" class="flex flex-col gap-3 px-1.5 py-3">
-      <Skeleton class="h-2.5 w-32" />
-      <div v-for="n in 5" :key="n" class="flex flex-col gap-2.5">
-        <div class="flex items-center gap-2">
-          <Skeleton class="size-3.5" /><Skeleton class="h-3" :style="{ width: `${28 + ((n * 23) % 30)}%` }" />
+    <section aria-label="In the code">
+      <h2 class="flex h-9 items-center gap-1.5 px-1.5 pt-1 text-xs font-medium text-muted-foreground">
+        In the code
+        <Skeleton v-if="status === 'loading' || (status === 'ready' && reading)" class="h-2.5 w-20" />
+        <span v-else-if="status === 'ready' && hits.length" class="font-normal tabular-nums"
+          >{{ results.toLocaleString() }} in {{ plural(hits.length, 'file') }}</span
+        >
+      </h2>
+
+      <p v-if="status === 'idle'" class="px-1.5 text-xs text-muted-foreground">Type one more letter to look inside the files.</p>
+
+      <div v-else-if="status === 'loading'" role="status" aria-label="Searching" class="flex flex-col gap-3 px-1.5 py-1.5">
+        <div v-for="n in 4" :key="n" class="flex flex-col gap-2.5">
+          <div class="flex items-center gap-2">
+            <Skeleton class="size-3.5" /><Skeleton class="h-3" :style="{ width: `${28 + ((n * 23) % 30)}%` }" />
+          </div>
+          <Skeleton v-for="m in 2" :key="m" class="ml-6 h-2.5" :style="{ width: `${40 + ((n * 31 + m * 17) % 40)}%` }" />
         </div>
-        <Skeleton v-for="m in 2" :key="m" class="ml-6 h-2.5" :style="{ width: `${40 + ((n * 31 + m * 17) % 40)}%` }" />
       </div>
-    </div>
 
-    <div v-else-if="status === 'error'" role="alert" class="flex flex-col items-start gap-2.5 px-1.5 py-3 text-xs text-muted-foreground">
-      <p>{{ trouble.text }}</p>
-      <Button v-if="trouble.fix" size="sm" @click="openOptions('token')"><KeyRound /> {{ trouble.fix }}</Button>
-      <Button v-else-if="trouble.retry" size="sm" variant="outline" @click="emit('retry')"><RefreshCw /> Try again</Button>
-    </div>
-
-    <template v-else>
-      <div class="flex min-h-9 flex-col justify-center gap-0.5 px-1.5 py-2 text-xs text-muted-foreground tabular-nums">
-        <Skeleton v-if="reading" class="h-2.5 w-32" />
-        <p v-else>{{ hits.length ? `${plural(results, 'result')} in ${plural(hits.length, 'file')}` : 'No results.' }}</p>
-        <p v-if="beyond">The first 100 of {{ beyond.toLocaleString() }} files. Add a word to narrow it.</p>
-        <p v-if="onlyOn">GitHub searches {{ onlyOn }} only.</p>
+      <div v-else-if="status === 'error'" role="alert" class="flex flex-col items-start gap-2.5 px-1.5 text-xs text-muted-foreground">
+        <p>{{ trouble.text }}</p>
+        <Button v-if="trouble.fix" size="sm" @click="openOptions('token')"><KeyRound /> {{ trouble.fix }}</Button>
+        <Button v-else-if="trouble.retry" size="sm" variant="outline" @click="emit('retry')"><RefreshCw /> Try again</Button>
       </div>
-      <div v-for="hit in shown" :key="hit.path" class="pb-1.5">
-        <button
-          type="button"
-          class="flex h-7 w-full items-center gap-1.5 rounded-sm px-1.5 text-left hover:bg-accent"
-          :title="hit.path"
-          @click="emit('open', { kind: 'file', path: hit.path, line: hit.matches?.[0]?.line })"
-        >
-          <FileIcon :path="hit.path" />
-          <span class="max-w-[75%] shrink-0 truncate font-medium">{{ nameOf(hit.path) }}</span>
-          <span class="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">{{ folderOf(hit.path) }}</span>
-          <span v-if="hit.matches?.length" class="text-[11px] text-muted-foreground tabular-nums">{{ hit.matches.length }}</span>
-        </button>
-        <Skeleton v-if="!hit.matches" class="my-2 ml-6 h-2.5 w-3/5" />
-        <button
-          v-for="l in hit.lines"
-          :key="l.line"
-          type="button"
-          class="flex h-6 w-full items-center gap-2.5 overflow-hidden rounded-sm pr-1.5 pl-6 text-left font-mono text-[11px] whitespace-pre hover:bg-accent"
-          :class="place.path === hit.path && place.line === l.line ? 'bg-accent' : ''"
-          @click="emit('open', { kind: 'file', path: hit.path, line: l.line })"
-        >
-          <span class="min-w-[3ch] shrink-0 text-right text-muted-foreground">{{ l.line }}</span>
-          <span class="truncate"
-            >{{ l.before }}<mark class="rounded-[2px] bg-attention/30 text-inherit">{{ l.match }}</mark
-            >{{ l.after }}</span
+
+      <template v-else>
+        <div class="flex flex-col gap-0.5 px-1.5 text-xs text-muted-foreground empty:hidden [&>:last-child]:mb-1.5">
+          <p v-if="!hits.length">No results.</p>
+          <p v-if="beyond">The first 100 of {{ beyond.toLocaleString() }} files. Add a word to narrow it.</p>
+          <p v-if="onlyOn">GitHub searches {{ onlyOn }} only.</p>
+        </div>
+        <div v-for="hit in shown" :key="hit.path" class="pb-1.5">
+          <button
+            type="button"
+            class="flex h-7 w-full items-center gap-1.5 rounded-sm px-1.5 text-left hover:bg-accent"
+            :title="hit.path"
+            @click="emit('openHit', { kind: 'file', path: hit.path, line: hit.matches?.[0]?.line })"
           >
-        </button>
-      </div>
-    </template>
+            <FileIcon :path="hit.path" />
+            <span class="max-w-[75%] shrink-0 truncate font-medium">{{ nameOf(hit.path) }}</span>
+            <span class="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">{{ folderOf(hit.path) }}</span>
+            <span v-if="hit.matches?.length" class="text-[11px] text-muted-foreground tabular-nums">{{ hit.matches.length }}</span>
+          </button>
+          <Skeleton v-if="!hit.matches" class="my-2 ml-6 h-2.5 w-3/5" />
+          <button
+            v-for="l in hit.lines"
+            :key="l.line"
+            type="button"
+            class="flex h-6 w-full items-center gap-2.5 overflow-hidden rounded-sm pr-1.5 pl-6 text-left font-mono text-[11px] whitespace-pre hover:bg-accent"
+            :class="place.path === hit.path && place.line === l.line ? 'bg-accent' : ''"
+            @click="emit('openHit', { kind: 'file', path: hit.path, line: l.line })"
+          >
+            <span class="min-w-[3ch] shrink-0 text-right text-muted-foreground">{{ l.line }}</span>
+            <span class="truncate"
+              >{{ l.before }}<mark class="rounded-[2px] bg-attention/30 text-inherit">{{ l.match }}</mark
+              >{{ l.after }}</span
+            >
+          </button>
+        </div>
+      </template>
+    </section>
   </div>
 </template>

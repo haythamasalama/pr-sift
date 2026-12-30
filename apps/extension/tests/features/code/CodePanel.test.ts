@@ -6,8 +6,9 @@ import { forgetCode } from '../../../src/features/code/useCode'
 import { SHOP, fakeGithub } from '../../helpers/githubCode'
 
 let wrapper: VueWrapper
+// PR Sift's host sits beside the body, which goes inert while a panel covers it.
 const open = async (path = '/acme/shop') => {
-  wrapper = mount(CodePanel, { props: { page: codeFromPath(path)! }, attachTo: document.body })
+  wrapper = mount(CodePanel, { props: { page: codeFromPath(path)! }, attachTo: document.documentElement })
   await vi.waitFor(() => expect(wrapper.find('[role="status"][aria-label="Loading files"]').exists()).toBe(false))
   await flushPromises()
 }
@@ -15,6 +16,8 @@ const rows = () => wrapper.findAll('[data-row]').map((r) => r.attributes('data-r
 const pick = (path: string) => wrapper.find(`[data-row="${path}"] button[title="${path}"]`).trigger('click')
 const cards = () => wrapper.findAll('main section').map((s) => s.attributes('data-file'))
 const button = (text: string) => wrapper.findAll('button').find((b) => b.text().startsWith(text) || b.attributes('aria-label') === text)!
+const names = () => wrapper.findAll('[data-name]').map((n) => n.attributes('title'))
+const results = () => wrapper.find('[aria-label="In the code"]').text()
 const type = (text: string) => wrapper.find('aside input').setValue(text)
 
 describe('CodePanel', () => {
@@ -73,13 +76,40 @@ describe('CodePanel', () => {
     await vi.waitFor(() => expect(store.settings).toMatchObject({ hiddenTypes: ['folder:app'] }))
   })
 
-  it('finds a file by name, and Enter opens the first one', async () => {
+  it('finds files by name in the one search box, and Enter opens the first one', async () => {
+    fakeGithub()
+    await open()
+    expect(wrapper.find('aside input').attributes('placeholder')).toBe('Search files and code')
+    await type('coupon')
+    await vi.waitFor(() => expect(names()).toEqual(['app/Models/Coupon.php']))
+    expect(wrapper.find('[data-name] mark').text()).toBe('Coupon')
+    await wrapper.find('aside input').trigger('keydown', { key: 'Enter' })
+    expect(cards()).toEqual(['app/Models/Coupon.php'])
+    expect(wrapper.findAll('main mark')).toHaveLength(0)
+    await button('Clear search').trigger('click')
+    await vi.waitFor(() => expect(names()).toEqual([]))
+    expect(wrapper.find('nav[aria-label="Files"]').isVisible()).toBe(true)
+  })
+
+  it('walks from the box through the results with the arrow keys, and Escape empties it', async () => {
     fakeGithub()
     await open()
     await type('coupon')
-    await vi.waitFor(() => expect(rows()).toEqual(['app/Models', 'app/Models/Coupon.php']))
-    await wrapper.find('aside input').trigger('keydown', { key: 'Enter' })
-    expect(cards()).toEqual(['app/Models/Coupon.php'])
+    await vi.waitFor(() => expect(names()).toHaveLength(1))
+    const input = wrapper.find<HTMLInputElement>('aside input')
+    input.element.focus()
+    await input.trigger('keydown', { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(wrapper.find('[data-name]').element)
+    await wrapper.find('[data-name]').trigger('keydown', { key: 'ArrowUp' })
+    expect(document.activeElement).toBe(input.element)
+    const heard = vi.fn()
+    document.addEventListener('keydown', heard)
+    await input.trigger('keydown', { key: 'Escape' })
+    expect(input.element.value).toBe('')
+    expect(heard).not.toHaveBeenCalled()
+    await input.trigger('keydown', { key: 'Escape' })
+    expect(heard).toHaveBeenCalledOnce()
+    document.removeEventListener('keydown', heard)
   })
 
   it('switches a Markdown file between how it looks and its code, and follows its links here', async () => {
@@ -107,25 +137,22 @@ describe('CodePanel', () => {
     await vi.waitFor(() => expect(wrapper.find('main article h1').text()).toBe('Shop'))
   })
 
-  it('offers to look inside the files when no file has the name', async () => {
+  it('looks inside the files by itself, and at once with Enter when no file has the name', async () => {
     fakeGithub()
     await open()
-    expect(wrapper.find('aside input').attributes('placeholder')).toBe('Find a file')
     await type('private')
-    await vi.waitFor(() => expect(wrapper.find('aside').text()).toContain('No file with this name.'))
-    await button('Search for it in the code').trigger('click')
-    expect(wrapper.find('aside input').attributes('placeholder')).toBe('Search in every file')
-    expect((wrapper.find('aside input').element as HTMLInputElement).value).toBe('private')
-    await vi.waitFor(() => expect(wrapper.find('aside').text()).toContain('1 result in 1 file'))
+    await wrapper.find('aside input').trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() => expect(results()).toContain('1 in 1 file'))
+    expect(names()).toEqual([])
+    await type('coupon')
+    await vi.waitFor(() => expect(results()).toContain('3 in 2 files'), { timeout: 2000 })
   })
 
   it('finds words inside files and opens the line', async () => {
     fakeGithub()
     await open()
-    await button('Search').trigger('click')
     await type('coupon')
-    await wrapper.find('aside input').trigger('keydown', { key: 'Enter' })
-    await vi.waitFor(() => expect(wrapper.find('aside').text()).toContain('3 results in 2 files'))
+    await vi.waitFor(() => expect(wrapper.find('aside').text()).toContain('3 in 2 files'), { timeout: 2000 })
     await button('5').trigger('click')
     await vi.waitFor(() => expect(wrapper.find('[data-lit]').exists()).toBe(true))
     expect(cards()).toEqual(['app/Cart/Cart.php'])
@@ -135,10 +162,8 @@ describe('CodePanel', () => {
   it('drops a result the open branch does not have, and says which branch GitHub searched', async () => {
     fakeGithub({ main: SHOP, next: { ...SHOP, 'app/Models/Coupon.php': '<?php\n' } })
     await open('/acme/shop/tree/next')
-    await button('Search').trigger('click')
     await type('coupon')
-    await wrapper.find('aside input').trigger('keydown', { key: 'Enter' })
-    await vi.waitFor(() => expect(wrapper.find('aside').text()).toContain('2 results in 1 file'))
+    await vi.waitFor(() => expect(wrapper.find('aside').text()).toContain('2 in 1 file'), { timeout: 2000 })
     expect(wrapper.find('aside').text()).toContain('GitHub searches main only.')
   })
 
@@ -146,22 +171,18 @@ describe('CodePanel', () => {
     fakeGithub(undefined, { token: false })
     await open()
     expect(wrapper.find('header').text()).toContain('6 files')
-    await button('Search').trigger('click')
     await type('coupon')
-    await wrapper.find('aside input').trigger('keydown', { key: 'Enter' })
-    await vi.waitFor(() => expect(wrapper.find('aside').text()).toContain('Connect GitHub to search inside the files.'))
+    await vi.waitFor(() => expect(wrapper.find('aside').text()).toContain('Connect GitHub to search inside the files.'), { timeout: 2000 })
   })
 
   it('waits when GitHub limits the search, then runs it by itself', async () => {
     const { override } = fakeGithub()
     await open()
     override.set('/search', { ok: false, status: 403, retryAt: Date.now() + 100, data: { message: 'API rate limit exceeded' } })
-    await button('Search').trigger('click')
     await type('coupon')
-    await wrapper.find('aside input').trigger('keydown', { key: 'Enter' })
-    await vi.waitFor(() => expect(wrapper.find('aside').text()).toContain('10 code searches a minute'))
+    await vi.waitFor(() => expect(wrapper.find('aside').text()).toContain('10 code searches a minute'), { timeout: 2000 })
     override.clear()
-    await vi.waitFor(() => expect(wrapper.find('aside').text()).toContain('3 results in 2 files'), { timeout: 3000 })
+    await vi.waitFor(() => expect(wrapper.find('aside').text()).toContain('3 in 2 files'), { timeout: 3000 })
   })
 
   it('says so when a repository is empty, or when it cannot be opened', async () => {

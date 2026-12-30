@@ -295,7 +295,7 @@ async function onStatusAction(action: StatusAction, done: (error?: string) => vo
   if (result.ok) await statusPoll.now()
 }
 
-// An approval sent from GitHub, another tab or the desktop app shows once you come back to this tab.
+// An approval sent from GitHub or another tab shows once you come back to this tab.
 const CONVERSATION_FRESH = 15_000
 function reloadConversationOnReturn() {
   if (document.visibilityState !== 'visible' || Date.now() - conversationAt < CONVERSATION_FRESH) return

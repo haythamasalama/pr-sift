@@ -13,7 +13,6 @@ const {
   total,
   place,
   narrowed = false,
-  query = '',
   indent = 6,
   guides = true,
 } = defineProps<{
@@ -21,14 +20,12 @@ const {
   /** Files in the repository, before any filter. */
   total: number
   place: Place
-  /** A search or a filter picked these files, so every folder opens to show them. */
+  /** A filter picked these files, so every folder opens to show them. */
   narrowed?: boolean
-  /** The file name being looked for. */
-  query?: string
   indent?: number
   guides?: boolean
 }>()
-const emit = defineEmits<{ open: [place: Place]; hideFolder: [path: string]; searchCode: [] }>()
+const emit = defineEmits<{ open: [place: Place]; hideFolder: [path: string] }>()
 
 // A small repository opens every folder, as a review does. In a big one that would bury the folders themselves.
 const OPEN_ALL_UP_TO = 200
@@ -133,17 +130,7 @@ onMounted(() => {
       /></Button>
     </div>
 
-    <div v-if="!rows.length" class="flex flex-col items-start gap-1.5 px-1.5 py-2 text-xs text-muted-foreground">
-      <p>{{ query ? 'No file with this name.' : 'No files match.' }}</p>
-      <button
-        v-if="query"
-        type="button"
-        class="text-foreground underline decoration-muted-foreground/50 underline-offset-[3px] hover:decoration-foreground"
-        @click="emit('searchCode')"
-      >
-        Search for it in the code
-      </button>
-    </div>
+    <p v-if="!rows.length" class="px-1.5 py-2 text-xs text-muted-foreground">No files match.</p>
     <div class="relative" :style="{ height: `${rows.length * ROW}px` }">
       <div class="absolute inset-x-0" :style="{ top: `${first * ROW}px` }">
         <div
