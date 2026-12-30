@@ -7,6 +7,8 @@ export interface FixedTab {
   icon: Component
   href: string
   count?: number
+  /** The count is on its way. */
+  counting?: boolean
   /** Whose code it is, while the corner names something else. */
   title?: string
 }

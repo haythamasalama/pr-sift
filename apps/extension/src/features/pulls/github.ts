@@ -1,6 +1,6 @@
 import type { CheckState, PullItem, PullState, ReviewDecision } from '@pr-sift/core'
 import type { PullListRef } from '../../lib/types'
-import { GhError, gh, reason } from '../review/github'
+import { GhError, gh, hasToken, reason } from '../review/github'
 
 export const PAGE_SIZE = 50
 const MAX_PAGE = 100
@@ -154,6 +154,29 @@ export async function loadPulls(list: PullListRef, page: PageRequest = {}): Prom
     total: totalCount ?? nodes.length,
     next: pageInfo?.hasNextPage ? (pageInfo.endCursor ?? undefined) : undefined,
   }
+}
+
+/** How many the list holds, without the list. Missing when GitHub can't say, as for your own pull requests without a token. */
+export async function countPulls(list: PullListRef): Promise<number | undefined> {
+  const token = await hasToken()
+  if (list.scope === 'all') {
+    if (!token) return undefined
+    const found = await graphql<{ waiting: Page<unknown>; mine: Page<unknown> }>(
+      `query { ${searchOf('waiting', SEARCHES.waiting, 'url', 1)} ${searchOf('mine', SEARCHES.mine, 'url', 1)} }`,
+      {},
+    )
+    return (found.waiting.issueCount ?? 0) + (found.mine.issueCount ?? 0)
+  }
+  const { owner, repo } = list
+  if (!token) {
+    const query = encodeURIComponent(`repo:${owner}/${repo} is:pr is:open`)
+    return (await gh<{ total_count: number }>(`/search/issues?q=${query}&per_page=1`)).total_count
+  }
+  const found = await graphql<{ repository: { pullRequests: { totalCount: number } } | null }>(
+    'query($owner: String!, $repo: String!) { repository(owner: $owner, name: $repo) { pullRequests(states: OPEN) { totalCount } } }',
+    { owner, repo },
+  )
+  return found.repository?.pullRequests.totalCount
 }
 
 /** The checks and the merge state of the same pull requests, by address. */

@@ -14,7 +14,7 @@ import { useAppearance } from '../appearance/useAppearance'
 import CodePanel from '../code/CodePanel.vue'
 import { repoKey } from '../code/source'
 import PullListPanel from '../pulls/PullListPanel.vue'
-import { readCachedPulls } from '../pulls/pullCache'
+import { usePullCount } from '../pulls/usePullCount'
 import { prefetchPulls } from '../pulls/usePulls'
 import ReviewPanel from '../review/ReviewPanel.vue'
 import { hasToken } from '../review/github'
@@ -75,7 +75,7 @@ watch(
 const files = shallowRef<PrFile[]>()
 provide(shellKey, { files, openCode: nav.openCode })
 
-const total = shallowRef<number>()
+const pulls = usePullCount(list)
 /** The list as it is shown, which Previous and Next walk. */
 const order = shallowRef<PullItem[]>([])
 
@@ -86,18 +86,19 @@ const repoOnScreen = computed(() => {
   return view?.kind === 'review' ? view.pr : view?.kind === 'code' ? codeRepo.value : base.repo
 })
 const fixed = computed<FixedTab[]>(() => {
-  const pulls: FixedTab = {
+  const all: FixedTab = {
     key: 'pulls',
     label: 'Pull requests',
     icon: PullRequestMark,
     href: addressOf({ kind: 'pulls' }, base.repo),
-    count: total.value,
+    count: pulls.count.value,
+    counting: pulls.counting.value,
   }
   const repo = codeRepo.value
-  if (!repo) return [pulls]
+  if (!repo) return [all]
   const name = `${repo.owner}/${repo.repo}`
   const title = sameRepo(repo, repoOnScreen.value) ? undefined : name
-  return [{ key: 'code', label: 'Code', title, icon: CodeMark, href: `/${name}` }, pulls]
+  return [{ key: 'code', label: 'Code', title, icon: CodeMark, href: `/${name}` }, all]
 })
 const openTabs = computed<OpenTab[]>(() =>
   nav.shown.value.map((tab) => {
@@ -164,6 +165,15 @@ function step(by: number) {
   if (view?.kind === 'review' && next) openPull(next, view.pr)
 }
 
+// A review merged or closed in here is one less in the list.
+const ended = computed(() => nav.reviews.tabs.value.filter((tab) => tab.state?.label === 'Merged' || tab.state?.label === 'Closed').length)
+let recount = 0
+watch(ended, () => {
+  window.clearTimeout(recount)
+  recount = window.setTimeout(() => void pulls.ask(), 1500)
+})
+onBeforeUnmount(() => window.clearTimeout(recount))
+
 const isBase = (pr: PrRef) => base.view.kind === 'review' && nav.base.value?.key === prKey(pr)
 
 const settingsOpen = shallowRef(false)
@@ -177,10 +187,10 @@ provide(settingsOpenerKey, (section) => {
 
 const root = useTemplateRef<HTMLElement>('root')
 let uncover = () => {}
-onMounted(async () => {
+onMounted(() => {
   uncover = coverPage()
   root.value?.focus({ preventScroll: true })
-  total.value ??= (await readCachedPulls(list))?.total
+  void pulls.start()
 })
 onBeforeUnmount(() => uncover())
 </script>
@@ -252,7 +262,7 @@ onBeforeUnmount(() => uncover())
           :list="list"
           :active="kind === 'pulls'"
           @open="openPull"
-          @total="total = $event"
+          @total="pulls.set"
           @order="order = $event"
         />
         <ReviewPanel

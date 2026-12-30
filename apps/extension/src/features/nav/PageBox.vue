@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Skeleton } from '@/components/ui/skeleton'
 import CountBadge from '../../components/CountBadge.vue'
 import { plainClick } from './clicks'
 import type { FixedTab } from './tabItems'
@@ -47,6 +48,7 @@ const emit = defineEmits<{ pick: [tab: FixedTab]; near: [tab: FixedTab] }>()
         />
         <span v-if="!bare" class="relative truncate">{{ tab.label }}</span>
         <CountBadge v-if="tab.count !== undefined" :count="tab.count" :on="tab.key === current" />
+        <Skeleton v-else-if="tab.counting" class="relative h-[18px] w-5 shrink-0 rounded-full bg-(--count)" />
       </a>
     </div>
   </div>

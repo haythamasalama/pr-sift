@@ -186,7 +186,8 @@ describe('Moving between tabs', () => {
     await vi.waitFor(() => expect(file(wrapper)).toBe('README.md'))
     await moveTabs(wrapper, 'Sidebar')
     expect((store.settings as { tabPlace: string }).tabPlace).toBe('side')
-    expect(tabs(wrapper).map((a) => a.text())).toEqual(['Code', 'Pull requests'])
+    // The list was never opened, and its tab has the number all the same.
+    expect(tabs(wrapper).map((a) => a.text())).toEqual(['Code', 'Pull requests2'])
     const column = wrapper.get('header')
     expect(column.find('[placeholder="Search files and code"]').exists()).toBe(true)
     expect(column.find('[data-row="app"]').exists()).toBe(true)

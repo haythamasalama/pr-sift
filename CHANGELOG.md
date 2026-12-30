@@ -8,9 +8,9 @@ goes under `## Unreleased` until the next release moves it under its version and
 ### Added
 
 - Views: Move between the code, the pull requests and every review you opened without leaving PR Sift. They are tabs now, on
-  top or on the side, and each stays where you left it. A review's tab shows its number and how much of it you have viewed.
-  Rest the pointer on one for its title, branch and state. The corner names the repository you are in. Back and Forward work
-  between them, and the address is always GitHub's own.
+  top or on the side, and each stays where you left it. A review's tab shows its number and how much of it you have viewed,
+  and the Pull requests tab how many are open. Rest the pointer on a review for its title, branch and state. The corner names
+  the repository you are in. Back and Forward work between them, and the address is always GitHub's own.
 - Review: Open in Code, on every file of a review, shows the whole file in the Code tab, on the pull request's branch.
 - Appearance: Pick the theme, the file icons, the code colors and the place of the tabs from one menu at the top of PR Sift.
   Each choice shows a sample beside its name, and moving through the code colors shows each set on the code behind it.
