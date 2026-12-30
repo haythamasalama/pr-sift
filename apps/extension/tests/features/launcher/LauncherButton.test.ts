@@ -55,13 +55,15 @@ describe('LauncherButton', () => {
     expect(wrapper.emitted('open')).toBeUndefined()
   })
 
+  it('tells one thing at a time, the newest', async () => {
+    const { wrapper } = await mountButton({ newsFrom: '1.9.0' })
+    expect(wrapper.findAll('[data-card] b').map((b) => b.text())).toEqual(['Talk to your AI'])
+  })
+
   it('explains an update in a card once, and says New until it is read', async () => {
     const { wrapper, card, press, store, sent } = await mountButton({ newsFrom: '1.10.0', newsSeen: seenAllBut('ai') })
     expect(card()).toBe('news')
     expect(wrapper.find('[data-card]').text()).toContain('Talk to your AI')
-    // One thing at a time, the newest. The page behind the card has the rest.
-    const behind = await mountButton({ newsFrom: '1.9.0' })
-    expect(behind.wrapper.findAll('[data-card] b').map((b) => b.text())).toEqual(['Talk to your AI'])
     await press()
     await flushPromises()
     expect(store.newsShown).toEqual(['ai'])

@@ -136,7 +136,6 @@ function toggleAuto() {
     <button
       type="button"
       class="launcher-button"
-      :data-marked="marked || card !== null"
       :aria-describedby="tipId"
       @click="press"
       @pointerenter="emit('hover')"

@@ -47,9 +47,7 @@
   border-radius: 20px;
   background: var(--face);
   color: var(--word);
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.18),
-    0 8px 20px -6px rgb(0 0 0 / 0.38);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -73,8 +71,8 @@
   height: 18px;
 }
 
-/* The glow stays outside the button: a soft ring that leaves it three times, then rests until the pointer comes. While
-   the button has something to say, the ring stays. */
+/* The glow stays outside the button: a soft ring that leaves it three times, then rests until the pointer comes. A card
+   above it already points at the button, so there is no ring then. */
 .launcher-button::before {
   content: '';
   position: absolute;
@@ -87,14 +85,12 @@
   animation: launcher-halo 2.2s ease-out 0.4s 3;
   transition: opacity 0.16s;
 }
-.launcher-button[data-marked='true']::before {
-  box-shadow: 0 0 0 6px rgb(var(--ink) / 0.2);
-  opacity: 1;
-  animation: none;
-}
 .launcher-button:hover::before {
   opacity: 1;
   animation: none;
+}
+.launcher-tip[data-pinned='true'] + .launcher-button::before {
+  content: none;
 }
 @keyframes launcher-halo {
   0% {
@@ -153,7 +149,7 @@
   color: var(--tip-word);
   box-shadow:
     0 0 0 1px var(--tip-ring),
-    0 12px 32px -8px rgb(0 0 0 / 0.24);
+    0 4px 16px rgb(0 0 0 / 0.06);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -167,7 +163,7 @@
   color: var(--tip-word);
   box-shadow:
     0 0 0 1px var(--tip-ring),
-    0 16px 44px -10px rgb(0 0 0 / 0.26);
+    0 4px 16px rgb(0 0 0 / 0.06);
   font-family:
     'PR Sift Plex Sans',
     -apple-system,
