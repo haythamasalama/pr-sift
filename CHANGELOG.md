@@ -62,7 +62,12 @@ goes under `## Unreleased` until the next release moves it under its version and
   it to see them and bring one back.
 - Review: New commits show as one Refresh button beside Approve, so the code below never moves. Rest the pointer on it for who
   pushed and what changed. A failing check or a conflict beside the title is a link to where GitHub settles it.
-- Tree: A viewed box has a colour: green in the black and white themes, the theme's own in the others.
+- Tree: A viewed box has the color of the box on the file, only lighter, so the two read as one.
+- Filters: A chip you choose keeps its own color: green for added, amber for modified, red for deleted. One you always hide is
+  crossed out in red with a closed eye, so it never looks switched off.
+- Review: A draft stands out in amber, and the branch being merged has a color of its own. The line that says what a pull request
+  waits for carries the icon of its state: draft, merged, closed, out of date or blocked.
+- Tree: Smart filters have the filter icon. The stars are for What's new alone.
 - Views: The pull request list is easier to scan. Each repository is a band of its own, with clear lines between the pull
   requests, badges for every number and a clear mark on the ones you ticked. Press a repository to open its code beside the
   list, or the arrow to fold it. Filter, Group and View are at the right. Row height moved into View.

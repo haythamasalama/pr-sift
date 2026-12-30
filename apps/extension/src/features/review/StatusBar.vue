@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
-import type { StatusAction, StatusBar, StatusTone } from '@pr-sift/core'
+import {
+  Archive,
+  CircleX,
+  GitBranch,
+  GitMerge,
+  GitMergeConflict,
+  GitPullRequestClosed,
+  GitPullRequestDraft,
+  ShieldAlert,
+  type LucideIcon,
+} from '@lucide/vue'
+import type { NoticeKind, StatusAction, StatusBar, StatusTone } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import NoticeBar from '@/components/NoticeBar.vue'
@@ -8,12 +19,24 @@ import NoticeBar from '@/components/NoticeBar.vue'
 const { bar, canAct } = defineProps<{ bar: StatusBar; canAct: boolean }>()
 const emit = defineEmits<{ act: [action: StatusAction, done: (error?: string) => void] }>()
 
-const TONE_DOT: Record<StatusTone, string> = {
-  danger: 'bg-destructive',
-  attention: 'bg-attention',
-  success: 'bg-success',
-  muted: 'bg-muted-foreground',
-  merged: 'bg-merged',
+/** The state's own icon and colour. Only the icon and the words carry it: the row itself stays plain. */
+const ICONS: Partial<Record<NoticeKind, LucideIcon>> = {
+  archived: Archive,
+  'auto-merge': GitMerge,
+  behind: GitBranch,
+  blocked: ShieldAlert,
+  'checks-failing': CircleX,
+  closed: GitPullRequestClosed,
+  conflicts: GitMergeConflict,
+  draft: GitPullRequestDraft,
+  merged: GitMerge,
+}
+const TONES: Record<StatusTone, string> = {
+  danger: 'text-destructive',
+  attention: 'text-attention',
+  success: 'text-success-fg',
+  muted: 'text-foreground',
+  merged: 'text-merged',
 }
 
 const BUTTONS: Partial<Record<StatusAction, string>> = {
@@ -40,8 +63,8 @@ function run() {
 </script>
 
 <template>
-  <NoticeBar :title="bar.title">
-    <template #icon><span class="size-2 rounded-full" :class="TONE_DOT[bar.tone]" /></template>
+  <NoticeBar :title="bar.title" :tone="TONES[bar.tone]">
+    <template #icon><component :is="ICONS[bar.kind]" /></template>
     <span v-if="error" class="text-destructive">{{ error }}</span>
     <template v-else-if="bar.detail">{{ bar.detail }}</template>
     <template #actions>

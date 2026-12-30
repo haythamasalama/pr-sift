@@ -81,7 +81,11 @@ export interface StatusChip {
   label: string
 }
 
+/** What a notice is about, so it can carry its own icon. */
+export type NoticeKind = StatusKind | 'archived' | 'auto-merge'
+
 export interface StatusBar {
+  kind: NoticeKind
   tone: StatusTone
   title: string
   detail?: string
@@ -119,6 +123,7 @@ function statusOf(input: StatusInput): PrStatus {
     return {
       chip: null,
       bar: {
+        kind: 'merged',
         tone: 'merged',
         title: `Merged into ${base}${input.merged?.by ? ` by ${input.merged.by}` : ''}.`,
         action: input.headDeletable && input.canPush !== false && !readOnly ? 'delete-branch' : undefined,
@@ -130,6 +135,7 @@ function statusOf(input: StatusInput): PrStatus {
     return {
       chip: null,
       bar: {
+        kind: 'closed',
         tone: 'danger',
         title: 'Closed without merging.',
         detail: readOnly || undefined,
@@ -141,7 +147,7 @@ function statusOf(input: StatusInput): PrStatus {
   if (readOnly) {
     return {
       chip: null,
-      bar: { tone: 'muted', title: `${readOnly}.`, detail: 'Nothing can be merged or changed here.' },
+      bar: { kind: 'archived', tone: 'muted', title: `${readOnly}.`, detail: 'Nothing can be merged or changed here.' },
       mergeBlocked: readOnly,
     }
   }
@@ -149,8 +155,10 @@ function statusOf(input: StatusInput): PrStatus {
     return {
       chip: input.checks ? checksChip(input.checks) : null,
       bar: {
-        tone: 'muted',
+        kind: 'draft',
+        tone: 'attention',
         title: 'This pull request is still a draft.',
+        detail: 'It can merge once it is ready for review.',
         action: input.isAuthor || input.canPush ? 'ready-for-review' : undefined,
       },
       mergeBlocked: 'Still a draft',
@@ -160,6 +168,7 @@ function statusOf(input: StatusInput): PrStatus {
   const noPush = input.canPush === false ? "You can't merge in this repository" : ''
   const autoBar: StatusBar | null = input.autoMerge
     ? {
+        kind: 'auto-merge',
         tone: 'success',
         title: `Auto-merge is on (${input.autoMerge.method}).`,
         detail: `It merges by itself once ${base} allows it${input.autoMerge.by ? `, set by ${input.autoMerge.by}` : ''}.`,
@@ -172,6 +181,7 @@ function statusOf(input: StatusInput): PrStatus {
       return {
         chip: { kind: 'conflicts', tone: 'danger', label: 'Conflicts' },
         bar: {
+          kind: 'conflicts',
           tone: 'danger',
           title: `This branch has conflicts with ${base}.`,
           detail: 'Resolve them before it can merge.',
@@ -183,6 +193,7 @@ function statusOf(input: StatusInput): PrStatus {
       return {
         chip: { kind: 'behind', tone: 'attention', label: `Behind ${base}` },
         bar: {
+          kind: 'behind',
           tone: 'attention',
           title: `This branch is out of date with ${base}.`,
           detail: `${base} must be merged in before it can merge.`,
@@ -196,6 +207,7 @@ function statusOf(input: StatusInput): PrStatus {
         return {
           chip: checks,
           bar: {
+            kind: 'checks-failing',
             tone: 'danger',
             title: `${plural(input.checks!.failing.length, 'check')} failed.`,
             detail: input.checks!.failing.slice(0, 3).join(', '),
@@ -219,6 +231,7 @@ function statusOf(input: StatusInput): PrStatus {
       return {
         chip: { kind: 'blocked', tone: 'attention', label: 'Blocked' },
         bar: autoBar ?? {
+          kind: 'blocked',
           tone: 'attention',
           title: `A rule on ${base} blocks the merge.`,
           detail: 'For example more approvals, resolved conversations or signed commits.',
@@ -235,6 +248,7 @@ function statusOf(input: StatusInput): PrStatus {
           autoBar ??
           (failing
             ? {
+                kind: 'checks-failing',
                 tone: 'danger',
                 title: `${plural(input.checks!.failing.length, 'check')} failed.`,
                 detail: input.checks!.failing.slice(0, 3).join(', '),

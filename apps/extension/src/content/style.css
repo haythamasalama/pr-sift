@@ -35,7 +35,7 @@
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-success-fg: var(--success-fg);
-  --color-viewed: var(--viewed);
+  --color-branch: var(--branch);
   --color-merged: var(--merged);
   --color-attention: var(--attention);
   --color-attention-emphasis: var(--attention-emphasis, var(--attention));

@@ -35,8 +35,8 @@
   --count: color-mix(in srgb, var(--foreground) 10%, transparent);
   --count-ink: var(--foreground);
   --count-weight: 600;
-  /* A viewed box: the theme's own colour, and the green of the progress where that colour is black. */
-  --viewed: var(--primary);
+  /* The branch that is being merged, beside the one it goes into. */
+  --branch: var(--c-blue);
   --tab-line: var(--border);
   --muted-foreground: #59636e;
   --accent: #eaeef2;
@@ -331,10 +331,12 @@
   --del-fg: #ff7b72;
 }
 
-/* Minimal, Soft and Mono: shared status colours first, then each theme's ink, corners and font. */
-.ps-root:is([data-style='prsift'], [data-style='minimal'], [data-style='mono']) {
-  --viewed: var(--success-fg);
+/* A theme that has a colour of its own names the branch in it, where black, white and GitHub's take blue. */
+.ps-root[data-style]:not([data-style='prsift'], [data-style='github'], [data-style='minimal'], [data-style='mono']) {
+  --branch: var(--primary);
 }
+
+/* Minimal, Soft and Mono: shared status colours first, then each theme's ink, corners and font. */
 .ps-root[data-style]:where(:not([data-style='prsift'], [data-style='github'])) {
   --emphasis: oklch(0.546 0.245 262.881);
   --emphasis-foreground: oklch(0.985 0 0);

@@ -59,6 +59,7 @@ describe('prStatus', () => {
   it('covers drafts, merged and closed pull requests with the action GitHub offers', () => {
     const draft = prStatus(open({ state: 'draft', mergeableState: 'draft', isAuthor: true }))
     expect([draft.bar?.action, draft.mergeBlocked]).toEqual(['ready-for-review', 'Still a draft'])
+    expect([draft.bar?.kind, draft.bar?.tone]).toEqual(['draft', 'attention'])
     expect(prStatus(open({ state: 'draft', canPush: false })).bar?.action).toBeUndefined()
 
     const merged = prStatus(open({ state: 'merged', merged: { by: 'sam' }, headDeletable: true, canPush: true }))

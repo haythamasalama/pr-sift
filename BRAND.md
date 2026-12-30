@@ -174,8 +174,13 @@ alone: a line (`--edge`) runs round everything that is pressed, a softer one (`-
 chosen is white inside a line, or the palest grey where the ground is white (`ps-chosen`, for every list and menu). The tab of
 the open review has the only shade: a faint one round it (`--tab-shade`) and where the bar ends (`--bar-shade`), the same in
 every theme except Minimal, whose bar is the page. Cards, buttons and chips have none.
-Every bare number is a `CountBadge`; PR Sift keeps the ones that are not chosen pale (`--count`). A viewed box is `--viewed`:
-`success` where the theme is black and white, the theme's own colour elsewhere.
+Every bare number is a `CountBadge`; PR Sift keeps the ones that are not chosen pale (`--count`). A viewed box in the tree is
+the primary colour at 65 percent, one step lighter than the box on the file.
+
+A chip that is chosen keeps the page's ground and takes its own colour (`--hue`) in its line, its name and its count: `add-fg`
+for added, `attention` for modified, `del-fg` for deleted, the primary colour for a file type. One that is always hidden is crossed out in
+`destructive`, with a closed eye. A draft is `attention`, and the branch being merged is `--branch`: blue where the theme is
+black, white or GitHub's, the theme's own colour elsewhere. Colour stays in lines and words, never in a filled row.
 
 The file icons come in two sets, Catppuccin's (Soft) and the Material Icon Theme's (Material). Soft icons are drawn with the
 theme's own hues, so they need no version per theme. Plain keeps lucide's grey file and folder.

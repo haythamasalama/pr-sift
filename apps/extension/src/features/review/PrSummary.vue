@@ -43,7 +43,7 @@ const toggle = (tab: 'description' | 'conversation') => (panel.value = panel.val
 
 const STATES = {
   open: { label: 'Open', icon: GitPullRequest, tone: 'text-success-fg' },
-  draft: { label: 'Draft', icon: GitPullRequestDraft, tone: 'text-muted-foreground' },
+  draft: { label: 'Draft', icon: GitPullRequestDraft, tone: 'font-medium text-attention' },
   merged: { label: 'Merged', icon: GitMerge, tone: 'text-merged' },
   closed: { label: 'Closed', icon: GitPullRequestClosed, tone: 'text-destructive' },
 }
@@ -100,13 +100,13 @@ const commentsTitle = computed(() =>
       {{ info.author }}
     </span>
     <span v-if="info?.base && info.head" class="hidden min-w-0 items-center gap-1.5 @min-[380px]/meta:flex">
-      <GitBranch class="size-[13px] shrink-0" />
+      <GitBranch class="size-[13px] shrink-0 text-branch" />
       <template v-for="(branch, i) in [info.head, info.base]" :key="i">
         <ArrowRight v-if="i" class="size-3.5 shrink-0 text-foreground" aria-label="into" />
         <button
           type="button"
-          class="inline-flex h-[18px] min-w-0 items-center gap-1 rounded-[min(var(--radius),5px)] border border-(--chip) bg-background px-1.5 font-mono text-[11px] font-medium text-foreground hover:bg-accent"
-          :class="i ? 'shrink-0' : ''"
+          class="inline-flex h-[18px] min-w-0 items-center gap-1 rounded-[min(var(--radius),5px)] border border-(--chip) bg-background px-1.5 font-mono text-[11px] font-medium hover:bg-accent"
+          :class="i ? 'shrink-0 text-foreground' : 'text-branch'"
           :title="copied === branch ? 'Copied' : `${branch} · click to copy the name`"
           :aria-label="`Copy ${branch}`"
           @click="copyBranch(branch)"
