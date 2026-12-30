@@ -7,6 +7,11 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 ### Added
 
+- Views: Move between the code, the pull requests and every review you opened without leaving PR Sift. They are tabs now, on
+  top or on the side, and each stays where you left it. A review's tab shows how much of it you have viewed. Back and
+  Forward work between them, the address is always GitHub's own, and one button opens the same page on GitHub.
+- Review: Open in Code, on every file of a review, shows the whole file in the Code tab, on the pull request's branch.
+- Appearance: Pick the code colors from the top of PR Sift. Moving through the list shows each set on the code behind it.
 - Code: The PR Sift button now shows on a repository's code too, and opens it in the same view as a review: the file tree,
   the file type, quick and saved filters, and hidden files. Click a file to read it alone, or a folder to read its files
   one under the other. One search box finds files by name and words inside the code. Switch branches, and see pictures as
@@ -20,6 +25,7 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 ### Changed
 
+- Settings: The gear moved to the top of PR Sift, beside the tabs, and works from the pull requests and the code as well.
 - Appearance: The PR Sift theme moved to softer greys and rounder corners, light and dark, with a quiet frame around the panel.
 
 ## 1.10.0 - 2026-12-30

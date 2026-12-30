@@ -1,7 +1,7 @@
 import { computed, shallowRef } from 'vue'
 import { DEFAULTS, getSettings, onSettingsChange, saveSetting } from '../../lib/settings'
 import { installFonts } from '../../lib/fonts'
-import type { FileIcons, Settings, ThemeMode, ThemeStyle } from '../../lib/types'
+import type { FileIcons, Settings, TabPlace, ThemeMode, ThemeStyle } from '../../lib/types'
 
 interface ThemeOption {
   value: ThemeStyle
@@ -69,7 +69,10 @@ export const codeFor = (theme: string, dark: boolean) => `${theme}-${dark ? 'dar
 const theme = shallowRef<ThemeMode>(DEFAULTS.theme)
 const themeStyle = shallowRef<ThemeStyle>(DEFAULTS.themeStyle)
 const codeTheme = shallowRef(DEFAULTS.codeTheme)
+/** Code colours being looked at in the menu, before one is picked. */
+const triedCodeTheme = shallowRef('')
 const fileIcons = shallowRef<FileIcons>(DEFAULTS.fileIcons)
+const tabPlace = shallowRef<TabPlace>(DEFAULTS.tabPlace)
 const uiScale = shallowRef(DEFAULTS.uiScale)
 const codeSize = shallowRef(DEFAULTS.codeSize)
 const systemDark = shallowRef(false)
@@ -85,6 +88,7 @@ function apply(settings: Partial<Settings>) {
   themeStyle.value = wasTheme ? 'prsift' : pick(RENAMED[style] ?? settings.themeStyle, THEME_STYLES, DEFAULTS.themeStyle)
   codeTheme.value = pick(wasTheme && settings.codeTheme === 'theme' ? style : settings.codeTheme, CODE_THEMES, DEFAULTS.codeTheme)
   fileIcons.value = pick(settings.fileIcons, FILE_ICONS, DEFAULTS.fileIcons)
+  tabPlace.value = settings.tabPlace === 'side' ? 'side' : 'top'
   uiScale.value = nearest(UI_SCALES, settings.uiScale, DEFAULTS.uiScale)
   codeSize.value = nearest(CODE_SIZES, settings.codeSize, DEFAULTS.codeSize)
   // The bundled IBM Plex fonts are decoded only for the theme that uses them.
@@ -116,10 +120,11 @@ export function useAppearance() {
     themeStyle,
     codeTheme,
     fileIcons,
+    tabPlace,
     systemDark,
     dark,
     // Bind on every .ps-root so the chosen theme and code colours reach it.
-    rootAttrs: computed(() => themeAttrs(themeStyle.value, codeFor(codeTheme.value, dark.value), codeSize.value)),
+    rootAttrs: computed(() => themeAttrs(themeStyle.value, codeFor(triedCodeTheme.value || codeTheme.value, dark.value), codeSize.value)),
     uiScale,
     codeSize,
     // The interface size scales PR Sift's own panels, not GitHub's page.
@@ -144,6 +149,12 @@ export function useAppearance() {
     setCodeTheme: (value: string) => {
       codeTheme.value = value
       return saveSetting('codeTheme', value)
+    },
+    /** Shows code colours without choosing them. An empty name goes back to the chosen ones. */
+    tryCodeTheme: (value: string) => (triedCodeTheme.value = value),
+    setTabPlace: (value: TabPlace) => {
+      tabPlace.value = value
+      return saveSetting('tabPlace', value)
     },
     setFileIcons: (value: FileIcons) => {
       fileIcons.value = value

@@ -7,6 +7,8 @@ export interface FileContext {
   loadLines: (filename: string) => Promise<string[]>
   loadImage?: (file: PrFile, side: 'before' | 'after') => Promise<BlobPart[]>
   githubUrl: (filename: string) => Promise<string>
+  /** The whole file in PR Sift's Code tab, where there is one. */
+  inCode?: { href: (filename: string) => string | undefined; open: (filename: string) => void }
   comments?: Ref<ReadonlyMap<string, number>>
   threads?: Ref<ReadonlyMap<string, Thread[]>>
 }

@@ -8,7 +8,7 @@ import { SHOP, fakeGithub } from '../../helpers/githubCode'
 let wrapper: VueWrapper
 // PR Sift's host sits beside the body, which goes inert while a panel covers it.
 const open = async (path = '/acme/shop') => {
-  wrapper = mount(CodePanel, { props: { page: codeFromPath(path)! }, attachTo: document.documentElement })
+  wrapper = mount(CodePanel, { props: { spot: { page: codeFromPath(path)! } }, attachTo: document.documentElement })
   await vi.waitFor(() => expect(wrapper.find('[role="status"][aria-label="Loading files"]').exists()).toBe(false))
   await flushPromises()
 }
@@ -30,13 +30,12 @@ describe('CodePanel', () => {
 
   it('shows skeletons, then the README with the tree beside it', async () => {
     fakeGithub()
-    wrapper = mount(CodePanel, { props: { page: codeFromPath('/acme/shop')! }, attachTo: document.body })
+    wrapper = mount(CodePanel, { props: { spot: { page: codeFromPath('/acme/shop')! } }, attachTo: document.body })
     expect(wrapper.findAll('[data-slot="skeleton"]').length).toBeGreaterThan(10)
     expect(wrapper.text()).not.toMatch(/loading/i)
     await vi.waitFor(() => expect(cards()).toEqual(['README.md']))
     await vi.waitFor(() => expect(wrapper.find('main article h1').text()).toBe('Shop'))
-    expect(wrapper.find('h1').text()).toBe('acme/shop')
-    expect(wrapper.find('header').text()).toContain('6 files')
+    expect(button('All folders').text()).toContain('5/6')
     expect(rows()).toContain('app/Cart/Cart.php')
     expect(rows()).not.toContain('package-lock.json')
   })
@@ -170,7 +169,7 @@ describe('CodePanel', () => {
   it('asks for a token before it searches inside files, and reads without one', async () => {
     fakeGithub(undefined, { token: false })
     await open()
-    expect(wrapper.find('header').text()).toContain('6 files')
+    expect(rows()).toContain('app/Cart/Cart.php')
     await type('coupon')
     await vi.waitFor(() => expect(wrapper.find('aside').text()).toContain('Connect GitHub to search inside the files.'), { timeout: 2000 })
   })
@@ -205,7 +204,25 @@ describe('CodePanel', () => {
     await open()
     await pick('tests/CartTest.php')
     wrapper.unmount()
-    wrapper = mount(CodePanel, { props: { page: codeFromPath('/acme/shop')! }, attachTo: document.body })
+    wrapper = mount(CodePanel, { props: { spot: { page: codeFromPath('/acme/shop')! } }, attachTo: document.body })
     await vi.waitFor(() => expect(cards()).toEqual(['tests/CartTest.php']))
+  })
+  it('says where it went, and goes where it is told without saying so', async () => {
+    fakeGithub({ main: SHOP, next: { ...SHOP, 'docs/new.md': '# New' } })
+    await open()
+    const moved = () => (wrapper.emitted('moved') ?? []).map(([spot]) => spot as { ref: string; place: { path: string } })
+    expect(moved()).toEqual([])
+    await pick('app/Cart/Cart.php')
+    expect(moved()).toMatchObject([{ ref: 'main', place: { kind: 'file', path: 'app/Cart/Cart.php' } }])
+
+    const page = codeFromPath('/acme/shop')!
+    await wrapper.setProps({ spot: { page, ref: 'main', place: { kind: 'folder', path: 'app' } } })
+    expect(cards()).toEqual(['app/Cart/Cart.php', 'app/Models/Coupon.php'])
+    await wrapper.setProps({ spot: { page, ref: 'next', place: { kind: 'file', path: 'docs/new.md' } } })
+    await vi.waitFor(() => expect(cards()).toEqual(['docs/new.md']))
+    expect(button('Switch branch, now next').exists()).toBe(true)
+    await wrapper.setProps({ spot: { page: codeFromPath('/acme/shop/blob/main/tests/CartTest.php')! } })
+    await vi.waitFor(() => expect(cards()).toEqual(['tests/CartTest.php']))
+    expect(moved()).toHaveLength(1)
   })
 })

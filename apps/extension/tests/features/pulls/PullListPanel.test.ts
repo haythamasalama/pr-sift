@@ -23,7 +23,6 @@ async function openList(pulls: PullItem[], { list, view, token = 't' }: { list?:
     props: { list: list ?? { scope: 'repo', owner: 'acme', repo: 'shop' } },
     global: {
       provide: { [portalTargetKey as symbol]: shallowRef(target) },
-      stubs: { ReviewPanel: { template: '<div><slot name="lead" /></div>' } },
     },
     attachTo: document.body,
   })
@@ -50,11 +49,9 @@ describe('PullListPanel', () => {
     expect(github.queries).toEqual([])
   })
 
-  it('names the repository it shows, with its owner’s picture', async () => {
+  it('says how many are open, for its tab', async () => {
     const { wrapper } = await openList(LIST)
-    expect(wrapper.get('h1').text()).toBe('acme/shop')
-    expect(wrapper.get('header').text()).toContain('3 open pull requests·updated')
-    expect(wrapper.get('header [data-slot="avatar"]').text()).toBe('a')
+    expect(wrapper.emitted('total')).toEqual([[3]])
   })
 
   it('shows Approve and Merge only where you can use them', async () => {
@@ -124,10 +121,10 @@ describe('PullListPanel', () => {
     const bar = wrapper.get('[aria-label="Active filters"]')
     expect(bar.text()).toContain('Showing 1 of 3')
     expect(bar.text()).toContain('ReviewApproved')
-    expect(wrapper.find('[aria-label="Back to the list"]').exists()).toBe(false)
+    expect(wrapper.emitted('open')).toBeUndefined()
 
     await row(2).get('a').trigger('click')
-    expect(wrapper.find('[aria-label="Back to the list"]').exists()).toBe(true)
+    expect(wrapper.emitted('open')).toHaveLength(1)
 
     await bar
       .findAll('button')
@@ -156,15 +153,25 @@ describe('PullListPanel', () => {
     expect((store.pullView as { folded: string[] }).folded).toEqual(['repo:author:Other open:octo-dev'])
   })
 
-  it('opens a row in the review, walks to the next one and comes back', async () => {
+  it('asks for the clicked pull request, and says the order the rows are in', async () => {
     const { wrapper, row } = await openList(LIST)
     await row(1).get('a').trigger('click')
-    expect(wrapper.text()).toContain('1/3')
-    await wrapper.get('[aria-label="Next pull request"]').trigger('click')
-    expect(wrapper.text()).toContain('2/3')
-    await wrapper.get('[aria-label="Back to the list"]').trigger('click')
-    expect(wrapper.find('[aria-label="Back to the list"]').exists()).toBe(false)
-    expect(wrapper.emitted('close')).toBeUndefined()
+    expect(wrapper.emitted<[PullItem]>('open')!.map(([pull]) => pull.number)).toEqual([1])
+    expect(
+      wrapper
+        .emitted<[PullItem[]]>('order')!
+        .at(-1)![0]
+        .map((pull) => pull.number),
+    ).toEqual([1, 2, 3])
+  })
+
+  it('reads the list again when its tab is back on screen, since a review may have changed it', async () => {
+    const { wrapper, github, rows } = await openList(LIST)
+    await wrapper.setProps({ active: false })
+    github.pulls = LIST.slice(1)
+    await wrapper.setProps({ active: true })
+    await flushPromises()
+    expect(rows()).toEqual([2, 3])
   })
 
   it('leaves a click with a modifier to the browser, for a new tab', async () => {
@@ -173,7 +180,7 @@ describe('PullListPanel', () => {
     document.addEventListener('click', (e) => e.preventDefault(), { once: true })
     row(1).get('a').element.dispatchEvent(event)
     await flushPromises()
-    expect(wrapper.find('[aria-label="Back to the list"]').exists()).toBe(false)
+    expect(wrapper.emitted('open')).toBeUndefined()
   })
 
   it('draws the first rows of a long list at once and the rest when the page is idle', async () => {
@@ -330,7 +337,7 @@ describe('PullListPanel', () => {
       const { wrapper, row } = await openList(PULLS)
       await row(1).get('[role="checkbox"]').trigger('click')
       await row(2).get('[role="checkbox"]').trigger('click')
-      expect(wrapper.find('[aria-label="Back to the list"]').exists()).toBe(false)
+      expect(wrapper.emitted('open')).toBeUndefined()
       await row(2).get('[aria-label="Filter by the label bug"]').trigger('click')
       expect(wrapper.get('[aria-label="Selected pull requests"]').text()).toContain('1 selected')
       await row(2).get('a').trigger('keydown', { key: 'Escape' })

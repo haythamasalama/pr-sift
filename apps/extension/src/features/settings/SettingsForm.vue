@@ -365,7 +365,7 @@ defineExpose({ scrollToSection })
         <ThemeSelect :model-value="themeStyle" :dark="dark" @update:model-value="setThemeStyle" />
       </SettingsRow>
       <SettingsRow id="settings-section-code-colors" data-section="code-colors" label="Code colors">
-        <CodeThemeSelect :model-value="codeTheme" :dark="dark" :theme-style="themeStyle" @update:model-value="setCodeTheme" />
+        <CodeThemeSelect :model-value="codeTheme" @update:model-value="setCodeTheme" />
       </SettingsRow>
       <SettingsRow id="settings-section-file-icons" data-section="file-icons" label="File icons">
         <SegmentedControl

@@ -24,11 +24,16 @@ interface Message {
 const error = (status: number, message: string) => ({ ok: false, status, data: { message } })
 
 /** A GitHub with one repository, acme/shop, answering the worker's API calls and the page's own requests. */
-export function fakeGithub(branches: Branches = { main: SHOP }, { token = true, page = true } = {}) {
+export function fakeGithub(
+  branches: Branches = { main: SHOP },
+  { token = true, page = true, first }: { token?: boolean; page?: boolean; first?: (message: { type: string }) => unknown } = {},
+) {
   const asked: string[] = []
   const override = new Map<string, unknown>()
   const filesAt = (at: string) => branches[at === 'HEAD' ? 'main' : at.replace(/^commit-/, '')]
   const chrome = installChrome((message) => {
+    const known = first?.(message)
+    if (known !== undefined) return known
     const { type, path: full = '' } = message as Message
     if (type !== 'gh') return undefined
     const path = decodeURIComponent(full)

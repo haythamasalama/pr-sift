@@ -32,6 +32,9 @@ export type ThemeStyle = 'prsift' | 'github' | 'minimal' | 'soft' | 'mono'
 /** The file and folder icons. Plain is one grey icon for every file and one for every folder. */
 export type FileIcons = 'soft' | 'material' | 'plain'
 
+/** Where PR Sift's own tabs sit. A narrow window always has them on top. */
+export type TabPlace = 'top' | 'side'
+
 export interface Settings {
   presets: Preset[]
   hide: string[]
@@ -46,6 +49,7 @@ export interface Settings {
   themeStyle: ThemeStyle
   codeTheme: string
   fileIcons: FileIcons
+  tabPlace: TabPlace
   // Interface size in percent, and the code size in reviews in pixels. Both snap to fixed stops.
   uiScale: number
   codeSize: number

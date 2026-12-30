@@ -1,9 +1,13 @@
+import { listenFirst } from '../lib/backForward'
 import { setEarlyDiff } from '../lib/earlyDiff'
 import { prFromPath } from '../lib/prPath'
 import type { Settings } from '../lib/types'
 
-// Runs at document_start on pull request pages. When the review opens by itself, the diff, which GitHub can take
-// a second or more to build, downloads while the page is still loading instead of after it.
+// Runs at document_start, before GitHub's own scripts.
+listenFirst()
+
+// On a pull request, when the review opens by itself, the diff, which GitHub can take a second or more to build,
+// downloads while the page is still loading instead of after it.
 const pr = prFromPath(location.pathname)
 
 function readDiff(url: string): Promise<string | null> {

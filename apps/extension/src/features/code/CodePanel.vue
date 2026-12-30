@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef } from 'vue'
-import { refDebounced, useMediaQuery } from '@vueuse/core'
+import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import { refDebounced } from '@vueuse/core'
 import {
   FileQuestionMark,
   FolderOpen,
@@ -11,32 +11,26 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Search,
-  Settings as SettingsIcon,
   WifiOff,
   X,
 } from '@lucide/vue'
-import { buildTree, cleanSavedFilters, findNames, folderChip, normalizeExtension, patternsFromView, type CodePage } from '@pr-sift/core'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { buildTree, cleanSavedFilters, findNames, folderChip, normalizeExtension, patternsFromView } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
 import NoticeBar from '../../components/NoticeBar.vue'
-import { coverPage } from '../../lib/coverPage'
 import { openOptions } from '../../lib/extension'
 import { DEFAULTS, getSettings, onSettingsChange, saveSetting } from '../../lib/settings'
 import type { Settings } from '../../lib/types'
 import FilterBar from '../filters/FilterBar.vue'
+import { usePanelFiles, usePanelMax } from '../nav/shell'
+import type { CodeSpot } from '../nav/views'
 import { useFileFilter } from '../filters/useFileFilter'
 import LoadProblem from '../review/LoadProblem.vue'
 import { tokenRejected, watchToken } from '../review/github'
 import { useConnection } from '../review/useConnection'
 import { useResizable } from '../review/useResizable'
-import type { SettingsSectionId } from '../settings/sections'
-import SettingsSheet from '../settings/SettingsSheet.vue'
-import { settingsOpenerKey } from '../settings/useSettingsOpener'
 import UpdateNotice from '../updates/UpdateNotice.vue'
-import { useUpdates } from '../updates/useUpdates'
 import BranchMenu from './BranchMenu.vue'
 import CodeCard from './CodeCard.vue'
 import CodeSearch from './CodeSearch.vue'
@@ -47,22 +41,27 @@ import type { Place } from './place'
 import { useCode } from './useCode'
 import { useCodeSearch } from './useCodeSearch'
 
-const { page } = defineProps<{ page: CodePage }>()
-const emit = defineEmits<{ close: [] }>()
+const { spot, active = true } = defineProps<{
+  /** Where to go. The panel moves by itself after that, and says so. */
+  spot: CodeSpot
+  /** False while another tab is on screen. */
+  active?: boolean
+}>()
+const emit = defineEmits<{ moved: [spot: CodeSpot, how: { replace?: boolean }] }>()
+// A panel stays with one repository.
+const page = spot.page
 
-let uncoverPage = () => {}
 let stopWatchingSettings = () => {}
 let stopWatchingToken = () => {}
-onMounted(() => (uncoverPage = coverPage()))
 onBeforeUnmount(() => {
-  uncoverPage()
   stopWatchingSettings()
   stopWatchingToken()
 })
 
-const code = useCode(page)
+const code = useCode(spot)
 const { tree: repoTree, place, status, problem } = code
 const files = computed(() => repoTree.value?.files ?? [])
+usePanelFiles(() => active, files)
 const isEmptyRepo = computed(() => problem.value?.status === 409 || (status.value === 'ready' && !files.value.length))
 
 const settings = shallowRef<Settings>(DEFAULTS)
@@ -93,13 +92,34 @@ const inFolder = computed(() => {
 })
 
 const main = useTemplateRef<HTMLElement>('main')
+const samePath = (a: Place, b: Place) => a.kind === b.kind && a.path === b.path
+const toTop = () => void nextTick(() => main.value?.scrollTo({ top: 0 }))
+const tell = (how: { replace?: boolean } = {}) =>
+  repoTree.value && emit('moved', { page, ref: repoTree.value.ref, place: place.value }, how)
+
 function go(next: Place, hit = false) {
   fromHit.value = hit
-  const same = next.kind === place.value.kind && next.path === place.value.path
+  const before = place.value
   code.open(next)
   if (compact.value) sidebarOpen.value = false
-  if (!same && !next.line) void nextTick(() => main.value?.scrollTo({ top: 0 }))
+  if (samePath(before, next)) return void (next.line !== before.line && tell({ replace: true }))
+  if (!next.line) toTop()
+  tell()
 }
+async function switchBranch(name: string) {
+  await code.switchBranch(name)
+  if (repoTree.value?.ref === name) tell()
+}
+// Back, Forward and "Open in Code" name a place from outside.
+watch(
+  () => spot,
+  async (next) => {
+    const before = place.value
+    fromHit.value = false
+    await code.visit(next)
+    if (!samePath(before, place.value) && !place.value.line) toTop()
+  },
+)
 const openFolder = (path: string) => go({ kind: 'folder', path })
 
 function onEnter() {
@@ -152,18 +172,7 @@ function addExtension(raw: string) {
 }
 const removeExtension = (ext: string) => setCustomExtensions(settings.value.customExtensions.filter((e) => e !== ext))
 
-const settingsOpen = shallowRef(false)
-const settingsSection = shallowRef<SettingsSectionId | undefined>()
-function openSettings(section?: SettingsSectionId) {
-  // The token is typed on PR Sift's own page, never inside GitHub's.
-  if (section === 'token') return openOptions('token')
-  settingsSection.value = section
-  settingsOpen.value = true
-}
-provide(settingsOpenerKey, openSettings)
-const { ready: updateReady } = useUpdates()
-
-const compact = useMediaQuery('(max-width: 900px)')
+const compact = usePanelMax(900)
 const sidebarOpen = shallowRef(false)
 const sidebarSize = useResizable(DEFAULTS.sidebarWidth, 220, 760, (width) => saveSetting('sidebarWidth', width))
 const RAIL = 44
@@ -205,51 +214,13 @@ onMounted(async () => {
     if (search.status.value === 'error') void search.search()
   })
   void code.load()
+  if (code.resumed()) tell()
 })
 </script>
 
 <template>
-  <div class="fixed inset-0 z-40 flex flex-col bg-background text-foreground">
-    <header class="flex min-h-14 items-center gap-3 border-b bg-sidebar px-3 py-2 sm:px-4">
-      <Button
-        v-if="compact"
-        variant="outline"
-        size="icon-sm"
-        class="shrink-0"
-        aria-label="Toggle sidebar"
-        title="Files and search"
-        @click="sidebarOpen = !sidebarOpen"
-      >
-        <PanelLeft />
-      </Button>
-      <Avatar class="size-7 rounded-md after:hidden">
-        <AvatarImage :src="`https://github.com/${encodeURIComponent(page.owner)}.png?size=80`" alt="" class="rounded-md" />
-        <AvatarFallback class="rounded-md text-xs uppercase">{{ page.owner.slice(0, 1) }}</AvatarFallback>
-      </Avatar>
-      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h1 class="truncate text-sm leading-5 font-semibold" :title="`${page.owner}/${page.repo}`">{{ page.owner }}/{{ page.repo }}</h1>
-        <div v-if="status === 'loading'" class="flex h-[18px] items-center gap-2">
-          <Skeleton class="h-2.5 w-16" /><Skeleton class="h-2.5 w-14" />
-        </div>
-        <div v-else-if="repoTree && !isEmptyRepo" class="flex h-[18px] min-w-0 items-center gap-2 text-xs text-muted-foreground">
-          <BranchMenu :repo="page" :current="repoTree.ref" :default-branch="repoTree.defaultBranch" @pick="code.switchBranch" />
-          <span class="shrink-0 tabular-nums">{{ files.length.toLocaleString() }} {{ files.length === 1 ? 'file' : 'files' }}</span>
-        </div>
-      </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        class="relative shrink-0 text-muted-foreground"
-        :aria-label="updateReady ? 'Settings, update ready' : 'Settings'"
-        :title="updateReady ? `Settings · PR Sift ${updateReady} is ready` : 'Settings'"
-        @click="openSettings(updateReady ? 'about' : undefined)"
-      >
-        <SettingsIcon />
-        <span v-if="updateReady" class="absolute -top-1 -right-1 size-2 rounded-full bg-attention ring-2 ring-background" />
-      </Button>
-      <Button variant="ghost" size="icon" class="shrink-0 text-muted-foreground" aria-label="Close" @click="emit('close')"><X /></Button>
-    </header>
-
+  <div class="absolute inset-0 flex flex-col bg-background text-foreground">
+    <h2 class="sr-only">Code</h2>
     <NoticeBar v-if="!online && status === 'ready'" title="No internet connection">
       <template #icon><WifiOff class="text-attention" /></template>
       Files you already opened stay readable.
@@ -310,7 +281,22 @@ onMounted(async () => {
         @select-preset="filter.togglePreset"
         @hide-preset="filter.hidePreset"
         @toggle-quick="filter.toggleScope"
-      />
+      >
+        <template #lead>
+          <Button
+            v-if="compact"
+            variant="outline"
+            size="icon-sm"
+            class="size-[26px] shrink-0"
+            aria-label="Toggle sidebar"
+            title="Files and search"
+            @click="sidebarOpen = !sidebarOpen"
+          >
+            <PanelLeft />
+          </Button>
+          <BranchMenu :repo="page" :current="repoTree.ref" :default-branch="repoTree.defaultBranch" @pick="switchBranch" />
+        </template>
+      </FilterBar>
 
       <div
         class="relative grid min-h-0 flex-1"
@@ -319,8 +305,8 @@ onMounted(async () => {
       >
         <div v-if="compact && sidebarOpen" class="absolute inset-0 z-20 bg-black/40" @click="sidebarOpen = false" />
         <aside
-          ref="sidebar"
           v-show="!compact || sidebarOpen"
+          ref="sidebar"
           class="flex min-h-0 flex-col border-r bg-sidebar"
           :class="compact ? 'absolute inset-y-0 left-0 z-30 w-[min(22rem,88vw)] shadow-xl' : 'relative'"
         >
@@ -460,7 +446,5 @@ onMounted(async () => {
         </main>
       </div>
     </template>
-
-    <SettingsSheet v-model:open="settingsOpen" :section="settingsSection" :files="files" />
   </div>
 </template>

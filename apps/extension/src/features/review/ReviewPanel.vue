@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
-import { useMediaQuery } from '@vueuse/core'
 import {
   CheckCircle2,
   FolderTree,
@@ -60,10 +59,7 @@ import PrSummary from './PrSummary.vue'
 import ReviewActions from './ReviewActions.vue'
 import SmartFiltersMenu from '../filters/SmartFiltersMenu.vue'
 import Toolbar from './Toolbar.vue'
-import SettingsSheet from '../settings/SettingsSheet.vue'
-import { settingsOpenerKey } from '../settings/useSettingsOpener'
 import { openOptions } from '../../lib/extension'
-import type { SettingsSectionId } from '../settings/sections'
 import UpdateNotice from '../updates/UpdateNotice.vue'
 import AutoOpenTip from './AutoOpenTip.vue'
 import NoticeBar from '../../components/NoticeBar.vue'
@@ -74,18 +70,25 @@ import { REVIEWS_URL } from '../../lib/updates'
 import AssistantNotice from '../assistant/AssistantNotice.vue'
 import McpTip from '../assistant/McpTip.vue'
 import { useAssistant } from '../assistant/useAssistant'
-import { coverPage } from '../../lib/coverPage'
+import { useOpenCode, usePanelFiles, usePanelMax } from '../nav/shell'
+import { codeUrl } from '../code/source'
 
-const { pr, externalUpdate = false } = defineProps<{ pr: PrRef; externalUpdate?: boolean }>()
-const emit = defineEmits<{ close: []; refreshed: [] }>()
+const {
+  pr,
+  active = true,
+  externalUpdate = false,
+} = defineProps<{
+  pr: PrRef
+  /** False while another tab is on screen. The review then keeps its place and asks GitHub nothing. */
+  active?: boolean
+  externalUpdate?: boolean
+}>()
+const emit = defineEmits<{ refreshed: []; facts: [facts: { title?: string; done: number; total: number }] }>()
 let stopWatchingSettings = () => {}
 let stopWatchingToken = () => {}
-let uncoverPage = () => {}
-onMounted(() => (uncoverPage = coverPage()))
 onBeforeUnmount(() => {
   stopWatchingSettings()
   stopWatchingToken()
-  uncoverPage()
 })
 
 const settings = shallowRef<Settings>(DEFAULTS)
@@ -161,8 +164,8 @@ const list = useTemplateRef<InstanceType<typeof FileList>>('list')
 const main = useTemplateRef<HTMLElement>('main')
 
 const diffMode = settingRef(settings, 'diffView')
-const compact = useMediaQuery('(max-width: 900px)')
-const narrow = useMediaQuery('(max-width: 760px)')
+const compact = usePanelMax(900)
+const narrow = usePanelMax(760)
 const sidebarOpen = shallowRef(false)
 provide(
   diffModeKey,
@@ -237,6 +240,7 @@ const statusPoll = pollState({
     // A new merge state usually comes with a new review, so the conversation follows.
     if (before && (before.mergeableState !== data.mergeableState || before.state !== data.state)) void loadConversation()
   },
+  settled: () => !active,
   delays: [...POLL_DELAYS, 60_000],
   maxPolls: Number.POSITIVE_INFINITY,
 })
@@ -298,7 +302,7 @@ async function onStatusAction(action: StatusAction, done: (error?: string) => vo
 // An approval sent from GitHub or another tab shows once you come back to this tab.
 const CONVERSATION_FRESH = 15_000
 function reloadConversationOnReturn() {
-  if (document.visibilityState !== 'visible' || Date.now() - conversationAt < CONVERSATION_FRESH) return
+  if (!active || document.visibilityState !== 'visible' || Date.now() - conversationAt < CONVERSATION_FRESH) return
   void loadConversation()
 }
 
@@ -335,15 +339,6 @@ function onMerged(sha: string) {
   if (info.value) info.value = { ...info.value, state: 'merged' }
   announce(`Merged${info.value?.base ? ` into ${info.value.base}` : ''} as ${sha.slice(0, 7)}.`)
 }
-
-const settingsOpen = shallowRef(false)
-const settingsSection = shallowRef<SettingsSectionId | undefined>()
-provide(settingsOpenerKey, (section) => {
-  // The token is typed on PR Sift's own page, never inside GitHub's.
-  if (section === 'token') return openOptions('token')
-  settingsSection.value = section
-  settingsOpen.value = true
-})
 
 const viewPatterns = computed(() =>
   patternsFromView(
@@ -388,6 +383,14 @@ async function mergeBase(): Promise<string> {
   return asked.sha
 }
 
+// A merged branch is often gone, and a fork's is not in this repository, but its last commit can still be read there.
+const codeRef = computed(() => {
+  if (info.value?.state === 'merged' && info.value.base) return info.value.base
+  const now = statusData.value
+  return (now?.sameRepo && (info.value?.head || now.headRef)) || headSha.value || now?.headSha || ''
+})
+const openCode = useOpenCode()
+
 const fileLines = new Map<string, Promise<string[]>>()
 provide(fileContextKey, {
   canExpand: computed(() => headSha.value !== ''),
@@ -408,11 +411,20 @@ provide(fileContextKey, {
     return fetchFileBytes(pr, parent, file.previous ?? file.filename)
   },
   githubUrl: (filename) => githubFileUrl(pr, filename),
+  inCode: openCode && {
+    href: (filename) => (codeRef.value ? codeUrl(pr, codeRef.value, filename) : undefined),
+    open: (filename) =>
+      openCode({
+        page: { owner: pr.owner, repo: pr.repo, kind: 'root', rest: '' },
+        ref: codeRef.value,
+        place: { kind: 'file', path: filename },
+      }),
+  },
   comments: computed(() => conversation.value?.byFile ?? new Map<string, number>()),
   threads: computed(() => conversation.value?.threads ?? new Map<string, Thread[]>()),
 })
 
-const updates = useUpdateWatcher(() => hasUpdate(pr))
+const updates = useUpdateWatcher(async () => active && hasUpdate(pr))
 watch(outdated, (value) => {
   if (value) updates.available.value = true
 })
@@ -517,7 +529,7 @@ function dismissAfterRefresh() {
 
 // R refreshes while a push is waiting; U moves through the updated files. Read by the key's place, so any layout works.
 function onPushKey(e: KeyboardEvent) {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return
+  if (!active || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return
   if (isEditable(e.composedPath()[0]) || notesOpen.value) return
   if (e.code === 'KeyR' && pushWaiting.value) {
     e.preventDefault()
@@ -551,7 +563,7 @@ async function goToFile(name: string) {
 
 const reviewActions = useTemplateRef('actions')
 const assistant = useAssistant({
-  enabled: computed(() => settings.value.assistantAccess),
+  enabled: computed(() => active && settings.value.assistantAccess),
   pr,
   ready: computed(() => status.value === 'ready'),
   files: prFiles,
@@ -608,7 +620,7 @@ function isEditable(target: EventTarget | undefined) {
 const isUndoLetter = (e: KeyboardEvent) => (/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === 'z' : e.code === 'KeyZ')
 
 async function onUndoKey(e: KeyboardEvent) {
-  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || !isUndoLetter(e)) return
+  if (!active || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || !isUndoLetter(e)) return
   if (isEditable(e.composedPath()[0]) || notesOpen.value) return
   const restored = undo()
   if (!restored) return
@@ -617,6 +629,27 @@ async function onUndoKey(e: KeyboardEvent) {
   await nextTick()
   if (filter.inScope.value.some((f) => f.filename === restored[0])) await list.value?.scrollTo(restored[0]!)
 }
+
+// Back on this tab, whatever GitHub changed meanwhile is asked for at once.
+watch(
+  () => active,
+  (now) => {
+    if (!now || status.value !== 'ready') return
+    if (tokenAvailable.value) void statusPoll.now()
+    void updates.check()
+    reloadConversationOnReturn()
+  },
+)
+
+const facts = computed(() => {
+  const { done, total } = filter.overallProgress.value
+  return { ...(info.value?.title ? { title: info.value.title } : {}), done, total }
+})
+watch(
+  () => [status.value, facts.value.title, facts.value.done, facts.value.total],
+  () => status.value === 'ready' && emit('facts', facts.value),
+)
+usePanelFiles(() => active, files)
 
 onMounted(() => {
   window.addEventListener('keydown', onUndoKey, true)
@@ -664,7 +697,7 @@ watch(
 </script>
 
 <template>
-  <div class="fixed inset-0 z-40 flex flex-col bg-background text-foreground">
+  <div class="absolute inset-0 flex flex-col bg-background text-foreground">
     <Toolbar
       :title="info ? `#${pr.number} ${info.title}` : `#${pr.number}`"
       :done="filter.progress.value.done"
@@ -676,7 +709,6 @@ watch(
       :failed="status === 'error'"
       @toggle-sidebar="sidebarOpen = !sidebarOpen"
       @open-notes="notesOpen = true"
-      @close="emit('close')"
     >
       <template #lead><slot name="lead" /></template>
       <template #meta>
@@ -1001,8 +1033,6 @@ watch(
         </div>
       </main>
     </div>
-
-    <SettingsSheet v-model:open="settingsOpen" :section="settingsSection" :files="files" />
 
     <NotesDialog
       v-if="notesOpen"

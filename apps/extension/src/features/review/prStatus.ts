@@ -8,6 +8,8 @@ export interface StatusData {
   mergeableState?: string
   headSha: string
   headRef?: string
+  /** The branch is in this repository, not in a fork. */
+  sameRepo?: boolean
   nodeId?: string
   checks: ChecksSummary | null
   autoMerge: { method: string; by?: string } | null
@@ -84,6 +86,7 @@ export async function fetchStatus(pr: PrRef): Promise<StatusData> {
     mergeableState: pull.mergeable_state,
     headSha: pull.head.sha,
     headRef: pull.head.ref,
+    sameRepo,
     nodeId: pull.node_id,
     checks,
     autoMerge: pull.auto_merge ? { method: pull.auto_merge.merge_method ?? 'merge', by: pull.auto_merge.enabled_by?.login } : null,

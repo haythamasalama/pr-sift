@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-const { done, total } = defineProps<{ done: number; total: number }>()
+const { done, total, small = false } = defineProps<{ done: number; total: number; small?: boolean }>()
 
 const RADIUS = 10
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
@@ -11,8 +11,14 @@ const complete = computed(() => total > 0 && done === total)
 </script>
 
 <template>
-  <svg viewBox="0 0 26 26" class="size-7 shrink-0 -rotate-90" role="img" :aria-label="`${done} of ${total} files viewed`">
-    <circle cx="13" cy="13" :r="RADIUS" fill="none" stroke-width="3" class="stroke-border" />
+  <svg
+    viewBox="0 0 26 26"
+    class="shrink-0 -rotate-90"
+    :class="small ? 'size-[18px]' : 'size-7'"
+    role="img"
+    :aria-label="`${done} of ${total} files viewed`"
+  >
+    <circle cx="13" cy="13" :r="RADIUS" fill="none" stroke-width="3" :class="small ? 'stroke-current/20' : 'stroke-border'" />
     <circle
       cx="13"
       cy="13"

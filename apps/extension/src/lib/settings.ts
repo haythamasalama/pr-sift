@@ -17,6 +17,7 @@ export const DEFAULTS: Settings = {
   themeStyle: 'github',
   codeTheme: 'github',
   fileIcons: 'soft',
+  tabPlace: 'top',
   uiScale: 100,
   codeSize: 12,
   treeIndent: 6,

@@ -46,8 +46,11 @@ updates) and `apps/extension/src/background` (network), so everything else can b
 
 - `content/` mounts the app inside a shadow root on `github.com` (`main.ts`, `App.vue`). Its button opens the review on a
   pull request, and the code on a repository's front page, folders and files.
-  `early.ts` is a tiny script that runs at `document_start` on pull request pages: when the review opens by itself, it
-  starts the `.diff` download while GitHub's page is still loading.
+  `early.ts` is a tiny script that runs at `document_start`. It hears Back and Forward before GitHub's own scripts do (see
+  "Moving between tabs"), and on a pull request, when the review opens by itself, it starts the `.diff` download while
+  GitHub's page is still loading.
+- `features/nav` is the frame around everything: the tabs, on top or on the side, and the buttons beside them. See "Moving
+  between tabs" below.
 - `features/diff/highlighter.ts` (highlight.js with every language) is built on its own as `dist/highlighter.js`. It is
   not part of the script that runs on every GitHub page: the first diff or quote that needs colours asks the service
   worker to inject it (`chrome.scripting`) into the extension's isolated world on that page.
@@ -66,10 +69,8 @@ updates) and `apps/extension/src/background` (network), so everything else can b
 - `features/pulls` is the pull request list on `github.com/<owner>/<repo>/pulls` and `github.com/pulls`. Nothing is asked of
   GitHub until it opens (or the pointer rests on the PR Sift button). `usePulls` sends two GraphQL requests side by side:
   the rows, and their checks and merge state, which GitHub is slower to work out. Rows show as soon as the first answers.
-  The last five lists are kept in `chrome.storage.session`. A row opens `ReviewPanel` on top of the list, without leaving
-  GitHub's page, and long lists are drawn in turns while the page is idle. The address bar follows the open pull request:
-  `App.vue` keeps the addresses it pushed itself, so Back and Forward close and reopen the review over the same list, and
-  a reload lands on GitHub's own page for it. `labels.ts` and `LabelPicker.vue` change labels, for one row or every
+  The last five lists are kept in `chrome.storage.session`. A row opens the review in a tab of its own, and long lists
+  are drawn in turns while the page is idle. `labels.ts` and `LabelPicker.vue` change labels, for one row or every
   ticked one: the row changes at once and goes back if GitHub refuses.
 - `features/settings` is the settings form. The options page shows it, and `SettingsSheet.vue` shows it in a side sheet
   inside the review. Every change is saved as it is made; text is saved after a short pause.
@@ -114,6 +115,19 @@ Build it with `pnpm --filter pr-sift-mcp build` and try it with
 3. `FileList` renders cards progressively; `DiffTable` renders rows and notes.
 4. Settings, viewed marks and notes are stored in `chrome.storage.local`. Open reviews listen for storage changes.
 
+## Moving between tabs
+
+1. `views.ts` says what a tab shows (the code at a place, the list, one review), its key, and the address GitHub has for it.
+   `baseAt` reads the page GitHub shows, which decides the repository and the first tab.
+2. `useNavigation` does every move. Each adds an entry to the browser's history with GitHub's own address, holding the view
+   and how many entries lie between it and GitHub's page. GitHub's page itself never moves: closing goes back that many
+   entries, and a reload lands on GitHub's own page for the address.
+3. GitHub's scripts would load a page nobody sees on every Back, so moves between PR Sift's entries are stopped before they
+   hear of them. A window calls its listeners in the order they were added, which is why `early.js` runs on every page.
+4. `Shell.vue` keeps the code, the list and the last four reviews mounted and hides them, so a tab comes back as it was left.
+   A hidden one gets `active: false` and stops polling, listening to keys and talking to an assistant.
+5. The open reviews are in `sessionStorage`, so they last through reloads for as long as the browser tab.
+
 ## Browsing code
 
 1. `source.ts` lists every file with the git trees API, in three requests side by side. GitHub cuts the list at 100,000
@@ -123,9 +137,8 @@ Build it with `pnpm --filter pr-sift-mcp build` and try it with
 2. The files become `PrFile`s with the status `unchanged`, so `useFileFilter`, `FilterBar` and `buildTree` work as they are.
 3. `RepoTree` draws only the rows on screen, and `CodeStack` adds and reads cards as they come near, so 50,000 files stay
    quick. Contents are read at the branch's commit and kept while the tab is open.
-4. `useCodeSearch` asks GitHub's code search which files hold the words, then finds the lines in the files. GitHub searches
-   the default branch only, files under 384 KB, ten times a minute.
-
+4. One box searches both. File names match as you type. `useCodeSearch` asks GitHub's code search which files hold the words,
+   then finds the lines in the files. GitHub searches the default branch only, files under 384 KB, ten times a minute.
 5. `MarkdownView` shows a Markdown file as GitHub's API renders it, or as GitHub's own file page holds it when there is no
    token. `markdown.ts` makes its links and pictures whole and cleans the HTML again before it is shown.
 

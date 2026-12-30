@@ -48,6 +48,8 @@ watch(typed, async (words) => {
   if (found) names.value = [...new Set([...(names.value ?? []), ...found.names])]
 })
 
+// A commit, as opened from a pull request of a fork.
+const label = computed(() => (/^[0-9a-f]{40}$/.test(current) ? current.slice(0, 7) : current))
 const list = computed(() => {
   const words = query.value.trim().toLowerCase()
   const rank = (name: string) => (name === current ? 0 : name === defaultBranch ? 1 : 2)
@@ -69,11 +71,11 @@ function pick(name: string) {
       <Button
         variant="ghost"
         size="xs"
-        class="h-[18px] max-w-[16rem] min-w-0 gap-1 rounded-sm bg-accent px-1.5 font-mono text-[11px] font-normal text-foreground [&_svg]:size-3"
+        class="h-[26px] max-w-[16rem] min-w-0 gap-1.5 rounded-sm bg-well px-2 font-mono text-xs font-normal text-foreground hover:bg-well hover:brightness-95 dark:hover:bg-well dark:hover:brightness-125 [&_svg]:size-[13px]"
         title="Switch branch"
         :aria-label="`Switch branch, now ${current}`"
       >
-        <GitBranch /> <span class="truncate">{{ current }}</span> <ChevronDown />
+        <GitBranch /> <span class="truncate">{{ label }}</span> <ChevronDown />
       </Button>
     </PopoverTrigger>
     <PopoverContent align="start" class="flex w-72 flex-col gap-0 p-0">

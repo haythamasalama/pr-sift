@@ -1,0 +1,213 @@
+import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { pullItem } from '@pr-sift/core/testing'
+import App from '../../src/content/App.vue'
+import { forgetCode } from '../../src/features/code/useCode'
+import { SHOP, fakeGithub } from '../helpers/githubCode'
+import { githubPulls } from '../helpers/githubPulls'
+
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+const address = () => location.pathname + location.search + location.hash
+/** The tab on screen, by the start of its name. */
+const tab = (wrapper: VueWrapper) => wrapper.find('nav[aria-label="PR Sift"] [aria-current="page"]')
+const tabs = (wrapper: VueWrapper) => wrapper.findAll('nav[aria-label="PR Sift"] a')
+const pickTab = (wrapper: VueWrapper, name: string) =>
+  tabs(wrapper)
+    .find((a) => (a.attributes('aria-label') ?? a.text()).startsWith(name))!
+    .trigger('click')
+const launcher = (wrapper: VueWrapper) => wrapper.findAll('button').find((b) => b.text().includes('PR Sift'))
+const pickFile = (wrapper: VueWrapper, path: string) => wrapper.find(`[data-row="${path}"] button[title="${path}"]`).trigger('click')
+const file = (wrapper: VueWrapper) => wrapper.find('main section[data-file]').attributes('data-file')
+const shown = (wrapper: VueWrapper, selector: string) => {
+  const found = wrapper.find(selector)
+  return found.exists() && found.isVisible()
+}
+
+/** Opens PR Sift from its button on a page of acme/shop, which has two pull requests. */
+async function openOn(path: string, settings = {}) {
+  const pulls = githubPulls([pullItem(1, { title: 'Cart drawer' }), pullItem(2, { title: 'Coupons' })])
+  const github = fakeGithub(
+    { main: SHOP, next: SHOP },
+    { first: (m) => ('path' in m && m.path === '/graphql' ? pulls.respond(m) : undefined) },
+  )
+  github.store.settings = settings
+  history.pushState(null, '', path)
+  const wrapper = mount(App, { attachTo: document.documentElement })
+  await vi.waitFor(() => expect(launcher(wrapper)).toBeDefined())
+  await launcher(wrapper)!.trigger('click')
+  await flushPromises()
+  return { wrapper, ...github }
+}
+
+describe('Moving between tabs', () => {
+  beforeEach(() => {
+    forgetCode()
+    sessionStorage.clear()
+  })
+  afterEach(async () => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    await wait(5)
+  })
+  // Runs before the hook above, which takes Chrome away.
+  enableAutoUnmount(afterEach)
+
+  it('goes from the code to the list to a review and back, each with GitHub’s own address', async () => {
+    const { wrapper } = await openOn('/acme/shop?tab=readme')
+    await vi.waitFor(() => expect(file(wrapper)).toBe('README.md'))
+    expect(tab(wrapper).text()).toBe('Code')
+    expect(address()).toBe('/acme/shop?tab=readme')
+
+    await pickFile(wrapper, 'app/Cart/Cart.php')
+    expect(address()).toBe('/acme/shop/blob/main/app/Cart/Cart.php')
+    await pickTab(wrapper, 'Pull requests')
+    expect(address()).toBe('/acme/shop/pulls')
+    await vi.waitFor(() => expect(wrapper.find('li a').exists()).toBe(true))
+    expect(tab(wrapper).text()).toBe('Pull requests2')
+    await wrapper.get('li a').trigger('click')
+    expect(address()).toBe('/acme/shop/pull/1')
+    expect(tab(wrapper).attributes('aria-label')).toBe('#1 Cart drawer')
+
+    // Longer than the check for a page change, which must not take these for pages GitHub opened.
+    await wait(900)
+    expect(tab(wrapper).attributes('aria-label')).toBe('#1 Cart drawer')
+
+    history.back()
+    await vi.waitFor(() => expect(tab(wrapper).text()).toBe('Pull requests2'))
+    history.back()
+    await vi.waitFor(() => expect(tab(wrapper).text()).toBe('Code'))
+    expect(file(wrapper)).toBe('app/Cart/Cart.php')
+    history.back()
+    await vi.waitFor(() => expect(file(wrapper)).toBe('README.md'))
+    expect(address()).toBe('/acme/shop?tab=readme')
+    expect(launcher(wrapper)).toBeUndefined()
+    history.forward()
+    await vi.waitFor(() => expect(file(wrapper)).toBe('app/Cart/Cart.php'))
+  })
+
+  it('goes back to GitHub’s own address when it closes, and Forward opens it again', async () => {
+    const { wrapper } = await openOn('/acme/shop/pulls?q=is%3Aopen')
+    await vi.waitFor(() => expect(wrapper.find('li a').exists()).toBe(true))
+    await wrapper.get('li a').trigger('click')
+    await pickTab(wrapper, 'Code')
+    await vi.waitFor(() => expect(file(wrapper)).toBe('README.md'))
+    expect(address()).toBe('/acme/shop')
+    await wrapper.get('[aria-label="Close"]').trigger('click')
+    await vi.waitFor(() => expect(address()).toBe('/acme/shop/pulls?q=is%3Aopen'))
+    expect(launcher(wrapper)).toBeDefined()
+    history.forward()
+    await vi.waitFor(() => expect(tab(wrapper).attributes('aria-label')).toBe('#1 Cart drawer'))
+  })
+
+  it('steps out with Escape: from a review to the list, then out', async () => {
+    const { wrapper } = await openOn('/acme/shop/pulls')
+    await vi.waitFor(() => expect(wrapper.find('li a').exists()).toBe(true))
+    await wrapper.get('li a').trigger('click')
+    const escape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    escape()
+    await vi.waitFor(() => expect(tab(wrapper).text()).toBe('Pull requests2'))
+    escape()
+    await vi.waitFor(() => expect(launcher(wrapper)).toBeDefined())
+    expect(address()).toBe('/acme/shop/pulls')
+  })
+
+  it('walks the list with Previous and Next in one tab, one step away from the list', async () => {
+    const { wrapper } = await openOn('/acme/shop/pulls')
+    await vi.waitFor(() => expect(wrapper.find('li a').exists()).toBe(true))
+    await wrapper.get('li a').trigger('click')
+    await wrapper.get('[aria-label="Next pull request"]').trigger('click')
+    expect(address()).toBe('/acme/shop/pull/2')
+    expect(
+      tabs(wrapper)
+        .map((a) => a.attributes('aria-label'))
+        .filter(Boolean),
+    ).toEqual(['#2 Coupons'])
+    history.back()
+    await vi.waitFor(() => expect(tab(wrapper).text()).toBe('Pull requests2'))
+  })
+
+  it('keeps a tab as it was left, and asks nothing of GitHub for the ones behind', async () => {
+    const { wrapper } = await openOn('/acme/shop/pulls')
+    await vi.waitFor(() => expect(wrapper.find('li a').exists()).toBe(true))
+    await wrapper.get('[aria-label="Filter pull requests"]').setValue('coupons')
+    await pickTab(wrapper, 'Code')
+    await vi.waitFor(() => expect(file(wrapper)).toBe('README.md'))
+    expect(shown(wrapper, 'li a')).toBe(false)
+    await pickTab(wrapper, 'Pull requests')
+    expect(shown(wrapper, 'li a')).toBe(true)
+    expect(wrapper.get<HTMLInputElement>('[aria-label="Filter pull requests"]').element.value).toBe('coupons')
+  })
+
+  it('closes a review tab for the one beside it, and remembers the open ones when the page reloads', async () => {
+    const { wrapper } = await openOn('/acme/shop/pulls')
+    await vi.waitFor(() => expect(wrapper.findAll('li a')).toHaveLength(2))
+    await wrapper.findAll('li a')[0]!.trigger('click')
+    await pickTab(wrapper, 'Pull requests')
+    await wrapper.findAll('li a')[1]!.trigger('click')
+    expect(tab(wrapper).attributes('aria-label')).toBe('#2 Coupons')
+    await wrapper.get('[aria-label="Close #2"]').trigger('click')
+    expect(tab(wrapper).attributes('aria-label')).toBe('#1 Cart drawer')
+    wrapper.unmount()
+
+    // The reload is of the address PR Sift gave the review, so it is GitHub's own page now.
+    expect(address()).toBe('/acme/shop/pull/1')
+    const again = mount(App, { attachTo: document.documentElement })
+    await vi.waitFor(() => expect(launcher(again)).toBeDefined())
+    expect(history.state).toBeNull()
+    await launcher(again)!.trigger('click')
+    expect(tab(again).attributes('aria-label')).toBe('#1 Cart drawer')
+    await again.get('[aria-label="Close #1"]').trigger('click')
+    expect(tab(again).text()).toContain('Pull requests')
+    again.unmount()
+  })
+
+  it('leaves for GitHub’s page of what is on screen, and does not open over it by itself', async () => {
+    const { wrapper } = await openOn('/acme/shop')
+    await vi.waitFor(() => expect(file(wrapper)).toBe('README.md'))
+    await pickTab(wrapper, 'Pull requests')
+    const github = wrapper.get('[title="Open this page on GitHub"]')
+    expect(github.attributes('href')).toBe('/acme/shop/pulls')
+    const reload = vi.spyOn(location, 'reload').mockImplementation(() => undefined)
+    await github.trigger('click')
+    expect(reload).toHaveBeenCalledOnce()
+    wrapper.unmount()
+
+    const { store } = fakeGithub()
+    store.settings = { autoOpen: true }
+    const after = mount(App, { attachTo: document.documentElement })
+    await vi.waitFor(() => expect(launcher(after)).toBeDefined())
+    await wait(100)
+    expect(launcher(after)).toBeDefined()
+    after.unmount()
+  })
+
+  it('puts the tabs on the side, and remembers it', async () => {
+    const { wrapper, store } = await openOn('/acme/shop')
+    await wrapper.get('[aria-label="Tabs on the side"]').trigger('click')
+    await flushPromises()
+    expect((store.settings as { tabPlace: string }).tabPlace).toBe('side')
+    expect(wrapper.find('[aria-label="Tabs on top"]').exists()).toBe(true)
+    expect(wrapper.findAll('[aria-label="Close"]')).toHaveLength(1)
+    await wrapper.get('[aria-label="Tabs on top"]').trigger('click')
+    await flushPromises()
+  })
+
+  it('keeps GitHub out of its own moves, and lets it know when its page has to change', async () => {
+    history.pushState(null, '', '/acme/shop/issues')
+    const heard: string[] = []
+    const listener = () => heard.push(address())
+    window.addEventListener('popstate', listener)
+    const { wrapper } = await openOn('/acme/shop')
+    await vi.waitFor(() => expect(file(wrapper)).toBe('README.md'))
+    await pickTab(wrapper, 'Pull requests')
+    await pickTab(wrapper, 'Code')
+    history.back()
+    await vi.waitFor(() => expect(address()).toBe('/acme/shop/pulls'))
+    await wrapper.get('[aria-label="Close"]').trigger('click')
+    await vi.waitFor(() => expect(address()).toBe('/acme/shop'))
+    expect(heard).toEqual([])
+    history.back()
+    await vi.waitFor(() => expect(heard).toEqual(['/acme/shop/issues']))
+    window.removeEventListener('popstate', listener)
+  })
+})

@@ -1,11 +1,8 @@
 <script setup lang="ts">
-import { NotepadText, PanelLeft, Settings, X } from '@lucide/vue'
+import { NotepadText, PanelLeft } from '@lucide/vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useSettingsOpener } from '../settings/useSettingsOpener'
-import { useUpdates } from '../updates/useUpdates'
 import ProgressRing from './ProgressRing.vue'
 
 defineProps<{
@@ -21,11 +18,7 @@ defineProps<{
   failed?: boolean
 }>()
 
-// The gear opens the settings sheet straight away; mode, theme and help live there.
-const { ready: updateReady } = useUpdates()
-
-const emit = defineEmits<{ openNotes: []; toggleSidebar: []; close: [] }>()
-const openSettings = useSettingsOpener()
+const emit = defineEmits<{ openNotes: []; toggleSidebar: [] }>()
 </script>
 
 <template>
@@ -33,7 +26,7 @@ const openSettings = useSettingsOpener()
        Approve and Merge under the title while there is room beside it. -->
   <div class="@container">
     <header
-      class="flex min-h-14 flex-wrap items-center gap-x-2 gap-y-2 border-b bg-sidebar px-3 py-2 @min-[480px]:gap-x-3 @min-[480px]:px-4 @min-[640px]:flex-nowrap"
+      class="flex min-h-14 flex-wrap items-center gap-x-2 gap-y-2 border-b bg-toolbar py-2 pr-[calc(0.75rem+var(--shell-end,0px))] pl-3 @min-[480px]:gap-x-3 @min-[480px]:pl-4 @min-[640px]:flex-nowrap"
     >
       <slot name="lead" />
       <Button
@@ -49,17 +42,9 @@ const openSettings = useSettingsOpener()
       </Button>
       <div class="order-1 flex min-w-0 flex-1 flex-col gap-0.5 @min-[640px]:order-none">
         <div v-if="loading" class="flex h-5 items-center"><Skeleton class="h-3 w-[min(30rem,60vw)]" /></div>
-        <h1 v-else class="truncate text-sm leading-5 font-semibold" :title="title">{{ title }}</h1>
+        <h2 v-else class="truncate text-sm leading-5 font-semibold" :title="title">{{ title }}</h2>
         <slot name="meta" />
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        class="order-1 shrink-0 text-muted-foreground @min-[640px]:hidden"
-        aria-label="Close"
-        @click="emit('close')"
-        ><X
-      /></Button>
       <div class="order-2 basis-full @min-[640px]:hidden" />
 
       <Skeleton v-if="loading" class="order-3 h-4 w-11 @min-[640px]:order-none" />
@@ -79,8 +64,6 @@ const openSettings = useSettingsOpener()
       <div class="order-3 flex shrink-0 items-center gap-2 @min-[640px]:order-none">
         <div class="flex shrink-0 items-center gap-2 empty:hidden"><slot name="actions" /></div>
 
-        <Separator orientation="vertical" class="mx-0.5 hidden h-5 @min-[480px]:block data-[orientation=vertical]:self-center" />
-
         <Button
           variant="ghost"
           size="icon"
@@ -92,31 +75,10 @@ const openSettings = useSettingsOpener()
           <NotepadText />
           <Badge
             v-if="noteCount"
-            class="pointer-events-none absolute top-px right-0 h-[15px] min-w-[15px] px-1 text-[10px] font-bold ring-2 ring-sidebar"
+            class="pointer-events-none absolute top-px right-0 h-[15px] min-w-[15px] px-1 text-[10px] font-bold ring-2 ring-toolbar"
             >{{ noteCount }}</Badge
           >
         </Button>
-
-        <Button
-          variant="ghost"
-          size="icon"
-          class="relative shrink-0 text-muted-foreground"
-          :aria-label="updateReady ? 'Settings, update ready' : 'Settings'"
-          :title="updateReady ? `Settings · PR Sift ${updateReady} is ready` : 'Settings'"
-          @click="openSettings(updateReady ? 'about' : undefined)"
-        >
-          <Settings />
-          <span v-if="updateReady" class="absolute -top-1 -right-1 size-2 rounded-full bg-attention ring-2 ring-background" />
-        </Button>
-
-        <Button
-          variant="ghost"
-          size="icon"
-          class="hidden shrink-0 text-muted-foreground @min-[640px]:inline-flex"
-          aria-label="Close"
-          @click="emit('close')"
-          ><X
-        /></Button>
       </div>
     </header>
   </div>

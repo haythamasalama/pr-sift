@@ -173,10 +173,17 @@ const chipClass = (chip: ExtChip) => [
 </script>
 
 <template>
-  <div class="flex flex-col border-b bg-sidebar">
+  <div class="flex border-b bg-toolbar" :class="$slots.lead ? 'flex-wrap' : 'flex-col'">
     <!-- Row 1: what this pull request holds, file types and kinds of change. -->
-    <div class="flex min-h-11 flex-wrap items-center gap-1.5 px-3 py-[9px] sm:px-4">
-      <span class="mr-0.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Types</span>
+    <div
+      class="flex min-h-11 max-w-full flex-wrap items-center gap-1.5 px-3 py-[9px] sm:px-4"
+      :class="$slots.lead ? 'pr-[calc(0.75rem+var(--shell-end,0px))] sm:pr-[calc(1rem+var(--shell-end,0px))]' : ''"
+    >
+      <template v-if="$slots.lead">
+        <slot name="lead" />
+        <Separator orientation="vertical" class="mx-1.5 h-4 data-[orientation=vertical]:self-center" />
+      </template>
+      <span v-else class="mr-0.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Types</span>
       <span v-for="c in shownTypes" :key="c.ext" class="inline-flex items-center">
         <Button
           size="xs"
@@ -255,8 +262,12 @@ const chipClass = (chip: ExtChip) => [
       </template>
     </div>
 
-    <!-- Row 2: what you control, saved and active filters on the left and the view on the right. -->
-    <div class="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2 border-t border-border/60 px-3 py-[7px] sm:px-4">
+    <!-- Row 2: what you control, saved and active filters on the left and the view on the right. With a lead it shares
+         row 1 where there is room. -->
+    <div
+      class="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2 px-3 py-[7px] sm:px-4"
+      :class="$slots.lead ? 'max-w-full grow pr-[calc(1rem+var(--shell-end,0px))]' : 'border-t border-border/60'"
+    >
       <div class="flex min-w-0 flex-wrap items-center gap-1.5">
         <template v-if="presets.length">
           <span class="mr-0.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Saved</span>

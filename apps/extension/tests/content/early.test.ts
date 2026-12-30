@@ -22,6 +22,24 @@ describe('early content script', () => {
     expect(sent).toEqual([{ type: 'text', url: 'https://github.com/o/r/pull/7.diff' }])
   })
 
+  it('is told of Back and Forward before the page’s own scripts, on any page', async () => {
+    await runEarly('/o/r', false)
+    const heard: string[] = []
+    const page = () => heard.push('page')
+    window.addEventListener('popstate', page)
+    const { onBackForward } = await import('../../src/lib/backForward')
+    const stop = onBackForward((event) => {
+      heard.push('PR Sift')
+      event.stopImmediatePropagation()
+    })
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    expect(heard).toEqual(['PR Sift'])
+    stop()
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    expect(heard).toEqual(['PR Sift', 'page'])
+    window.removeEventListener('popstate', page)
+  })
+
   it('reads nothing when the review does not open by itself', async () => {
     const { sent } = await runEarly('/o/r/pull/7', false)
     expect(await takeEarlyDiff('/o/r/pull/7')).toBeNull()
