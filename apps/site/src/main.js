@@ -1,10 +1,47 @@
 const html = document.documentElement
 const systemDark = matchMedia('(prefers-color-scheme: dark)')
 
-const topBar = document.querySelector('.top-bar')
-const markMoved = () => topBar.classList.toggle('is-moved', scrollY > 8)
-addEventListener('scroll', markMoved, { passive: true })
-markMoved()
+// The added line of the menu sits on the page you are on and slides to the link you point at or press.
+const menuLinks = document.querySelector('.menu-links')
+const menuMark = menuLinks.querySelector('.menu-mark')
+let current = menuLinks.querySelector('[aria-current]')
+function moveMark(link) {
+  // From nowhere it appears in place; only between two links does it slide.
+  menuMark.classList.toggle('is-still', !menuMark.classList.contains('is-on'))
+  if (link) {
+    menuMark.style.setProperty('--x', `${link.offsetLeft}px`)
+    menuMark.style.setProperty('--w', `${link.offsetWidth}px`)
+    void menuMark.offsetWidth
+  }
+  menuMark.classList.toggle('is-on', Boolean(link?.offsetWidth))
+}
+function setCurrent(link) {
+  if (link === current) return
+  current?.removeAttribute('aria-current')
+  link?.setAttribute('aria-current', 'true')
+  current = link
+  if (!menuLinks.matches(':hover')) moveMark(current)
+}
+menuLinks.addEventListener('pointerover', (event) => {
+  const link = event.pointerType === 'mouse' && event.target.closest('a')
+  if (link) moveMark(link)
+})
+menuLinks.addEventListener('pointerleave', () => moveMark(current))
+menuLinks.addEventListener('click', (event) => {
+  const link = event.target.closest('a')
+  if (link) moveMark(link)
+})
+document.fonts.ready.then(() => moveMark(current))
+addEventListener('resize', () => moveMark(current))
+
+// On the home page the line follows the part you are reading.
+const features = document.querySelector('#features')
+if (features) {
+  const link = menuLinks.querySelector('.menu-features')
+  new IntersectionObserver(([entry]) => setCurrent(entry.isIntersecting ? link : null), {
+    rootMargin: '-45% 0px -55% 0px',
+  }).observe(features)
+}
 
 const themeToggle = document.querySelector('[data-theme-toggle]')
 const themeColors = document.querySelectorAll('meta[name="theme-color"]')
