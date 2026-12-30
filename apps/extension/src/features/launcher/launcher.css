@@ -89,7 +89,7 @@
   opacity: 1;
   animation: none;
 }
-.launcher-tip[data-pinned='true'] + .launcher-button::before {
+.launcher-card + .launcher-button::before {
   content: none;
 }
 @keyframes launcher-halo {
@@ -111,51 +111,17 @@
   margin-right: -8px;
   padding: 1px 8px;
   border-radius: 10px;
-  background: #ffd04a;
-  color: #0a0a0a;
+  background: var(--word);
+  color: var(--face);
   font-size: 12px;
   line-height: 18px;
 }
 
-/* The padding under the tip keeps the pointer inside on its way from the button to the switch. */
-.launcher-tip {
-  position: absolute;
-  right: 0;
-  bottom: 100%;
-  padding-bottom: 12px;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(4px);
-  transition:
-    opacity 0.14s,
-    transform 0.14s,
-    visibility 0.14s;
-}
-.launcher:hover .launcher-tip,
-.launcher:focus-within:has(:focus-visible) .launcher-tip,
-.launcher-tip[data-pinned='true'] {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-}
-.launcher-tip-body {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 40px;
-  padding: 8px 14px;
-  border-radius: 11px;
-  background: var(--tip);
-  color: var(--tip-word);
-  box-shadow:
-    0 0 0 1px var(--tip-ring),
-    0 4px 16px rgb(0 0 0 / 0.06);
-  font-weight: 500;
-  white-space: nowrap;
-}
 /* The surface of the bar on PR Sift's own pages: light on a light page, dark on a dark one. */
 .launcher-card {
-  position: relative;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
   width: 304px;
   padding: 8px;
   border-radius: 22px;
@@ -180,14 +146,10 @@
   padding: 14px 12px 10px;
 }
 .launcher-words b {
-  padding-right: 24px;
   font-size: 18px;
   font-weight: 600;
   letter-spacing: -0.015em;
   line-height: 24px;
-}
-.news-art + .launcher-words b {
-  padding-right: 0;
 }
 .launcher-words span {
   color: var(--tip-soft);
@@ -203,25 +165,16 @@
   width: 28px;
   height: 28px;
   border-radius: 9px;
-  color: var(--tip-soft);
+  color: var(--tip-word);
   cursor: pointer;
 }
 .launcher-close svg {
   width: 16px;
   height: 16px;
 }
-.launcher-close:hover,
-.launcher-close:focus-visible {
+.launcher-close:is(:hover, :focus-visible) {
   outline: none;
-  background: var(--tip-hover);
-  color: var(--tip-word);
-}
-/* The picture keeps its light color in both modes, so the cross on it stays dark. */
-.launcher-card:has(.news-art) .launcher-close {
-  color: #0a0a0a;
-}
-.launcher-card:has(.news-art) .launcher-close:is(:hover, :focus-visible) {
-  background: rgb(255 255 255 / 0.5);
+  background: color-mix(in srgb, currentColor 10%, transparent);
 }
 .launcher-action,
 .launcher-places a {
@@ -263,45 +216,9 @@
   margin-top: 10px;
 }
 
-.launcher-switch {
-  position: relative;
-  flex: none;
-  width: 32px;
-  height: 18px;
-  border-radius: 9px;
-  background: #8a8a86;
-  cursor: pointer;
-  transition: background-color 0.15s;
-}
-.launcher-switch::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #ffffff;
-  transition: transform 0.15s;
-}
-.launcher-switch[aria-checked='true'] {
-  background: var(--tip-word);
-}
-.launcher-switch[aria-checked='true']::after {
-  background: var(--tip);
-  transform: translateX(14px);
-}
-.launcher-switch:focus-visible {
-  outline: 2px solid var(--tip-word);
-  outline-offset: 2px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .launcher-button,
-  .launcher-button::before,
-  .launcher-tip,
-  .launcher-switch,
-  .launcher-switch::after {
+  .launcher-button::before {
     animation: none;
     transition: none;
   }

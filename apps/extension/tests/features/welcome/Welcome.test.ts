@@ -45,6 +45,17 @@ describe('Welcome', () => {
     expect(wrapper.findAll('.welcome-extra a').map((a) => a.attributes('href'))).toEqual([SAMPLE_PR_PAGE])
   })
 
+  it('says why it is there after an update, and ends with what is new', async () => {
+    location.hash = '#updated'
+    const { wrapper, press } = open()
+    expect(wrapper.find('.welcome-why').text()).toContain('PR Sift was updated')
+    await press('Skip')
+    expect(wrapper.find('.welcome-why').exists()).toBe(false)
+    expect(wrapper.find('.welcome-foot a').attributes('href')).toBe('./whats-new.html#new')
+    location.hash = ''
+    expect(open().wrapper.find('.welcome-why').exists()).toBe(false)
+  })
+
   it('keeps Back and Next in the same bar on every step', async () => {
     const { wrapper, press, title } = open()
     const back = () => wrapper.find('.welcome-foot > :first-child')

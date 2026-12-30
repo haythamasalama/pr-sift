@@ -17,6 +17,10 @@ import { lineAt, STEPS } from './steps'
 installFonts()
 const { dark, theme, themeStyle, codeTheme } = useAppearance()
 
+// Whoever just got it with an update did not ask for it, so it says why it is there and ends with what is new.
+const updated = location.hash === '#updated'
+if (updated) document.title = 'PR Sift was updated'
+
 const index = shallowRef(0)
 const line = shallowRef(0)
 const progress = shallowRef(0)
@@ -55,10 +59,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <div class="ps-root own-page welcome" :class="{ dark }" data-style="prsift">
-    <OwnPageTop tab="welcome" />
+    <OwnPageTop />
 
     <main class="welcome-main" :data-step="step.id">
       <div :key="step.id" class="welcome-say">
+        <p v-if="updated && !index" class="welcome-why">PR Sift was updated. You’ll see this once.</p>
         <h1>{{ step.name }}</h1>
         <ol class="welcome-lines">
           <li v-for="(l, i) in step.lines" :key="l.at">
@@ -89,7 +94,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           :id="step.id"
           ref="clip"
           :key="step.id"
-          :field="step.field"
           :dark="dark"
           :next="nextClip"
           :label="step.lines.map((l) => l.text).join(' ')"
@@ -119,6 +123,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <button type="button" class="own-button own-button-quiet welcome-skip" @click="go(last)">Skip</button>
           <button type="button" class="own-button welcome-next" @click="go(index + 1)">Next <ArrowRight /></button>
         </template>
+        <a v-else-if="updated" href="./whats-new.html#new" class="own-button welcome-next">See what’s new <ArrowRight /></a>
         <a v-else :href="PULLS_PAGE" class="own-button welcome-next"><GithubMark /> Open my pull requests</a>
       </div>
     </footer>

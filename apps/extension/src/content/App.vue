@@ -4,11 +4,12 @@ import { useGithubRefreshSignal } from '../features/review/useGithubRefreshSigna
 import { useAppearance } from '../features/appearance/useAppearance'
 import { useGithubDark } from '../features/appearance/useGithubDark'
 import LauncherButton from '../features/launcher/LauncherButton.vue'
-import { useOpenRequests } from '../features/launcher/useOpenRequests'
 import { countOpen } from '../features/start/startState'
 import { useStart } from '../features/start/useStart'
+import { askForDueWelcome } from '../features/welcome/dueWelcome'
 import { useUpdates } from '../features/updates/useUpdates'
 import { onBackForward } from '../lib/backForward'
+import { OPEN_HASH } from '../lib/links'
 import { portalTargetKey } from '../lib/portal'
 import { getSettings, onSettingsChange } from '../lib/settings'
 import { prKey, type Settings } from '../lib/types'
@@ -57,7 +58,17 @@ function openByHand() {
   void countOpen()
   return true
 }
-const { takeHash } = useOpenRequests(openByHand)
+watch(
+  () => (base.value?.view.kind === 'code' ? '' : base.value?.key),
+  (key) => key && void askForDueWelcome(),
+)
+
+/** A link from PR Sift's own pages asks for it with a hash. */
+function takeHash() {
+  if (location.hash !== OPEN_HASH || !base.value || base.value.view.kind === 'code') return
+  openByHand()
+  history.replaceState(history.state, '', location.pathname + location.search)
+}
 
 function sync() {
   if (!chrome.runtime?.id) {

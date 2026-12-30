@@ -1,4 +1,4 @@
-import type { ClipField, ClipId } from '../../lib/clips'
+import type { ClipId } from '../../lib/clips'
 import { PULLS_URL } from '../../lib/links'
 import type { NewsItem } from './news'
 
@@ -8,7 +8,6 @@ export interface Story {
   text: string
   features: readonly {
     clip: ClipId
-    field: ClipField
     title: string
     text: readonly string[]
     where: string
@@ -21,11 +20,10 @@ export const STORIES: readonly Story[] = [
   {
     version: '1.11',
     title: 'Always one press away',
-    text: 'Your AI in the top bar, a menu in your toolbar, and reviews that open by themselves.',
+    text: 'Your AI in every review, and a filter for your language.',
     features: [
       {
         clip: 'ai',
-        field: 'blue',
         title: 'Your AI, in the review',
         text: [
           'MCP is now a button in the top bar. It connects Claude, Codex, Cursor or Copilot to the pull request you have open.',
@@ -35,24 +33,14 @@ export const STORIES: readonly Story[] = [
         action: { label: 'Set it up', settings: 'ai' },
       },
       {
-        clip: 'menu',
-        field: 'pink',
-        title: 'A menu in your toolbar',
+        clip: 'filter',
+        title: 'Filters for your language',
         text: [
-          'Press the PR Sift icon beside the address bar. It opens the review, with settings beside it.',
-          'Can’t see the icon? Open the puzzle and pin it.',
+          'JavaScript, Python, PHP, Go and Java are ready to add with one press.',
+          'Yours becomes a button in the review. Press it, and only those files stay.',
         ],
-        where: 'The PR Sift icon in your browser',
-      },
-      {
-        clip: 'auto',
-        field: 'yellow',
-        title: 'Reviews that open by themselves',
-        text: [
-          'Rest your pointer on the PR Sift button and turn on Open automatically.',
-          'The next pull request opens straight in PR Sift.',
-        ],
-        where: 'The PR Sift button on a pull request',
+        where: 'Filters in the settings',
+        action: { label: 'Pick yours', settings: 'filters' },
       },
     ],
   },
@@ -63,7 +51,6 @@ export const STORIES: readonly Story[] = [
     features: [
       {
         clip: 'pull-list',
-        field: 'purple',
         title: 'All your pull requests in one list',
         text: ['What waits for you comes first. Filter it, tick a few, and approve, merge or label them at once.'],
         where: 'GitHub’s pull requests page',

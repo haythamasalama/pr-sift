@@ -11,7 +11,11 @@ import FileStatusIcon from '../diff/FileStatusIcon.vue'
 import { UPDATED_CHIP } from './useFileFilter'
 
 /** A file type, a kind of change or a folder. A click shows only it, and a shift-click or a right-click always hides it. */
-const { chip } = defineProps<{ chip: ExtChip }>()
+const { chip } = defineProps<{
+  chip: ExtChip
+  /** The first step of a new user that points at this chip. */
+  guide?: string
+}>()
 const emit = defineEmits<{ toggle: [hide: boolean]; remove: [] }>()
 
 const isType = computed(() => !chip.ext.includes(':'))
@@ -46,6 +50,7 @@ const title = computed(() => {
       :aria-pressed="chip.state === 'include'"
       :title="title"
       :class="[CHIP, isType ? 'font-mono' : '', look]"
+      :data-guide="guide"
       @click="(e: MouseEvent) => emit('toggle', isHideGesture(e))"
       @contextmenu.prevent="emit('toggle', true)"
     >

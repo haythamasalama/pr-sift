@@ -28,18 +28,19 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Tree: Files and folders have icons for what they are, in the review and in the code. Settings > Appearance > File icons
   picks Soft, in the theme's colours, Material, as in VS Code, or Plain, the grey icons from before.
 - Review: **What's new** opens a page that shows the newest version in short clips and says where to find each thing. A
-  changelog beside it has every version in plain words. It is always at the top of PR Sift and of the settings page, and in
-  the menu of the toolbar icon while there is something new.
+  changelog beside it has every version in plain words. It is always at the top of PR Sift and above the settings, marked
+  while there is something new.
 - Review: After an update you can't miss what it brought. The PR Sift button says **New** and explains it in a small card,
   once, and the top bar keeps it marked until you read it. An update that only fixes something stays silent.
 - Review: **MCP** in the top bar opens the page that connects your AI.
-- Review: After you have pressed the PR Sift button twice, resting the pointer on it offers to open PR Sift automatically.
-- Settings: The PR Sift icon in the browser's toolbar opens a small menu: one button for the review of the page you are on,
-  or for your pull requests anywhere else, a switch for Open automatically, and settings.
+- Review: A new user finds **Get started** in a corner of the first review: five things to try on their own pull request,
+  each one press away. A step brings back the files it needs, ticks itself once it is done, and leads to the next. The
+  list can be put away in the top bar.
 - Settings: One-click filter examples for JavaScript, Python, PHP, Go and Java.
 - Settings: A welcome opens once, right after PR Sift is installed. Six short steps, with clips of the real review, show
   what it does and where to press. The last one lets you pick your look and leads to your pull requests or a sample one.
-  **Welcome**, at the top of the settings page, opens it again.
+  If you already use PR Sift, it opens once too: in a tab behind the first pull request page you open after this update, in
+  place of the card. **See the welcome again** in About opens it again.
 
 ### Changed
 
@@ -52,13 +53,13 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Appearance: The PR Sift theme has a new look of its own: Inter for the letters, thin icons in full ink, pale badges, and a thin
   line round everything you press.
 - Appearance: Rest the pointer on an icon and its name shows right away, in PR Sift's own look, and at once on the next one.
-- Settings: Settings open in a smaller window over the page, in the order you need them: General, Appearance, Filters, MCP and
-  About. Saved filters come first in Filters, one line each until you press one to edit it. About is down to the version, your
-  data and three links.
+- Settings: The settings window over a review is narrower, so it covers less of the code, with its parts in the order you need
+  them: General, Appearance, Filters, MCP and About. Saved filters come first in Filters, one line each until you press one to
+  edit it. About is down to the version, your data and a few links.
 - Filters: The filters over a review stand in two tidy rows. File types and changes come first, with the less common ones
   behind "More". Your saved filters are one switch below them, with the tools on the same row. Every number is a badge, so counts
   are easy to compare.
-- Filters: The folders you always hide are one button, Folders, and only when one has files in the pull request. Press
+- Filters: The folders you always hide are one button, Hidden folders, and only when one has files in the pull request. Press
   it to see them and bring one back.
 - Review: New commits show as one Refresh button beside Approve, so the code below never moves. Rest the pointer on it for who
   pushed and what changed. A failing check or a conflict beside the title is a link to where GitHub settles it.
@@ -67,15 +68,21 @@ goes under `## Unreleased` until the next release moves it under its version and
   crossed out in red with a closed eye, so it never looks switched off.
 - Review: A draft stands out in amber, and the branch being merged has a color of its own. The line that says what a pull request
   waits for carries the icon of its state: draft, merged, closed, out of date or blocked.
-- Tree: Smart filters have the filter icon. The stars are for What's new alone.
 - Views: The pull request list is easier to scan. Each repository is a band of its own, with clear lines between the pull
   requests, badges for every number and a clear mark on the ones you ticked. Press a repository to open its code beside the
   list, or the arrow to fold it. Filter, Group and View are at the right. Row height moved into View.
 - Tree: The sidebar hides and comes back with one button, which stays in the same place on every page.
-- Review: The PR Sift button has a new shape. It looks the same in every theme.
+- Tree: Smart filters has the filter icon. The stars now always mean **What's new**.
+- Review: The PR Sift button has a new shape. It looks the same in every theme, and shows no text under the pointer.
+- Review: Resting the pointer on the PR Sift icon in the browser's toolbar shows its name only, without a second line.
+- Appearance: PR Sift's own theme is the default now. If you picked a theme yourself, it stays.
+- Review: The PR Sift icon in the browser's toolbar shows a small dot when an update waits or brought something new, and no
+  longer the word NEW over the logo.
 - Review: PR Sift shows right after it is installed on the GitHub tabs that were already open.
-- Settings: What the review itself lets you change, such as the diff view or the merge method, is no longer repeated in the
-  settings.
+- Settings: A new look for the settings page, the same as the welcome and What's new. It shows one part at a time: General,
+  Appearance, Filters, MCP and About. Appearance keeps the sizes in a part of their own, above a sample that changes with
+  what you pick. Each saved filter is one line until you press it, and About keeps only what matters.
+- Settings: What the review itself lets you change, such as the diff view or the merge method, is no longer repeated.
 
 ## 1.10.1 - 2026-12-30
 

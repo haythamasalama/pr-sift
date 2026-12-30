@@ -32,7 +32,7 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
-const clip = (props = {}) => mount(ClipStage, { props: { id: 'hide', field: 'yellow', dark: false, label: 'Hide a folder', ...props } })
+const clip = (props = {}) => mount(ClipStage, { props: { id: 'hide', dark: false, label: 'Hide a folder', ...props } })
 
 describe('ClipStage', () => {
   it('loads nothing until it is on screen, then plays what it loaded', async () => {

@@ -250,7 +250,7 @@ describe('Moving between tabs', () => {
     expect(root()['data-code']).toBe('nord-light')
     choice('Mono', 'Theme').element.dispatchEvent(new FocusEvent('focus'))
     await flushPromises()
-    expect(root()).toMatchObject({ 'data-code': 'github-light', 'data-style': 'github' })
+    expect(root()).toMatchObject({ 'data-code': 'github-light', 'data-style': 'prsift' })
 
     await choice('Mono', 'Theme').trigger('click')
     await flushPromises()

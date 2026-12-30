@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check } from '@lucide/vue'
 import type { ThemeStyle } from '../../lib/types'
-import { themeAttrs } from '../appearance/useAppearance'
+import { themeAttrs } from './useAppearance'
 
 // A small window in the theme's own tokens: its corners, its font and its colors, never a copy of them.
 defineProps<{ value: ThemeStyle; code: string; dark: boolean }>()

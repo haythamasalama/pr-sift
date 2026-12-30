@@ -10,11 +10,10 @@ export type SettingsSectionId =
   | 'appearance'
   | 'style'
   | 'code-colors'
+  | 'size'
   | 'tree'
   | 'ai'
   | 'about'
-
-export type PreviewArea = 'toolbar' | 'filters' | 'sidebar' | 'files' | 'actions' | 'all' | 'none'
 
 export const sectionElementId = (id: SettingsSectionId) => `settings-section-${id}`
 
@@ -40,6 +39,7 @@ export const TAB_OF: Record<SettingsSectionId, SettingsTab> = {
   appearance: 'appearance',
   style: 'appearance',
   'code-colors': 'appearance',
+  size: 'appearance',
   tree: 'appearance',
   ai: 'ai',
   about: 'about',

@@ -51,7 +51,7 @@ for (const release of RELEASES) {
           </p>
           <h3>{{ r.title }}</h3>
           <p v-if="r.text" class="log-text">{{ r.text }}</p>
-          <ClipStage v-if="r.clip" :id="r.clip.id" :field="r.clip.field" :dark="dark" :label="r.title" />
+          <ClipStage v-if="r.clip" :id="r.clip" :dark="dark" :label="r.title" />
           <ul>
             <li v-for="item in r.items" :key="item.name">
               <span class="log-icon"><component :is="item.icon" /></span>

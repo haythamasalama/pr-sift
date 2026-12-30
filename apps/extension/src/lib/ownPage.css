@@ -1,11 +1,14 @@
-/* PR Sift's own pages, outside GitHub: the welcome and what is new. Black and white, with one flat color behind each clip.
+/* PR Sift's own pages, outside GitHub: the welcome and what is new. Black and white, on a light grey that never stands
+   without a thin line around it: grey alone tires the eyes. The only color is the flat one behind a film. Settings, the
+   cards and the review have none.
    The theme picked for the review changes only the preview on them. */
 .own-page {
   --page: #ffffff;
   --word: #0a0a0a;
   --soft: #4a4a4a;
   --line: #dedede;
-  --raised: #f3f3f3;
+  --raised: #f8f8f8;
+  --rim: inset 0 0 0 1px var(--line);
   --ink: #0a0a0a;
   --ink-hover: #363636;
   --on-ink: #ffffff;
@@ -37,16 +40,16 @@
   --word: #f5f5f5;
   --soft: #bdbdbd;
   --line: #2a2a2a;
-  --raised: #161616;
+  --raised: #1a1a1a;
   --ink: #f5f5f5;
   --ink-hover: #ffffff;
   --on-ink: #0a0a0a;
-  --pink: #331428;
-  --yellow: #30260a;
-  --purple: #241a40;
-  --coral: #351d18;
-  --blue: #11233d;
-  --sand: #1b1a17;
+  --pink: #7d315b;
+  --yellow: #755a10;
+  --purple: #4b2d8f;
+  --coral: #863f32;
+  --blue: #245089;
+  --sand: #2e2e2e;
   color-scheme: dark;
 }
 /* Not the review shown inside one of them: it keeps its own. */
@@ -93,6 +96,7 @@
 }
 .own-button-soft {
   background: var(--raised);
+  box-shadow: var(--rim);
   color: var(--word);
 }
 .own-button-soft:hover {
@@ -129,42 +133,41 @@
   text-decoration-color: currentColor;
 }
 
-/* The top of every one of them, settings too: the bar of the PR Sift website. What scrolls passes under it. */
+/* The top of every one of them, settings too: the menu of the PR Sift website. A panel grey with a thin edge, light in light
+   and dark in dark, clear of the top of the page. What scrolls passes under it. */
 .own-top {
-  --bar: #ffffff;
+  --bar: #f3f3f3;
   --bar-word: #0a0a0a;
-  --bar-chosen: #f3f3f3;
-  --bar-edge: 0 0 0 1px rgb(0 0 0 / 0.07), 0 6px 24px -6px rgb(0 0 0 / 0.16);
+  --bar-edge: #e2e2e2;
+  --bar-mark: #ffffff;
   position: sticky;
   z-index: 5;
   top: 0;
   display: flex;
   justify-content: center;
-  padding: 14px 16px 8px;
+  padding: 16px 16px 6px;
   pointer-events: none;
 }
 .dark .own-top {
-  --bar: #262626;
+  --bar: #1a1a1a;
   --bar-word: #f5f5f5;
-  --bar-chosen: #383838;
-  --bar-edge: 0 0 0 1px rgb(255 255 255 / 0.09), 0 8px 26px rgb(0 0 0 / 0.45);
+  --bar-edge: #333333;
+  --bar-mark: #333333;
 }
 .own-bar {
   display: flex;
   align-items: center;
-  gap: 1px;
-  height: 48px;
-  padding: 0 6px 0 9px;
+  height: 50px;
+  padding: 5px;
   border-radius: 14px;
   background: var(--bar);
-  box-shadow: var(--bar-edge);
+  box-shadow: 0 0 0 1px var(--bar-edge);
   pointer-events: auto;
 }
 .own-bar a {
   display: flex;
   align-items: center;
-  height: 36px;
-  padding: 0 12px;
+  height: 40px;
   border-radius: 9px;
   color: var(--bar-word);
   font:
@@ -175,30 +178,74 @@
     sans-serif;
   white-space: nowrap;
   text-decoration: none;
-  transition: background-color 0.2s;
-}
-.own-bar a:hover,
-.own-bar [aria-current] {
-  background: var(--bar-chosen);
 }
 .own-bar a:focus-visible {
   outline: 3px solid var(--bar-word);
   outline-offset: 2px;
 }
 .own-bar .own-bar-logo {
-  padding: 0 7px 0 3px;
-  background: none;
+  gap: 9px;
+  padding: 0 12px 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .own-bar-logo svg {
-  width: 27px;
-  height: 27px;
+  width: 26px;
+  height: 26px;
 }
+.own-bar-links {
+  position: relative;
+  display: flex;
+  margin-left: 4px;
+}
+.own-bar-links a {
+  position: relative;
+  padding: 0 14px;
+}
+.own-bar-mark {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 9px;
+  background: var(--bar-mark);
+  opacity: 0;
+  transition:
+    translate 0.28s cubic-bezier(0.2, 0, 0, 1),
+    width 0.28s cubic-bezier(0.2, 0, 0, 1),
+    opacity 0.16s;
+}
+.own-bar-mark.is-on {
+  opacity: 1;
+}
+.own-bar-mark.is-still {
+  transition: opacity 0.16s;
+}
+.own-bar-new {
+  margin-left: 7px;
+  padding: 1px 7px;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.own-bar .own-bar-icon {
+  justify-content: center;
+  width: 40px;
+  padding: 0;
+}
+.own-bar-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
 /* One choice of a few. */
 .own-switch {
   display: inline-flex;
   padding: 4px;
   border-radius: 14px;
   background: var(--raised);
+  box-shadow: var(--rim);
 }
 .own-switch button {
   display: flex;
@@ -217,6 +264,7 @@
 }
 .own-switch [aria-pressed='true'] {
   background: var(--page);
+  box-shadow: 0 0 0 1px var(--line);
   color: var(--word);
 }
 .own-switch svg {
@@ -224,7 +272,7 @@
   height: 16px;
 }
 
-/* A clip on its flat color. */
+/* A clip on the flat color its film has too. */
 .own-page [data-field='pink'] {
   --field: var(--pink);
 }
@@ -323,13 +371,18 @@
 
 @media (max-width: 720px) {
   .own-top {
-    padding-top: 10px;
+    padding: 12px 12px 6px;
   }
-  .own-bar a {
-    padding: 0 9px;
+  .own-bar-links {
+    margin-left: 0;
   }
   .clip {
     border-radius: 20px;
+  }
+}
+@media (max-width: 440px) {
+  .own-bar-logo b {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

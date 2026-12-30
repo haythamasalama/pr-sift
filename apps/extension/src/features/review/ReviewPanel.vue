@@ -17,6 +17,8 @@ import { useUpdateWatcher } from './useUpdateWatcher'
 import { useViewed } from './useViewed'
 import {
   buildTree,
+  folderToHide,
+  FOLDER_CHIP,
   folderChip,
   timeAgo,
   githubFileUrl,
@@ -37,7 +39,16 @@ import { statusLink } from './statusLink'
 import { fileContextKey } from '../diff/fileContext'
 import { postReviewComment } from '../notes/review'
 import { DEFAULTS, getSettings, onSettingsChange, saveSetting, settingRef } from '../../lib/settings'
-import { prKey, type DiffMode, type MergeMethod, type PrFile, type PrRef, type ReviewEvent, type Settings } from '../../lib/types'
+import {
+  prKey,
+  type DiffMode,
+  type ExtChip,
+  type MergeMethod,
+  type PrFile,
+  type PrRef,
+  type ReviewEvent,
+  type Settings,
+} from '../../lib/types'
 import FileList from '../diff/FileList.vue'
 import FileTree from '../tree/FileTree.vue'
 import FilterBar from '../filters/FilterBar.vue'
@@ -48,6 +59,9 @@ import PrSummary from './PrSummary.vue'
 import ReviewActions from './ReviewActions.vue'
 import SmartFiltersMenu from '../filters/SmartFiltersMenu.vue'
 import Toolbar from './Toolbar.vue'
+import GetStarted from '../start/GetStarted.vue'
+import type { StepId } from '../start/startState'
+import { useReviewSteps } from '../start/useReviewSteps'
 import { openOptions } from '../../lib/extension'
 import FilesSkeleton from '../../components/FilesSkeleton.vue'
 import NoticeBar from '../../components/NoticeBar.vue'
@@ -306,6 +320,28 @@ async function goToThread(thread: Thread) {
 function onMerged(sha: string) {
   if (info.value) info.value = { ...info.value, state: 'merged' }
   announce(`Merged${info.value?.base ? ` into ${info.value.base}` : ''} as ${sha.slice(0, 7)}.`)
+}
+
+const isFolderChip = (chip: ExtChip) => chip.ext.startsWith(FOLDER_CHIP)
+useReviewSteps({
+  type: () => filter.chips.value.some((chip) => chip.state && !isFolderChip(chip)),
+  folder: () => filter.chips.value.some((chip) => chip.state === 'exclude' && isFolderChip(chip)),
+  note: () => notesStore.notes.value.length > 0,
+})
+
+/** A first step is tried on files, so the ones a filter or Hide viewed took away come back before it starts. */
+async function prepareStep(step: StepId): Promise<string | undefined> {
+  if (step === 'folder') pane.show(true)
+  const ready = () => {
+    if (step === 'folder') return filter.scopes.value.length === 0 && folderToHide(tree.value) !== undefined
+    return step === 'type' || filter.inScope.value.length > 0
+  }
+  // The mildest first. What is always hidden comes back last, and only until the page is loaded again.
+  if (!ready()) await filter.resetFilters({ keepHidden: true })
+  if (!ready()) filter.reviewMode.value = false
+  if (!ready()) await filter.resetFilters({ persist: false })
+  await nextTick()
+  return step === 'folder' ? folderToHide(tree.value) : undefined
 }
 
 const viewPatterns = computed(() =>
@@ -932,6 +968,8 @@ watch(
         </div>
       </main>
     </div>
+
+    <GetStarted v-if="status === 'ready'" :prepare="prepareStep" />
 
     <NotesDialog
       v-if="notesOpen"

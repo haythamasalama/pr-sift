@@ -19,8 +19,9 @@ Principles:
    as one flat field behind a window of the real interface.
 3. **Feels like GitHub, is not GitHub.** The extension uses GitHub's own colours so it sits naturally on github.com.
    The site is quieter and its own. Every listing says "Not affiliated with GitHub".
-4. **Private by default, in the design too.** No remote fonts, no CDNs, no analytics. Every font and icon is bundled. The one thing read from
-   outside is the clips of the welcome and What's new pages, from this repository on GitHub, with a bundled still of each.
+4. **Private by default, in the design too.** No remote fonts, no CDNs, no analytics. Every font and icon is bundled. The
+   one thing the extension reads from outside is the clips of its welcome and What's new pages, from this repository on
+   GitHub, with a bundled still of each.
 5. **Show, don't tell.** Films of the real extension on a demo pull request, not illustrations. The whole window, always.
 6. **Soft and quiet.** Large round corners, neutral greys, a lot of space and few words. One thing to press at a time.
 
@@ -51,6 +52,8 @@ A rounded square tile with a funnel drawn as one stroke.
 | Site header and footer (inline)                             | Tile in `ink`, funnel in `paper`   | Follows the theme: black in light, near white in dark |
 
 - The extension PNGs are rendered from `logo.svg` by `pnpm --filter @pr-sift/capture icons`. Edit the SVG, then run it.
+- `icon-new-16/32/48.png` is the toolbar icon while an update waits or brought something new: a dot in `#ffd04a` in the
+  corner that the funnel leaves empty. Never a word over the logo.
 - On the social cards the logo flips to a white tile with a black funnel, because the card is black.
 - Keep clear space of at least a quarter of the tile around it. Smallest size 16 px.
 - Don't recolour it, add a gradient, outline it, rotate it or put it on a busy picture.
@@ -60,17 +63,16 @@ A rounded square tile with a funnel drawn as one stroke.
 
 ### Site
 
-| Token            | Light                 | Dark                                 | Use                                |
-| :--------------- | :-------------------- | :----------------------------------- | :--------------------------------- |
-| `paper`          | `#ffffff`             | `#000000`                            | Page                               |
-| `well` / hover   | `#f3f3f3` / `#e8e8e8` | `#1a1a1a` / `#2a2a2a`                | Panels, grey buttons, the footer   |
-| `ink`            | `#1b1b1a`             | `#f5f5f5`                            | Headings, body, the black button   |
-| `muted`          | `#5c5c59`             | `#bdbdbd`                            | Descriptions, footer links         |
-| `line`           | `#e6e6e6`             | `#2a2a2a`                            | Dividers inside tables and lists   |
-| `float` / `well` | `#ffffff` / `#f3f3f3` | `#262626` / `#383838`                | The menu that floats over the page |
-| `window-bar`     | `#ececec`             | `#262626`                            | The browser bar of a window        |
-| `add` / `add-bg` | `#1a7f37` / `#e4f6e8` | `#4ade80` / `rgb(74 222 128 / .13)`  | Added lines                        |
-| `del` / `del-bg` | `#cf222e` / `#fdeceb` | `#ff7b72` / `rgb(255 123 114 / .14)` | Removed lines                      |
+| Token            | Light                 | Dark                                 | Use                              |
+| :--------------- | :-------------------- | :----------------------------------- | :------------------------------- |
+| `paper`          | `#ffffff`             | `#000000`                            | Page                             |
+| `well` / hover   | `#f3f3f3` / `#e8e8e8` | `#1a1a1a` / `#2a2a2a`                | Panels, grey buttons, the footer |
+| `ink`            | `#1b1b1a`             | `#f5f5f5`                            | Headings, body, the black button |
+| `muted`          | `#5c5c59`             | `#bdbdbd`                            | Descriptions, footer links       |
+| `line`           | `#e6e6e6`             | `#2a2a2a`                            | Dividers inside tables and lists |
+| `window-bar`     | `#ececec`             | `#262626`                            | The browser bar of a window      |
+| `add` / `add-bg` | `#1a7f37` / `#e4f6e8` | `#4ade80` / `rgb(74 222 128 / .13)`  | Added lines                      |
+| `del` / `del-bg` | `#cf222e` / `#fdeceb` | `#ff7b72` / `rgb(255 123 114 / .14)` | Removed lines                    |
 
 - The browser `theme-color` is `#ffffff` in light and `#000000` in dark, and follows the page when the visitor picks a mode.
 - Greys are neutral, with no blue, brown or green in them. Dark is true black with grey panels, the same as the
@@ -94,12 +96,15 @@ The one flat colour behind a window. The dark ones are deeper versions of the sa
 
 - Flat colour only: no gradient, pattern, glow or second colour. Never on buttons, links, icons or text.
 - Two windows next to each other never share a colour.
+- The fields are for the website, posts and films. In the extension only a film stands on one: in the welcome, What's new and
+  the changelog. Settings, cards, pictures and the review are on white, black, `#f8f8f8` or `#1a1a1a`, and a grey one always
+  has a thin line around it.
 - The press kit lists Black `#000000`, White `#ffffff`, Panel `#f3f3f3`, Dark panel `#1a1a1a` and the fields.
 
 ### Extension
 
-The extension draws inside github.com. Its default **GitHub** theme uses GitHub's Primer colours, listed below. The
-other themes are in [Themes](#themes).
+The extension draws inside github.com. Its **GitHub** theme uses GitHub's Primer colours, listed below. PR Sift's
+own, the default, and the others are in [Themes](#themes).
 
 | Token                 | Light                 | Dark                                 |
 | :-------------------- | :-------------------- | :----------------------------------- |
@@ -147,13 +152,13 @@ Settings > Appearance picks a Mode (System, Light, Dark), a Theme and Code color
 tokens in `apps/extension/src/content/themes.css`; code colours live in `codethemes.css`. New UI uses the tokens,
 so it follows every theme.
 
-| Theme            | Behind the tabs, light / dark        | Look                                                     | Radius |
-| :--------------- | :----------------------------------- | :------------------------------------------------------- | :----- |
-| GitHub (default) | Cool blue `#edf2f8` / `#060a0f`      | Primer's ink and GitHub blue, the system font            | 8 px   |
-| PR Sift          | Pale grey `#f9f9f9` / `#131416`      | Black ink, thin lines and thin icons, Inter              | 10 px  |
-| Minimal          | The page's own `#ffffff` / `#181818` | One surface with thin lines; only what is chosen is grey | 10 px  |
-| Soft             | Lavender `#f0edf9` / `#17141f`       | Violet ink and round corners                             | 13 px  |
-| Mono             | Firm grey `#e9e9e9` / `#000000`      | Black ink, square corners and a monospace font           | 0      |
+| Theme             | Behind the tabs, light / dark        | Look                                                     | Radius |
+| :---------------- | :----------------------------------- | :------------------------------------------------------- | :----- |
+| PR Sift (default) | Pale grey `#f9f9f9` / `#131416`      | Black ink, thin lines and thin icons, Inter              | 10 px  |
+| GitHub            | Cool blue `#edf2f8` / `#060a0f`      | Primer's ink and GitHub blue, the system font            | 8 px   |
+| Minimal           | The page's own `#ffffff` / `#181818` | One surface with thin lines; only what is chosen is grey | 10 px  |
+| Soft              | Lavender `#f0edf9` / `#17141f`       | Violet ink and round corners                             | 13 px  |
+| Mono              | Firm grey `#e9e9e9` / `#000000`      | Black ink, square corners and a monospace font           | 0      |
 
 Soft has seven siblings: the same shape, font and lightness, turned to another hue. In light they are Soft's own values with
 their hue changed, so contrast stays the same. In dark each stands on its palette's own ground, a shade deeper where the code
@@ -249,12 +254,12 @@ The signature move of the brand: a headline written as a two-line diff.
 | Logo tile                                              | 22 % of its size                                   |
 | The colour behind a window, the comparison, the footer | 32 px, 22 to 24 px on phones                       |
 | Feature cards                                          | 24 px                                              |
-| Windows, the menu, large buttons                       | 14 px, windows 9 px on phones                      |
-| Small buttons, items inside the menu                   | 9 or 10 px: the outer corner minus the gap         |
+| Windows, large buttons                                 | 14 px, windows 9 px on phones                      |
+| Small buttons                                          | 9 or 10 px: the outer corner minus the gap         |
 | Extension components                                   | Per theme, see [Themes](#themes) (4 px in PR Sift) |
 
 - Site content is 1200 px wide.
-- Separate sections with space. Only what floats has a shadow: the menu and the windows.
+- Separate sections with space. Only the windows have a shadow.
 
 ## Imagery
 
@@ -320,12 +325,12 @@ The same window on the same field, so a post and the site look like one thing.
 
 ### Menu
 
-One floating bar that stays while the page scrolls: the logo, What's new, Changelog, Features, one sun or moon button, and Add
-to Chrome as the only black button. Nothing else goes in it. On phones Add to Chrome leaves the bar and stays in the hero.
-The extension's own pages use the same bar.
+A short, flat bar (760 px wide, 52 px high) that stays while the page scrolls, with a thin line under it once the page moves: the logo with the name PR Sift, then What's new, Changelog, Features, and Add to
+Chrome as the only black button. Nothing else goes in it. The page you are on, or the link you point at, reads as an added line:
+`add-bg` behind it and a `+` in front. On phones Add to Chrome leaves the bar and stays in the hero.
 
-A first visit follows the device. Picking the device's own mode again goes back to following it. The live demo and other open tabs
-follow the choice.
+The light and dark button is in the footer. A first visit follows the device. Picking the device's own mode again goes back to
+following it. The live demo and other open tabs follow the choice.
 
 ### Home page
 
@@ -345,8 +350,8 @@ follow the choice.
 ### Footer
 
 - One rounded grey panel: a last Add to Chrome, then four short columns, Product, Guides, Compare and Project.
-- Bottom row: "Copyright © year Haytham A. Salama. MIT license.", then Privacy Policy, License, X, and the
-  author's signature.
+- Bottom row: "Copyright © year Haytham A. Salama. MIT license.", then the light and dark button, Privacy Policy, License, X, and
+  the author's signature.
 - The signature is pure black `#000` in light and pure white `#fff` in dark, 44 × 22 px, linking to
   [haythamasalama.me](https://haythamasalama.me/). It never takes the theme's ink colour or a hover colour.
 

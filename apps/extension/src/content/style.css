@@ -5,6 +5,7 @@
 @import './codethemes.css';
 @import '../features/launcher/launcher.css';
 @import '../features/news/news.css';
+@import '../features/start/guide.css';
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {

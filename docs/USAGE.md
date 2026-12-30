@@ -74,8 +74,8 @@ review.
 
 ## Settings
 
-Open the extension options from the toolbar icon. Theme changes apply at once; other changes reach open reviews when
-you press **Save**.
+The PR Sift icon in the browser's toolbar always opens the settings, with What's new and the Changelog above them. In a
+review they are behind the gear. Every change applies at once.
 
 - **GitHub token (optional).** Used only to post a note as a review comment, and as a fallback when GitHub refuses to
   load a very large diff. Use a classic token with the **repo** scope. **Create a token** in PR Sift opens

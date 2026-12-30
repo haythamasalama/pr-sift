@@ -173,4 +173,14 @@ describe('FileTree', () => {
     expect(row().find('svg').element.nextElementSibling!.textContent).toBe('package.json')
     await setFileIcons('soft')
   })
+
+  it('hides a folder with one plain click while the first steps point at it', async () => {
+    const wrapper = mountTree()
+    const folder = wrapper.find('[data-guide="folder"]')
+    await folder.trigger('click')
+    expect(wrapper.emitted('hideFolder')).toBeUndefined()
+    folder.element.setAttribute('data-guided', '')
+    await folder.trigger('click')
+    expect(wrapper.emitted('hideFolder')).toEqual([[folder.attributes('data-guide-path')]])
+  })
 })

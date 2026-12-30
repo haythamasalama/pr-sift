@@ -125,12 +125,11 @@ const NAV = [
 
 const header = (path) => `<header class="top-bar">
     <nav class="menu" aria-label="Main">
-      <a href="${link()}" aria-label="PR Sift, home">${logo('')}</a>
-      ${NAV.map(([label, href]) => `<a href="${href.startsWith('#') ? link() + href : link(href)}"${href === path ? ' aria-current="page"' : ''}${href.startsWith('#') ? ' class="menu-features"' : ''}>${label}</a>`).join('\n      ')}
-      <span class="menu-actions">
-        <button type="button" data-theme-toggle aria-label="Switch between light and dark" title="Switch between light and dark">${icon('moon', 'dark:hidden')}${icon('sun', 'hidden dark:block')}</button>
-        <a href="${storeLink('header')}">${brandIcon('googlechrome', '')}${esc(home.hero.cta)}</a>
+      <a href="${link()}" class="menu-home" aria-label="PR Sift, home">${logo('')}<b>PR Sift</b></a>
+      <span class="menu-links">
+        ${NAV.map(([label, href]) => `<a href="${href.startsWith('#') ? link() + href : link(href)}"${href === path ? ' aria-current="page"' : ''}${href.startsWith('#') ? ' class="menu-features"' : ''}>${label}</a>`).join('\n        ')}
       </span>
+      <a href="${storeLink('header')}" class="menu-add">${brandIcon('googlechrome', '')}${esc(home.hero.cta)}</a>
     </nav>
   </header>`
 
@@ -188,6 +187,7 @@ function footer() {
     <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-line pt-5 text-sm">
       <p class="text-muted">Copyright © ${YEAR} ${AUTHOR.name}. MIT license.</p>
       <nav aria-label="Legal" class="-ml-3 flex items-center">
+        <button type="button" data-theme-toggle class="foot-theme" aria-label="Switch between light and dark" title="Switch between light and dark">${icon('moon', 'size-4 dark:hidden')}${icon('sun', 'hidden size-4 dark:block')}</button>
         <a href="${link('privacy/')}" class="${legal}">Privacy Policy</a>
         <a href="${REPO_URL}/blob/main/LICENSE" class="border-l border-line ${legal}">License</a>
         <a href="${AUTHOR.x}" aria-label="${AUTHOR.name} on X" title="X" class="ml-2 flex size-8 items-center justify-center rounded-full bg-well-hover text-ink/80 hover:text-ink">${brandIcon('x', 'size-3.5')}</a>

@@ -135,6 +135,7 @@
   padding: 1px 10px;
   border-radius: 9px;
   background: var(--raised);
+  box-shadow: var(--rim);
   color: var(--word);
   font-size: 13px;
   font-style: normal;
@@ -176,6 +177,7 @@
   height: 44px;
   border-radius: 13px;
   background: var(--raised);
+  box-shadow: var(--rim);
 }
 .log-icon svg {
   width: 20px;
@@ -197,6 +199,7 @@
   padding: 24px 28px 10px;
   border-radius: 24px;
   background: var(--raised);
+  box-shadow: var(--rim);
 }
 .log-small > h3 {
   padding-bottom: 14px;

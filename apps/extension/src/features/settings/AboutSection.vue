@@ -2,27 +2,27 @@
 import { ArrowUpRight, ExternalLink, RefreshCw, RotateCw } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
-import BrandIcon from '../../components/BrandIcon.vue'
 import BrandLogo from '../../components/BrandLogo.vue'
+import { openPage } from '../../lib/extension'
 import { FEEDBACK_URL, WEBSITE_URL } from '../../lib/links'
 import { REVIEWS_URL } from '../../lib/updates'
 import { useUpdates } from '../updates/useUpdates'
 import SettingsSection from './SettingsSection.vue'
 
-const { framed = false } = defineProps<{ framed?: boolean }>()
+const { page = false } = defineProps<{ page?: boolean }>()
 const { version, ready, checking, status, throttled, check, restart, openExtensionsPage } = useUpdates()
 
+// The review's window has Website in its side list already.
 const LINKS = [
   { label: 'Send feedback', href: FEEDBACK_URL },
-  { label: 'Website', href: WEBSITE_URL },
+  ...(page ? [{ label: 'Website', href: WEBSITE_URL }] : []),
   { label: 'Rate PR Sift', href: REVIEWS_URL },
 ]
 </script>
 
 <template>
-  <SettingsSection id="about" title="About" description="Your version, updates and data." :framed="framed" :headless="!framed">
-    <template #icon><BrandIcon class="size-6" /></template>
-    <div class="flex flex-col gap-6" :class="framed ? 'py-4' : 'pt-3'">
+  <SettingsSection id="about" title="About" description="Your version, updates and data." :page="page">
+    <div class="flex flex-col gap-6" :class="page ? 'py-5' : 'pt-3'">
       <div class="flex flex-wrap items-center gap-3.5">
         <BrandLogo class="size-9 shrink-0" />
         <div class="flex min-w-40 flex-1 flex-col gap-0.5">
@@ -52,7 +52,10 @@ const LINKS = [
         <div class="flex flex-col divide-y border-y" data-reset><slot /></div>
       </div>
 
-      <p class="-ml-2 flex flex-wrap gap-1">
+      <p class="-ml-2 flex flex-wrap gap-1" data-about-links>
+        <Button variant="ghost" size="sm" class="px-2 font-normal text-muted-foreground" @click="openPage('welcome')"
+          >See the welcome again</Button
+        >
         <Button v-for="link in LINKS" :key="link.label" as-child variant="ghost" size="sm" class="px-2 font-normal text-muted-foreground"
           ><a :href="link.href" target="_blank" rel="noopener noreferrer">{{ link.label }} <ArrowUpRight class="size-3.5" /></a
         ></Button>

@@ -190,19 +190,22 @@ function setIncludeHidden(filter: FilterDraft, value: boolean) {
         No saved filters yet. Start from an example, or press Save view in the review.
       </p>
       <Button variant="outline" size="sm" @click="add"><Plus /> Add filter</Button>
-      <div v-for="group in examples" :key="group.id" class="flex flex-wrap items-center gap-1">
-        <span class="w-20 text-xs text-muted-foreground">{{ group.label }}</span>
-        <Button
-          v-for="example in group.filters"
-          :key="example.name"
-          variant="ghost"
-          size="xs"
-          :title="example.include.join('  ')"
-          :aria-label="`Add the ${example.name} example`"
-          @click="addExample(example)"
-        >
-          <Plus /> {{ example.name }}
-        </Button>
+      <div v-for="group in examples" :key="group.id" class="flex items-start">
+        <span class="w-19 shrink-0 text-xs leading-6 text-muted-foreground">{{ group.label }}</span>
+        <div class="flex flex-wrap gap-y-1">
+          <Button
+            v-for="example in group.filters"
+            :key="example.name"
+            variant="ghost"
+            size="xs"
+            class="px-1.5"
+            :title="example.include.join('  ')"
+            :aria-label="`Add the ${example.name} example`"
+            @click="addExample(example)"
+          >
+            <Plus /> {{ example.name }}
+          </Button>
+        </div>
       </div>
     </div>
   </SettingsGroup>

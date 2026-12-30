@@ -184,13 +184,14 @@ export function useFileFilter(
 
   const loadHiddenTypes = (keys: string[]) => (alwaysHidden.value = [...keys])
 
-  function resetFilters(options: { persist?: boolean } = {}) {
+  function resetFilters(options: { persist?: boolean; keepHidden?: boolean } = {}) {
     shownOnly.value = []
     scopes.value = []
     query.value = ''
     presetName.value = ''
     showHidden.value = false
     onlyFiles.value = null
+    if (options.keepHidden) return Promise.resolve()
     alwaysHidden.value = []
     return options.persist === false ? Promise.resolve() : saveSetting('hiddenTypes', [])
   }

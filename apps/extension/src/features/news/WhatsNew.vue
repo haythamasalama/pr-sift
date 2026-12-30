@@ -16,7 +16,7 @@ defineProps<{ dark: boolean }>()
       </header>
       <p v-else class="news-earlier">Earlier, in {{ story.version }}</p>
       <section v-for="f in story.features" :key="f.clip" class="news-feature">
-        <ClipStage :id="f.clip" :field="f.field" :dark="dark" :label="`${f.title}. ${f.text[0]}`" />
+        <ClipStage :id="f.clip" :dark="dark" :label="`${f.title}. ${f.text[0]}`" />
         <div>
           <h2>{{ f.title }}</h2>
           <p v-for="t in f.text" :key="t">{{ t }}</p>

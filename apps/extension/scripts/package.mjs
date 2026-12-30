@@ -11,7 +11,6 @@ for (const required of [
   'dist/icons.js',
   'dist/background.js',
   'dist/options.html',
-  'dist/popup.html',
   'dist/welcome.html',
   'dist/whats-new.html',
   'icons/icon-128.png',

@@ -1,5 +1,5 @@
-import { flushPromises, mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import Options from '../../src/options/Options.vue'
 import { FEEDBACK_URL, WEBSITE_URL } from '../../src/lib/links'
 import { REVIEWS_URL } from '../../src/lib/updates'
@@ -23,28 +23,59 @@ async function checkWith(answer: unknown) {
 }
 
 describe('Options page', () => {
+  beforeEach(() => history.replaceState(null, '', '/'))
+  enableAutoUnmount(afterEach)
   afterEach(() => {
     document.body.innerHTML = ''
   })
 
-  it('shows the settings in five groups, with one save button for the token', async () => {
+  it('shows one part of the settings at a time, with one save button for the token', async () => {
     installChrome()
     const wrapper = mount(Options, { attachTo: document.body })
     await flushPromises()
-    const sections = wrapper.findAll('section[data-section]').map((s) => s.attributes('data-section'))
-    expect(sections).toEqual(['general', 'appearance', 'files', 'ai', 'about'])
-    expect(wrapper.findAll('section[data-section]').every((s) => s.isVisible())).toBe(true)
-    expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
-    expect(
+    const shown = () =>
       wrapper
-        .find('nav[aria-label="Settings"]')
-        .findAll('button')
-        .map((b) => b.text()),
-    ).toEqual(['General', 'Appearance', 'Filters', 'MCPBeta', 'About'])
-    expect(wrapper.find('[data-slot="card"]').exists()).toBe(false)
+        .findAll('section[data-section]')
+        .filter((s) => s.isVisible())
+        .map((s) => s.attributes('data-section'))
+    const nav = wrapper.find('nav[aria-label="Settings"]')
+    expect(nav.findAll('button').map((b) => b.text())).toEqual(['General', 'Appearance', 'Filters', 'MCPBeta', 'About'])
+    expect(shown()).toEqual(['general'])
     const connect = wrapper.findAll('button').filter((b) => b.text() === 'Connect')
     expect(connect).toHaveLength(1)
     expect(wrapper.find('[data-section="token"]').element.contains(connect[0]!.element)).toBe(true)
+
+    await nav.findAll('button')[2]!.trigger('click')
+    expect(shown()).toEqual(['files'])
+    expect(nav.find('[aria-current]').text()).toBe('Filters')
+    expect(location.hash).toBe('#files')
+  })
+
+  it('opens on the part its address asks for, also while it is open already', async () => {
+    installChrome()
+    location.hash = '#about'
+    const wrapper = mount(Options, { attachTo: document.body })
+    await flushPromises()
+    expect(about(wrapper).isVisible()).toBe(true)
+    location.hash = '#token'
+    window.dispatchEvent(new Event('hashchange'))
+    await flushPromises()
+    expect(about(wrapper).isVisible()).toBe(false)
+    expect(wrapper.find('[data-section="general"]').isVisible()).toBe(true)
+  })
+
+  it('keeps PR Sift’s own look, and shows the picked theme in the preview', async () => {
+    installChrome()
+    const wrapper = mount(Options, { attachTo: document.body })
+    await flushPromises()
+    await wrapper.find('button[aria-label="Theme"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const mono = [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')].find((i) => i.textContent?.includes('Mono'))!
+    mono.click()
+    await flushPromises()
+    expect(wrapper.attributes('data-style')).toBe('prsift')
+    expect(wrapper.find('.settings-window .ps-root').attributes('data-style')).toBe('mono')
+    expect(wrapper.find('.settings-window').attributes('aria-label')).toBe('A review in the mono theme')
   })
 
   it('opens the Code colors menu inside the themed page, so its choices are visible', async () => {
@@ -59,21 +90,36 @@ describe('Options page', () => {
     expect([...menu!.querySelectorAll('[role="menuitemradio"]')].map((i) => i.textContent?.trim())).toContain('Gruvbox')
   })
 
-  it('keeps three links in About, and what is new in the bar at the top', async () => {
-    installChrome()
+  it('keeps the sizes in a part of their own', async () => {
+    const { store } = installChrome()
+    const wrapper = mount(Options, { attachTo: document.body })
+    await flushPromises()
+    const size = wrapper.find('[data-section="size"]')
+    expect(size.find('h3').text()).toBe('Size')
+    expect(size.findAll(':is([data-slot="field-label"], [data-slot="field-title"])').map((r) => r.text())).toEqual([
+      'Interface size',
+      'Code size',
+      'Folder indent',
+      'Guide lines',
+    ])
+    await size.find('[aria-label="Larger folder indent"]').trigger('click')
+    await size.find('[role="switch"]').trigger('click')
+    await flushPromises()
+    expect(store.settings).toMatchObject({ treeIndent: 8, treeGuides: false })
+  })
+
+  it('keeps a few quiet links in About, and what is new in the bar at the top', async () => {
+    const { sent } = installChrome()
     const wrapper = mount(Options, { attachTo: document.body })
     await flushPromises()
     const card = about(wrapper)
     expect(card.text()).toContain('Version 1.1.0')
     expect(card.text()).toContain('Chrome updates it on its own.')
-    expect(card.findAll('a').map((a) => [a.text(), a.attributes('href')])).toEqual([
-      ['Send feedback', FEEDBACK_URL],
-      ['Website', WEBSITE_URL],
-      ['Rate PR Sift', REVIEWS_URL],
-    ])
-    expect(wrapper.find('nav[aria-label="Settings"] a').exists()).toBe(false)
-    expect(wrapper.find('nav[aria-label="Pages"]').text()).toContain('Welcome')
-    expect(wrapper.find('nav[aria-label="Pages"] [aria-current]').exists()).toBe(false)
+    expect(card.findAll('a').map((a) => a.attributes('href'))).toEqual([FEEDBACK_URL, WEBSITE_URL, REVIEWS_URL])
+    expect(wrapper.find('nav[aria-label="Settings"]').findAll('a')).toHaveLength(0)
+    expect(wrapper.find('nav[aria-label="Pages"] [aria-current]').attributes('aria-label')).toBe('Settings')
+    await button(wrapper, 'See the welcome again')!.trigger('click')
+    expect(sent.filter((m) => m.type === 'page').map((m) => m.page)).toEqual(['welcome'])
     expect(button(wrapper, 'Restart to update')).toBeUndefined()
   })
 

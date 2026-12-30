@@ -1,9 +1,8 @@
-import type { ClipField, ClipId } from '../../lib/clips'
+import type { ClipId } from '../../lib/clips'
 
 export interface Step {
-  id: Exclude<ClipId, 'menu' | 'auto' | 'pull-list'> | 'looks'
+  id: Exclude<ClipId, 'pull-list'> | 'looks'
   name: string
-  field: ClipField
   /** When each line lights up, in seconds of its clip. */
   lines: readonly { at: number; text: string }[]
 }
@@ -13,17 +12,15 @@ export const STEPS: readonly Step[] = [
   {
     id: 'open',
     name: 'Open it',
-    field: 'pink',
     lines: [
       { at: 0, text: 'Open a pull request on GitHub.' },
       { at: 2.6, text: 'Press PR Sift, bottom right.' },
-      { at: 6, text: 'Or press its icon in your toolbar.' },
+      { at: 4.5, text: 'Read, filter and approve there.' },
     ],
   },
   {
     id: 'hide',
     name: 'Hide the noise',
-    field: 'yellow',
     lines: [
       { at: 0, text: '212 files, and most are noise.' },
       { at: 1.7, text: 'Shift-click a folder to hide it.' },
@@ -33,7 +30,6 @@ export const STEPS: readonly Step[] = [
   {
     id: 'push',
     name: 'See what changed',
-    field: 'purple',
     lines: [
       { at: 0, text: 'You read every file.' },
       { at: 2, text: 'Then a new push lands.' },
@@ -43,7 +39,6 @@ export const STEPS: readonly Step[] = [
   {
     id: 'note',
     name: 'Leave a note',
-    field: 'coral',
     lines: [
       { at: 0, text: 'A question about some lines?' },
       { at: 1.7, text: 'Drag over them and write it.' },
@@ -53,7 +48,6 @@ export const STEPS: readonly Step[] = [
   {
     id: 'ai',
     name: 'Ask your AI',
-    field: 'blue',
     lines: [
       { at: 0, text: 'Ask the AI you already use.' },
       { at: 4.3, text: 'It marks the easy files for you.' },
@@ -63,7 +57,6 @@ export const STEPS: readonly Step[] = [
   {
     id: 'looks',
     name: 'Make it yours',
-    field: 'sand',
     lines: [
       { at: 0, text: 'Press the look you like.' },
       { at: 1, text: 'It’s saved right away.' },

@@ -4,14 +4,21 @@ import { Button } from '@/components/ui/button'
 import McpMark from '../../components/McpMark.vue'
 import NewsButton from '../news/NewsButton.vue'
 import { useSettingsOpener } from '../settings/useSettingsOpener'
+import StartButton from '../start/StartButton.vue'
 import { useUpdates } from '../updates/useUpdates'
 import AppearanceMenu from './AppearanceMenu.vue'
 
-const { narrow = false, side = false } = defineProps<{
+const {
+  narrow = false,
+  side = false,
+  reviewing = false,
+} = defineProps<{
   /** No room for a word beside an icon, or for the tabs on the side. */
   narrow?: boolean
   /** At the foot of the tabs on the side. */
   side?: boolean
+  /** A review is on screen, where the first steps are tried. */
+  reviewing?: boolean
 }>()
 
 const { ready: updateReady } = useUpdates()
@@ -19,6 +26,7 @@ const openSettings = useSettingsOpener()
 </script>
 
 <template>
+  <StartButton v-if="reviewing" :class="side ? 'w-full justify-start' : ''" />
   <NewsButton :narrow="narrow" :side="side ? 'top' : 'bottom'" />
   <Button
     variant="ghost"

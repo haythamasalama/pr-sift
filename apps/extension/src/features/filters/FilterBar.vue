@@ -148,6 +148,7 @@ function clearAll(e: Event) {
         v-for="c in shownTypes"
         :key="c.ext"
         :chip="c"
+        guide="type"
         @toggle="(hide) => emit('toggleExtension', c.ext, hide)"
         @remove="emit('removeExtension', c.ext)"
       />

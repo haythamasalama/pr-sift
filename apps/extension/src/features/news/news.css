@@ -11,23 +11,34 @@
   outline-offset: 2px;
 }
 
-/* What the new thing is, in a few flat shapes on the color its film has. Own colors: it also stands on GitHub's page. */
+/* What the new thing is, in a few flat shapes on grey. Own colors: it also stands on GitHub's page. */
 .news-art {
-  --field: #9cc8ff;
+  --ground: #f8f8f8;
+  --rim: rgb(0 0 0 / 0.1);
   --tile: #ffffff;
   --mark: #0a0a0a;
+  --bar: #c9c9c9;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   height: 116px;
   border-radius: 14px;
-  background: var(--field);
+  background: var(--ground);
+  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .news-art[data-art='pulls'] {
-  --field: #ffd04a;
   flex-direction: column;
   gap: 7px;
+}
+/* Beside the button it follows GitHub's page, which can be light while the system is dark. */
+.dark .news-art:not(.launcher *),
+.launcher-dark .news-art {
+  --ground: #2a2a2a;
+  --rim: rgb(255 255 255 / 0.09);
+  --tile: #454545;
+  --mark: #f5f5f5;
+  --bar: #8a8a8a;
 }
 .news-tile,
 .news-logo {
@@ -39,11 +50,19 @@
   display: grid;
   place-items: center;
   background: var(--tile);
+  box-shadow: 0 0 0 1px var(--rim);
   color: var(--mark);
 }
 .news-tile svg {
   width: 22px;
   height: 22px;
+}
+.news-file {
+  font:
+    600 13px/1 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
 }
 .news-art > i {
   width: 26px;
@@ -55,7 +74,7 @@
   fill: var(--mark);
 }
 .news-logo .stroke-logo-mark {
-  stroke: var(--tile);
+  stroke: var(--ground);
 }
 .news-line {
   display: flex;
@@ -66,6 +85,7 @@
   padding: 0 9px;
   border-radius: 8px;
   background: var(--tile);
+  box-shadow: 0 0 0 1px var(--rim);
 }
 .news-line b {
   width: 9px;
@@ -76,5 +96,5 @@
 .news-line i {
   height: 5px;
   border-radius: 3px;
-  background: #c9c9c9;
+  background: var(--bar);
 }
