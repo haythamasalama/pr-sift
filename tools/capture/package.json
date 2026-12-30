@@ -9,6 +9,7 @@
   "scripts": {
     "capture": "node capture.mjs && node cards.mjs",
     "cards": "node cards.mjs",
+    "list": "node pull-list.mjs",
     "icons": "node icons.mjs"
   },
   "devDependencies": {

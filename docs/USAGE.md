@@ -26,6 +26,21 @@
 | Send notes to an assistant   | **Notes** → **Copy for Claude Code**; the arrow picks Codex, Cursor, GitHub Copilot, Claude, ChatGPT or clipboard only |
 | Theme                        | The palette button: system, light or dark                                                                              |
 
+## The pull request list
+
+Press **PR Sift** on a repository's pull requests page, or on github.com/pulls for every repository. It needs a GitHub
+token.
+
+| Action                 | How                                                                                     |
+| ---------------------- | --------------------------------------------------------------------------------------- |
+| See what waits for you | It comes first, under **Waiting for you**; **Needs review** shows only those to review  |
+| Filter                 | Click a label, author, CI icon or status on a row, or press **Filter**                  |
+| Group                  | **Group by**                                                                            |
+| Act on one             | **Approve** and **Merge** on its row; the arrows hold the other ways                    |
+| Act on several         | Tick them, then **Approve**, **Merge**, **Close** or **Labels**                         |
+| Change labels          | The tag icon beside the title. Type a new name to create a label                        |
+| Review one             | Click its title. The arrows at the top go to the next one, and Back returns to the list |
+
 ## Settings
 
 Open the extension options from the toolbar icon. Theme changes apply at once; other changes reach open reviews when

@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { CHECKED, FEATURES, compare, prSift } from './compare.mjs'
-import { hideVisual, mergeVisual, notesVisual, pushVisual, themesVisual } from './core-visuals.mjs'
+import { hideVisual, mergeVisual, notesVisual, pushVisual, themesVisual, windowBox } from './core-visuals.mjs'
 import { DEMO_URL, buildDemo } from './demo.mjs'
 import { featureVisual } from './feature-cards.mjs'
 import { AUTHOR, INSTALL_URL, LAST_STORE_RATING, REPO_URL, SITE_URL, SIBLING_APPS, brand, guides, home, storeLink } from './content.mjs'
@@ -204,6 +204,7 @@ function footer() {
       ${column('Product', [
         ['Hide the noise', link() + '#hide'],
         ['New pushes', link() + '#push'],
+        ['Pull request list', link() + '#list'],
         ['Themes', link() + '#themes'],
         ['Merge without AI', link() + '#merge'],
         ['Ask your AI (MCP)', link() + '#mcp'],
@@ -477,6 +478,7 @@ function homePage() {
   const TONES = {
     hide: ['bg-field-hide', 'text-on-field', 'text-on-field-soft'],
     push: ['bg-field-push', 'text-on-field', 'text-on-field-soft'],
+    list: ['bg-field-list', 'text-on-field', 'text-on-field-soft'],
     themes: ['bg-field-themes', 'text-on-field', 'text-on-field-soft'],
     merge: ['bg-field-merge', 'text-white', 'text-white/85'],
     notes: ['bg-field-notes', 'text-on-field', 'text-on-field-soft'],
@@ -499,6 +501,11 @@ function homePage() {
       anchor,
       `<div class="grid items-center gap-8 lg:grid-cols-2 lg:gap-12"><div class="min-w-0 ${flip ? 'lg:order-2' : ''}">${coreText(id)}</div><div class="min-w-0">${visual}</div></div>`,
     )
+  // Dark in both themes, like the other panels.
+  const listVisual = windowBox(
+    '',
+    `<video class="block aspect-[16/10] h-auto w-full" data-autoplay muted loop playsinline preload="none" width="1920" height="1200" poster="${media('videos/pull-list.jpg')}" aria-label="${esc(h.core.list.video)}"><source src="${media('videos/pull-list.mp4')}" type="video/mp4" /></video>`,
+  )
   const FEATURE_SPAN = { views: 'md:col-span-2' }
   const featureCard = (f) => `
         <article class="row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid gap-0 overflow-hidden rounded-xl border border-line bg-paper ${FEATURE_SPAN[f.id] ?? ''}">
@@ -529,6 +536,7 @@ function homePage() {
   const core = `<div class="mx-auto flex max-w-6xl flex-col gap-5 px-4 pb-20 sm:px-6 lg:pb-24">
       ${stacked('hide', hideVisual(icon))}
       ${beside('push', pushVisual(icon))}
+      ${stacked('list', listVisual)}
       ${stacked('themes', themesVisual(icon))}
       ${beside('merge', mergeVisual(icon), 'merge', true)}
       ${mcp}
@@ -584,7 +592,7 @@ function homePage() {
   const body = `<div data-home>
     <section class="mx-auto max-w-6xl px-4 pt-12 pb-20 sm:px-6 lg:pt-20 lg:pb-24">
       <div class="@container mx-auto flex max-w-3xl flex-col items-center text-center">
-        <a href="#mcp" class="inline-flex items-center gap-2 rounded-full border border-line py-1 ps-1 pe-3 text-sm hover:bg-raised"><span class="rounded-full bg-ink px-2 py-0.5 font-mono text-xs font-medium text-paper">v${VERSION}</span>${esc(h.hero.news)}${icon('chevron-right', 'size-3.5 text-muted')}</a>
+        <a href="${h.hero.news[1]}" class="inline-flex items-center gap-2 rounded-full border border-line py-1 ps-1 pe-3 text-sm hover:bg-raised"><span class="rounded-full bg-ink px-2 py-0.5 font-mono text-xs font-medium text-paper">v${VERSION}</span>${esc(h.hero.news[0])}${icon('chevron-right', 'size-3.5 text-muted')}</a>
         <h1 class="hero-diff mt-7 font-mono leading-[1.25] font-medium tracking-tight whitespace-nowrap">
           <span class="flex gap-3 rounded-t-md bg-del-bg px-3 py-2"><span class="select-none text-del" aria-hidden="true">−</span><span>Scroll 214 changed files.</span></span>
           <span class="flex gap-3 rounded-b-md bg-add-bg px-3 py-2"><span class="select-none text-add" aria-hidden="true">+</span><span>Review the 12 that matter.</span></span>
@@ -919,7 +927,7 @@ function brandPage() {
       <dl class="mt-5 flex flex-col gap-4">${brand.descriptions.map(([k, v]) => `<div class="rounded-lg border border-line p-5"><dt class="text-sm text-muted">${k}</dt><dd class="mt-1.5 text-[17px]">${esc(v)}</dd></div>`).join('')}</dl>
       <h2 class="mt-12 text-2xl font-semibold tracking-tight">Screenshots and videos</h2>
       <div class="mt-5 grid gap-4 sm:grid-cols-2">${['review', 'merge', 'comments', 'approve', 'settings', 'filters', 'notes', 'ai-export', 'split', 'description'].map((n) => `<a href="${media(`screenshots/${n}.webp`)}" download class="block">${shot(n, `PR Sift screenshot: ${n}`)}</a>`).join('')}</div>
-      <p class="mt-4 text-muted">Videos: ${['before-after', 'tour', 'merge', 'filters', 'folders', 'smart-filters', 'review', 'notes', 'resolve', 'claude', 'theme', 'views'].map((n) => `<a href="${media(`videos/${n}.mp4`)}" class="underline">${n}</a>`).join(', ')}. Social image: <a href="${media('og.png')}" class="underline">og.png</a>.</p>`
+      <p class="mt-4 text-muted">Videos: ${['before-after', 'tour', 'merge', 'filters', 'folders', 'smart-filters', 'review', 'notes', 'resolve', 'claude', 'theme', 'views', 'pull-list'].map((n) => `<a href="${media(`videos/${n}.mp4`)}" class="underline">${n}</a>`).join(', ')}. Social image: <a href="${media('og.png')}" class="underline">og.png</a>.</p>`
   return article({
     path: 'brand/',
     crumbs: [
@@ -980,7 +988,7 @@ const facts = () => `- Install: ${INSTALL_URL}
 - Current version: ${VERSION}${released[0] ? `, released ${released[0].date}` : ''}. Changes: ${mdLink('changelog/')}
 - Browsers: Chrome, Edge, Brave, Arc, Dia, Opera, Vivaldi and other Chromium browsers.
 - Privacy: no server, no account, no analytics. It talks only to GitHub, and to your own assistant if you connect one.
-- A GitHub token is optional. It is needed to read comments, post notes, approve and merge from the review.
+- A GitHub token is optional. It is needed to see your pull request list, read comments, post notes, approve and merge.
 - Not affiliated with GitHub. Made by ${AUTHOR.name} (${AUTHOR.url}).`
 
 const homeMarkdown = () => `${mdHead('PR Sift', home.description, '')}${home.hero.lead}

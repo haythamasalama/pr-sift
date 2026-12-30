@@ -54,6 +54,14 @@ since last view**. What you already read stays read.
 
 <img src="media/product-hunt/4-new-commits.jpg" alt="Three files labelled Changed since last view after two new commits, and 209 files still viewed" />
 
+### All your pull requests in one list
+
+Press **PR Sift** on GitHub's pull requests page, for one repository or all of them. The ones waiting for your review
+come first. Click a label, author or status to filter. Tick a few to approve, label, merge or close them together. Open
+one and its review is right there.
+
+<img src="media/videos/pull-list.gif" alt="Filtering a pull request list by label, labelling and approving two at once, then opening one in PR Sift" />
+
 ### Comment on the exact line
 
 Write private notes on any lines while you review. They stay in your browser until you post one to GitHub, or copy them
@@ -83,8 +91,8 @@ Five themes (GitHub, PR Sift, Minimal, Soft, Mono) and seven code color schemes,
 - 🔀 One commit or a range of commits, picked from the title
 - 🔖 Saved filters as buttons beside the file types
 - ⚙️ Settings in a floating sheet: the gear opens it right where you need it
-- 📥 Your pull request lists on GitHub, with filters, grouping, Approve and Merge from the row
-- ⚡ Pull requests that open straight in PR Sift, if you want
+- ⚡ Pull requests and the list that open straight in PR Sift, if you want
+- 💾 A backup of your notes, viewed files and settings, to a file and back
 - 🔎 Interface size and code size, each on its own
 
 See them all on the [website](https://pr-sift.haythamasalama.me/).
