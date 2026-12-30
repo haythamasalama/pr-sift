@@ -3,7 +3,7 @@
   --radius: 11px;
   --radius-step: 2px;
   --background: #ffffff;
-  --muted: #e9e9e9;
+  --muted: #f0f0f0;
   --muted-foreground: #4a4a4a;
   --accent: #ececec;
   --border: #e0e0e0;
@@ -62,6 +62,7 @@
 }
 .settings-side [aria-current] {
   background: var(--raised);
+  box-shadow: var(--rim);
   color: var(--word);
 }
 .settings-side svg {
@@ -83,6 +84,7 @@
   padding: 18px 22px;
   border-radius: 22px;
   background: var(--raised);
+  box-shadow: var(--rim);
 }
 .settings-start h2 {
   font-size: 18px;
@@ -106,6 +108,7 @@
   padding: 4px 22px;
   border-radius: 22px;
   background: var(--raised);
+  box-shadow: var(--rim);
 }
 
 /* The pieces are the review's own, a size larger here. */
@@ -163,8 +166,12 @@
   height: 100%;
   background: none;
 }
-.settings-panel [data-slot='toggle-group'].border {
-  border-color: transparent;
+/* The chosen one stands out by its line, not by a darker grey around it. */
+.settings-panel [data-slot='toggle-group'][data-spacing='1'] {
+  box-shadow: var(--rim);
+}
+.settings-panel [data-spacing='1'] > [data-state='on'] {
+  box-shadow: 0 0 0 1px var(--input);
 }
 .settings-panel .font-mono {
   font-size: 13px;
@@ -181,13 +188,11 @@
   padding: 24px;
   border-radius: 22px;
   background: var(--raised);
+  box-shadow: var(--rim);
 }
 .settings-window {
   overflow: hidden;
   border-radius: 13px;
-  box-shadow: 0 14px 36px -16px rgb(0 0 0 / 0.35);
-}
-.dark .settings-window {
   box-shadow: 0 0 0 1px var(--line);
 }
 .settings-window > .ps-root {

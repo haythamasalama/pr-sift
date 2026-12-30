@@ -118,14 +118,14 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="group flex w-full cursor-pointer items-center gap-3 rounded-[11px] p-2 text-left outline-none hover:bg-accent focus-visible:bg-accent"
-          :class="step.id === next ? 'bg-accent' : ''"
+          :class="step.id === next ? 'bg-accent ring-1 ring-border ring-inset' : ''"
           :aria-current="step.id === next ? 'step' : undefined"
           :data-step="step.id"
           @click="run(step)"
         >
           <span
             class="grid size-9 shrink-0 place-items-center rounded-[10px]"
-            :class="done.includes(step.id) ? 'bg-foreground text-background' : 'bg-foreground/7'"
+            :class="done.includes(step.id) ? 'bg-foreground text-background' : 'border bg-background'"
           >
             <component :is="done.includes(step.id) ? Check : step.icon" class="size-[18px]" aria-hidden="true" />
           </span>

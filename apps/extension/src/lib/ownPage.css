@@ -1,11 +1,13 @@
-/* PR Sift's own pages, outside GitHub: the welcome and what is new. Black and white, with one flat color behind each clip.
+/* PR Sift's own pages, outside GitHub: the welcome and what is new. Black and white, on a light grey that never stands
+   without a thin line around it: grey alone tires the eyes. Colored boxes belong to the website only.
    The theme picked for the review changes only the preview on them. */
 .own-page {
   --page: #ffffff;
   --word: #0a0a0a;
   --soft: #4a4a4a;
   --line: #dedede;
-  --raised: #f3f3f3;
+  --raised: #f8f8f8;
+  --rim: inset 0 0 0 1px var(--line);
   --ink: #0a0a0a;
   --ink-hover: #363636;
   --on-ink: #ffffff;
@@ -77,6 +79,7 @@
 }
 .own-button-soft {
   background: var(--raised);
+  box-shadow: var(--rim);
   color: var(--word);
 }
 .own-button-soft:hover {
@@ -202,6 +205,7 @@
   padding: 4px;
   border-radius: 14px;
   background: var(--raised);
+  box-shadow: var(--rim);
 }
 .own-switch button {
   display: flex;
@@ -220,6 +224,7 @@
 }
 .own-switch [aria-pressed='true'] {
   background: var(--page);
+  box-shadow: 0 0 0 1px var(--line);
   color: var(--word);
 }
 .own-switch svg {
@@ -227,13 +232,21 @@
   height: 16px;
 }
 
-/* A clip on the grey its film has too. Colored boxes belong to the website only. */
+/* A clip on the grey its film has too. */
 .clip {
   position: relative;
   margin: 0;
   aspect-ratio: 4 / 3;
   border-radius: 28px;
   background: var(--raised);
+}
+.clip::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--rim);
+  pointer-events: none;
 }
 .clip-frame {
   position: absolute;

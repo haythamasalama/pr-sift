@@ -5,7 +5,7 @@ export type ClipId = 'open' | 'hide' | 'push' | 'note' | 'ai' | 'pull-list'
 
 // The films are in media/clips of this repository and play from there, so the extension stays small. A commit and not a
 // branch: an older version keeps the films that match it, whatever is changed later.
-const CLIPS_AT = '546ce4b2a9b63253a0260837f034bb0e6a97712a'
+const CLIPS_AT = 'debfc1c58b2cf1079b7d8b138de90b6139e2fc9e'
 
 const name = (id: ClipId, dark: boolean) => `${id}-${dark ? 'dark' : 'light'}`
 
