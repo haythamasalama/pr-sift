@@ -37,6 +37,22 @@ describe('PrSummary', () => {
     expect(wrapper.text()).not.toContain('Open')
   })
 
+  it('links what stands in the way to where GitHub settles it', async () => {
+    const pr = { owner: 'acme', repo: 'shop', number: 7 }
+    const status = {
+      chip: { kind: 'checks-failing', label: '1 check failing', tone: 'danger' },
+      bar: { tone: 'danger', title: '1 check failed.', detail: 'Unit tests', action: 'view-checks' },
+      mergeBlocked: 'Required checks are failing',
+    } as PrStatus
+    const wrapper = mount(PrSummary, { props: { info, conversation: null, pr, status } })
+    const link = wrapper.get('a')
+    expect(link.text()).toBe('1 check failing')
+    expect(link.attributes()).toMatchObject({
+      href: 'https://github.com/acme/shop/pull/7/checks',
+      title: '1 check failed. Unit tests View checks',
+    })
+  })
+
   it('opens the conversation inside the review instead of linking to GitHub', async () => {
     const wrapper = mount(PrSummary, { props: { info, conversation } })
     const count = wrapper.get('button[aria-label^="7 comments"]')

@@ -33,6 +33,7 @@ import { POLL_DELAYS, pollState } from './mergeState'
 import { prStatus, type StatusAction } from '@pr-sift/core'
 import { deleteBranch, disableAutoMerge, fetchStatus, markReady, reopen, updateBranch, type StatusData } from './prStatus'
 import StatusBar from './StatusBar.vue'
+import { statusLink } from './statusLink'
 import { fileContextKey } from '../diff/fileContext'
 import { postReviewComment } from '../notes/review'
 import { DEFAULTS, getSettings, onSettingsChange, saveSetting, settingRef } from '../../lib/settings'
@@ -702,6 +703,18 @@ watch(
           <Skeleton class="h-2.5 w-14" /><Skeleton class="h-2.5 w-56" /><Skeleton class="h-2.5 w-16" />
         </div>
       </template>
+      <template #notice>
+        <PushNotice
+          :incoming="pushWaiting ? (incoming ?? {}) : null"
+          :after="afterRefresh"
+          :refreshing="refreshing"
+          :only-updated="onlyUpdated"
+          @refresh="doRefresh"
+          @show-only="toggleOnlyUpdated"
+          @next="nextUpdated"
+          @dismiss="dismissAfterRefresh"
+        />
+      </template>
       <template #actions>
         <ReviewActions
           v-if="status === 'ready'"
@@ -724,9 +737,8 @@ watch(
     </Toolbar>
 
     <StatusBar
-      v-if="status === 'ready' && mergeStatus?.bar"
+      v-if="status === 'ready' && mergeStatus?.bar && !statusLink(mergeStatus.bar, pr)"
       :bar="mergeStatus.bar"
-      :pr="pr"
       :can-act="tokenAvailable"
       @act="onStatusAction"
     />
@@ -746,6 +758,7 @@ watch(
       v-if="status === 'ready'"
       v-model:show-hidden="filter.showHidden.value"
       v-model:diff-mode="diffMode"
+      :class="panel || (mergeStatus?.bar && !statusLink(mergeStatus.bar, pr)) ? 'pt-2' : ''"
       :split-disabled="narrow"
       :review-mode="filter.reviewMode.value"
       :hidden-count="filter.hiddenCount.value"
@@ -778,16 +791,6 @@ watch(
 
     <FilterSkeleton v-else-if="status === 'loading'" :saved="settings.presets.length > 0" />
 
-    <PushNotice
-      :incoming="pushWaiting ? (incoming ?? {}) : null"
-      :after="afterRefresh"
-      :refreshing="refreshing"
-      :only-updated="onlyUpdated"
-      @refresh="doRefresh"
-      @show-only="toggleOnlyUpdated"
-      @next="nextUpdated"
-      @dismiss="dismissAfterRefresh"
-    />
     <AssistantNotice
       v-if="status === 'ready' && assistant.result.value"
       :result="assistant.result.value"

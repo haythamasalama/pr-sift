@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
+  ExternalLink,
   FileText,
   GitBranch,
   GitMerge,
@@ -21,6 +22,7 @@ import LinkedIssues from './LinkedIssues.vue'
 import CommitsMenu from './CommitsMenu.vue'
 import type { CommitRange, PrCommit } from './commits'
 import type { Conversation } from './conversation'
+import { statusLink } from './statusLink'
 
 const {
   info,
@@ -73,6 +75,7 @@ async function copyBranch(branch: string) {
 
 // What stands in the way already says that it is open.
 const state = computed(() => (info?.state && !(info.state === 'open' && status?.chip) ? STATES[info.state] : null))
+const link = computed(() => (pr ? statusLink(status?.bar, pr) : null))
 const commits = computed(() =>
   info?.commits === undefined || commitList.length ? '' : `${info.commits} commit${info.commits === 1 ? '' : 's'}`,
 )
@@ -99,10 +102,10 @@ const commentsTitle = computed(() =>
     <span v-if="info?.base && info.head" class="hidden min-w-0 items-center gap-1.5 @min-[380px]/meta:flex">
       <GitBranch class="size-[13px] shrink-0" />
       <template v-for="(branch, i) in [info.head, info.base]" :key="i">
-        <ArrowRight v-if="i" class="size-3 shrink-0" aria-label="into" />
+        <ArrowRight v-if="i" class="size-3.5 shrink-0 text-foreground" aria-label="into" />
         <button
           type="button"
-          class="inline-flex min-w-0 items-center gap-1 text-foreground underline-offset-2 hover:underline"
+          class="inline-flex h-[18px] min-w-0 items-center gap-1 rounded-[min(var(--radius),5px)] border border-input bg-background px-1.5 font-mono text-[11px] font-medium text-foreground hover:bg-accent"
           :class="i ? 'shrink-0' : ''"
           :title="copied === branch ? 'Copied' : `${branch} · click to copy the name`"
           :aria-label="`Copy ${branch}`"
@@ -116,6 +119,17 @@ const commentsTitle = computed(() =>
       <component :is="state.icon" class="size-[13px]" />{{ state.label }}
     </span>
     <Skeleton v-if="status?.chip?.kind === 'checking'" class="h-2.5 w-20 shrink-0" aria-label="Checking the merge status" />
+    <a
+      v-else-if="status?.chip && link"
+      :href="link.href"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex shrink-0 items-center gap-1.5 no-underline underline-offset-2 hover:underline"
+      :class="TEXT[status.chip.tone]"
+      :title="[status.bar?.title, status.bar?.detail, link.label].filter(Boolean).join(' ')"
+      ><span class="size-[7px] rounded-full" :class="DOT[status.chip.tone]" />{{ status.chip.label
+      }}<ExternalLink class="size-3 shrink-0" aria-hidden="true"
+    /></a>
     <span
       v-else-if="status?.chip"
       class="inline-flex shrink-0 items-center gap-1.5"

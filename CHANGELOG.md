@@ -42,7 +42,7 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 - Settings: The gear moved to the top of PR Sift, beside the tabs, and works from the pull requests and the code as well.
 - Appearance: A calmer look, and themes that differ at a glance. The page is plain white in all of them. Behind the tabs,
-  PR Sift is a pale grey with a thin line round it, Minimal white, GitHub a cool blue, Soft a lavender and Mono a firm grey. Dark has five grounds of its
+  PR Sift is a pale grey, with a thin line and a touch of shade round the open review, Minimal white, GitHub a cool blue, Soft a lavender and Mono a firm grey. Dark has five grounds of its
   own, down to black in Mono. Buttons and lines are quieter, and corners are rounder. Text is darker, or lighter in dark mode, so
   names, numbers and labels are easy to read in every theme.
 - Appearance: Rest the pointer on an icon and its name shows right away, in PR Sift's own look, and at once on the next one.
@@ -50,7 +50,13 @@ goes under `## Unreleased` until the next release moves it under its version and
   About. Saved filters come first in Filters, one line each until you press one to edit it. About is down to the version, your
   data and three links.
 - Filters: The filters over a review stand in two tidy rows. File types and changes come first, with the less common ones
-  behind "More". Your saved filters are one switch below them. Every number is a badge, so counts are easy to compare.
+  behind "More". Your saved filters are one switch below them, with the tools on the same row. Every number is a badge, so counts
+  are easy to compare.
+- Filters: The folders you always hide are one button, Folders, and only when one has files in the pull request. Press
+  it to see them and bring one back.
+- Review: New commits show as one Refresh button beside Approve, so the code below never moves. Rest the pointer on it for who
+  pushed and what changed. A failing check or a conflict beside the title is a link to where GitHub settles it.
+- Tree: A viewed box has a colour: green in the black and white themes, the theme's own in the others.
 - Views: The pull request list is easier to scan. Each repository is a band of its own, with clear lines between the pull
   requests, badges for every number and a clear mark on the ones you ticked. Press a repository to open its code beside the
   list, or the arrow to fold it. Filter, Group and View are at the right. Row height moved into View.

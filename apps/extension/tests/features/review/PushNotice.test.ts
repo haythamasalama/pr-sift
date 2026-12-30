@@ -4,41 +4,53 @@ import PushNotice from '../../../src/features/review/PushNotice.vue'
 import { compareFiles } from '../../../src/features/review/usePullRequest'
 import { file } from '@pr-sift/core/testing'
 
+// What a hover shows, in place.
+const inline = { template: '<div><slot /></div>' }
+const mountNotice = (props: InstanceType<typeof PushNotice>['$props']) =>
+  mount(PushNotice, { props, global: { stubs: { HoverCard: inline, HoverCardTrigger: inline, HoverCardContent: inline } } })
+const counts = (wrapper: ReturnType<typeof mountNotice>) => wrapper.findAll('[data-kind]').map((c) => c.text().replace(/(\d+)$/, ' $1'))
+
 describe('PushNotice', () => {
-  it('says who pushed and counts the files by kind', () => {
-    const wrapper = mount(PushNotice, {
-      props: {
-        incoming: {
-          commits: 2,
-          author: 'alexrivera',
-          when: '2 minutes ago',
-          files: { changed: 3, added: 1, removed: 0, viewedChanged: 2 },
-        },
-      },
+  it('is one button, and says who pushed and what changed on hover', async () => {
+    const wrapper = mountNotice({
+      incoming: { commits: 2, author: 'alexrivera', when: '2 minutes ago', files: { changed: 3, added: 1, removed: 0, viewedChanged: 2 } },
     })
+    expect(wrapper.findAll('button')).toHaveLength(1)
+    expect(wrapper.get('button').text()).toContain('2 new commits')
     expect(wrapper.text()).toContain('alexrivera pushed 2 commits · 2 minutes ago')
-    const counts = wrapper.findAll('[data-count]').map((c) => c.text())
-    expect(counts).toEqual(['2 changed since last view', '1 modified', '1 added'])
-  })
-
-  it('shows skeletons while the push loads', () => {
-    const wrapper = mount(PushNotice, { props: { incoming: { pending: true } } })
-    expect(wrapper.find('[data-slot="skeleton"]').exists()).toBe(true)
-  })
-
-  it('still asks for a refresh when nothing is known yet', async () => {
-    const wrapper = mount(PushNotice, { props: { incoming: {} } })
-    expect(wrapper.text()).toContain('New changes')
+    expect(counts(wrapper)).toEqual(['changed since last view 2', 'modified 1', 'added 1'])
     await wrapper.get('button').trigger('click')
     expect(wrapper.emitted('refresh')).toHaveLength(1)
   })
 
-  it('after a refresh, sums up and offers to list only the updated files', async () => {
-    const wrapper = mount(PushNotice, { props: { after: { updated: 2, modified: 1, added: 1, removed: 1 } } })
-    const counts = wrapper.findAll('[data-count]').map((c) => c.text())
-    expect(counts).toEqual(['2 changed since last view', '1 modified', '1 added', '1 deleted'])
+  it('shows skeletons while the push loads', () => {
+    expect(
+      mountNotice({ incoming: { pending: true } })
+        .find('[data-slot="skeleton"]')
+        .exists(),
+    ).toBe(true)
+  })
+
+  it('still asks for a refresh when nothing is known yet', async () => {
+    const wrapper = mountNotice({ incoming: {} })
+    expect(wrapper.get('button').text()).toContain('New changes')
+    await wrapper.get('button').trigger('click')
+    expect(wrapper.emitted('refresh')).toHaveLength(1)
+  })
+
+  it('after a refresh, goes to the next changed file and offers to list only those', async () => {
+    const wrapper = mountNotice({ after: { updated: 2, modified: 1, added: 1, removed: 1 } })
+    expect(counts(wrapper)).toEqual(['changed since last view 2', 'modified 1', 'added 1', 'deleted 1'])
+    await wrapper.get('button[aria-keyshortcuts=U]').trigger('click')
     await wrapper.get('button[aria-pressed]').trigger('click')
-    expect(wrapper.emitted('showOnly')).toHaveLength(1)
+    await wrapper.get('button[aria-label=Close]').trigger('click')
+    for (const name of ['next', 'showOnly', 'dismiss']) expect(wrapper.emitted(name), name).toHaveLength(1)
+  })
+
+  it('says that you are up to date when no file you had read changed', () => {
+    const wrapper = mountNotice({ after: { updated: 0, modified: 1, added: 0, removed: 0 } })
+    expect(wrapper.text()).toContain('Up to date')
+    expect(wrapper.find('button[aria-keyshortcuts=U]').exists()).toBe(false)
   })
 })
 

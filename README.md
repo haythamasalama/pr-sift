@@ -49,7 +49,7 @@ window, but only you press Merge.
 
 ### Read only what changed after a push
 
-New commits after your review? A bar counts what changed. Refresh, and only those files come back, labelled **Changed
+New commits after your review? A button counts them. Refresh, and only those files come back, labelled **Changed
 since last view**. What you already read stays read.
 
 <img src="media/product-hunt/4-new-commits.jpg" alt="Three files labelled Changed since last view after two new commits, and 209 files still viewed" />

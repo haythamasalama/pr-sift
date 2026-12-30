@@ -35,7 +35,7 @@ Show only the files you want
 
 Never read a file twice
 • Mark files or whole folders as viewed and they leave the list. The ring shows what is left.
-• When someone pushes while you review, a bar counts what changed: changed since your last view, modified, added and deleted. Refresh, then step through only those files.
+• When someone pushes while you review, a button counts what changed: changed since your last view, modified, added and deleted. Refresh, then step through only those files.
 • Files changed by a new push come back on their own, labelled Changed since last view.
 
 Everything else in one place

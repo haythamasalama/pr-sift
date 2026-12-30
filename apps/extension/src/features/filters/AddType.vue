@@ -31,12 +31,12 @@ function submit() {
     v-model="draft"
     placeholder=".blade.php"
     aria-label="File type"
-    class="h-7 w-28 rounded-md px-2 font-mono text-xs md:text-xs"
+    class="h-6 w-28 rounded-md px-2 font-mono text-xs md:text-xs"
     @keydown.enter="submit"
     @keydown.esc.stop="adding = false"
     @blur="submit"
   />
-  <Button v-else variant="ghost" size="xs" :class="[TOOL, 'gap-1']" title="Add a file type, e.g. .blade.php" @click="start">
+  <Button v-else variant="ghost" size="xs" :class="[TOOL, 'h-6 gap-1 text-[11px]']" title="Add a file type, e.g. .blade.php" @click="start">
     <Plus /> type
   </Button>
 </template>

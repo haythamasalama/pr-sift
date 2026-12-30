@@ -15,7 +15,8 @@ const {
 
 <template>
   <span
-    class="relative inline-flex h-[18px] min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 font-sans text-[11px] font-semibold tracking-normal tabular-nums no-underline"
+    data-count
+    class="relative inline-flex h-[18px] min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 font-sans text-[11px] font-semibold tracking-normal tabular-nums in-data-[size=xs]:h-4 in-data-[size=xs]:min-w-4 in-data-[size=xs]:px-1 in-data-[size=xs]:text-[10px]"
     :class="filled ? 'bg-background text-foreground' : on ? 'bg-primary text-primary-foreground' : 'bg-foreground/10 text-foreground'"
     >{{ count }}</span
   >

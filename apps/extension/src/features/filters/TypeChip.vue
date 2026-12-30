@@ -33,7 +33,7 @@ const title = computed(() => {
       :variant="chip.state === 'include' ? 'default' : 'outline'"
       :aria-pressed="chip.state === 'include'"
       :title="title"
-      :class="[CHIP, isType ? 'font-mono' : '', chip.state === 'exclude' ? 'text-destructive line-through' : '']"
+      :class="[CHIP, isType ? 'font-mono' : '', chip.state === 'exclude' ? 'text-muted-foreground' : '']"
       @click="(e: MouseEvent) => emit('toggle', isHideGesture(e))"
       @contextmenu.prevent="emit('toggle', true)"
     >
@@ -43,7 +43,8 @@ const title = computed(() => {
         <Folder v-else-if="chip.ext.startsWith(FOLDER_CHIP)" class="size-3.5 text-muted-foreground" />
         <FileStatusIcon v-else :status="chip.ext.slice(7)" decorative class="size-3.5" />
       </template>
-      {{ chip.label }} <CountBadge :count="chip.count" :filled="chip.state === 'include'" />
+      <span :class="chip.state === 'exclude' ? 'line-through' : ''">{{ chip.label }}</span>
+      <CountBadge :count="chip.count" :filled="chip.state === 'include'" />
     </Button>
     <Button v-if="chip.custom" variant="ghost" size="icon-xs" class="size-5" aria-label="Remove custom type" @click="emit('remove')">
       <X />

@@ -51,6 +51,8 @@ const emit = defineEmits<{ openNotes: []; toggleSidebar: [] }>()
       </div>
       <div class="order-2 basis-full @min-[640px]:hidden" />
 
+      <div class="order-3 flex shrink-0 empty:hidden @min-[640px]:order-none"><slot name="notice" /></div>
+
       <Skeleton v-if="loading" class="order-3 h-4 w-11 @min-[640px]:order-none" />
       <div
         v-else-if="!failed"

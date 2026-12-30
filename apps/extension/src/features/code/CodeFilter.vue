@@ -87,7 +87,7 @@ const purposes = computed(() => {
             size="xs"
             :variant="p.name === activePreset ? 'default' : 'outline'"
             :aria-pressed="p.name === activePreset"
-            :class="[CHIP, hiddenPresets.includes(p.name) ? 'text-destructive line-through' : '']"
+            :class="[CHIP, hiddenPresets.includes(p.name) ? 'text-muted-foreground line-through' : '']"
             :title="presetTitle(hiddenPresets.includes(p.name))"
             @click="(e: MouseEvent) => (isHideGesture(e) ? emit('hidePreset', p.name) : emit('selectPreset', p.name))"
             @contextmenu.prevent="emit('hidePreset', p.name)"

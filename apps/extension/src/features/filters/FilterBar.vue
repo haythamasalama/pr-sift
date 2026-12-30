@@ -8,13 +8,14 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Folder,
   History,
   Pencil,
   RotateCcw,
   Undo2,
 } from '@lucide/vue'
 import { FOLDER_CHIP, type ScopeItem } from '@pr-sift/core'
-import { CHIP, TOOL, TOOL_ICON, TRACK, TRACK_ITEM } from '@/components/controls'
+import { CHIP, ROW, TOOL, TOOL_ICON, TRACK, TRACK_ITEM } from '@/components/controls'
 import CountBadge from '@/components/CountBadge.vue'
 import DiffSplitIcon from '@/components/DiffSplitIcon.vue'
 import DiffUnifiedIcon from '@/components/DiffUnifiedIcon.vue'
@@ -96,12 +97,19 @@ const emit = defineEmits<{
   toggleQuick: [key: string]
 }>()
 
+const SAVED = [TRACK_ITEM, 'h-[22px] gap-1.5 px-2 text-[11px]']
+
 const openSettings = useSettingsOpener()
 
 const types = computed(() => chips.filter((c) => !c.ext.includes(':')))
 // Folder filters are something you chose, so they sit with the saved filters.
 const changes = computed(() => chips.filter((c) => c.ext.includes(':') && !c.ext.startsWith(FOLDER_CHIP)))
 const folders = computed(() => chips.filter((c) => c.ext.startsWith(FOLDER_CHIP)))
+const chosenFolders = computed(() => folders.value.filter((c) => c.state !== 'exclude'))
+// Folders you always hide are in every review, so they fold into one quiet button, and only when this one holds some.
+const hiddenFolders = computed(() => folders.value.filter((c) => c.state === 'exclude').sort((a, b) => b.count - a.count))
+const hiddenHere = computed(() => hiddenFolders.value.filter((c) => c.count).length)
+const secondRow = computed(() => presets.length > 0 || chosenFolders.value.length > 0 || hiddenHere.value > 0)
 
 // The most common types show, and the rest wait behind "+N more". One that is in use never does.
 const TYPE_LIMIT = 5
@@ -134,8 +142,8 @@ function clearAll(e: Event) {
 
 <template>
   <!-- Without a saved filter or a folder there is nothing for a second row, so the tools join the first. -->
-  <div class="flex shrink-0 gap-1.5 border-b px-3 pb-2" :class="presets.length || folders.length ? 'flex-col' : 'flex-wrap items-center'">
-    <div class="flex min-h-[30px] flex-wrap items-center gap-1.5">
+  <div class="@container flex shrink-0 gap-2 border-b px-3 pb-2" :class="secondRow ? 'flex-col' : 'flex-wrap items-center'">
+    <div class="flex min-h-6 flex-wrap items-center gap-1.5">
       <TypeChip
         v-for="c in shownTypes"
         :key="c.ext"
@@ -194,14 +202,14 @@ function clearAll(e: Event) {
       </template>
     </div>
 
-    <div class="flex min-h-8 grow flex-wrap items-center gap-x-1 gap-y-1.5">
+    <div class="flex min-h-7 grow flex-wrap items-center gap-x-1 gap-y-1.5">
       <template v-if="presets.length">
         <div role="group" aria-label="Saved filters" :class="[TRACK, 'inline-flex max-w-full overflow-x-auto [scrollbar-width:none]']">
           <Button
             variant="ghost"
             size="xs"
             :aria-pressed="!activePreset"
-            :class="[TRACK_ITEM, 'gap-1.5']"
+            :class="SAVED"
             title="Show every file"
             @click="activePreset && emit('selectPreset', activePreset)"
           >
@@ -213,12 +221,13 @@ function clearAll(e: Event) {
             variant="ghost"
             size="xs"
             :aria-pressed="p.name === activePreset"
-            :class="[TRACK_ITEM, 'gap-1.5', hiddenPresets.includes(p.name) ? 'text-destructive line-through hover:text-destructive' : '']"
+            :class="SAVED"
             :title="presetTitle(hiddenPresets.includes(p.name))"
             @click="(e: MouseEvent) => (isHideGesture(e) ? emit('hidePreset', p.name) : emit('selectPreset', p.name))"
             @contextmenu.prevent="emit('hidePreset', p.name)"
           >
-            {{ p.name }} <CountBadge v-if="presetCounts" :count="presetCounts.get(p.name) ?? 0" :on="p.name === activePreset" />
+            <span :class="hiddenPresets.includes(p.name) ? 'line-through' : ''">{{ p.name }}</span>
+            {{ ' ' }}<CountBadge v-if="presetCounts" :count="presetCounts.get(p.name) ?? 0" :on="p.name === activePreset" />
           </Button>
         </div>
         <Button
@@ -231,7 +240,37 @@ function clearAll(e: Event) {
           ><Pencil
         /></Button>
       </template>
-      <TypeChip v-for="c in folders" :key="c.ext" :chip="c" @toggle="(hide) => emit('toggleExtension', c.ext, hide)" />
+      <Separator
+        v-if="presets.length && (chosenFolders.length || hiddenHere)"
+        orientation="vertical"
+        class="mx-1 h-4 data-[orientation=vertical]:self-center"
+      />
+      <TypeChip v-for="c in chosenFolders" :key="c.ext" :chip="c" @toggle="(hide) => emit('toggleExtension', c.ext, hide)" />
+      <Popover v-if="hiddenHere">
+        <PopoverTrigger as-child>
+          <Button variant="ghost" size="xs" :class="TOOL" title="Folders you always hide. Click to show one again">
+            <EyeOff /> Folders <CountBadge :count="hiddenHere" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" class="max-h-[min(28rem,70vh)] w-72 gap-1 overflow-y-auto p-2">
+          <h3 class="px-2 py-1 text-xs text-muted-foreground">Always hidden, with their files here</h3>
+          <button
+            v-for="c in hiddenFolders"
+            :key="c.ext"
+            type="button"
+            :class="[ROW, 'group/row h-8 gap-2 px-2 text-[13px]']"
+            :title="`Show ${c.label} again`"
+            @click="emit('toggleExtension', c.ext, false)"
+          >
+            <Folder class="size-4 shrink-0 text-muted-foreground" />
+            <span class="min-w-0 flex-1 truncate">{{ c.label }}</span>
+            <Eye
+              class="size-3.5 shrink-0 text-muted-foreground opacity-0 group-hover/row:opacity-100 group-focus-visible/row:opacity-100"
+            />
+            <CountBadge :count="c.count" />
+          </button>
+        </PopoverContent>
+      </Popover>
       <!-- Last in the row, so showing it never moves the chip that was just clicked. -->
       <template v-if="filtersActive">
         <Button
@@ -241,7 +280,7 @@ function clearAll(e: Event) {
           title="Clear every filter and go back to the defaults"
           @click="emit('resetFilters')"
         >
-          <RotateCcw /> Reset filters
+          <RotateCcw /> Reset
         </Button>
         <SaveView v-if="viewPatterns.length" :patterns="viewPatterns" @save="emit('saveView', $event)" />
       </template>
@@ -297,7 +336,9 @@ function clearAll(e: Event) {
           "
           @click="showHidden = !showHidden"
         >
-          <Eye v-if="showHidden" /><EyeOff v-else /> {{ showHidden ? 'Showing hidden' : 'Hidden' }}
+          <Eye v-if="showHidden" /><EyeOff v-else />
+          <span class="@max-[1060px]:sr-only">{{ showHidden ? 'Showing hidden' : 'Hidden' }}</span>
+          {{ ' ' }}
           <CountBadge :count="hiddenCount" :on="showHidden" />
         </Button>
         <Toggle
@@ -320,7 +361,7 @@ function clearAll(e: Event) {
               :class="[TOOL, 'text-foreground']"
               title="Viewed files: mark all, restore one, restore all, or clear"
             >
-              <History /> Viewed <CountBadge :count="viewedInView.length" /><ChevronDown />
+              <History /><span class="@max-[1060px]:sr-only">Viewed</span> <CountBadge :count="viewedInView.length" /><ChevronDown />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" class="w-80">

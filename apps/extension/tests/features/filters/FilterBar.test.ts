@@ -60,7 +60,7 @@ describe('FilterBar', () => {
       activePreset: 'Backend',
     })
     const saved = wrapper.get('[aria-label="Saved filters"]').findAll('button')
-    expect(saved.map((b) => [b.text(), b.attributes('aria-pressed')])).toEqual([
+    expect(saved.map((b) => [b.text().replace(/\s+/g, ' '), b.attributes('aria-pressed')])).toEqual([
       ['All 6', 'false'],
       ['Backend 4', 'true'],
       ['Docs 1', 'false'],
@@ -92,7 +92,7 @@ describe('FilterBar', () => {
 
   it('offers to reset filters only when some filter is active', async () => {
     const idle = mountBar()
-    expect(idle.text()).not.toContain('Reset filters')
+    expect(idle.text()).not.toContain('Reset')
     const active = mount(FilterBar, {
       props: {
         chips,
@@ -107,7 +107,7 @@ describe('FilterBar', () => {
     })
     await active
       .findAll('button')
-      .find((b) => b.text().includes('Reset filters'))!
+      .find((b) => b.text().includes('Reset'))!
       .trigger('click')
     expect(active.emitted('resetFilters')).toHaveLength(1)
   })
@@ -126,7 +126,7 @@ describe('FilterBar', () => {
       },
     })
     const labels = wrapper.findAll('button').map((b) => b.text())
-    const reset = labels.findIndex((t) => t.includes('Reset filters'))
+    const reset = labels.findIndex((t) => t.includes('Reset'))
     const lastChip = labels.findIndex((t) => t.includes('deleted'))
     expect(reset).toBeGreaterThan(lastChip)
   })
@@ -174,7 +174,7 @@ describe('FilterBar', () => {
     const texts = wrapper.findAll('button').map((b) => b.text())
     expect(texts.findIndex((t) => t.startsWith('.php'))).toBeLessThan(texts.indexOf('Tests'))
     const button = wrapper.findAll('button').find((b) => b.text() === 'Tests')!
-    expect(button.classes()).toContain('line-through')
+    expect(button.get('.line-through').text()).toBe('Tests')
     await button.trigger('contextmenu')
     expect(wrapper.emitted('hidePreset')).toEqual([['Tests']])
     await button.trigger('click')
@@ -184,6 +184,36 @@ describe('FilterBar', () => {
     await button.trigger('click', { ctrlKey: true })
     expect(wrapper.emitted('hidePreset')).toEqual([['Tests'], ['Tests'], ['Tests']])
     expect(wrapper.emitted('selectPreset')).toHaveLength(1)
+  })
+
+  it('keeps the folders you always hide in one button, and only when they have files here', async () => {
+    const target = document.createElement('div')
+    document.body.append(target)
+    const folder = (name: string, count: number): ExtChip => ({ ext: `folder:${name}`, label: name, count, state: 'exclude', custom: true })
+    const props = {
+      chips: [...chips, folder('.github', 2), folder('.claude', 0)],
+      listedCount: 4,
+      viewedInView: [],
+      hiddenCount: 2,
+      filtersActive: false,
+      reviewMode: false,
+      showHidden: false,
+      diffMode: 'unified' as const,
+    }
+    const wrapper = mount(FilterBar, { props, global: { provide: { [portalTargetKey as symbol]: shallowRef(target) } }, attachTo: target })
+    expect(wrapper.text()).not.toContain('.github')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().trim().startsWith('Folders'))!
+      .trigger('click')
+    await flushPromises()
+    const row = [...target.querySelectorAll('button')].find((b) => b.textContent?.includes('.github'))!
+    row.click()
+    expect(wrapper.emitted('toggleExtension')).toEqual([['folder:.github', false]])
+    await wrapper.setProps({ chips: [...chips, folder('.claude', 0)] })
+    expect(wrapper.text()).not.toContain('Folders')
+    wrapper.unmount()
+    target.remove()
   })
 
   it('shows the hidden count only when files are hidden', async () => {

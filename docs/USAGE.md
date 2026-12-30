@@ -11,7 +11,7 @@
 | Hide a saved filter          | Shift-click or right-click it; click it again to bring its files back                                                  |
 | Always hide a folder         | Shift-click or right-click it in the tree, or the eye button on hover                                                  |
 | Add your own type            | **+ type**, e.g. `.blade.php`, `.test.ts`                                                                              |
-| Undo every filter            | **Reset filters**                                                                                                      |
+| Undo every filter            | **Reset**                                                                                                              |
 | Jump to a folder or file     | Click it in the tree; search above the tree opens matching folders                                                     |
 | Use a smart filter           | The sparkle button over the tree: categories, recurring folders and parent folders                                     |
 | Expand or collapse a subtree | The two icons that show when you hover a folder row; the ones beside **All folders** do the whole tree                 |
