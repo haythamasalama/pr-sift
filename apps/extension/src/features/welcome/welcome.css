@@ -443,10 +443,15 @@
   font-weight: 600;
 }
 
-/* On a low screen the number reaches up beside the tabs, not under their bar. */
-@media (min-width: 901px) {
-  .welcome-show {
-    z-index: 5;
+/* On a low screen the picture starts right under the tabs, so the number stays beside it. */
+@media (min-width: 901px) and (max-height: 880px) {
+  .welcome-number {
+    top: 0;
+    left: -36px;
+    width: 56px;
+    height: 56px;
+    box-shadow: 0 0 0 6px var(--page);
+    font-size: 30px;
   }
 }
 @media (max-width: 1100px) {
