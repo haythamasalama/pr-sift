@@ -1,31 +1,30 @@
 <script setup lang="ts">
-import { Bug, ExternalLink, Lightbulb, PackageCheck, RefreshCw, RotateCw, Sparkles, Star, X } from '@lucide/vue'
+import { shallowRef } from 'vue'
+import { Bug, ExternalLink, GraduationCap, Lightbulb, RefreshCw, RotateCw, Star } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia, ItemSeparator, ItemTitle } from '@/components/ui/item'
 import BrandIcon from '../../components/BrandIcon.vue'
 import BrandLogo from '../../components/BrandLogo.vue'
-import NewDot from '../../components/NewDot.vue'
 import { openReport } from '../../lib/report'
-import { CHANGELOG_URL, REVIEWS_URL } from '../../lib/updates'
+import { REVIEWS_URL } from '../../lib/updates'
+import { restartStart } from '../start/startState'
 import { useUpdates } from '../updates/useUpdates'
 import SettingsSection from './SettingsSection.vue'
-import { useNewMarks } from './useNewMarks'
 
 const { framed = false } = defineProps<{ framed?: boolean }>()
-const { version, ready, updated, checking, status, throttled, check, restart, dismiss, openExtensionsPage } = useUpdates()
-const { isNew, markSeen } = useNewMarks()
+const { version, ready, checking, status, throttled, check, restart, openExtensionsPage } = useUpdates()
+const restarted = shallowRef(false)
 
 const LINKS = [
-  { label: 'What’s new', hint: 'Changes in each version', icon: Sparkles, href: CHANGELOG_URL },
   { label: 'Rate PR Sift', hint: 'On the Chrome Web Store', icon: Star, href: REVIEWS_URL },
   { label: 'Report a problem', hint: 'Opens a GitHub issue', icon: Bug, action: () => openReport('bug') },
   { label: 'Suggest an idea', hint: 'Opens a GitHub issue', icon: Lightbulb, action: () => openReport('idea') },
 ]
 
-function checkForUpdates() {
-  void markSeen('updates')
-  void check()
+async function showFirstSteps() {
+  await restartStart()
+  restarted.value = true
 }
 </script>
 
@@ -33,15 +32,6 @@ function checkForUpdates() {
   <SettingsSection id="about" title="About" description="Your version, updates and help." :framed="framed" :headless="!framed">
     <template #icon><BrandIcon class="size-6" /></template>
     <div class="flex flex-col gap-6" :class="framed ? 'py-4' : 'pt-3'">
-      <div v-if="updated" class="flex items-center gap-2 text-xs">
-        <PackageCheck class="size-4 shrink-0 text-success-fg" />
-        <span class="flex-1">Updated to {{ updated.version }}.</span>
-        <Button as-child variant="outline" size="xs">
-          <a :href="CHANGELOG_URL" target="_blank" rel="noopener noreferrer">What’s new</a>
-        </Button>
-        <Button variant="ghost" size="icon-xs" aria-label="Dismiss" title="Dismiss" @click="dismiss"><X /></Button>
-      </div>
-
       <div class="flex flex-wrap items-center gap-3.5">
         <BrandLogo class="size-9 shrink-0" />
         <div class="flex min-w-40 flex-1 flex-col gap-0.5">
@@ -61,30 +51,45 @@ function checkForUpdates() {
         >
           <ExternalLink /> Update in Chrome
         </Button>
-        <Button v-else variant="outline" size="sm" class="relative" :disabled="checking" @click="checkForUpdates">
+        <Button v-else variant="outline" size="sm" :disabled="checking" @click="check">
           <Spinner v-if="checking" /><RefreshCw v-else /> Check for updates
-          <NewDot v-if="isNew('updates')" class="absolute -top-1 -right-1" />
         </Button>
       </div>
 
-      <ItemGroup class="gap-0 overflow-hidden rounded-lg border has-data-[size=sm]:gap-0">
-        <template v-for="(link, i) in LINKS" :key="link.label">
-          <ItemSeparator v-if="i > 0" class="my-0" />
-          <Item
-            size="sm"
-            class="rounded-none text-left hover:bg-muted"
-            :as="link.href ? 'a' : 'button'"
-            v-bind="link.href ? { href: link.href, target: '_blank', rel: 'noopener noreferrer' } : { type: 'button' }"
-            @click="link.action?.()"
-          >
-            <ItemMedia variant="icon" class="text-muted-foreground"><component :is="link.icon" /></ItemMedia>
-            <ItemContent>
-              <ItemTitle>{{ link.label }}</ItemTitle>
-            </ItemContent>
-            <ItemActions class="text-xs text-muted-foreground"> {{ link.hint }}<ExternalLink class="size-3.5" /> </ItemActions>
+      <div class="flex flex-col gap-2">
+        <h3 class="text-sm font-medium">Help</h3>
+        <ItemGroup class="gap-0 overflow-hidden rounded-lg border has-data-[size=sm]:gap-0">
+          <template v-for="(link, i) in LINKS" :key="link.label">
+            <ItemSeparator v-if="i > 0" class="my-0" />
+            <Item
+              size="sm"
+              class="rounded-none text-left hover:bg-muted"
+              :as="link.href ? 'a' : 'button'"
+              v-bind="link.href ? { href: link.href, target: '_blank', rel: 'noopener noreferrer' } : { type: 'button' }"
+              @click="link.action?.()"
+            >
+              <ItemMedia variant="icon" class="text-muted-foreground"><component :is="link.icon" /></ItemMedia>
+              <ItemContent>
+                <ItemTitle>{{ link.label }}</ItemTitle>
+              </ItemContent>
+              <ItemActions class="text-xs text-muted-foreground"> {{ link.hint }}<ExternalLink class="size-3.5" /> </ItemActions>
+            </Item>
+          </template>
+          <ItemSeparator class="my-0" />
+          <Item size="sm" class="rounded-none text-left hover:bg-muted" as="button" type="button" @click="showFirstSteps">
+            <ItemMedia variant="icon" class="text-muted-foreground"><GraduationCap /></ItemMedia>
+            <ItemContent><ItemTitle>Show the first steps again</ItemTitle></ItemContent>
+            <ItemActions class="text-xs text-muted-foreground" aria-live="polite">{{
+              restarted ? 'Done. Open a pull request' : 'Get started, from the top'
+            }}</ItemActions>
           </Item>
-        </template>
-      </ItemGroup>
+        </ItemGroup>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <h3 class="text-sm font-medium">Your data</h3>
+        <div class="flex flex-col divide-y rounded-lg border px-4" data-reset><slot /></div>
+      </div>
     </div>
   </SettingsSection>
 </template>

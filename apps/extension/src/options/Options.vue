@@ -1,22 +1,16 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef } from 'vue'
-import { Eye, FolderTree, Palette, Sparkles } from '@lucide/vue'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import BrandLogo from '../components/BrandLogo.vue'
-import BrandIcon from '../components/BrandIcon.vue'
-import GithubMark from '../components/GithubMark.vue'
 import { useAppearance } from '../features/appearance/useAppearance'
 import { portalTargetKey } from '../lib/portal'
 import SettingsForm from '../features/settings/SettingsForm.vue'
-import { SETTINGS_TABS, TAB_OF, type SettingsSectionId, type SettingsTab } from '../features/settings/sections'
-
-const ICONS = { about: BrandIcon, github: GithubMark, review: Eye, files: FolderTree, appearance: Palette, ai: Sparkles }
+import SettingsNav from '../features/settings/SettingsNav.vue'
+import { TAB_OF, type SettingsSectionId, type SettingsTab } from '../features/settings/sections'
 
 const { dark, rootAttrs, zoomStyle } = useAppearance()
 const section = (location.hash.slice(1) || undefined) as SettingsSectionId | undefined
 const form = useTemplateRef<InstanceType<typeof SettingsForm>>('form')
-const current = shallowRef<SettingsTab>(section ? TAB_OF[section] : 'about')
+const current = shallowRef<SettingsTab>(section ? TAB_OF[section] : 'general')
 // Menus and tooltips open here, inside .ps-root, so they get the theme's colours and styles.
 const portalEl = useTemplateRef<HTMLElement>('portal')
 provide(portalTargetKey, portalEl)
@@ -56,21 +50,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', track))
       </header>
 
       <div class="grid items-start gap-8 md:grid-cols-[11rem_minmax(0,1fr)]">
-        <nav aria-label="Settings" class="flex gap-1 overflow-x-auto md:sticky md:top-10 md:flex-col md:overflow-visible">
-          <Button
-            v-for="t in SETTINGS_TABS"
-            :key="t.id"
-            variant="ghost"
-            size="sm"
-            class="justify-start"
-            :class="current === t.id ? 'bg-muted text-foreground' : 'text-muted-foreground'"
-            :aria-current="current === t.id ? 'true' : undefined"
-            @click="go(t.id)"
-          >
-            <component :is="ICONS[t.id]" class="size-4" />{{ t.label
-            }}<Badge v-if="t.beta" variant="outline" class="h-4 px-1.5 text-[10px]">Beta</Badge>
-          </Button>
-        </nav>
+        <SettingsNav :current="current" class="md:sticky md:top-10" @pick="go" />
         <main class="min-w-0">
           <SettingsForm ref="form" layout="page" :section="section" />
         </main>
