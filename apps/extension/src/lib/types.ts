@@ -27,16 +27,7 @@ export interface Preset {
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
-export type ThemeStyle =
-  | 'prsift'
-  | 'github'
-  | 'mono'
-  | 'soft'
-  | 'catppuccin'
-  | 'rose-pine'
-  | 'tokyo-night'
-  | 'everforest'
-  | 'gruvbox'
+export type ThemeStyle = 'prsift' | 'github' | 'mono' | 'soft' | 'catppuccin' | 'rose-pine' | 'tokyo-night' | 'everforest' | 'gruvbox'
 
 /** The file and folder icons. Plain is one grey icon for every file and one for every folder. */
 export type FileIcons = 'soft' | 'material' | 'plain'
