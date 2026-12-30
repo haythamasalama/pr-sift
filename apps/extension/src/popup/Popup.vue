@@ -1,19 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, shallowRef } from 'vue'
-import { FlaskConical, GraduationCap, Globe, List, PanelTopOpen, RefreshCw, Settings, Sparkles } from '@lucide/vue'
 import BrandLogo from '../components/BrandLogo.vue'
-import PullRequestMark from '../components/PullRequestMark.vue'
 import { openOptions, openPage, type OwnPage } from '../lib/extension'
 import { PULLS_URL, SAMPLE_PR_URL, WEBSITE_URL } from '../lib/links'
 import { getSettings, saveSetting } from '../lib/settings'
-import type { NewsItem } from '../features/news/news'
 import { useNews } from '../features/news/useNews'
 import { useStart } from '../features/start/useStart'
 import { useUpdates } from '../features/updates/useUpdates'
 import { openInTab, pageKind } from './pageAction'
 
 const { version, ready: updateReady, restart } = useUpdates()
-const { news, markSeen } = useNews()
+const { news } = useNews()
 const { untouched } = useStart()
 
 const tab = shallowRef<chrome.tabs.Tab | null>(null)
@@ -39,20 +36,14 @@ async function openHere() {
   window.close()
 }
 
-function openSettings(section?: string) {
-  openOptions(section)
+function openSettings() {
+  openOptions()
   window.close()
 }
 
 function show(page: OwnPage) {
   openPage(page)
   window.close()
-}
-
-async function openNews(item: NewsItem) {
-  await markSeen([item.id])
-  if ('href' in item.action) await go(item.action.href)
-  else openSettings(item.action.settings)
 }
 
 function toggleAuto() {
@@ -64,33 +55,23 @@ function toggleAuto() {
 <template>
   <main class="menu">
     <header class="menu-head">
-      <BrandLogo class="menu-logo" />
-      <h1>PR Sift</h1>
+      <button type="button" class="menu-brand" title="PR Sift website" @click="go(WEBSITE_URL)"><BrandLogo /> PR Sift</button>
+      <small>{{ version }}</small>
     </header>
 
-    <button type="button" class="menu-main" @click="page ? openHere() : go(PULLS_URL)"><PullRequestMark /> {{ main }}</button>
+    <button type="button" class="menu-main" @click="page ? openHere() : go(PULLS_URL)">{{ main }}</button>
+    <button v-if="page === 'pr'" type="button" class="menu-second" @click="go(PULLS_URL)">Your pull requests</button>
+    <button v-else-if="untouched && !page" type="button" class="menu-second" @click="go(SAMPLE_PR_URL)">Try a sample pull request</button>
 
-    <button v-if="updateReady" type="button" class="menu-row" @click="restart">
-      <RefreshCw /> <span>Version {{ updateReady }} is ready</span> <b>Restart</b>
-    </button>
-    <button v-for="item in news" :key="item.id" type="button" class="menu-row" @click="openNews(item)">
-      <i class="menu-dot" /> <span>New: {{ item.name }}</span>
-    </button>
-    <template v-if="untouched">
-      <button type="button" class="menu-row" @click="go(SAMPLE_PR_URL)"><FlaskConical /> <span>Try a sample pull request</span></button>
-      <button type="button" class="menu-row" @click="show('welcome')"><GraduationCap /> <span>How PR Sift works</span></button>
-    </template>
-    <button v-if="page" type="button" class="menu-row" @click="go(PULLS_URL)"><List /> <span>Your pull requests</span></button>
     <button type="button" class="menu-row" role="switch" :aria-checked="autoOpen" @click="toggleAuto">
-      <PanelTopOpen /> <span>Open automatically</span> <span class="menu-switch" />
+      Open automatically <span class="menu-switch" />
     </button>
+    <button v-if="updateReady" type="button" class="menu-row" @click="restart">Version {{ updateReady }} is ready <b>Restart</b></button>
 
-    <nav class="menu-more">
-      <button type="button" class="menu-row" @click="show('whats-new')">
-        <Sparkles /> <span>What’s new</span> <small>{{ version }}</small>
-      </button>
-      <button type="button" class="menu-row" @click="openSettings()"><Settings /> <span>Settings</span></button>
-      <button type="button" class="menu-row" @click="go(WEBSITE_URL)"><Globe /> <span>Website</span></button>
+    <nav>
+      <button type="button" @click="show('welcome')">Welcome</button>
+      <button type="button" @click="show('whats-new')">What’s new <i v-if="news.length">New</i></button>
+      <button type="button" @click="openSettings">Settings</button>
     </nav>
   </main>
 </template>

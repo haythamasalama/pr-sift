@@ -38,7 +38,7 @@ describe('toolbar menu', () => {
     expect(wrapper.findAll('button').filter((b) => b.text().includes('Your pull requests'))).toHaveLength(1)
     await wrapper.find('.menu-main').trigger('click')
     await press('Try a sample pull request')
-    await press('How PR Sift works')
+    await press('Welcome')
     expect(sent).toContainEqual({ type: 'page', page: 'welcome' })
     expect(chrome.tabs.create.mock.calls.map(([tab]) => tab.url)).toEqual([PULLS_URL, SAMPLE_PR_URL])
   })
@@ -46,7 +46,6 @@ describe('toolbar menu', () => {
   it('drops the sample once PR Sift was opened', async () => {
     const { wrapper } = await mountPopup(undefined, { start: { fresh: true, opens: 1 } })
     expect(wrapper.text()).not.toContain('sample')
-    expect(wrapper.text()).not.toContain('How PR Sift works')
   })
 
   it('opens the review of the page behind it', async () => {
@@ -58,10 +57,10 @@ describe('toolbar menu', () => {
     expect(chrome.tabs.reload).not.toHaveBeenCalled()
   })
 
-  it('has a row each for what is new, the settings and the website', async () => {
+  it('leads to the pages of PR Sift, and from its name to the website', async () => {
     const { wrapper, press, chrome, sent } = await mountPopup()
-    expect(wrapper.findAll('nav button').map((b) => b.text())).toEqual(['What’s new 1.11.0', 'Settings', 'Website'])
-    await press('Website')
+    expect(wrapper.findAll('nav button').map((b) => b.text())).toEqual(['Welcome', 'What’s new', 'Settings'])
+    await wrapper.find('.menu-brand').trigger('click')
     await press('What’s new')
     await press('Settings')
     expect(chrome.tabs.create.mock.calls.map(([tab]) => tab.url)).toEqual([WEBSITE_URL])
@@ -76,11 +75,9 @@ describe('toolbar menu', () => {
     expect(wrapper.find('[role="switch"]').attributes('aria-checked')).toBe('true')
   })
 
-  it('names what is new and takes you to it', async () => {
-    const { press, store, sent } = await mountPopup(undefined, { newsFrom: '1.10.1' })
-    await press('New: Talk to your AI')
-    expect(store.newsSeen).toEqual(['ai'])
-    expect(sent).toContainEqual({ type: 'options', section: 'ai' })
+  it('marks What’s new while there is something the person has not seen', async () => {
+    const { wrapper } = await mountPopup(undefined, { newsFrom: '1.10.1' })
+    expect(wrapper.findAll('nav button').map((b) => b.text())).toEqual(['Welcome', 'What’s new New', 'Settings'])
   })
 })
 
