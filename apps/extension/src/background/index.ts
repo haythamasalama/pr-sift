@@ -1,3 +1,4 @@
+import type { OwnPage } from '../lib/extension'
 import { ConnectionError, readText } from '../lib/net'
 import { FRESH_START, START_KEY } from '../features/start/startState'
 import { BADGE_KEYS, refreshBadge } from './badge'
@@ -22,6 +23,7 @@ type Message =
   | ApiMessage
   | TextMessage
   | { type: 'options'; section?: string }
+  | { type: 'page'; page: OwnPage }
   | { type: 'update-check' }
   | { type: 'apply-update' }
   | { type: 'extensions-page' }
@@ -107,12 +109,19 @@ async function fetchText(url: string, fresh = false) {
   }
 }
 
+const OWN_PAGES: readonly OwnPage[] = ['welcome', 'whats-new']
+const showPage = (page: OwnPage) => chrome.tabs.create({ url: chrome.runtime.getURL(`dist/${page}.html`) })
+
 chrome.runtime.onMessage.addListener((msg: Message, sender, send) => {
   if (sender.id !== chrome.runtime.id) return
   if (msg.type === 'options') {
     if (msg.section && /^[a-z]+$/.test(msg.section))
       void chrome.tabs.create({ url: chrome.runtime.getURL(`dist/options.html#${msg.section}`) })
     else void chrome.runtime.openOptionsPage()
+    return
+  }
+  if (msg.type === 'page') {
+    if (OWN_PAGES.includes(msg.page)) void showPage(msg.page)
     return
   }
   if (msg.type === 'apply-update') {
@@ -169,6 +178,8 @@ chrome.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
   if (reason === 'install') {
     void chrome.storage.local.set({ newsFrom: chrome.runtime.getManifest().version, [START_KEY]: FRESH_START })
     void showInOpenTabs()
+    // The only page PR Sift ever opens by itself: right after the install, when nothing else says what it is or where.
+    void showPage('welcome')
   }
   if (reason === 'update') void onUpdated(previousVersion)
 })

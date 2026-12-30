@@ -1,7 +1,6 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PULLS_URL, SAMPLE_PR_URL, WEBSITE_URL } from '../../src/lib/links'
-import { CHANGELOG_URL } from '../../src/lib/updates'
 import { openInTab, pageKind } from '../../src/popup/pageAction'
 import Popup from '../../src/popup/Popup.vue'
 import { installChrome } from '../helpers/chrome'
@@ -35,16 +34,19 @@ async function mountPopup(url?: string, stored: Record<string, unknown> = {}) {
 
 describe('toolbar menu', () => {
   it('says where PR Sift works when the page is not one of them', async () => {
-    const { wrapper, press, chrome } = await mountPopup('https://example.com/', { start: { fresh: true, opens: 0, done: [] } })
+    const { wrapper, press, chrome, sent } = await mountPopup('https://example.com/', { start: { fresh: true, opens: 0 } })
     expect(wrapper.text()).toContain('Works on pull requests inside GitHub')
     await press('Your pull requests')
     await press('Try a sample pull request')
+    await press('How PR Sift works')
+    expect(sent).toContainEqual({ type: 'page', page: 'welcome' })
     expect(chrome.tabs.create.mock.calls.map(([tab]) => tab.url)).toEqual([PULLS_URL, SAMPLE_PR_URL])
   })
 
   it('drops the sample once PR Sift was opened', async () => {
-    const { wrapper } = await mountPopup(undefined, { start: { fresh: true, opens: 1, done: ['open'] } })
+    const { wrapper } = await mountPopup(undefined, { start: { fresh: true, opens: 1 } })
     expect(wrapper.text()).not.toContain('sample')
+    expect(wrapper.text()).not.toContain('How PR Sift works')
   })
 
   it('opens the review of the page behind it', async () => {
@@ -62,7 +64,8 @@ describe('toolbar menu', () => {
     await press('Website')
     await press('What’s new')
     await press('Settings')
-    expect(chrome.tabs.create.mock.calls.map(([tab]) => tab.url)).toEqual([WEBSITE_URL, CHANGELOG_URL])
+    expect(chrome.tabs.create.mock.calls.map(([tab]) => tab.url)).toEqual([WEBSITE_URL])
+    expect(sent).toContainEqual({ type: 'page', page: 'whats-new' })
     expect(sent).toContainEqual({ type: 'options', section: undefined })
   })
 

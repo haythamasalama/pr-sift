@@ -181,7 +181,6 @@ const chipClass = (chip: ExtChip) => [
           :variant="chipVariant(c)"
           :title="chipTitle(c)"
           :class="chipClass(c)"
-          data-guide="type"
           @click="(e: MouseEvent) => emit('toggleExtension', c.ext, isHideGesture(e))"
           @contextmenu.prevent="emit('toggleExtension', c.ext, true)"
         >

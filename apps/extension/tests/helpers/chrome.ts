@@ -70,6 +70,7 @@ export function installChrome(responder: Responder = () => ({ ok: false, status:
       reload: vi.fn(),
       getPlatformInfo: vi.fn(async () => ({ os: 'mac' })),
       openOptionsPage: vi.fn(async () => {}),
+      getURL: vi.fn((path: string) => `chrome-extension://test-extension/${path}`),
       onMessage:
         event<
           (
@@ -94,6 +95,7 @@ export function installChrome(responder: Responder = () => ({ ok: false, status:
     action: {
       setBadgeText: vi.fn(async (_details: { text: string }) => {}),
       setBadgeBackgroundColor: vi.fn(async (_details: { color: string }) => {}),
+      getUserSettings: vi.fn(async () => ({ isOnToolbar: false })),
       setTitle: vi.fn(async (_details: { title: string }) => {}),
     },
     scripting: {

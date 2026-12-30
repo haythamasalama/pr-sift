@@ -1,0 +1,115 @@
+/* PR Sift's own pages, outside GitHub: the welcome and what is new. Soft greys and round corners, the same as the menu in
+   the toolbar. The theme picked for the review changes only the preview on them. */
+.own-page {
+  --frame: #ececeb;
+  --sheet: #ffffff;
+  --word: #1b1b1a;
+  --soft: #5c5c59;
+  --faint: #8a8a86;
+  --hover: #f1f1f0;
+  --line: #e2e2e0;
+  --ink: #1b1b1a;
+  --ink-hover: #3d3d3b;
+  --on-ink: #ffffff;
+  --glow: rgb(27 27 26 / 0.16);
+  --sheet-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 24px 60px -30px rgb(0 0 0 / 0.22);
+  --focus: #1b1b1a;
+  min-height: 100dvh;
+  background: var(--frame);
+  color: var(--word);
+  font-family:
+    'PR Sift Plex Sans',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.own-page.dark {
+  --frame: #0d0d0d;
+  --sheet: #1b1b1a;
+  --word: #ececea;
+  --soft: #a5a5a1;
+  --faint: #7d7d79;
+  --hover: #292928;
+  --line: #30302e;
+  --ink: #ececea;
+  --ink-hover: #ffffff;
+  --on-ink: #1b1b1a;
+  --glow: rgb(236 236 234 / 0.2);
+  --sheet-shadow: none;
+  --focus: #ececea;
+  color-scheme: dark;
+}
+.own-page button {
+  cursor: pointer;
+}
+.own-page :is(a, button):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.own-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.own-brand svg {
+  width: 28px;
+  height: 28px;
+}
+.own-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 48px;
+  padding: 0 22px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    background-color 0.12s,
+    transform 0.16s cubic-bezier(0.2, 0, 0, 1);
+}
+.own-button:hover {
+  background: var(--ink-hover);
+}
+.own-button:active {
+  transform: scale(0.97);
+}
+.own-button svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.own-button-quiet {
+  background: none;
+  color: var(--soft);
+}
+.own-button-quiet:hover {
+  background: color-mix(in srgb, var(--word) 8%, transparent);
+  color: var(--word);
+}
+.own-button-small {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.own-button-small svg {
+  width: 15px;
+  height: 15px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .own-page *,
+  .own-page *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

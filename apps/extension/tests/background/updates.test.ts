@@ -75,10 +75,24 @@ describe('background update handling', () => {
     expect(fake.store.newsFrom).toBe('1.0.1')
   })
 
-  it('starts the first steps on a new install, with nothing marked as new', async () => {
+  it('remembers a new install, with nothing marked as new', async () => {
     worker.installed({ reason: 'install' })
     await flushPromises()
-    expect(fake.store).toMatchObject({ newsFrom: '1.1.0', start: { fresh: true, opens: 0, done: [] } })
+    expect(fake.store).toMatchObject({ newsFrom: '1.1.0', start: { fresh: true, opens: 0 } })
+  })
+
+  it('opens the welcome once, on the install and never on an update', async () => {
+    worker.installed({ reason: 'update', previousVersion: '1.0.1' })
+    await flushPromises()
+    expect(fake.chrome.tabs.create).not.toHaveBeenCalled()
+    worker.installed({ reason: 'install' })
+    expect(fake.chrome.tabs.create.mock.calls).toEqual([[{ url: 'chrome-extension://test-extension/dist/welcome.html' }]])
+  })
+
+  it('opens its own pages when asked, and no other', () => {
+    worker.message({ type: 'page', page: 'whats-new' }, self, vi.fn())
+    worker.message({ type: 'page', page: '../evil' }, self, vi.fn())
+    expect(fake.chrome.tabs.create.mock.calls).toEqual([[{ url: 'chrome-extension://test-extension/dist/whats-new.html' }]])
   })
 
   it('shows PR Sift right away in the GitHub tabs that were open before the install', async () => {

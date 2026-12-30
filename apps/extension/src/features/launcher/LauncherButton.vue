@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onScopeDispose, shallowRef, useId } from 'vue'
-import { RefreshCw } from '@lucide/vue'
+import { RefreshCw, X } from '@lucide/vue'
 import BrandMark from '../../components/BrandMark.vue'
-import { watchStorage } from '../../lib/extension'
+import { openPage, watchStorage } from '../../lib/extension'
 import { PULLS_URL, SAMPLE_PR_URL } from '../../lib/links'
 import { saveSetting } from '../../lib/settings'
 import type { Settings } from '../../lib/types'
 import { useNews } from '../news/useNews'
+import { hideStart } from '../start/startState'
 import { useStart } from '../start/useStart'
 
 const {
@@ -30,14 +31,28 @@ const emit = defineEmits<{ open: []; hover: [] }>()
 // By then the person knows what the button does, and pressing it each time is the next thing to spare them.
 const OPENS_BEFORE_AUTO = 2
 
-const { news } = useNews()
-const { opens } = useStart()
+const GUIDE = {
+  pr: { title: 'Press here', text: 'PR Sift opens these files, ready to filter.' },
+  list: { title: 'Open any pull request', text: 'This button is on every one of them.' },
+  elsewhere: { title: 'PR Sift opens on pull requests', text: '' },
+}
+
+const { news, unannounced, markSeen, markShown } = useNews()
+const { opens, guided } = useStart()
 const tipId = useId()
-const pinned = shallowRef(false)
+const asked = shallowRef(false)
 const autoOpen = shallowRef(false)
 const offered = shallowRef(false)
 onScopeDispose(watchStorage<Partial<Settings>>('settings', (settings) => (autoOpen.value = settings?.autoOpen === true)))
 
+// A card stays beside the button until it is closed or the button is pressed. The rest of the time there is only the line
+// shown while the pointer rests on it.
+const card = computed(() => {
+  if (dead) return null
+  if (unannounced.value) return 'news'
+  return guided.value || asked.value ? 'guide' : null
+})
+const marked = computed(() => news.value.length > 0 && !dead)
 const note = computed(() => {
   if (updateReady) return `PR Sift ${updateReady} is ready`
   return news.value.length ? `New: ${news.value.map((item) => item.name).join(', ')}` : ''
@@ -48,10 +63,25 @@ const tip = computed(() => {
   return note.value || (place === 'list' ? 'Filter your pull requests' : 'Filter and review these files')
 })
 
-function press() {
-  if (dead) location.reload()
-  else if (place === 'elsewhere') pinned.value = !pinned.value
-  else emit('open')
+async function press() {
+  if (dead) return location.reload()
+  if (place === 'elsewhere') {
+    asked.value = !asked.value
+    return
+  }
+  // Said here, so the review does not say it a second time.
+  if (unannounced.value) await markShown()
+  emit('open')
+}
+
+function closeCard() {
+  asked.value = false
+  void (card.value === 'news' ? markShown() : hideStart())
+}
+
+function readNews() {
+  void markSeen()
+  openPage('whats-new')
 }
 
 function toggleAuto() {
@@ -63,11 +93,27 @@ function toggleAuto() {
 
 <template>
   <div class="launcher" :class="{ 'launcher-dark': dark }">
-    <div :id="tipId" class="launcher-tip" :data-pinned="pinned">
-      <div v-if="place === 'elsewhere' && !dead" class="launcher-tip-body launcher-places">
-        <p>PR Sift opens on pull requests</p>
-        <a :href="PULLS_URL">Your pull requests</a>
-        <a :href="SAMPLE_PR_URL">Try a sample</a>
+    <div :id="tipId" class="launcher-tip" :data-pinned="card !== null">
+      <div v-if="card" class="launcher-card" :data-card="card">
+        <button type="button" class="launcher-close" aria-label="Close this card" @click="closeCard"><X /></button>
+        <template v-if="card === 'news'">
+          <p class="launcher-kicker">New in PR Sift</p>
+          <ul>
+            <li v-for="item in news" :key="item.id">
+              <b>{{ item.name }}</b>
+              <span v-if="news.length < 3">{{ item.text }}</span>
+            </li>
+          </ul>
+          <button type="button" class="launcher-action" @click="readNews">See what’s new</button>
+        </template>
+        <template v-else>
+          <b>{{ GUIDE[place].title }}</b>
+          <span v-if="GUIDE[place].text">{{ GUIDE[place].text }}</span>
+          <div v-if="place === 'elsewhere'" class="launcher-places">
+            <a :href="PULLS_URL" class="launcher-action">My pull requests</a>
+            <a :href="SAMPLE_PR_URL">Try a sample</a>
+          </div>
+        </template>
       </div>
       <div v-else-if="offerAuto && !dead" class="launcher-tip-body">
         Open automatically
@@ -85,6 +131,7 @@ function toggleAuto() {
     <button
       type="button"
       class="launcher-button"
+      :data-marked="marked || card !== null"
       :aria-describedby="tipId"
       @click="press"
       @pointerenter="emit('hover')"
@@ -93,8 +140,9 @@ function toggleAuto() {
       <RefreshCw v-if="dead" />
       <BrandMark v-else viewBox="11.5 12 77 77" />
       {{ dead ? 'Reload PR Sift' : 'PR Sift' }}
-      <span v-if="externalUpdate && !dead" class="launcher-changed">Changed</span>
-      <span v-if="note && !dead" class="launcher-dot" data-launcher-dot />
+      <span v-if="externalUpdate && !dead" class="launcher-chip">Changed</span>
+      <span v-else-if="marked" class="launcher-chip" data-launcher-new>New</span>
+      <span v-else-if="updateReady && !dead" class="launcher-chip" data-launcher-update>Update</span>
     </button>
   </div>
 </template>

@@ -1,37 +1,75 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
+import { Sparkles } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { openPage } from '../../lib/extension'
 import { useSettingsOpener } from '../settings/useSettingsOpener'
 import type { NewsItem } from './news'
 import NewsArt from './NewsArt.vue'
 import { useNews } from './useNews'
 
 const openSettings = useSettingsOpener()
-const { news, markSeen } = useNews()
+const { news, unannounced, markSeen, markShown } = useNews()
 const open = shallowRef(false)
-const label = computed(() => (news.value.length === 1 ? `New: ${news.value[0]!.name}` : `${news.value.length} new`))
+const byHand = shallowRef(false)
+const label = computed(() => (news.value.length === 1 ? `New: ${news.value[0]!.name}` : `${news.value.length} new things`))
 
-// Read once is enough. The word leaves with its card, and stays as its anchor until then.
+// With PR Sift opening by itself, the button on GitHub's page and its card are never seen, so the card comes up here, once.
+watch(
+  unannounced,
+  (fresh) => {
+    if (!fresh) return
+    open.value = true
+    void markShown()
+  },
+  { immediate: true },
+)
+
+// Opened on purpose and closed is read. A card that came up by itself and was clicked away leaves its mark in the bar.
 function onOpen(next: boolean) {
   open.value = next
-  if (!next) void markSeen(news.value.map((item) => item.id))
+  if (next) byHand.value = true
+  else if (byHand.value) void markSeen()
 }
 
 function act(item: NewsItem) {
-  onOpen(false)
+  open.value = false
+  void markSeen()
   if ('settings' in item.action) openSettings(item.action.settings)
+}
+
+function readAll() {
+  open.value = false
+  void markSeen()
+  openPage('whats-new')
 }
 </script>
 
 <template>
-  <Popover v-if="news.length" :open="open" @update:open="onOpen">
+  <!-- One place for it: quiet until an update brings something, and always the way to what changed before. -->
+  <Button
+    v-if="!news.length"
+    variant="ghost"
+    size="icon"
+    class="shrink-0 text-muted-foreground"
+    title="What’s new in PR Sift"
+    aria-label="What’s new"
+    @click="openPage('whats-new')"
+  >
+    <Sparkles />
+  </Button>
+  <Popover v-else :open="open" @update:open="onOpen">
     <PopoverTrigger as-child>
-      <Button variant="ghost" class="shrink-0 gap-2 px-2 text-xs" data-news-button>
-        <span class="size-2 rounded-full bg-attention" aria-hidden="true" /> {{ label }}
-      </Button>
+      <button
+        type="button"
+        class="news-button inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-foreground px-3 text-xs font-semibold text-background"
+        data-news-button
+      >
+        <Sparkles class="size-3.5" aria-hidden="true" /> {{ label }}
+      </button>
     </PopoverTrigger>
-    <PopoverContent align="end" :side-offset="8" class="max-h-[80vh] w-80 gap-4 overflow-y-auto p-3">
+    <PopoverContent align="end" :side-offset="10" class="max-h-[80vh] w-80 gap-4 overflow-y-auto p-3" @open-auto-focus.prevent>
       <article v-for="item in news" :key="item.id" class="flex flex-col gap-2.5">
         <NewsArt :id="item.id" />
         <div class="flex items-end gap-3 px-1">
@@ -45,6 +83,7 @@ function act(item: NewsItem) {
           <Button v-else size="sm" class="shrink-0" @click="act(item)">{{ item.action.label }}</Button>
         </div>
       </article>
+      <Button variant="outline" size="sm" class="w-full" @click="readAll">Read everything that’s new</Button>
     </PopoverContent>
   </Popover>
 </template>

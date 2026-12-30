@@ -61,7 +61,6 @@ import ReviewActions from './ReviewActions.vue'
 import SmartFiltersMenu from '../filters/SmartFiltersMenu.vue'
 import Toolbar from './Toolbar.vue'
 import SettingsSheet from '../settings/SettingsSheet.vue'
-import { useReviewSteps } from '../start/useReviewSteps'
 import { settingsOpenerKey } from '../settings/useSettingsOpener'
 import { openOptions } from '../../lib/extension'
 import type { SettingsSectionId } from '../settings/sections'
@@ -333,12 +332,6 @@ function onMerged(sha: string) {
   if (info.value) info.value = { ...info.value, state: 'merged' }
   announce(`Merged${info.value?.base ? ` into ${info.value.base}` : ''} as ${sha.slice(0, 7)}.`)
 }
-
-useReviewSteps({
-  open: () => status.value === 'ready',
-  filter: () => filter.filtersActive.value,
-  note: () => notesStore.notes.value.length > 0,
-})
 
 const settingsOpen = shallowRef(false)
 const settingsSection = shallowRef<SettingsSectionId | undefined>()

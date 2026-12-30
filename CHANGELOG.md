@@ -7,15 +7,17 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 ### Added
 
-- Review: A new install starts with **Get started** in the top bar: seven steps, from filtering the files to connecting an
-  AI. Each one points at the place to press and ticks itself once done. Nothing opens by itself, and Hide removes it.
-- Review: After an update that brings something new, the PR Sift button and the top bar name it until you look at it. An
-  update that only fixes something stays silent.
+- Review: **What's new** opens a page with what every version brought, in plain words. It is always in the review's top bar,
+  in the menu of the toolbar icon and in settings.
+- Review: After an update you can't miss what it brought. The PR Sift button says **New** and explains it in a small card,
+  once, and the top bar keeps it marked until you read it. An update that only fixes something stays silent.
 - Review: **MCP** in the top bar opens the page that connects your AI.
 - Review: After you have pressed the PR Sift button twice, resting the pointer on it offers to open PR Sift automatically.
-- Settings: The PR Sift icon in the browser's toolbar opens a small menu: the review of the page you are on, your pull
-  requests, the website, what's new and settings.
+- Settings: The PR Sift icon in the browser's toolbar opens a small menu. It holds the review of the page you are on, your
+  pull requests, the website, what's new and settings.
 - Settings: One-click filter examples for JavaScript, Python, PHP, Go and Java.
+- Settings: A welcome opens once, right after PR Sift is installed. Five short steps to press show what it does and the two
+  places to find it, and lead to your pull requests or a sample one. **How PR Sift works** in About opens it again.
 
 ### Changed
 

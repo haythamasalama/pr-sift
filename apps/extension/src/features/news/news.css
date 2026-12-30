@@ -1,0 +1,15 @@
+/* What an update brought, in the review's top bar. Ink on paper turned around, with a glow that stays outside it: the one
+   filled round button there, so it reads as marked in every theme. */
+.news-button {
+  position: relative;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--foreground) 14%, transparent);
+  cursor: pointer;
+  transition: box-shadow 0.16s;
+}
+.news-button:hover {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--foreground) 22%, transparent);
+}
+.news-button:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 5px;
+}

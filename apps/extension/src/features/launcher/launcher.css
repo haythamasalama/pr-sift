@@ -73,7 +73,8 @@
   height: 18px;
 }
 
-/* The glow stays outside the button: a soft ring that leaves it three times, then rests until the pointer comes. */
+/* The glow stays outside the button: a soft ring that leaves it three times, then rests until the pointer comes. While
+   the button has something to say, the ring stays. */
 .launcher-button::before {
   content: '';
   position: absolute;
@@ -85,6 +86,11 @@
   pointer-events: none;
   animation: launcher-halo 2.2s ease-out 0.4s 3;
   transition: opacity 0.16s;
+}
+.launcher-button[data-marked='true']::before {
+  box-shadow: 0 0 0 6px rgb(var(--ink) / 0.2);
+  opacity: 1;
+  animation: none;
 }
 .launcher-button:hover::before {
   opacity: 1;
@@ -105,17 +111,7 @@
   }
 }
 
-.launcher-dot {
-  position: absolute;
-  top: -3px;
-  right: 3px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #e5a000;
-  box-shadow: 0 0 0 2px var(--page);
-}
-.launcher-changed {
+.launcher-chip {
   margin-right: -8px;
   padding: 1px 8px;
   border-radius: 10px;
@@ -161,27 +157,100 @@
   font-weight: 500;
   white-space: nowrap;
 }
-.launcher-places {
+.launcher-card {
+  position: relative;
+  display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 0;
-  padding: 6px;
+  gap: 3px;
+  width: 288px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--tip);
+  color: var(--tip-word);
+  box-shadow:
+    0 0 0 1px var(--tip-ring),
+    0 18px 44px -12px rgb(0 0 0 / 0.34);
+  font-weight: 400;
 }
-.launcher-places p {
-  padding: 6px 10px;
+.launcher-card b {
+  padding-right: 24px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.launcher-card span,
+.launcher-kicker {
   color: var(--tip-soft);
 }
-.launcher-places a {
-  padding: 7px 10px;
-  border-radius: 7px;
-  color: inherit;
-  font-weight: 600;
-  text-decoration: none;
+.launcher-card ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
 }
-.launcher-places a:hover,
-.launcher-places a:focus-visible {
+.launcher-card li {
+  display: flex;
+  flex-direction: column;
+}
+.launcher-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  color: var(--tip-soft);
+  cursor: pointer;
+}
+.launcher-close svg {
+  width: 16px;
+  height: 16px;
+}
+.launcher-close:hover,
+.launcher-close:focus-visible {
   outline: none;
   background: var(--tip-hover);
+  color: var(--tip-word);
+}
+.launcher-action,
+.launcher-places a {
+  display: block;
+  padding: 7px 12px;
+  border-radius: 10px;
+  color: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.launcher-places a:hover {
+  background: var(--tip-hover);
+}
+.launcher-action,
+.launcher-places .launcher-action {
+  background: var(--face);
+  color: var(--word);
+}
+.launcher-card > .launcher-action {
+  margin-top: 12px;
+}
+.launcher-action:hover,
+.launcher-places .launcher-action:hover {
+  background: var(--face-hover);
+}
+.launcher-action:focus-visible,
+.launcher-places a:focus-visible {
+  outline: 2px solid var(--tip-word);
+  outline-offset: 2px;
+}
+.launcher-places {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
 }
 
 .launcher-switch {

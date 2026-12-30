@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, shallowRef } from 'vue'
-import { FlaskConical, GitPullRequest, Globe, List, Settings, Sparkles } from '@lucide/vue'
+import { FlaskConical, GitPullRequest, GraduationCap, Globe, List, Settings, Sparkles } from '@lucide/vue'
 import BrandLogo from '../components/BrandLogo.vue'
-import { openOptions } from '../lib/extension'
+import { openOptions, openPage, type OwnPage } from '../lib/extension'
 import { PULLS_URL, SAMPLE_PR_URL, WEBSITE_URL } from '../lib/links'
 import { getSettings, saveSetting } from '../lib/settings'
-import { CHANGELOG_URL } from '../lib/updates'
 import type { NewsItem } from '../features/news/news'
 import { useNews } from '../features/news/useNews'
 import { useStart } from '../features/start/useStart'
@@ -41,6 +40,11 @@ function openSettings(section?: string) {
   window.close()
 }
 
+function show(page: OwnPage) {
+  openPage(page)
+  window.close()
+}
+
 async function openNews(item: NewsItem) {
   await markSeen([item.id])
   if ('href' in item.action) await go(item.action.href)
@@ -70,6 +74,7 @@ function toggleAuto() {
       <p v-if="!page" class="menu-note">Works on pull requests inside GitHub</p>
       <button type="button" class="menu-row" @click="go(PULLS_URL)"><List /> Your pull requests</button>
       <button v-if="untouched" type="button" class="menu-row" @click="go(SAMPLE_PR_URL)"><FlaskConical /> Try a sample pull request</button>
+      <button v-if="untouched" type="button" class="menu-row" @click="show('welcome')"><GraduationCap /> How PR Sift works</button>
       <button type="button" class="menu-row" role="switch" :aria-checked="autoOpen" @click="toggleAuto">
         <GitPullRequest /> Open automatically <span class="menu-switch" />
       </button>
@@ -86,7 +91,7 @@ function toggleAuto() {
 
     <nav class="menu-tiles">
       <button type="button" @click="go(WEBSITE_URL)"><Globe /> Website</button>
-      <button type="button" @click="go(CHANGELOG_URL)"><Sparkles /> What’s new</button>
+      <button type="button" @click="show('whats-new')"><Sparkles /> What’s new</button>
       <button type="button" class="menu-gear" @click="openSettings()"><Settings /> Settings</button>
     </nav>
   </main>

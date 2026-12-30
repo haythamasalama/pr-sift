@@ -24,6 +24,7 @@ updates) and `apps/extension/src/background` (network), so everything else can b
 | `attention`    | Places in a change worth a look, found by pattern                     |
 | `bridge`       | The messages the MCP server and the extension exchange                |
 | `changeKinds`  | Whether a file's whole change is import paths, whitespace, comments…  |
+| `changelog`    | Read `CHANGELOG.md` into versions, kinds, titles and text             |
 | `comments`     | Group GitHub review comments into threads; relative times             |
 | `diff`         | Parse GitHub patches into rows; build split rows; hash file content   |
 | `tree`         | Build the folder tree and collect files below a node                  |
@@ -50,23 +51,28 @@ updates) and `apps/extension/src/background` (network), so everything else can b
   not part of the script that runs on every GitHub page: the first diff or quote that needs colours asks the service
   worker to inject it (`chrome.scripting`) into the extension's isolated world on that page.
 - `background/` is the service worker that talks to the GitHub API, reads cross-origin text and sets the toolbar
-  badge while an update is ready or brought something new. On a new install it starts the first steps and adds PR Sift to
-  the GitHub tabs that are already open, because Chrome only does so for pages opened later.
+  badge while an update is ready or brought something new. On a new install it opens the welcome and adds PR Sift to the
+  GitHub tabs that are already open, because Chrome only does so for pages opened later. Nothing opens by itself after that.
 - `popup/` is the menu of the toolbar icon. It asks the page behind it to open PR Sift with a message, and a page it opens
   itself with the `#pr-sift` hash (`features/launcher/useOpenRequests.ts`).
-- `options/` is the settings page, a thin page around `features/settings/SettingsForm.vue`.
+- `options/` is the settings page, a thin page around `features/settings/SettingsForm.vue`. `welcome/` and `whats-new/` are
+  the same around `features/welcome` and `features/news/ChangelogPage.vue`. `vite.pages.config.ts` builds the three together.
+  They share `lib/ownPage.css`, and the review asks the service worker to open them (`openPage` in `lib/extension.ts`).
 - `features/` holds one folder per feature. A feature owns its components, state (`use*.ts`) and tests:
   `diff`, `tree`, `filters`, `notes`, `review`, `quick-merge`, `appearance`, `updates`, `settings`, `assistant`,
-  `launcher`, `start`, `news`, `pulls`.
+  `launcher`, `start`, `welcome`, `news`, `pulls`.
 - `features/launcher` is the PR Sift button on GitHub's page. Its colours are its own, in `launcher.css`, so a theme never
   changes it.
-- `features/start` teaches a new user. `startState.ts` keeps the state under the `start` key, and only a new install sets
-  `fresh`, so whoever already used PR Sift is not taught again. A step ticks itself from what it leaves in storage
-  (`useStepTicks`) or from the open review (`useReviewSteps`). `StartControls.vue` points at the element marked with
-  `data-guide`. `OpeningMoment.vue` plays once, after the first press of the button.
+- `features/welcome` is what a new user sees right after the install: five steps, each with one thing to press, on sample
+  files. The last one says where PR Sift is and leads to GitHub. Only the picked theme and code colors are saved.
+- `features/start` remembers whether PR Sift was ever opened, under the `start` key. Only a new install sets `fresh`. Until the
+  first press, a card beside the button says where to press or where to go (`guided`).
 - `features/news` says what an update brought. Add an entry to `NEWS` in `news.ts` with the version that brings it, a name of
-  two or three words and where to try it. The button, the top bar, the toolbar badge and its menu read the same list, and
-  `newsFrom` (the version a person started from) keeps it silent for a new install. Leave fixes out.
+  two or three words and where to try it, and a drawing in `NewsArt.vue`. The button, the top bar, the toolbar badge, its menu
+  and the What's new page read the same list, and `newsFrom` (the version a person started from) keeps it silent for a new
+  install. Its card comes up once (`newsShown`), and the mark stays until it is read (`newsSeen`). Leave fixes out.
+  `ChangelogPage.vue` shows all of `CHANGELOG.md`, bundled into that page and read by `parseChangelog` in core. The first
+  sentence of an entry becomes its title, so make it say what changed.
 - `features/quick-merge` puts a "Merge without AI" button next to GitHub's own merge button on the Conversation page. It
   lives in a small shadow root of its own beside the merge box and is moved back when GitHub re-renders the box.
 - `features/pulls` is the pull request list on `github.com/<owner>/<repo>/pulls` and `github.com/pulls`. Nothing is asked of

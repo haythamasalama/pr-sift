@@ -5,12 +5,9 @@ import { useAppearance } from '../features/appearance/useAppearance'
 import { useGithubDark } from '../features/appearance/useGithubDark'
 import LauncherButton from '../features/launcher/LauncherButton.vue'
 import { useOpenRequests } from '../features/launcher/useOpenRequests'
-import OpeningMoment from '../features/start/OpeningMoment.vue'
 import { countOpen } from '../features/start/startState'
 import { useStart } from '../features/start/useStart'
-import { useStepTicks } from '../features/start/useStepTicks'
 import { useUpdates } from '../features/updates/useUpdates'
-import { canAnimate } from '../lib/motion'
 import { portalTargetKey } from '../lib/portal'
 import { getSettings, onSettingsChange } from '../lib/settings'
 import type { PullItem } from '@pr-sift/core'
@@ -44,10 +41,7 @@ watch(githubRefresh, (present) => {
 })
 const { ready: updateReady } = useUpdates()
 
-const { loaded, learning, untouched } = useStart()
-useStepTicks(learning)
-const opening = shallowRef(false)
-const startButton = () => rootEl.value?.querySelector('[data-start-button]')
+const { loaded, untouched } = useStart()
 const place = computed(() => {
   if (pr.value) return 'pr'
   if (list.value) return 'list'
@@ -58,7 +52,6 @@ const place = computed(() => {
 function openByHand() {
   if (dead.value || (!pr.value && !list.value)) return false
   if (open.value) return true
-  opening.value = Boolean(pr.value && untouched.value && rootEl.value && canAnimate(rootEl.value))
   open.value = true
   void countOpen()
   return true
@@ -133,7 +126,6 @@ async function openListWithToken(key: string) {
 
 function close() {
   open.value = false
-  opening.value = false
   reviewing.value = null
 }
 
@@ -202,7 +194,6 @@ onBeforeUnmount(() => {
       :list="list"
       @close="close"
     />
-    <OpeningMoment v-if="opening && open" :target="startButton" @done="opening = false" />
     <div ref="portal" />
   </div>
 </template>

@@ -35,10 +35,12 @@ export const NEWS: readonly NewsItem[] = [
 export interface NewsState {
   newsFrom?: string
   newsSeen?: string[]
+  /** Its card already came up by itself. */
+  newsShown?: string[]
   settings?: Partial<Settings>
 }
 
-export const NEWS_KEYS = ['newsFrom', 'newsSeen', 'settings'] as const
+export const NEWS_KEYS = ['newsShown', 'newsFrom', 'newsSeen', 'settings'] as const
 
 export function newsFor({ newsFrom, newsSeen, settings }: NewsState, current: string): NewsItem[] {
   const assistantAccess = settings?.assistantAccess === true

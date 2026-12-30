@@ -45,11 +45,11 @@ describe('App launcher', () => {
     wrapper.unmount()
   })
 
-  it('marks the launcher with a dot while an update is ready to restart', async () => {
+  it('says on the launcher that an update is ready to restart', async () => {
     const { store } = installChrome()
     store.updateReady = '1.2.0'
     const wrapper = mount(App, { attachTo: document.body })
-    await vi.waitFor(() => expect(wrapper.find('[data-launcher-dot]').exists()).toBe(true))
+    await vi.waitFor(() => expect(wrapper.find('[data-launcher-update]').exists()).toBe(true))
     expect(wrapper.find('.launcher-tip').text()).toBe('PR Sift 1.2.0 is ready')
     wrapper.unmount()
   })
@@ -62,7 +62,7 @@ describe('App launcher', () => {
     expect(launcher(known)).toBeUndefined()
     known.unmount()
 
-    store.start = { fresh: true, opens: 0, done: [] }
+    store.start = { fresh: true, opens: 0 }
     const fresh = mount(App, { attachTo: document.body })
     await vi.waitFor(() => expect(launcher(fresh)).toBeDefined())
     await launcher(fresh)!.trigger('click')

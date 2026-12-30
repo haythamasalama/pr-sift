@@ -6,5 +6,7 @@ export const WEBSITE_URL = 'https://pr-sift.haythamasalama.me/'
 /** Added to a github.com address to open PR Sift there right away. */
 export const OPEN_HASH = '#pr-sift'
 // A public pull request to try PR Sift on. It has code, tests and docs to filter, and few enough files to open at once on any computer.
-export const SAMPLE_PR_URL = `https://github.com/haythamasalama/pr-sift/pull/96/files${OPEN_HASH}`
-export const PULLS_URL = `https://github.com/pulls${OPEN_HASH}`
+export const SAMPLE_PR_PAGE = 'https://github.com/haythamasalama/pr-sift/pull/96/files'
+export const SAMPLE_PR_URL = `${SAMPLE_PR_PAGE}${OPEN_HASH}`
+export const PULLS_PAGE = 'https://github.com/pulls'
+export const PULLS_URL = `${PULLS_PAGE}${OPEN_HASH}`

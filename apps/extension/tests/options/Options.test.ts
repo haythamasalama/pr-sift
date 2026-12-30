@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import Options from '../../src/options/Options.vue'
 import { WEBSITE_URL } from '../../src/lib/links'
-import { CHANGELOG_URL, REVIEWS_URL } from '../../src/lib/updates'
+import { REVIEWS_URL } from '../../src/lib/updates'
 import { installChrome } from '../helpers/chrome'
 
 type Wrapper = ReturnType<typeof mount>
@@ -40,7 +40,7 @@ describe('Options page', () => {
         .find('nav')
         .findAll('button')
         .map((b) => b.text()),
-    ).toEqual(['General', 'Filters', 'Appearance', 'MCPBeta', 'About'])
+    ).toEqual(['General', 'Filters', 'Appearance', 'MCPBeta', 'About', 'What’s new'])
     expect(wrapper.find('[data-slot="card"]').exists()).toBe(false)
     const connect = wrapper.findAll('button').filter((b) => b.text() === 'Connect')
     expect(connect).toHaveLength(1)
@@ -60,7 +60,7 @@ describe('Options page', () => {
   })
 
   it('keeps the website and what is new beside every group', async () => {
-    installChrome()
+    const { sent } = installChrome()
     const wrapper = mount(Options, { attachTo: document.body })
     await flushPromises()
     const card = about(wrapper)
@@ -71,10 +71,14 @@ describe('Options page', () => {
       .find('nav')
       .findAll('a')
       .map((a) => [a.text(), a.attributes('href')])
-    expect(links).toEqual([
-      ['Website', WEBSITE_URL],
-      ['What’s new', CHANGELOG_URL],
-    ])
+    expect(links).toEqual([['Website', WEBSITE_URL]])
+    await wrapper
+      .find('nav')
+      .findAll('button')
+      .find((b) => b.text() === 'What’s new')!
+      .trigger('click')
+    await button(wrapper, 'How PR Sift works')!.trigger('click')
+    expect(sent.filter((m) => m.type === 'page').map((m) => m.page)).toEqual(['whats-new', 'welcome'])
     expect(button(wrapper, 'Restart to update')).toBeUndefined()
   })
 

@@ -2,7 +2,6 @@ import { alive, watchStorage } from './extension'
 
 const STORE_URL = 'https://chromewebstore.google.com/detail/pr-sift/kdbgdnoafohnnojmoaaabdomgfigdhln'
 export const REVIEWS_URL = `${STORE_URL}/reviews`
-export const CHANGELOG_URL = 'https://pr-sift.haythamasalama.me/changelog/'
 
 export type UpdateStatus = 'update_available' | 'no_update' | 'throttled' | 'error'
 

@@ -1,31 +1,24 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue'
 import { Bug, ExternalLink, GraduationCap, Lightbulb, RefreshCw, RotateCw, Star } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia, ItemSeparator, ItemTitle } from '@/components/ui/item'
 import BrandIcon from '../../components/BrandIcon.vue'
 import BrandLogo from '../../components/BrandLogo.vue'
+import { openPage } from '../../lib/extension'
 import { openReport } from '../../lib/report'
 import { REVIEWS_URL } from '../../lib/updates'
-import { restartStart } from '../start/startState'
 import { useUpdates } from '../updates/useUpdates'
 import SettingsSection from './SettingsSection.vue'
 
 const { framed = false } = defineProps<{ framed?: boolean }>()
 const { version, ready, checking, status, throttled, check, restart, openExtensionsPage } = useUpdates()
-const restarted = shallowRef(false)
 
 const LINKS = [
   { label: 'Rate PR Sift', hint: 'On the Chrome Web Store', icon: Star, href: REVIEWS_URL },
   { label: 'Report a problem', hint: 'Opens a GitHub issue', icon: Bug, action: () => openReport('bug') },
   { label: 'Suggest an idea', hint: 'Opens a GitHub issue', icon: Lightbulb, action: () => openReport('idea') },
 ]
-
-async function showFirstSteps() {
-  await restartStart()
-  restarted.value = true
-}
 </script>
 
 <template>
@@ -76,12 +69,10 @@ async function showFirstSteps() {
             </Item>
           </template>
           <ItemSeparator class="my-0" />
-          <Item size="sm" class="rounded-none text-left hover:bg-muted" as="button" type="button" @click="showFirstSteps">
+          <Item size="sm" class="rounded-none text-left hover:bg-muted" as="button" type="button" @click="openPage('welcome')">
             <ItemMedia variant="icon" class="text-muted-foreground"><GraduationCap /></ItemMedia>
-            <ItemContent><ItemTitle>Show the first steps again</ItemTitle></ItemContent>
-            <ItemActions class="text-xs text-muted-foreground" aria-live="polite">{{
-              restarted ? 'Done. Open a pull request' : 'Get started, from the top'
-            }}</ItemActions>
+            <ItemContent><ItemTitle>How PR Sift works</ItemTitle></ItemContent>
+            <ItemActions class="text-xs text-muted-foreground">One minute, five things</ItemActions>
           </Item>
         </ItemGroup>
       </div>

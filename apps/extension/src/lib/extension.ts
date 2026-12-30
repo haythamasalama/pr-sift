@@ -4,6 +4,13 @@ export function openOptions(section?: string) {
   if (alive()) chrome.runtime.sendMessage({ type: 'options', section })
 }
 
+export type OwnPage = 'welcome' | 'whats-new'
+
+/** Opens one of PR Sift's own pages in a new tab. Only the service worker can, when asked from GitHub's page. */
+export function openPage(page: OwnPage) {
+  if (alive()) chrome.runtime.sendMessage({ type: 'page', page })
+}
+
 export async function storageGet<T>(key: string): Promise<T | undefined> {
   if (!alive()) return undefined
   try {
