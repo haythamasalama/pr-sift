@@ -99,7 +99,7 @@ const hasUpdated = computed(() => (after?.updated ?? 0) + (after?.added ?? 0) > 
         <Button
           v-if="incoming"
           variant="outline"
-          class="gap-2 border-attention/45 bg-attention/8 px-2.5 text-[13px] hover:bg-attention/15 dark:bg-attention/12"
+          class="gap-2 border-attention/55 px-2.5 text-[13px] hover:border-attention"
           :disabled="refreshing"
           aria-keyshortcuts="R"
           @click="emit('refresh')"

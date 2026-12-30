@@ -110,7 +110,7 @@ const TONE: Record<StatusTone, string> = {
           >
           <span class="ml-auto shrink-0 tabular-nums">{{ tab.done }}/{{ tab.total }} viewed</span>
         </p>
-        <span class="h-1 overflow-hidden rounded-full bg-well" aria-hidden="true"
+        <span class="h-1 overflow-hidden rounded-full bg-(--skeleton)" aria-hidden="true"
           ><span class="block h-full rounded-full bg-success-fg" :style="{ width: `${(100 * tab.done) / tab.total}%` }"
         /></span>
       </template>

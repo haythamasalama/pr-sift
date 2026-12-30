@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
-import { ChevronRight, Search, X } from '@lucide/vue'
+import { Check, ChevronRight, Search, X } from '@lucide/vue'
 import { CHIP, CHIP_ON, SEARCH } from '@/components/controls'
 import CountBadge from '@/components/CountBadge.vue'
 import { Button } from '@/components/ui/button'
@@ -22,7 +22,6 @@ const matches = (text: string) => !searching.value || text.toLowerCase().include
 
 const categories = computed(() => smart.categories.filter((c) => matches(c.label)))
 const recurring = computed(() => smart.recurring.filter((c) => matches(c.label)))
-const maxRecurring = computed(() => Math.max(0, ...recurring.value.map((c) => c.count)))
 
 const groups = computed(() =>
   smart.groups
@@ -33,6 +32,7 @@ const shownGroups = computed(() => (searching.value ? groups.value : groups.valu
 
 const isOpen = (g: ScopeGroup, index: number) => searching.value || (toggled.value[g.parent] ?? (index < 2 && g.parent !== ''))
 const setOpen = (g: ScopeGroup, open: boolean) => (toggled.value = { ...toggled.value, [g.parent]: open })
+const isChosen = (g: ScopeGroup) => g.parent !== '' && selected.includes('path:' + g.parent)
 const lastSegment = (path: string) => path.split('/').pop() ?? path
 const prefix = (path: string) => (path.includes('/') ? path.slice(0, path.lastIndexOf('/') + 1) : '')
 </script>
@@ -46,7 +46,7 @@ const prefix = (path: string) => (path.includes('/') ? path.slice(0, path.lastIn
 
     <div v-if="selected.length" class="flex flex-col gap-1.5 rounded-md ps-chosen p-2">
       <div class="flex items-center justify-between">
-        <span class="font-medium text-primary">Showing only</span>
+        <span class="font-medium">Showing only</span>
         <Button variant="ghost" size="xs" @click="emit('clear')">Clear</Button>
       </div>
       <div class="flex flex-wrap gap-1">
@@ -85,7 +85,6 @@ const prefix = (path: string) => (path.includes('/') ? path.slice(0, path.lastIn
         :key="c.key"
         :label="c.label"
         :count="c.count"
-        :max="maxRecurring"
         :hint="c.hint"
         :active="selected.includes(c.key)"
         @click="emit('toggle', c.key)"
@@ -101,19 +100,20 @@ const prefix = (path: string) => (path.includes('/') ? path.slice(0, path.lastIn
         class="rounded-md border bg-background"
         @update:open="(open: boolean) => setOpen(g, open)"
       >
-        <div class="flex items-center gap-1 px-1.5 py-1.5">
+        <div class="flex items-center gap-1 rounded-md px-1.5 py-1.5" :class="isChosen(g) ? 'ps-chosen' : ''">
           <CollapsibleTrigger as-child>
-            <Button variant="ghost" size="icon-xs" aria-label="Toggle group"
+            <Button variant="ghost" size="icon-xs" class="aria-expanded:bg-transparent" aria-label="Toggle group"
               ><ChevronRight class="transition-transform" :class="isOpen(g, index) ? 'rotate-90' : ''"
             /></Button>
           </CollapsibleTrigger>
           <button
             type="button"
             class="flex min-w-0 flex-1 items-center gap-1 text-left font-mono text-[11px]"
-            :class="selected.includes('path:' + g.parent) ? 'text-primary' : ''"
+            :aria-pressed="g.parent ? isChosen(g) : undefined"
             :disabled="!g.parent"
             @click="g.parent && emit('toggle', 'path:' + g.parent)"
           >
+            <Check v-if="isChosen(g)" :size="13" class="mr-0.5 shrink-0" />
             <template v-if="g.parent">
               <span class="truncate text-muted-foreground">{{ prefix(g.parent) }}</span><span class="font-semibold">{{
                 lastSegment(g.parent)
@@ -121,7 +121,7 @@ const prefix = (path: string) => (path.includes('/') ? path.slice(0, path.lastIn
             </template>
             <span v-else class="font-semibold">Top level</span>
           </button>
-          <CountBadge :count="g.total" class="mr-0.5" />
+          <CountBadge :count="g.total" :on="isChosen(g)" class="mr-0.5" />
         </div>
         <CollapsibleContent class="flex flex-col gap-0.5 border-t p-1">
           <ScopeRow
@@ -129,7 +129,6 @@ const prefix = (path: string) => (path.includes('/') ? path.slice(0, path.lastIn
             :key="i.key"
             :label="i.label"
             :count="i.count"
-            :max="g.items[0]?.count ?? 0"
             :active="selected.includes(i.key)"
             @click="emit('toggle', i.key)"
           />

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ListFilter } from '@lucide/vue'
+import { EyeOff, ListFilter } from '@lucide/vue'
 import { FOLDER_CHIP, type ScopeItem } from '@pr-sift/core'
 import CountBadge from '@/components/CountBadge.vue'
-import { CHIP, TOOL } from '@/components/controls'
+import { CHIP, CHIP_HIDDEN, CHIP_ON, TOOL } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { isHideGesture } from '@/lib/hideGesture'
@@ -48,6 +48,8 @@ const emit = defineEmits<{
 }>()
 
 const types = computed(() => chips.filter((c) => !c.ext.includes(':')))
+/** How many choices are on. What is always hidden is a rule, not a choice of now. */
+const chosen = computed(() => chips.filter((c) => c.state === 'include').length + quickSelected.length + (activePreset ? 1 : 0))
 const folders = computed(() => chips.filter((c) => c.ext.startsWith(FOLDER_CHIP)))
 // Config and CI matter in a change. A saved filter by the same name already does the rest.
 const purposes = computed(() => {
@@ -61,7 +63,8 @@ const purposes = computed(() => {
     <PopoverTrigger as-child>
       <Button variant="ghost" size="xs" :class="[TOOL, active ? 'text-foreground' : '']" :aria-label="active ? 'Filter, on' : undefined">
         <ListFilter /> Filter
-        <span v-if="active" aria-hidden="true" class="size-[7px] rounded-full bg-success-fg" />
+        <CountBadge v-if="chosen" :count="chosen" on />
+        <span v-else-if="active" aria-hidden="true" class="size-[7px] rounded-full bg-foreground" />
       </Button>
     </PopoverTrigger>
     <PopoverContent align="start" class="max-h-[min(34rem,75vh)] w-[372px] gap-4 overflow-y-auto rounded-xl p-4">
@@ -85,25 +88,27 @@ const purposes = computed(() => {
             v-for="p in presets"
             :key="p.name"
             size="xs"
-            :variant="p.name === activePreset ? 'default' : 'outline'"
+            variant="outline"
             :aria-pressed="p.name === activePreset"
-            :class="[CHIP, hiddenPresets.includes(p.name) ? 'text-muted-foreground line-through' : '']"
+            :class="[CHIP, hiddenPresets.includes(p.name) ? CHIP_HIDDEN : p.name === activePreset ? CHIP_ON : '']"
             :title="presetTitle(hiddenPresets.includes(p.name))"
             @click="(e: MouseEvent) => (isHideGesture(e) ? emit('hidePreset', p.name) : emit('selectPreset', p.name))"
             @contextmenu.prevent="emit('hidePreset', p.name)"
-            >{{ p.name }}</Button
           >
+            <EyeOff v-if="hiddenPresets.includes(p.name)" class="size-3" aria-hidden="true" />
+            <span :class="hiddenPresets.includes(p.name) ? 'line-through' : ''">{{ p.name }}</span>
+          </Button>
           <Button
             v-for="q in purposes"
             :key="q.key"
             size="xs"
-            :variant="quickSelected.includes(q.key) ? 'default' : 'outline'"
+            variant="outline"
             :aria-pressed="quickSelected.includes(q.key)"
-            :class="CHIP"
+            :class="[CHIP, quickSelected.includes(q.key) ? CHIP_ON : '']"
             :title="quickSelected.includes(q.key) ? 'Showing only these files. Click to undo' : `Show only ${q.label} files`"
             @click="emit('toggleQuick', q.key)"
           >
-            {{ q.label }} <CountBadge :count="q.count" :filled="quickSelected.includes(q.key)" />
+            {{ q.label }} <CountBadge :count="q.count" :hued="quickSelected.includes(q.key)" />
           </Button>
         </div>
       </section>

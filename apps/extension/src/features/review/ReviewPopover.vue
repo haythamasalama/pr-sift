@@ -101,7 +101,7 @@ async function submit() {
       <Button
         v-if="mine === 'approved'"
         variant="outline"
-        class="shrink-0 border-success-fg/30 bg-success-fg/10 h-[34px] px-3.5 text-[13px] text-success-fg hover:bg-success-fg/15 hover:text-success-fg"
+        class="shrink-0 border-success-fg/45 h-[34px] px-3.5 text-[13px] text-success-fg hover:border-success-fg hover:text-success-fg"
         title="You approved this pull request. Review it again."
       >
         <CheckCheck /><span class="hidden sm:inline">Approved</span>

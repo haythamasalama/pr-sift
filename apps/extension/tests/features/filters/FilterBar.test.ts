@@ -213,7 +213,7 @@ describe('FilterBar', () => {
     expect(wrapper.text()).not.toContain('.github')
     await wrapper
       .findAll('button')
-      .find((b) => b.text().trim().startsWith('Folders'))!
+      .find((b) => b.text().trim().startsWith('Hidden folders'))!
       .trigger('click')
     await flushPromises()
     const row = [...target.querySelectorAll('button')].find((b) => b.textContent?.includes('.github'))!
@@ -230,7 +230,7 @@ describe('FilterBar', () => {
     await none.setProps({ hiddenCount: 0 })
     expect(none.text()).not.toContain('Hidden')
     await none.setProps({ hiddenCount: 2 })
-    const button = none.findAll('button').find((b) => b.text().replace(/\s+/g, ' ') === 'Hidden 2')!
+    const button = none.findAll('button').find((b) => b.text().replace(/\s+/g, ' ') === 'Hidden files 2')!
     await button.trigger('click')
     expect(none.emitted('update:showHidden')).toEqual([[true]])
   })

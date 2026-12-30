@@ -8,4 +8,3 @@ export const TICK = 'border-muted-foreground/75'
 // only answers the pointer.
 export const CLICKABLE = 'underline decoration-dotted decoration-current/60 decoration-1 underline-offset-[3px] hover:decoration-solid'
 export const PILL = 'transition-colors hover:border-current/70'
-export const COUNT = 'h-4 min-w-4 rounded-sm px-1 text-[11px] leading-none tabular-nums'

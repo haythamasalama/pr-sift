@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
+import { TRACK, TRACK_ITEM } from '@/components/controls'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { LINK_COUNT, LINK_KEY } from '../../lib/assistantLink'
 import { onStorageKey, storageGet, storageRemove } from '../../lib/extension'
@@ -65,15 +66,14 @@ const QUESTIONS = [
       <SettingsRow label="1. Add it to your AI" :description="client.hint" stacked>
         <ToggleGroup
           type="single"
-          variant="outline"
           size="sm"
-          :spacing="1"
-          class="flex-wrap"
+          :spacing="0.5"
+          :class="[TRACK, 'w-fit flex-wrap']"
           aria-label="Your assistant"
           :model-value="client.id"
           @update:model-value="(v) => v && choose(String(v))"
         >
-          <ToggleGroupItem v-for="c in MCP_CLIENTS" :key="c.id" :value="c.id" class="gap-1.5">
+          <ToggleGroupItem v-for="c in MCP_CLIENTS" :key="c.id" :value="c.id" :class="[TRACK_ITEM, 'gap-1.5 text-[13px]']">
             <svg v-if="c.logo" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" class="size-3.5" aria-hidden="true">
               <path :d="c.logo" />
             </svg>

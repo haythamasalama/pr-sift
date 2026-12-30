@@ -141,7 +141,7 @@ function clear() {
           <header class="flex items-center gap-1.5">
             <Badge variant="outline" class="font-mono">{{ describeLines(n) }}</Badge>
             <Badge variant="secondary">{{ n.side === 'new' ? 'new code' : 'removed code' }}</Badge>
-            <Badge v-if="n.resolved" variant="outline" class="border-success/40 text-success"><Check /> Resolved</Badge>
+            <Badge v-if="n.resolved" variant="outline" class="border-success-fg/40 text-success-fg"><Check /> Resolved</Badge>
             <span class="flex-1" />
             <Button
               variant="ghost"

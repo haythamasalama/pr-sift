@@ -74,7 +74,7 @@ const drawn = computed(() => {
              the arrow folds it. Any other group only folds, wherever it is pressed. -->
         <div
           v-if="how !== 'none'"
-          class="relative mt-1.5 flex h-10 items-center gap-2.5 rounded-lg bg-muted pr-3.5 pl-2 inset-ring inset-ring-(--edge) hover:bg-well [ul+&]:mt-4"
+          class="relative mt-1.5 flex h-10 items-center gap-2.5 rounded-lg bg-muted pr-3.5 pl-2 inset-ring inset-ring-(--edge) hover:bg-accent [ul+&]:mt-4"
         >
           <Button
             variant="ghost"

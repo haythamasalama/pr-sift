@@ -805,7 +805,7 @@ watch(
     </NoticeBar>
 
     <NoticeBar v-if="actionNote">
-      <template #icon><CheckCircle2 class="text-success" /></template>
+      <template #icon><CheckCircle2 class="text-success-fg" /></template>
       {{ actionNote }}
     </NoticeBar>
 
@@ -877,7 +877,7 @@ watch(
             class="flex h-9 shrink-0 items-center gap-2.5 px-1 text-xs text-muted-foreground tabular-nums"
             :title="`${filter.progress.value.done} of ${filter.progress.value.total} files viewed`"
           >
-            <span aria-hidden="true" class="h-1 flex-1 overflow-hidden rounded-full bg-well">
+            <span aria-hidden="true" class="h-1 flex-1 overflow-hidden rounded-full bg-(--skeleton)">
               <span
                 class="block h-full rounded-full bg-success-fg transition-[width]"
                 :style="{ width: `${filter.progress.value.total ? (100 * filter.progress.value.done) / filter.progress.value.total : 0}%` }"
@@ -897,7 +897,7 @@ watch(
         <ReviewSkeleton v-if="status === 'loading'" />
         <Empty v-else-if="allReviewed" class="mx-auto mt-16 max-w-sm border-0">
           <EmptyHeader>
-            <EmptyMedia variant="icon"><CheckCircle2 class="text-success" /></EmptyMedia>
+            <EmptyMedia variant="icon"><CheckCircle2 class="text-success-fg" /></EmptyMedia>
             <EmptyTitle class="text-sm">Everything in this view is reviewed</EmptyTitle>
             <EmptyDescription>Nothing left to review here.</EmptyDescription>
           </EmptyHeader>

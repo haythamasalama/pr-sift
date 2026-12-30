@@ -23,6 +23,8 @@
   --raised: var(--background);
   --chosen: var(--accent);
   --field: var(--muted);
+  /* What stands in for words that are on their way, and the empty part of a progress line. */
+  --skeleton: var(--well);
   /* The line round something grey, which PR Sift draws and the others leave out, and the one between a sidebar and the page. */
   --edge: transparent;
   /* The lines round a button with a white ground, a small filter chip, and the box that holds Code and Pull requests. */
@@ -200,6 +202,9 @@
   --sidebar: var(--toolbar);
   --muted-foreground: color-mix(in srgb, var(--foreground) 82%, var(--toolbar));
 }
+.ps-root .ps-bar {
+  --skeleton: var(--well);
+}
 .ps-root:not(.dark) .ps-bar {
   --accent: rgb(0 0 0 / 0.06);
   --well: rgb(0 0 0 / 0.055);
@@ -299,6 +304,12 @@
   --del-fg: #c8252f;
 }
 
+/* Its greys are too pale to stand alone, so a skeleton takes a step of the ink. */
+.ps-root[data-style='prsift'],
+.ps-root[data-style='prsift'] .ps-bar {
+  --skeleton: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+
 .ps-root.dark[data-style='prsift'] {
   --dot: #4ade80;
   --toolbar: #131416;
@@ -340,29 +351,29 @@
 .ps-root[data-style]:where(:not([data-style='prsift'], [data-style='github'])) {
   --emphasis: oklch(0.546 0.245 262.881);
   --emphasis-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: oklch(0.545 0.228 27.325);
   --success: oklch(0.527 0.154 150.069);
   --success-foreground: oklch(0.985 0 0);
-  --success-fg: oklch(0.527 0.154 150.069);
+  --success-fg: oklch(0.498 0.146 150.069);
   --merged: oklch(0.541 0.281 293.009);
-  --attention: oklch(0.555 0.163 48.998);
+  --attention: oklch(0.533 0.157 48.998);
   --add-bg: oklch(0.723 0.219 149.579 / 12%);
   --del-bg: oklch(0.637 0.237 25.331 / 10%);
-  --add-fg: oklch(0.527 0.154 150.069);
-  --del-fg: oklch(0.577 0.245 27.325);
+  --add-fg: oklch(0.498 0.146 150.069);
+  --del-fg: oklch(0.545 0.228 27.325);
   --selected: oklch(0.769 0.188 70.08 / 18%);
   --selected-edge: oklch(0.769 0.188 70.08);
 }
 
 .ps-root.dark[data-style]:where(:not([data-style='prsift'], [data-style='github'])) {
   --emphasis: oklch(0.623 0.214 259.815);
-  --destructive: oklch(0.704 0.191 22.216);
+  --destructive: oklch(0.72 0.183 22.216);
   --success-fg: oklch(0.792 0.209 151.711);
   --merged: oklch(0.702 0.183 293.541);
   --attention: oklch(0.828 0.189 84.429);
   --del-bg: oklch(0.704 0.191 22.216 / 12%);
   --add-fg: oklch(0.792 0.209 151.711);
-  --del-fg: oklch(0.704 0.191 22.216);
+  --del-fg: oklch(0.72 0.183 22.216);
   --selected-edge: oklch(0.828 0.189 84.429);
 }
 

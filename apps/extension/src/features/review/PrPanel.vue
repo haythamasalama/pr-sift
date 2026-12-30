@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { ExternalLink, FileText, MessageSquare, X } from '@lucide/vue'
 import CountBadge from '@/components/CountBadge.vue'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { TRACK, TRACK_ITEM } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { Conversation, Thread } from './conversation'
@@ -26,14 +27,15 @@ const preview = (thread: Thread) => plainText(thread.comments[0]?.bodyHtml ?? ''
     <div class="flex items-center gap-2 border-b px-4 py-1.5">
       <ToggleGroup
         type="single"
-        variant="outline"
         size="sm"
+        :spacing="0.5"
+        :class="TRACK"
         :model-value="tab"
         aria-label="Show"
         @update:model-value="(v) => v && (tab = v as 'description' | 'conversation')"
       >
-        <ToggleGroupItem value="description"><FileText /> Description</ToggleGroupItem>
-        <ToggleGroupItem value="conversation">
+        <ToggleGroupItem value="description" :class="TRACK_ITEM"><FileText /> Description</ToggleGroupItem>
+        <ToggleGroupItem value="conversation" :class="TRACK_ITEM">
           <MessageSquare /> Conversation
           <CountBadge v-if="total" :count="total" />
         </ToggleGroupItem>
@@ -69,7 +71,7 @@ const preview = (thread: Thread) => plainText(thread.comments[0]?.bodyHtml ?? ''
             <li v-for="t in threads" :key="t.id">
               <button
                 type="button"
-                class="flex w-full items-start gap-2.5 px-3 py-2 text-left hover:bg-muted"
+                class="flex w-full items-start gap-2.5 px-3 py-2 text-left hover:bg-accent"
                 :title="`Go to ${t.path}, line ${t.line}`"
                 @click="emit('jump', t)"
               >

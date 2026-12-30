@@ -7,6 +7,28 @@ import { installChrome } from '../../helpers/chrome'
 const themes = readFileSync('src/content/themes.css', 'utf8')
 const codes = readFileSync('src/content/codethemes.css', 'utf8')
 
+/** A colour written in OKLCH, as the screen shows it. */
+function fromOklch(l: number, c: number, h: number) {
+  const [a, b] = [c * Math.cos((h * Math.PI) / 180), c * Math.sin((h * Math.PI) / 180)]
+  const [x, y, z] = [
+    (l + 0.3963377774 * a + 0.2158037573 * b) ** 3,
+    (l - 0.1055613458 * a - 0.0638541728 * b) ** 3,
+    (l - 0.0894841775 * a - 1.291485548 * b) ** 3,
+  ] as const
+  const rgb = [
+    4.0767416621 * x - 3.3077115913 * y + 0.2309699292 * z,
+    -1.2684380046 * x + 2.6097574011 * y - 0.3413193965 * z,
+    -0.0041960863 * x - 0.7034186147 * y + 1.707614701 * z,
+  ].map((v) => Math.min(1, Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055)))
+  return `#${rgb
+    .map((v) =>
+      Math.round(v * 255)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`
+}
+
 /** What a theme's tokens come to: the shared blocks with its own over them, and veils laid on its page. */
 function looks(style: string, dark: boolean) {
   const own = (selector: string) => {
@@ -19,13 +41,23 @@ function looks(style: string, dark: boolean) {
   const shared = '[data-style]'
   const theme = `[data-style='${style}']`
   // In the order CSS weighs them: what all themes share in dark wins over a theme's own light.
-  const blocks = ['', ...(dark ? ['.dark'] : []), shared, theme, ...(dark ? [`.dark${shared}`, `.dark${theme}`] : [])]
+  const states = ['prsift', 'github'].includes(style) ? '' : `[data-style]:where(:not([data-style='prsift'], [data-style='github']))`
+  const blocks = [
+    '',
+    ...(dark ? ['.dark'] : []),
+    shared,
+    ...(states ? [states] : []),
+    theme,
+    ...(dark ? [`.dark${shared}`, ...(states ? [`.dark${states}`] : []), `.dark${theme}`] : []),
+  ]
   const tokens: Record<string, string> = Object.assign({}, ...blocks.map((block) => own(`.ps-root${block}`)))
   const hex = (name: string): string => {
     const value = tokens[name]!
     const named = /^var\(--([\w-]+)\)$/.exec(value)
     if (named) return hex(named[1]!)
     const veil = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/.exec(value)
+    const lch = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(value)
+    if (lch) return fromOklch(Number(lch[1]), Number(lch[2]), Number(lch[3]))
     if (!veil) return value
     const under = hex('background')
     const mix = [1, 2, 3].map((i) => {
@@ -105,6 +137,16 @@ describe('themes', () => {
       const hex = looks(style, dark)
       expect(contrast(hex('primary-foreground'), hex('primary')), 'words on it').toBeGreaterThanOrEqual(4.5)
       if (!dark || style !== 'github') expect(contrast(hex('primary'), hex('background')), 'on the page').toBeGreaterThanOrEqual(4.5)
+    },
+  )
+
+  it.each(THEME_STYLES.flatMap((t) => [[t.value, false] as const, [t.value, true] as const]))(
+    '%s keeps its green, red and amber words easy to read, on the page and on the head of a file (dark: %s)',
+    (style, dark) => {
+      const hex = looks(style, dark)
+      for (const ground of ['background', 'muted'])
+        for (const ink of ['add-fg', 'del-fg', 'success-fg', 'destructive', 'attention'])
+          expect(contrast(hex(ink), hex(ground)), `${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5)
     },
   )
 

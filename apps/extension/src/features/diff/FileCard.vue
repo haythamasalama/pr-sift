@@ -156,7 +156,7 @@ defineExpose({ reveal, flash, el })
       <Badge
         v-if="fresh === 'updated'"
         variant="outline"
-        class="shrink-0 border-attention/50 bg-attention/15 font-semibold text-attention"
+        class="shrink-0 border-attention/50 font-semibold text-attention"
         title="This file changed after you marked it viewed"
       >
         Changed since last view
@@ -172,7 +172,7 @@ defineExpose({ reveal, flash, el })
       <Badge
         v-else-if="fresh === 'new'"
         variant="outline"
-        class="shrink-0 border-success/50 bg-success/15 font-semibold text-success"
+        class="shrink-0 border-success-fg/50 font-semibold text-success-fg"
         title="Added to the pull request since you opened it"
       >
         Added
@@ -215,7 +215,7 @@ defineExpose({ reveal, flash, el })
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
           <Button variant="ghost" size="icon-sm" :class="TOOL_ICON" title="Copy…" aria-label="Copy">
-            <Check v-if="copied" class="text-success" />
+            <Check v-if="copied" class="text-success-fg" />
             <Copy v-else />
           </Button>
         </DropdownMenuTrigger>

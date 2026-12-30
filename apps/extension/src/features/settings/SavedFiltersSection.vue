@@ -119,7 +119,7 @@ function setIncludeHidden(filter: FilterDraft, value: boolean) {
   >
     <ul v-if="draft.length" class="flex flex-col divide-y overflow-hidden rounded-lg border">
       <li v-for="(filter, index) in draft" :key="filter.key" :data-filter="filter.key">
-        <div class="relative flex h-10 items-center gap-2.5 pr-1.5 pl-3 text-[13px] hover:bg-muted">
+        <div class="relative flex h-10 items-center gap-2.5 pr-1.5 pl-3 text-[13px] hover:bg-accent">
           <button
             type="button"
             class="absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"

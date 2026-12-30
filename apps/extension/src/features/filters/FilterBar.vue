@@ -251,7 +251,7 @@ function clearAll(e: Event) {
       <Popover v-if="hiddenHere">
         <PopoverTrigger as-child>
           <Button variant="ghost" size="xs" :class="TOOL" title="Folders you always hide. Click to show one again">
-            <EyeOff /> Folders <CountBadge :count="hiddenHere" />
+            <EyeOff /> Hidden folders <CountBadge :count="hiddenHere" />
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" class="max-h-[min(28rem,70vh)] w-72 gap-1 overflow-y-auto p-2">
@@ -339,7 +339,7 @@ function clearAll(e: Event) {
           @click="showHidden = !showHidden"
         >
           <Eye v-if="showHidden" /><EyeOff v-else />
-          <span class="@max-[1060px]:sr-only">{{ showHidden ? 'Showing hidden' : 'Hidden' }}</span>
+          <span class="@max-[1060px]:sr-only">{{ showHidden ? 'Showing hidden files' : 'Hidden files' }}</span>
           {{ ' ' }}
           <CountBadge :count="hiddenCount" :on="showHidden" />
         </Button>
