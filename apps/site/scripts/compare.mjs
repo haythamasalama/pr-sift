@@ -80,7 +80,7 @@ export const compare = [
       themes: ['partial', 'GitHub’s own light and dark themes'],
       account: ['yes', 'Built in'],
     },
-    showcase: ['filters', 'notes'],
+    showcase: ['hide', 'note'],
     choosePrSift: [
       'Hundreds of files and you want to cut the noise first.',
       'Type and change filters, remembered everywhere.',
@@ -140,7 +140,7 @@ export const compare = [
       ['What you install', 'download', 'A Chrome extension', 'Nothing for the website, Tampermonkey for GitHub'],
       ['AI summary of the pull request', 'sparkles', 'No', 'Yes, with a model key'],
     ],
-    showcase: ['filters', 'claude'],
+    showcase: ['hide', 'copy'],
     choosePrSift: [
       'It looks and works like GitHub, so there is nothing new to learn.',
       'Review on github.com itself, with an ordinary Chrome extension.',
@@ -193,7 +193,7 @@ export const compare = [
       account: ['yes', 'No account'],
     },
     extra: [['Beyond pull requests', 'globe', 'Pull request files only', 'All of GitHub']],
-    showcase: ['smart-filters', 'claude'],
+    showcase: ['filter', 'copy'],
     choosePrSift: [
       'Filter large pull requests by type, change and folder.',
       'Private notes and a prompt for your AI.',
@@ -241,7 +241,7 @@ export const compare = [
       account: ['partial', 'Free account for some features'],
     },
     extra: [['Repository code tree', 'folder-git-2', 'No', 'Yes']],
-    showcase: ['folders', 'filters'],
+    showcase: ['hide', 'filter'],
     choosePrSift: ['A free changed-files tree and filters.', 'Hide noise by type and change, for good.', 'Private notes for your AI.'],
     chooseThem: [
       'Browse repository code like an IDE.',
@@ -292,7 +292,7 @@ export const compare = [
       account: ['yes', 'No account'],
     },
     extra: [['Glob patterns', 'asterisk', 'In the options, for hidden files', 'Yes']],
-    showcase: ['filters', 'review'],
+    showcase: ['filter', 'push'],
     choosePrSift: [
       'Several filters at once, like added PHP files.',
       'Viewed tracking and notes in the same place.',

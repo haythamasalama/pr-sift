@@ -6,8 +6,8 @@ PR Sift is a pnpm workspace with one extension, its website and two packages.
 packages/core        pure TypeScript, no DOM, no chrome.*, no Vue
 packages/mcp         the MCP server an assistant runs to reach an open review (Node, stdio and a local WebSocket)
 apps/extension       the Chrome extension (Vue 3, Vite, Tailwind 4, shadcn-vue)
-apps/site            the static website (English and Arabic), deployed to GitHub Pages
-tools/capture        Playwright script that records every screenshot and video from a demo pull request
+apps/site            the static website, deployed to GitHub Pages
+tools/capture        Playwright scripts that film the extension on a demo pull request
 ```
 
 ## Dependency rule

@@ -154,7 +154,7 @@ const NOTES = [
 
 const SEED = {
   token: 'demo',
-  settings: { autoOpen: true },
+  settings: { autoOpen: true, themeStyle: 'prsift' },
   autoOpenTipDismissed: true,
   mcpTipShown: true,
   seenNew: ['auto-open', 'co-authors', 'saved-filters', 'updates'],
