@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { Pause, Play } from '@lucide/vue'
-import { clipUrl, stillUrl, type ClipId } from '../lib/clips'
+import { CLIP_FIELD, clipUrl, stillUrl, type ClipId } from '../lib/clips'
 
 const { id, dark, next } = defineProps<{
   id: ClipId
@@ -75,7 +75,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <figure class="clip">
+  <figure class="clip" :data-field="CLIP_FIELD[id]">
     <div class="clip-frame">
       <img v-if="failed || (late && !ready)" class="clip-still" :src="stillUrl(id, dark)" :alt="label" />
       <span v-else-if="!ready" class="clip-bones" aria-hidden="true" />

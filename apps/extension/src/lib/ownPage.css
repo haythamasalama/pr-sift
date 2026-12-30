@@ -1,5 +1,6 @@
 /* PR Sift's own pages, outside GitHub: the welcome and what is new. Black and white, on a light grey that never stands
-   without a thin line around it: grey alone tires the eyes. Colored boxes belong to the website only.
+   without a thin line around it: grey alone tires the eyes. The only color is the flat one behind a film. Settings, the
+   cards and the review have none.
    The theme picked for the review changes only the preview on them. */
 .own-page {
   --page: #ffffff;
@@ -11,6 +12,12 @@
   --ink: #0a0a0a;
   --ink-hover: #363636;
   --on-ink: #ffffff;
+  --pink: #ffb3d9;
+  --yellow: #ffd04a;
+  --purple: #7c4ddb;
+  --coral: #ff9f8c;
+  --blue: #9cc8ff;
+  --sand: #e9e6db;
   min-height: 100dvh;
   background: var(--page);
   color: var(--word);
@@ -33,6 +40,12 @@
   --ink: #f5f5f5;
   --ink-hover: #ffffff;
   --on-ink: #0a0a0a;
+  --pink: #7d315b;
+  --yellow: #755a10;
+  --purple: #4b2d8f;
+  --coral: #863f32;
+  --blue: #245089;
+  --sand: #2e2e2e;
   color-scheme: dark;
 }
 /* Not the review shown inside one of them: it keeps its own. */
@@ -232,21 +245,31 @@
   height: 16px;
 }
 
-/* A clip on the grey its film has too. */
+/* A clip on the flat color its film has too. */
+.own-page [data-field='pink'] {
+  --field: var(--pink);
+}
+.own-page [data-field='yellow'] {
+  --field: var(--yellow);
+}
+.own-page [data-field='purple'] {
+  --field: var(--purple);
+}
+.own-page [data-field='coral'] {
+  --field: var(--coral);
+}
+.own-page [data-field='blue'] {
+  --field: var(--blue);
+}
+.own-page [data-field='sand'] {
+  --field: var(--sand);
+}
 .clip {
   position: relative;
   margin: 0;
   aspect-ratio: 4 / 3;
   border-radius: 28px;
-  background: var(--raised);
-}
-.clip::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: var(--rim);
-  pointer-events: none;
+  background: var(--field);
 }
 .clip-frame {
   position: absolute;

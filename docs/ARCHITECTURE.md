@@ -70,9 +70,10 @@ updates) and `apps/extension/src/background` (network), so everything else can b
   `tools/capture/look-sample.mjs`; the live theme styles color it, so run that again when the review's look changes.
 - `media/clips`, at the top of the repository, holds the short films of the real review, one for light and one for dark. They
   are not in the package: `lib/clips.ts` plays them from GitHub at one commit (`CLIPS_AT`), so an older version keeps the films
-  that match it. To change one, commit the file, then set `CLIPS_AT` to that commit. `assets/stills` has one picture of each in
-  the package, for when GitHub can't be reached. `components/ClipStage.vue` plays them: only the one on screen, and none by
-  itself for people who asked for less motion.
+  that match it. To change one, commit the file, then set `CLIPS_AT` to that commit. `CLIP_FIELD` has the colour each one
+  stands on, which is in the film too. `assets/stills` has one picture of each in the package, for when GitHub can't be
+  reached. `components/ClipStage.vue` plays them: only the one on screen, and none by itself for people who asked for less
+  motion.
 - `features/start` remembers whether PR Sift was ever opened, under the `start` key. Only a new install sets `fresh`. Until the
   first press, a card beside the button says where to press or where to go (`guided`), with a picture from
   `features/launcher/GuideArt.vue`. The first review then shows `GetStarted.vue` in a corner: the five steps of `steps.ts`. A step

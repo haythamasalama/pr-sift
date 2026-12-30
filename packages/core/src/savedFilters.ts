@@ -55,7 +55,11 @@ export const SAVED_FILTER_EXAMPLES: readonly FilterExample[] = [
     name: 'AI',
     include: ['**/CLAUDE.md', '**/AGENTS.md', '.claude/**', '.cursor/**', '.github/copilot-instructions.md', '**/*.mdc'],
   },
-  { group: 'language', name: 'JavaScript', include: ['**/*.js', '**/*.jsx', '**/*.mjs', '**/*.cjs', '**/*.ts', '**/*.tsx'] },
+  {
+    group: 'language',
+    name: 'JavaScript',
+    include: ['**/*.js', '**/*.jsx', '**/*.mjs', '**/*.cjs', '**/*.ts', '**/*.tsx', '**/*.vue', '**/*.svelte'],
+  },
   { group: 'language', name: 'Python', include: ['**/*.py', '**/*.ipynb', '**/requirements*.txt', '**/pyproject.toml'] },
   { group: 'language', name: 'PHP', include: ['**/*.php', '**/composer.json'] },
   { group: 'language', name: 'Go', include: ['**/*.go', '**/go.mod'] },

@@ -94,8 +94,8 @@ The one flat colour behind a window. The dark ones are deeper versions of the sa
 
 - Flat colour only: no gradient, pattern, glow or second colour. Never on buttons, links, icons or text.
 - Two windows next to each other never share a colour.
-- The fields are for the website, posts and films outside the product. Inside the extension, its own pages and cards included,
-  nothing stands on a colour: panels, pictures and films are on white, black, `#f8f8f8` or `#1a1a1a`, and a grey one always
+- The fields are for the website, posts and films. In the extension only a film stands on one: in the welcome, What's new and
+  the changelog. Settings, cards, pictures and the review are on white, black, `#f8f8f8` or `#1a1a1a`, and a grey one always
   has a thin line around it.
 - The press kit lists Black `#000000`, White `#ffffff`, Panel `#f3f3f3`, Dark panel `#1a1a1a` and the fields.
 
