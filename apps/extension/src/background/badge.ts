@@ -4,28 +4,23 @@ export interface BadgeState extends NewsState {
   updateReady?: string
 }
 
-export interface Badge {
-  text: string
-  color: string
-}
-
 export const BADGE_KEYS = ['updateReady', ...NEWS_KEYS] as const
 
-// The toolbar badge is drawn by Chrome outside the page, so it takes GitHub's blue and PR Sift's amber as plain colours.
-export function badgeFor(state: BadgeState, version: string): Badge | null {
-  if (state.updateReady) return { text: '↑', color: '#1f6feb' }
-  return newsFor(state, version).length ? { text: 'NEW', color: '#e5a000' } : null
-}
+/** The icon beside the address bar has one sign, a dot: an update waits, or one brought something new. */
+export const isMarked = (state: BadgeState, version: string): boolean => Boolean(state.updateReady) || newsFor(state, version).length > 0
+
+const SIZES = [16, 32, 48]
+const pictures = (name: string) => Object.fromEntries(SIZES.map((size) => [size, chrome.runtime.getURL(`icons/${name}-${size}.png`)]))
 
 export async function refreshBadge(): Promise<void> {
   try {
     const state = (await chrome.storage.local.get([...BADGE_KEYS])) as BadgeState
     const { version, action } = chrome.runtime.getManifest()
-    const badge = badgeFor(state, version)
-    await chrome.action.setBadgeText({ text: badge?.text ?? '' })
-    if (badge) await chrome.action.setBadgeBackgroundColor({ color: badge.color })
-    // Chrome always writes the extension's name under the pointer, and a title of ours would be a second line below it.
-    // Older versions set one, and Chrome may have kept it.
+    // The dot is part of our own picture, because Chrome lays its badge over half of the logo.
+    await chrome.action.setIcon({ path: pictures(isMarked(state, version) ? 'icon-new' : 'icon') })
+    // Older versions wrote a badge and a title, and Chrome may have kept them. Chrome always writes the extension's name
+    // under the pointer, so a title of ours would be a second line below it.
+    await chrome.action.setBadgeText({ text: '' })
     await chrome.action.setTitle({ title: action?.default_title ?? 'PR Sift' })
   } catch {
     return

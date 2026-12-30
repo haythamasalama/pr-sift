@@ -52,6 +52,8 @@ A rounded square tile with a funnel drawn as one stroke.
 | Site header and footer (inline)                             | Tile in `ink`, funnel in `paper`   | Follows the theme: black in light, near white in dark |
 
 - The extension PNGs are rendered from `logo.svg` by `pnpm --filter @pr-sift/capture icons`. Edit the SVG, then run it.
+- `icon-new-16/32/48.png` is the toolbar icon while an update waits or brought something new: a dot in `#ffd04a` in the
+  corner that the funnel leaves empty. Never a word over the logo.
 - On the social cards the logo flips to a white tile with a black funnel, because the card is black.
 - Keep clear space of at least a quarter of the tile around it. Smallest size 16 px.
 - Don't recolour it, add a gradient, outline it, rotate it or put it on a busy picture.

@@ -94,8 +94,8 @@ export function installChrome(responder: Responder = () => ({ ok: false, status:
     },
     action: {
       onClicked: event<(tab: { id?: number; url?: string }) => void>(),
+      setIcon: vi.fn(async (_details: { path: Record<number, string> }) => {}),
       setBadgeText: vi.fn(async (_details: { text: string }) => {}),
-      setBadgeBackgroundColor: vi.fn(async (_details: { color: string }) => {}),
       getUserSettings: vi.fn(async () => ({ isOnToolbar: false })),
       setTitle: vi.fn(async (_details: { title: string }) => {}),
     },

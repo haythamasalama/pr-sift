@@ -50,8 +50,8 @@ updates) and `apps/extension/src/background` (network), so everything else can b
 - `features/diff/highlighter.ts` (highlight.js with every language) is built on its own as `dist/highlighter.js`. It is
   not part of the script that runs on every GitHub page: the first diff or quote that needs colours asks the service
   worker to inject it (`chrome.scripting`) into the extension's isolated world on that page.
-- `background/` is the service worker that talks to the GitHub API, reads cross-origin text and sets the toolbar
-  badge while an update is ready or brought something new. On a new install it opens the welcome and adds PR Sift to the
+- `background/` is the service worker that talks to the GitHub API, reads cross-origin text and puts a dot on
+  the toolbar icon while an update is ready or brought something new. On a new install it opens the welcome and adds PR Sift to the
   GitHub tabs that are already open, because Chrome only does so for pages opened later. Nothing opens by itself after that.
   `toolbar.ts` is a press on the toolbar icon, which has no menu: it always opens the settings.
 - `options/` is the settings page around `features/settings/SettingsForm.vue`, which the review shows too. The page adds its
@@ -82,7 +82,7 @@ updates) and `apps/extension/src/background` (network), so everything else can b
   filter or Hide viewed took away, `folderToHide` in core picks a folder that never holds every file, a plain click on the marked
   folder is enough, and a step with nothing to try it on says so and ticks itself. Put away, the list waits in the top bar (`StartButton.vue`) for the first few reviews.
 - `features/news` says what an update brought. Add an entry to `NEWS` in `news.ts` with the version that brings it, a name of
-  two or three words and where to try it, and a drawing in `NewsArt.vue`. The button, the top bar, the toolbar badge
+  two or three words and where to try it, and a drawing in `NewsArt.vue`. The button, the top bar, the toolbar icon
   and the What's new page read the same list, and `newsFrom` (the version a person started from) keeps it silent for a new
   install. Its card comes up once (`newsShown`), and the mark stays until it is read (`newsSeen`). Leave fixes out.
   Whoever comes from a version older than the welcome (`background/welcome.ts`) gets that once instead of the card: a tab behind

@@ -8,9 +8,9 @@ const logo = readFileSync(`${ICONS}logo.svg`, 'utf8')
 
 const browser = await chromium.launch()
 
-async function render(size) {
+async function render(size, svg = logo) {
   const page = await browser.newPage({ viewport: { width: size, height: size } })
-  await page.setContent(`<!doctype html><style>* { margin: 0 } svg { display: block; width: ${size}px; height: ${size}px }</style>${logo}`)
+  await page.setContent(`<!doctype html><style>* { margin: 0 } svg { display: block; width: ${size}px; height: ${size}px }</style>${svg}`)
   const png = await page.screenshot({ omitBackground: true })
   await page.close()
   return png
@@ -36,6 +36,10 @@ function ico(images) {
 }
 
 for (const size of [16, 32, 48, 128]) writeFileSync(`${ICONS}icon-${size}.png`, await render(size))
+
+// The toolbar icon while there is something new: a dot in the corner that the funnel leaves empty, so the logo stays whole.
+const marked = logo.replace('</svg>', '<circle cx="78.5" cy="78.5" r="14" fill="#ffd04a" /></svg>')
+for (const size of [16, 32, 48]) writeFileSync(`${ICONS}icon-new-${size}.png`, await render(size, marked))
 
 mkdirSync(SITE_ICONS, { recursive: true })
 for (const [name, size] of [
