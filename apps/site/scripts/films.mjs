@@ -3,7 +3,7 @@
 export const FILMS = {
   list: { size: [1180, 700], label: 'Ticking two pull requests, labelling them and approving them together' },
   pulls: { size: [1180, 700], label: 'Filtering the pull request list by a label, opening one and moving to the next' },
-  hide: { size: [1060, 740], at: [0, 1, 5.4], label: 'Hiding folders and lock files with Shift-click until 10 files are left' },
+  hide: { size: [1060, 740], at: [0, 1, 5.4], label: 'Hiding folders with Shift-click until 10 files are left' },
   push: { size: [820, 740], label: 'A new push arrives, and only the three files it changed come back' },
   merge: { size: [820, 740], label: 'The squash and merge window, with Claude and Codex unchecked as co-authors' },
   note: { size: [900, 720], at: [0, 1.95, 6.8], label: 'Dragging over three lines and writing a private note' },
