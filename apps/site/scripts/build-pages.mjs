@@ -126,7 +126,7 @@ const NAV = [
 const header = (path) => `<header class="top-bar">
     <nav class="menu" aria-label="Main">
       <a href="${link()}" class="menu-home" aria-label="PR Sift, home">${logo('')}<b>PR Sift</b></a>
-      <span class="menu-links">
+      <span class="menu-links"><i class="menu-mark"></i>
         ${NAV.map(([label, href]) => `<a href="${href.startsWith('#') ? link() + href : link(href)}"${href === path ? ' aria-current="page"' : ''}${href.startsWith('#') ? ' class="menu-features"' : ''}>${label}</a>`).join('\n        ')}
       </span>
       <a href="${storeLink('header')}" class="menu-add">${brandIcon('googlechrome', '')}${esc(home.hero.cta)}</a>
