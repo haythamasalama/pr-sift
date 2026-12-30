@@ -26,9 +26,9 @@ const emit = defineEmits<{ openNotes: []; toggleSidebar: [] }>()
 <template>
   <!-- The header follows its own width, not the window's: zoom or a bigger default font in Chrome must not push
        Approve and Merge under the title while there is room beside it. -->
-  <div class="@container">
+  <div class="@container border-b">
     <header
-      class="flex min-h-[66px] flex-wrap items-center gap-x-2 gap-y-2 py-2 pr-[calc(0.75rem+var(--shell-end,0px))] pl-[calc(0.75rem+var(--shell-start,0px))] @min-[480px]:gap-x-3 @min-[640px]:flex-nowrap"
+      class="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-2 pt-1 pr-[calc(0.75rem+var(--shell-end,0px))] pl-[calc(0.75rem+var(--shell-start,0px))] @min-[480px]:gap-x-3 @min-[640px]:flex-nowrap"
     >
       <slot name="lead" />
       <Button
@@ -42,12 +42,11 @@ const emit = defineEmits<{ openNotes: []; toggleSidebar: [] }>()
       >
         <PanelLeft />
       </Button>
-      <div class="order-1 flex min-w-0 flex-1 flex-col gap-px @min-[640px]:order-none">
+      <div class="order-1 min-w-0 flex-1 @min-[640px]:order-none">
         <div v-if="loading" class="flex h-[22px] items-center"><Skeleton class="h-3 w-[min(30rem,60vw)]" /></div>
         <h2 v-else class="truncate text-[15px] leading-[22px] font-medium" :title="`${title} #${number}`.trim()">
           {{ title }} <span class="font-normal text-muted-foreground" :class="title ? 'ml-1' : ''">#{{ number }}</span>
         </h2>
-        <slot name="meta" />
       </div>
       <div class="order-2 basis-full @min-[640px]:hidden" />
 
@@ -85,5 +84,6 @@ const emit = defineEmits<{ openNotes: []; toggleSidebar: [] }>()
         </Button>
       </div>
     </header>
+    <div class="px-3 pb-2 empty:hidden"><slot name="meta" /></div>
   </div>
 </template>

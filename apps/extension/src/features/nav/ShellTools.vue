@@ -27,16 +27,19 @@ const openSettings = useSettingsOpener()
 
 <template>
   <StartButton v-if="reviewing" :class="side ? 'w-full justify-start' : ''" />
-  <NewsButton :narrow="narrow" :side="side ? 'top' : 'bottom'" />
+  <NewsButton :narrow="narrow" :named="side" :side="side ? 'top' : 'bottom'" />
+  <!-- At the foot of the side only what is opened often stays, and Connect your AI is in Settings. -->
+  <span v-if="side" class="flex-1" />
   <Button
+    v-else
     variant="ghost"
     class="h-8 gap-2 text-[13px] font-normal [&_svg:not([class*=size-])]:size-4"
-    :class="narrow || side ? 'w-8 px-0 text-muted-foreground' : 'px-[11px]'"
+    :class="narrow ? 'w-8 px-0 text-muted-foreground' : 'px-[11px]'"
     title="Connect your AI"
     aria-label="MCP, connect your AI"
     @click="openSettings('ai')"
   >
-    <McpMark /><span v-if="!narrow && !side">MCP</span>
+    <McpMark /><span v-if="!narrow">MCP</span>
   </Button>
   <AppearanceMenu :places="!narrow" :side="side ? 'top' : 'bottom'" />
   <Button

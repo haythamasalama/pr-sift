@@ -230,7 +230,8 @@ describe('FilterBar', () => {
     await none.setProps({ hiddenCount: 0 })
     expect(none.text()).not.toContain('Hidden')
     await none.setProps({ hiddenCount: 2 })
-    const button = none.findAll('button').find((b) => b.text().replace(/\s+/g, ' ') === 'Hidden files 2')!
+    const button = none.findAll('button').find((b) => b.text().startsWith('Hidden files'))!
+    expect(button.text()).toContain('2')
     await button.trigger('click')
     expect(none.emitted('update:showHidden')).toEqual([[true]])
   })

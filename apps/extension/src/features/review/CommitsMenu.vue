@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { pickRange, type CommitRange, type PrCommit } from './commits'
+import { READ, READ_OPEN } from './readButton'
 
 const { commits } = defineProps<{ commits: PrCommit[] }>()
 const range = defineModel<CommitRange | null>({ default: null })
@@ -36,11 +37,10 @@ function pick(index: number, event: Event) {
     <DropdownMenuTrigger as-child>
       <button
         type="button"
-        class="inline-flex shrink-0 items-center gap-1.5 rounded-sm hover:text-foreground"
-        :class="range ? 'ps-chosen px-1.5 font-mono text-foreground' : ''"
+        :class="[READ, range ? [READ_OPEN, 'font-mono'] : '', 'data-[state=open]:text-foreground']"
         :title="range ? 'Showing only some commits. Pick another or go back to all changes' : 'See the changes of one commit or a range'"
       >
-        <GitCommitHorizontal class="size-3.5" />{{ label }}<ChevronDown class="size-3" />
+        <GitCommitHorizontal />{{ label }}<ChevronDown />
       </button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" class="w-[30rem] max-w-[90vw]">

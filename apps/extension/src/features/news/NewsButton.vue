@@ -9,9 +9,15 @@ import type { NewsItem } from './news'
 import NewsArt from './NewsArt.vue'
 import { useNews } from './useNews'
 
-const { narrow = false, side = 'bottom' } = defineProps<{
+const {
+  narrow = false,
+  named = false,
+  side = 'bottom',
+} = defineProps<{
   /** No room for words beside the icon. */
   narrow?: boolean
+  /** Its name stands beside the icon even when there is nothing new. */
+  named?: boolean
   /** Where its card opens. */
   side?: 'top' | 'bottom'
 }>()
@@ -58,13 +64,14 @@ function readAll() {
   <Button
     v-if="!news.length"
     variant="ghost"
-    size="icon"
-    class="size-8 shrink-0 text-muted-foreground"
-    title="What’s new in PR Sift"
+    :size="named ? 'default' : 'icon'"
+    class="h-8 shrink-0 text-muted-foreground"
+    :class="named ? 'gap-2 px-2 text-[13px] font-normal' : 'w-8'"
+    :title="named ? undefined : 'What’s new in PR Sift'"
     aria-label="What’s new"
     @click="openPage('whats-new')"
   >
-    <Sparkles />
+    <Sparkles /><template v-if="named">What’s new</template>
   </Button>
   <Popover v-else :open="open" @update:open="onOpen">
     <PopoverTrigger as-child>

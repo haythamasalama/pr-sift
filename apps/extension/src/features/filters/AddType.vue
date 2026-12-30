@@ -36,7 +36,7 @@ function submit() {
     @keydown.esc.stop="adding = false"
     @blur="submit"
   />
-  <Button v-else variant="ghost" size="xs" :class="[TOOL, 'h-6 gap-1 text-[11px]']" title="Add a file type, e.g. .blade.php" @click="start">
-    <Plus /> type
+  <Button v-else variant="ghost" size="xs" :class="[TOOL, 'h-6 px-[7px]']" title="Add a file type, e.g. .blade.php" @click="start">
+    <Plus /><span class="sr-only">type</span>
   </Button>
 </template>

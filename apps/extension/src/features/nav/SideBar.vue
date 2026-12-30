@@ -60,6 +60,6 @@ useTabInView(useTemplateRef<HTMLElement>('row'), () => [current, open.length])
       </div>
     </nav>
     <div ref="host" class="flex min-h-0 flex-1 flex-col pt-1" />
-    <div class="-ml-0.5 flex shrink-0 flex-wrap items-center gap-1"><slot name="tools" /></div>
+    <div class="-ml-0.5 flex shrink-0 flex-wrap items-center gap-0.5"><slot name="tools" /></div>
   </header>
 </template>

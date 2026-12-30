@@ -25,8 +25,8 @@ function save() {
 <template>
   <Popover v-model:open="open">
     <PopoverTrigger as-child>
-      <Button variant="ghost" size="xs" :class="[TOOL, 'text-foreground']" title="Save these types and folders as a filter">
-        <Bookmark /> Save view
+      <Button variant="ghost" size="xs" :class="[TOOL, 'px-[7px]']" title="Save view: keep these types and folders as a filter">
+        <Bookmark /><span class="sr-only">Save view</span>
       </Button>
     </PopoverTrigger>
     <PopoverContent align="start" class="w-72 gap-2.5 p-3">

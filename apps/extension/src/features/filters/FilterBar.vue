@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
+import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
+import { useElementSize } from '@vueuse/core'
 import {
   CheckCheck,
   ChevronDown,
@@ -43,8 +44,8 @@ import TypeChip from './TypeChip.vue'
 import { presetTitle } from './presetTitle'
 
 /**
- * The filters of a review. The first row is what the pull request holds: types and kinds of change. The second is what
- * you control: saved filters on the left, and how the files show on the right.
+ * The filters of a review on one line: what the pull request holds, then your saved filters, and how the files show on the
+ * right. What an icon already says has its words in the tooltip. Too many to fit take a second line, and nothing is cut.
  */
 const {
   chips,
@@ -55,6 +56,7 @@ const {
   hiddenPresets = [],
   quick = [],
   quickSelected = [],
+  filtersActive,
 } = defineProps<{
   chips: ExtChip[]
   presets?: Preset[]
@@ -97,7 +99,9 @@ const emit = defineEmits<{
   toggleQuick: [key: string]
 }>()
 
-const SAVED = [TRACK_ITEM, 'h-[22px] gap-1.5 px-2 text-[11px]']
+const SAVED = [TRACK_ITEM, 'h-[22px] gap-1.5 pr-[5px] pl-[7px] text-[11px]']
+/** A tool whose words are in its tooltip. */
+const ICON_TOOL = [TOOL, 'px-[7px]']
 
 const openSettings = useSettingsOpener()
 
@@ -109,11 +113,12 @@ const chosenFolders = computed(() => folders.value.filter((c) => c.state !== 'ex
 // Folders you always hide are in every review, so they fold into one quiet button, and only when this one holds some.
 const hiddenFolders = computed(() => folders.value.filter((c) => c.state === 'exclude').sort((a, b) => b.count - a.count))
 const hiddenHere = computed(() => hiddenFolders.value.filter((c) => c.count).length)
-const secondRow = computed(() => presets.length > 0 || chosenFolders.value.length > 0 || hiddenHere.value > 0)
 
-// The most common types show, and the rest wait behind "+N more". One that is in use never does.
+// The most common types show, as many as leave everything on one line, and the rest wait behind More. One in use never does.
 const TYPE_LIMIT = 5
-const shownTypes = computed(() => types.value.filter((c, i) => i < TYPE_LIMIT || c.state || c.custom))
+const TYPE_LEAST = 2
+const typeLimit = shallowRef(TYPE_LIMIT)
+const shownTypes = computed(() => types.value.filter((c, i) => i < typeLimit.value || c.state || c.custom))
 const foldedTypes = computed(() => types.value.filter((c) => !shownTypes.value.includes(c)))
 // A saved filter by the same name already does it.
 const extra = computed(() => {
@@ -123,6 +128,38 @@ const extra = computed(() => {
 const shownExtra = computed(() => extra.value.filter((q) => quickSelected.includes(q.key)))
 const foldedExtra = computed(() => extra.value.filter((q) => !quickSelected.includes(q.key)))
 const folded = computed(() => foldedTypes.value.length + foldedExtra.value.length)
+
+const bar = useTemplateRef<HTMLElement>('bar')
+/** One line of buttons is 28 px high. */
+const inOneRow = () => !bar.value || bar.value.clientHeight < 50
+let fitting = 0
+/** Folds types away one at a time until the bar is one line. When that can't be, it takes two and shows them all. */
+async function fit() {
+  const turn = ++fitting
+  typeLimit.value = TYPE_LIMIT
+  await nextTick()
+  if (inOneRow()) return
+  for (let limit = Math.min(TYPE_LIMIT, types.value.length) - 1; limit >= TYPE_LEAST; limit--) {
+    if (turn !== fitting) return
+    typeLimit.value = limit
+    await nextTick()
+    if (inOneRow()) return
+  }
+  if (turn === fitting) typeLimit.value = TYPE_LIMIT
+}
+
+const { width } = useElementSize(bar)
+watch(
+  [
+    width,
+    () => chips.map((c) => `${c.ext}${c.state}${c.count}`).join(),
+    () => presets.length,
+    () => filtersActive,
+    () => quickSelected.length,
+  ],
+  fit,
+  { flush: 'post' },
+)
 
 const confirmClear = shallowRef(false)
 const baseName = (path: string) => path.split('/').pop() ?? path
@@ -141,9 +178,8 @@ function clearAll(e: Event) {
 </script>
 
 <template>
-  <!-- Without a saved filter or a folder there is nothing for a second row, so the tools join the first. -->
-  <div class="@container flex shrink-0 gap-2 border-b px-3 pb-2" :class="secondRow ? 'flex-col' : 'flex-wrap items-center'">
-    <div class="flex min-h-6 flex-wrap items-center gap-1.5">
+  <div ref="bar" class="flex shrink-0 flex-wrap items-center gap-x-1.5 gap-y-1 border-b px-3 py-[7px]">
+    <div class="flex min-h-7 flex-wrap items-center gap-x-1 gap-y-1.5">
       <TypeChip
         v-for="c in shownTypes"
         :key="c.ext"
@@ -199,12 +235,12 @@ function clearAll(e: Event) {
       <AddType @add="emit('addExtension', $event)" />
 
       <template v-if="changes.length">
-        <Separator orientation="vertical" class="mx-1 h-4 data-[orientation=vertical]:self-center" />
+        <Separator orientation="vertical" class="mx-0.5 h-4 data-[orientation=vertical]:self-center" />
         <TypeChip v-for="c in changes" :key="c.ext" :chip="c" @toggle="(hide) => emit('toggleExtension', c.ext, hide)" />
       </template>
     </div>
 
-    <div class="flex min-h-7 grow flex-wrap items-center gap-x-1 gap-y-1.5">
+    <div class="flex min-h-7 grow flex-wrap items-center gap-x-0.5 gap-y-1.5">
       <template v-if="presets.length">
         <div role="group" aria-label="Saved filters" :class="[TRACK, 'inline-flex max-w-full overflow-x-auto [scrollbar-width:none]']">
           <Button
@@ -246,7 +282,7 @@ function clearAll(e: Event) {
       <Separator
         v-if="presets.length && (chosenFolders.length || hiddenHere)"
         orientation="vertical"
-        class="mx-1 h-4 data-[orientation=vertical]:self-center"
+        class="mx-0.5 h-4 data-[orientation=vertical]:self-center"
       />
       <TypeChip v-for="c in chosenFolders" :key="c.ext" :chip="c" @toggle="(hide) => emit('toggleExtension', c.ext, hide)" />
       <Popover v-if="hiddenHere">
@@ -279,16 +315,16 @@ function clearAll(e: Event) {
         <Button
           variant="ghost"
           size="xs"
-          :class="[TOOL, 'text-foreground']"
-          title="Clear every filter and go back to the defaults"
+          :class="ICON_TOOL"
+          title="Reset: clear every filter and go back to the defaults"
           @click="emit('resetFilters')"
         >
-          <RotateCcw /> Reset
+          <RotateCcw /><span class="sr-only">Reset</span>
         </Button>
         <SaveView v-if="viewPatterns.length" :patterns="viewPatterns" @save="emit('saveView', $event)" />
       </template>
 
-      <div class="ml-auto flex flex-wrap items-center justify-end gap-x-1 gap-y-1.5">
+      <div class="ml-auto flex flex-wrap items-center justify-end gap-x-0.5 gap-y-1.5">
         <Button
           variant="ghost"
           size="icon-xs"
@@ -330,7 +366,7 @@ function clearAll(e: Event) {
           v-if="hiddenCount || showHidden"
           variant="ghost"
           size="xs"
-          :class="TOOL"
+          :class="ICON_TOOL"
           :aria-pressed="showHidden"
           :title="
             showHidden
@@ -340,31 +376,25 @@ function clearAll(e: Event) {
           @click="showHidden = !showHidden"
         >
           <Eye v-if="showHidden" /><EyeOff v-else />
-          <span class="@max-[1060px]:sr-only">{{ showHidden ? 'Showing hidden files' : 'Hidden files' }}</span>
-          {{ ' ' }}
+          <span class="sr-only">{{ showHidden ? 'Showing hidden files' : 'Hidden files' }}</span>
           <CountBadge :count="hiddenCount" :on="showHidden" />
         </Button>
         <Toggle
           v-model="reviewMode"
           size="sm"
           :class="[
-            TOOL,
-            'min-w-0 px-[11px] data-[state=off]:text-foreground data-[state=on]:text-foreground data-[state=on]:[&_svg]:text-success-fg',
+            ICON_TOOL,
+            'min-w-0 data-[state=off]:text-foreground data-[state=on]:text-foreground data-[state=on]:[&_svg]:text-success-fg',
           ]"
-          title="Files disappear from the list and the tree as soon as you mark them viewed"
+          title="Hide viewed: files disappear from the list and the tree as soon as you mark them viewed"
         >
-          <CheckCheck /> Hide viewed
+          <CheckCheck /><span class="sr-only">Hide viewed</span>
         </Toggle>
         <!-- The viewed list only matters while viewed files are hidden: it is the way back to one. -->
         <DropdownMenu v-if="reviewMode" @update:open="(open) => !open && (confirmClear = false)">
           <DropdownMenuTrigger as-child>
-            <Button
-              variant="ghost"
-              size="xs"
-              :class="[TOOL, 'text-foreground']"
-              title="Viewed files: mark all, restore one, restore all, or clear"
-            >
-              <History /><span class="@max-[1060px]:sr-only">Viewed</span> <CountBadge :count="viewedInView.length" /><ChevronDown />
+            <Button variant="ghost" size="xs" :class="ICON_TOOL" title="Viewed files: mark all, restore one, restore all, or clear">
+              <History /><span class="sr-only">Viewed</span> <CountBadge :count="viewedInView.length" /><ChevronDown />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" class="w-80">

@@ -19,6 +19,9 @@ const { chip } = defineProps<{
 const emit = defineEmits<{ toggle: [hide: boolean]; remove: [] }>()
 
 const isType = computed(() => !chip.ext.includes(':'))
+const isStatus = computed(() => chip.ext.startsWith('status:'))
+/** The icon of a kind of change says it, so its name is in the tooltip. */
+const named = computed(() => !isStatus.value || chip.state === 'exclude')
 /** A kind of change keeps the colour of its icon when it is chosen. The rest are ink. */
 const HUES: Record<string, string> = {
   'status:added': '[--hue:var(--add-fg)]',
@@ -33,12 +36,14 @@ const look = computed(() => {
 })
 const title = computed(() => {
   if (chip.ext === UPDATED_CHIP && !chip.state) return 'Changed since you viewed them, or new. Click to show only these'
-  const kind = chip.ext.startsWith(FOLDER_CHIP) ? 'folder' : 'type'
+  const [kind, it] = isStatus.value
+    ? [`${chip.label} files`, 'them']
+    : [chip.ext.startsWith(FOLDER_CHIP) ? 'this folder' : 'this type', 'it']
   return chip.state === 'include'
-    ? `Showing only this ${kind}. Click to undo`
+    ? `Showing only ${kind}. Click to undo`
     : chip.state === 'exclude'
       ? 'Always hidden. Click to show again'
-      : `Click to show only this ${kind}. Shift-click or right-click to always hide it`
+      : `Click to show only ${kind}. Shift-click or right-click to always hide ${it}`
 })
 </script>
 
@@ -61,7 +66,7 @@ const title = computed(() => {
         <Folder v-else-if="chip.ext.startsWith(FOLDER_CHIP)" class="size-3.5 text-muted-foreground" />
         <FileStatusIcon v-else :status="chip.ext.slice(7)" decorative class="size-3.5" />
       </template>
-      <span :class="chip.state === 'exclude' ? 'line-through' : ''">{{ chip.label }}</span>
+      <span :class="[chip.state === 'exclude' ? 'line-through' : '', named ? '' : 'sr-only']">{{ chip.label }}</span>
       <CountBadge :count="chip.count" :hued="chip.state === 'include'" />
     </Button>
     <Button v-if="chip.custom" variant="ghost" size="icon-xs" class="size-5" aria-label="Remove custom type" @click="emit('remove')">

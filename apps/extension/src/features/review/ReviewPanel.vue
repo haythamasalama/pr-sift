@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
-import { CheckCircle2, GitCommitHorizontal, Hourglass, KeyRound, RefreshCw, WifiOff, X } from '@lucide/vue'
+import { CheckCircle2, CircleX, GitCommitHorizontal, Hourglass, KeyRound, RefreshCw, WifiOff, X } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -34,8 +34,6 @@ import { fetchConversation, type Conversation, type Thread } from './conversatio
 import { POLL_DELAYS, pollState } from './mergeState'
 import { prStatus, type StatusAction } from '@pr-sift/core'
 import { deleteBranch, disableAutoMerge, fetchStatus, markReady, reopen, updateBranch, type StatusData } from './prStatus'
-import StatusBar from './StatusBar.vue'
-import { statusLink } from './statusLink'
 import { fileContextKey } from '../diff/fileContext'
 import { postReviewComment } from '../notes/review'
 import { DEFAULTS, getSettings, onSettingsChange, saveSetting, settingRef } from '../../lib/settings'
@@ -193,6 +191,8 @@ let detailsMissed = false
 const CONVERSATION_RETRIES = [3000, 10_000, 30_000]
 let conversationRetry = 0
 let conversationTimer = 0
+/** It would not load after every try, so nothing says any more that it is on its way. */
+const conversationMissed = shallowRef(false)
 
 // A failed reload keeps what was already shown: dropping it would hide the conflicts and who you are, so Approve would
 // turn on for your own pull request. It tries again a few times before giving up.
@@ -206,15 +206,21 @@ async function loadConversation() {
     statusPoll.kick()
   } catch {
     const delay = CONVERSATION_RETRIES[conversationRetry++]
-    if (delay !== undefined) conversationTimer = window.setTimeout(() => void loadConversation(), delay)
+    if (delay === undefined) conversationMissed.value = true
+    else conversationTimer = window.setTimeout(() => void loadConversation(), delay)
   }
 }
 
 // GitHub moves a pull request between states by itself (checks finish, a review lands, the base moves on and brings
 // conflicts), so its state is asked for again, quickly after a change and then once a minute while the tab is open.
 const statusData = shallowRef<StatusData | null>(null)
+const statusMissed = shallowRef(false)
 const statusPoll = pollState({
-  fetch: () => fetchStatus(pr),
+  fetch: () =>
+    fetchStatus(pr).catch((error: unknown) => {
+      statusMissed.value = true
+      throw error
+    }),
   onState: (data: StatusData) => {
     const before = statusData.value
     statusData.value = data
@@ -253,17 +259,31 @@ const mergeStatus = computed(() => {
   const data = statusData.value
   if (!tokenAvailable.value || !data) return null
   const author = info.value?.author?.toLowerCase()
+  const you = viewerLogin.value?.toLowerCase()
+  const { people, teams, yourTeam } = data.requested
   return prStatus({
     ...data,
     state: data.state ?? info.value?.state,
     base: info.value?.base,
     approvals: conversation.value?.reviews.approvals ?? 0,
     changesRequested: conversation.value?.reviews.changesRequested ?? 0,
-    isAuthor: !!author && viewerLogin.value?.toLowerCase() === author,
+    yourReview: yourTeam || (!!you && people.some((login) => login.toLowerCase() === you)),
+    waitingFor: people.length + teams,
+    isAuthor: !!author && you === author,
   })
 })
 
-async function onStatusAction(action: StatusAction, done: (error?: string) => void) {
+const ACTION_FAILED: Partial<Record<StatusAction, string>> = {
+  'update-branch': 'The branch was not updated.',
+  'ready-for-review': 'It is still a draft.',
+  'delete-branch': 'The branch was not deleted.',
+  reopen: 'It was not reopened.',
+  'disable-auto-merge': 'Auto-merge is still on.',
+}
+const actionError = shallowRef<{ title: string; text: string } | null>(null)
+
+async function onStatusAction(action: StatusAction, done: () => void) {
+  actionError.value = null
   const data = statusData.value
   const result =
     action === 'update-branch'
@@ -277,8 +297,9 @@ async function onStatusAction(action: StatusAction, done: (error?: string) => vo
             : action === 'disable-auto-merge' && data?.nodeId
               ? await disableAutoMerge(data.nodeId)
               : { ok: false as const, message: 'GitHub did not give PR Sift what this needs. Try it on GitHub.' }
-  done(result.ok ? undefined : result.message)
   if (result.ok) await statusPoll.now()
+  else actionError.value = { title: ACTION_FAILED[action] ?? 'It did not work.', text: result.message }
+  done()
 }
 
 // An approval sent from GitHub or another tab shows once you come back to this tab.
@@ -654,9 +675,10 @@ const ENDED = {
 const facts = computed<ReviewFacts>(() => {
   const { done, total } = filter.overallProgress.value
   const { title, head, state } = info.value ?? {}
-  const chip = mergeStatus.value?.chip
-  const now =
-    state && state !== 'open' ? ENDED[state] : chip && chip.kind !== 'checking' ? { label: chip.label, tone: chip.tone } : undefined
+  // A tab has room for one state, so it takes the one that most needs someone.
+  const known = mergeStatus.value?.pills.filter((pill) => pill.kind !== 'checking') ?? []
+  const worst = known.find((pill) => pill.tone === 'danger') ?? known.find((pill) => pill.tone === 'attention') ?? known[0]
+  const now = state && state !== 'open' ? ENDED[state] : worst && { label: worst.label, tone: worst.tone }
   return { ...(title ? { title } : {}), ...(head ? { branch: head } : {}), ...(now ? { state: now } : {}), done, total }
 })
 watch(
@@ -734,9 +756,14 @@ watch(
           :conversation="conversation"
           :commit-list="commitList"
           :status="mergeStatus"
+          :can-act="tokenAvailable"
+          :checking="tokenAvailable && !statusMissed"
+          :reading="tokenAvailable && !conversationMissed"
+          @act="onStatusAction"
         />
-        <div v-else-if="status === 'loading'" class="flex h-4 items-center gap-2">
-          <Skeleton class="h-2.5 w-14" /><Skeleton class="h-2.5 w-56" /><Skeleton class="h-2.5 w-16" />
+        <div v-else-if="status === 'loading'" class="flex h-[22px] items-center gap-2">
+          <Skeleton class="size-[15px] rounded-full" /><Skeleton class="h-[22px] w-28 rounded-full" />
+          <Skeleton class="h-[18px] w-52 rounded-md" /><Skeleton class="h-2.5 w-16" /><Skeleton class="h-2.5 w-20" />
         </div>
       </template>
       <template #notice>
@@ -772,20 +799,13 @@ watch(
       </template>
     </Toolbar>
 
-    <StatusBar
-      v-if="status === 'ready' && mergeStatus?.bar && !statusLink(mergeStatus.bar, pr)"
-      :bar="mergeStatus.bar"
-      :can-act="tokenAvailable"
-      @act="onStatusAction"
-    />
-
     <PrPanel
       v-if="panel && status === 'ready'"
       :tab="panel"
       :html="info?.descriptionHtml"
       :url="conversationUrl"
       :conversation="conversation"
-      @update:tab="panel = $event"
+      :reading="tokenAvailable && !conversationMissed"
       @close="panel = null"
       @jump="goToThread"
     />
@@ -794,7 +814,6 @@ watch(
       v-if="status === 'ready'"
       v-model:show-hidden="filter.showHidden.value"
       v-model:diff-mode="diffMode"
-      :class="panel || (mergeStatus?.bar && !statusLink(mergeStatus.bar, pr)) ? 'pt-2' : ''"
       :split-disabled="narrow"
       :review-mode="filter.reviewMode.value"
       :hidden-count="filter.hiddenCount.value"
@@ -843,6 +862,14 @@ watch(
     <NoticeBar v-if="actionNote">
       <template #icon><CheckCircle2 class="text-success-fg" /></template>
       {{ actionNote }}
+    </NoticeBar>
+
+    <NoticeBar v-if="actionError" :title="actionError.title" tone="text-destructive">
+      <template #icon><CircleX /></template>
+      {{ actionError.text }}
+      <template #actions>
+        <Button variant="ghost" size="icon-xs" aria-label="Hide" title="Hide" @click="actionError = null"><X /></Button>
+      </template>
     </NoticeBar>
 
     <NoticeBar v-if="!online && status === 'ready'" title="No internet connection">

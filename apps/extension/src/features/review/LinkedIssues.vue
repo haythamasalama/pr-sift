@@ -2,8 +2,10 @@
 import { computed, onMounted, shallowRef } from 'vue'
 import { CircleCheck, CircleDot, ExternalLink } from '@lucide/vue'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import CountBadge from '@/components/CountBadge.vue'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { PrRef } from '../../lib/types'
+import { READ } from './readButton'
 import { fetchLinkedIssues, type LinkedIssue } from './linkedIssues'
 
 const { pr } = defineProps<{ pr: PrRef }>()
@@ -36,14 +38,16 @@ onMounted(async () => {
 <template>
   <Popover v-if="issues.length">
     <PopoverTrigger as-child>
-      <button type="button" class="inline-flex shrink-0 items-center gap-1.5 hover:text-foreground" :title="label" :aria-label="label">
-        <CircleCheck v-if="allClosed" class="size-[13px] text-merged" />
-        <CircleDot v-else class="size-[13px] text-success-fg" />
+      <button type="button" :class="[READ, 'data-[state=open]:text-foreground']" :title="label" :aria-label="label">
+        <CircleCheck v-if="allClosed" /><CircleDot v-else />
         <template v-if="single"
-          ><span class="hidden text-muted-foreground xl:inline">{{ single.state === 'CLOSED' ? 'Closed' : 'Closes' }}</span
+          ><span class="@max-[930px]/meta:sr-only">{{ single.state === 'CLOSED' ? 'Closed' : 'Closes' }}</span
           >#{{ single.number }}</template
         >
-        <template v-else>{{ issues.length }} issues</template>
+        <template v-else
+          ><span class="@max-[930px]/meta:sr-only">Issues</span>
+          <CountBadge :count="issues.length" class="h-[15px]! min-w-4! px-[5px]! text-[10px]!"
+        /></template>
       </button>
     </PopoverTrigger>
     <PopoverContent align="start" class="w-96 gap-1 p-2">

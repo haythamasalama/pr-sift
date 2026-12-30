@@ -1,67 +1,52 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
-import {
-  ArrowRight,
-  Check,
-  ChevronDown,
-  ExternalLink,
-  FileText,
-  GitBranch,
-  GitMerge,
-  GitPullRequest,
-  GitPullRequestClosed,
-  GitPullRequestDraft,
-  MessageSquare,
-} from '@lucide/vue'
-import type { PrStatus, StatusTone } from '@pr-sift/core'
+import { ArrowRight, Check, ChevronDown, FileText, GitBranch, GitCommitHorizontal, MessageSquare } from '@lucide/vue'
+import { statePill, type PrStatus, type StatusAction } from '@pr-sift/core'
 import CountBadge from '@/components/CountBadge.vue'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { PrInfo, PrRef } from '../../lib/types'
 import LinkedIssues from './LinkedIssues.vue'
 import CommitsMenu from './CommitsMenu.vue'
+import StatePill from './StatePill.vue'
+import { READ, READ_OPEN } from './readButton'
 import type { CommitRange, PrCommit } from './commits'
 import type { Conversation } from './conversation'
-import { statusLink } from './statusLink'
 
+/** The line under the title: who, where it stands, from which branch into which, and what there is to read. */
 const {
   info,
   conversation,
   pr,
   commitList = [],
   status = null,
+  canAct = false,
+  checking = false,
+  reading = false,
 } = defineProps<{
   info: PrInfo | null
   conversation: Conversation | null
   pr?: PrRef
   commitList?: PrCommit[]
   status?: PrStatus | null
+  canAct?: boolean
+  /** Its state is on its way from GitHub. */
+  checking?: boolean
+  /** Its comments are on their way from GitHub. */
+  reading?: boolean
 }>()
 const range = defineModel<CommitRange | null>('range', { default: null })
 const panel = defineModel<'description' | 'conversation' | null>('panel', { default: null })
+const emit = defineEmits<{ act: [action: StatusAction, done: () => void] }>()
 const toggle = (tab: 'description' | 'conversation') => (panel.value = panel.value === tab ? null : tab)
 
-const STATES = {
-  open: { label: 'Open', icon: GitPullRequest, tone: 'text-success-fg' },
-  draft: { label: 'Draft', icon: GitPullRequestDraft, tone: 'font-medium text-attention' },
-  merged: { label: 'Merged', icon: GitMerge, tone: 'text-merged' },
-  closed: { label: 'Closed', icon: GitPullRequestClosed, tone: 'text-destructive' },
-}
-
-const TEXT: Record<StatusTone, string> = {
-  danger: 'text-destructive',
-  attention: 'text-attention',
-  success: 'text-success-fg',
-  muted: 'text-muted-foreground',
-  merged: 'text-merged',
-}
-const DOT: Record<StatusTone, string> = {
-  danger: 'bg-destructive',
-  attention: 'bg-attention',
-  success: 'bg-success-fg',
-  muted: 'bg-muted-foreground',
-  merged: 'bg-merged',
-}
+const CHECKING = { kind: 'checking', tone: 'muted', label: 'Checking', hint: '' } as const
+// Merged, closed and draft are known at once. Open says too little to stand in for what GitHub is about to say.
+const pills = computed(() => {
+  if (status) return status.pills
+  if (!info?.state) return []
+  return [checking && info.state === 'open' ? CHECKING : statePill(info.state)]
+})
 
 const copied = shallowRef('')
 let copiedTimer = 0
@@ -73,9 +58,12 @@ async function copyBranch(branch: string) {
   copiedTimer = window.setTimeout(() => (copied.value = ''), 1500)
 }
 
-// What stands in the way already says that it is open.
-const state = computed(() => (info?.state && !(info.state === 'open' && status?.chip) ? STATES[info.state] : null))
-const link = computed(() => (pr ? statusLink(status?.bar, pr) : null))
+function act(action: StatusAction, done: () => void) {
+  if (action !== 'see-comments') return emit('act', action, done)
+  panel.value = 'conversation'
+  done()
+}
+
 const commits = computed(() =>
   info?.commits === undefined || commitList.length ? '' : `${info.commits} commit${info.commits === 1 ? '' : 's'}`,
 )
@@ -83,85 +71,77 @@ const comments = computed(() => (conversation?.conversation ?? 0) + (conversatio
 const commentsTitle = computed(() =>
   conversation
     ? `${comments.value} comments: ${conversation.conversation} in the conversation, ${conversation.code} on the code. Show them here.`
-    : '',
+    : 'Show the comments here',
 )
+// Without a token the comments can't be read, and the panel they open in says what to do about it.
+const hasComments = computed(() => !!conversation || reading || !canAct)
 </script>
 
 <template>
-  <!-- Who wrote it and the count of commits give way first, so the branch keeps a name that can be read. -->
-  <div
-    class="@container/meta flex min-w-0 items-center gap-3 overflow-hidden text-xs leading-[18px] whitespace-nowrap text-muted-foreground"
-  >
-    <span v-if="info?.author" class="hidden min-w-0 shrink-0 items-center gap-1.5 @min-[560px]/meta:flex">
-      <Avatar class="size-4">
-        <AvatarImage v-if="info.authorAvatar" :src="info.authorAvatar" alt="" />
-        <AvatarFallback class="text-[8px] uppercase">{{ info.author.slice(0, 1) }}</AvatarFallback>
-      </Avatar>
-      {{ info.author }}
-    </span>
-    <span v-if="info?.base && info.head" class="hidden min-w-0 items-center gap-1.5 @min-[380px]/meta:flex">
-      <GitBranch class="size-[13px] shrink-0 text-branch" />
-      <template v-for="(branch, i) in [info.head, info.base]" :key="i">
-        <ArrowRight v-if="i" class="size-3.5 shrink-0 text-foreground" aria-label="into" />
+  <!-- When there is no room for everything, words go before icons, and a long branch name is cut before anything is lost. -->
+  <div class="@container/meta">
+    <div class="flex min-h-[22px] flex-wrap items-center gap-x-2 gap-y-1 text-[11px] whitespace-nowrap @min-[720px]/meta:flex-nowrap">
+      <span v-if="info?.author" class="inline-flex shrink-0 items-center gap-[5px] text-muted-foreground" :title="info.author">
+        <Avatar class="size-[15px]">
+          <AvatarImage v-if="info.authorAvatar" :src="info.authorAvatar" alt="" />
+          <AvatarFallback class="text-[8px] uppercase">{{ info.author.slice(0, 1) }}</AvatarFallback>
+        </Avatar>
+        <span class="@max-[930px]/meta:sr-only">{{ info.author }}</span>
+      </span>
+
+      <StatePill v-for="pill in pills" :key="pill.kind" :pill="pill" :pr="pr" :can-act="canAct" @act="act" />
+
+      <span v-if="info?.base && info.head" class="inline-flex min-w-[150px] items-center gap-1.5 font-mono text-[10.5px] leading-[14px]">
+        <GitBranch class="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <template v-for="(branch, i) in [info.head, info.base]" :key="i">
+          <ArrowRight v-if="i" class="size-3 shrink-0 text-muted-foreground" aria-label="into" />
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 rounded-[min(var(--radius),6px)] bg-[color-mix(in_srgb,var(--branch)_9%,var(--background))] px-1.5 py-0.5 font-medium text-branch underline-offset-[3px] hover:underline"
+            :class="i ? 'max-w-[45%] shrink-0' : 'min-w-0'"
+            :title="copied === branch ? 'Copied' : `${branch} · click to copy the name`"
+            :aria-label="`Copy ${branch}`"
+            @click="copyBranch(branch)"
+          >
+            <span class="truncate">{{ branch }}</span><Check v-if="copied === branch" class="size-3 shrink-0 text-success-fg" />
+          </button>
+        </template>
+      </span>
+
+      <div class="flex shrink-0 items-center @min-[720px]/meta:ml-1">
+        <span v-if="commits" class="inline-flex items-center gap-[5px] px-[7px] text-muted-foreground">
+          <GitCommitHorizontal class="size-3 shrink-0" />{{ commits }}
+        </span>
+        <CommitsMenu v-if="commitList.length" v-model="range" :commits="commitList" />
+        <LinkedIssues v-if="pr" :key="`${pr.owner}/${pr.repo}#${pr.number}`" :pr="pr" />
         <button
+          v-if="hasComments"
           type="button"
-          class="inline-flex h-[18px] min-w-0 items-center gap-1 rounded-[min(var(--radius),5px)] border border-(--chip) bg-background px-1.5 font-mono text-[11px] font-medium hover:bg-accent"
-          :class="i ? 'shrink-0 text-foreground' : 'text-branch'"
-          :title="copied === branch ? 'Copied' : `${branch} · click to copy the name`"
-          :aria-label="`Copy ${branch}`"
-          @click="copyBranch(branch)"
+          :class="[READ, panel === 'conversation' ? READ_OPEN : '']"
+          :aria-expanded="panel === 'conversation'"
+          :title="commentsTitle"
+          :aria-label="commentsTitle"
+          @click="toggle('conversation')"
         >
-          <span class="truncate">{{ branch }}</span><Check v-if="copied === branch" class="size-3 shrink-0 text-success-fg" />
+          <MessageSquare /><span class="@max-[930px]/meta:sr-only">Comments</span>
+          <CountBadge v-if="conversation" :count="comments" class="h-[15px]! min-w-4! px-[5px]! text-[10px]!" />
+          <Skeleton v-else-if="reading" class="h-[15px] w-4 rounded-full" />
         </button>
-      </template>
-    </span>
-    <span v-if="state" class="inline-flex shrink-0 items-center gap-1.5" :class="state.tone">
-      <component :is="state.icon" class="size-[13px]" />{{ state.label }}
-    </span>
-    <Skeleton v-if="status?.chip?.kind === 'checking'" class="h-2.5 w-20 shrink-0" aria-label="Checking the merge status" />
-    <a
-      v-else-if="status?.chip && link"
-      :href="link.href"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="inline-flex shrink-0 items-center gap-1.5 no-underline underline-offset-2 hover:underline"
-      :class="TEXT[status.chip.tone]"
-      :title="[status.bar?.title, status.bar?.detail, link.label].filter(Boolean).join(' ')"
-      ><span class="size-[7px] rounded-full" :class="DOT[status.chip.tone]" />{{ status.chip.label
-      }}<ExternalLink class="size-3 shrink-0" aria-hidden="true"
-    /></a>
-    <span
-      v-else-if="status?.chip"
-      class="inline-flex shrink-0 items-center gap-1.5"
-      :class="TEXT[status.chip.tone]"
-      :title="status.mergeBlocked ? `Can’t merge: ${status.mergeBlocked}` : status.chip.label"
-      ><span class="size-[7px] rounded-full" :class="DOT[status.chip.tone]" />{{ status.chip.label }}</span
-    >
-    <span v-if="commits" class="hidden shrink-0 @min-[640px]/meta:inline">{{ commits }}</span>
-    <CommitsMenu v-if="commitList.length" v-model="range" :commits="commitList" />
-    <LinkedIssues v-if="pr" :key="`${pr.owner}/${pr.repo}#${pr.number}`" :pr="pr" />
-    <button
-      v-if="conversation"
-      type="button"
-      class="inline-flex shrink-0 items-center gap-1.5 hover:text-foreground"
-      :class="panel === 'conversation' ? 'text-foreground' : ''"
-      :aria-expanded="panel === 'conversation'"
-      :title="commentsTitle"
-      :aria-label="commentsTitle"
-      @click="toggle('conversation')"
-    >
-      <MessageSquare class="size-[13px]" /><CountBadge :count="comments" />
-    </button>
-    <button
-      type="button"
-      class="inline-flex shrink-0 items-center gap-1.5 hover:text-foreground"
-      :class="panel === 'description' ? 'text-foreground' : ''"
-      :aria-expanded="panel === 'description'"
-      title="Show the pull request description"
-      @click="toggle('description')"
-    >
-      <FileText class="size-[13px]" />Description
-      <ChevronDown class="size-3 transition-transform" :class="panel === 'description' ? 'rotate-180' : ''" />
-    </button>
+        <button
+          v-if="info?.descriptionHtml?.trim()"
+          type="button"
+          :class="[READ, panel === 'description' ? READ_OPEN : '']"
+          :aria-expanded="panel === 'description'"
+          title="Show the pull request description"
+          @click="toggle('description')"
+        >
+          <FileText /><span class="@max-[930px]/meta:sr-only">Description</span>
+          <ChevronDown class="transition-transform" :class="panel === 'description' ? 'rotate-180' : ''" />
+        </button>
+        <span v-else-if="info" class="inline-flex items-center gap-[5px] px-[7px] text-muted-foreground" title="No description">
+          <FileText class="size-3 shrink-0" /><span class="@max-[930px]/meta:sr-only">No description</span>
+        </span>
+      </div>
+    </div>
   </div>
 </template>
