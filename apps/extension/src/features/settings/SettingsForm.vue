@@ -10,9 +10,7 @@ import { FieldLabel } from '@/components/ui/field'
 import { Switch } from '@/components/ui/switch'
 import GithubMark from '../../components/GithubMark.vue'
 import type { PrFile, ThemeMode } from '../../lib/types'
-import CodeThemeDots from '../appearance/CodeThemeDots.vue'
-import ThemeSwatch from '../appearance/ThemeSwatch.vue'
-import { CODE_THEMES, THEME_STYLES, useAppearance } from '../appearance/useAppearance'
+import { useAppearance } from '../appearance/useAppearance'
 import { DEFAULTS } from '../../lib/settings'
 import AboutSection from './AboutSection.vue'
 import AssistantSection from './AssistantSection.vue'
@@ -25,7 +23,6 @@ import SettingsGroup from './SettingsGroup.vue'
 import SettingsRow from './SettingsRow.vue'
 import SettingsSection from './SettingsSection.vue'
 import SizeRows from './SizeRows.vue'
-import ChoiceGrid from './ChoiceGrid.vue'
 import CodeThemeSelect from './CodeThemeSelect.vue'
 import SegmentedControl from './SegmentedControl.vue'
 import ThemeSelect from './ThemeSelect.vue'
@@ -208,41 +205,27 @@ defineExpose({ scrollToSection })
           @update:model-value="setTheme"
         />
       </SettingsRow>
-      <!-- The page has the room to show every theme and colour at once. In the review they are menus. -->
-      <template v-if="page">
-        <SettingsGroup id="style" title="Theme">
-          <ChoiceGrid :model-value="themeStyle" :options="THEME_STYLES" label="Theme" @update:model-value="setThemeStyle">
-            <template #sample="{ value }"><ThemeSwatch :name="value" :dark="dark" /></template>
-          </ChoiceGrid>
-        </SettingsGroup>
-        <SettingsGroup id="code-colors" title="Code colors">
-          <ChoiceGrid :model-value="codeTheme" :options="CODE_THEMES" label="Code colors" @update:model-value="setCodeTheme">
-            <template #sample="{ value }"><CodeThemeDots :name="value" /></template>
-          </ChoiceGrid>
-        </SettingsGroup>
-        <SettingsGroup id="size" title="Size">
-          <SizeRows
-            :indent="settings.treeIndent"
-            :guides="settings.treeGuides"
-            @update:indent="(v) => update('treeIndent', v)"
-            @update:guides="(v) => update('treeGuides', v)"
-          />
-        </SettingsGroup>
-      </template>
-      <template v-else>
-        <SettingsRow id="settings-section-style" data-section="style" label="Theme">
-          <ThemeSelect :model-value="themeStyle" :dark="dark" @update:model-value="setThemeStyle" />
-        </SettingsRow>
-        <SettingsRow id="settings-section-code-colors" data-section="code-colors" label="Code colors">
-          <CodeThemeSelect :model-value="codeTheme" :dark="dark" @update:model-value="setCodeTheme" />
-        </SettingsRow>
+      <SettingsRow id="settings-section-style" data-section="style" label="Theme">
+        <ThemeSelect :model-value="themeStyle" :dark="dark" @update:model-value="setThemeStyle" />
+      </SettingsRow>
+      <SettingsRow id="settings-section-code-colors" data-section="code-colors" label="Code colors">
+        <CodeThemeSelect :model-value="codeTheme" @update:model-value="setCodeTheme" />
+      </SettingsRow>
+      <SettingsGroup v-if="page" id="size" title="Size">
         <SizeRows
           :indent="settings.treeIndent"
           :guides="settings.treeGuides"
           @update:indent="(v) => update('treeIndent', v)"
           @update:guides="(v) => update('treeGuides', v)"
         />
-      </template>
+      </SettingsGroup>
+      <SizeRows
+        v-else
+        :indent="settings.treeIndent"
+        :guides="settings.treeGuides"
+        @update:indent="(v) => update('treeIndent', v)"
+        @update:guides="(v) => update('treeGuides', v)"
+      />
       <div class="flex flex-col gap-2 pt-5 pb-1">
         <slot name="look" :indent="settings.treeIndent" :guides="settings.treeGuides">
           <LookPreview class="rounded-lg border" :indent="settings.treeIndent" :guides="settings.treeGuides" />

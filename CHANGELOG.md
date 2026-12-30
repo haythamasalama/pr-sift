@@ -29,8 +29,8 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Appearance: PR Sift's own theme is the default for new installs. If you already use PR Sift, your theme stays as it is.
 - Review: PR Sift shows right after it is installed on the GitHub tabs that were already open.
 - Settings: A new look for the settings page, the same as the welcome and What's new. It shows one part at a time: General,
-  Appearance, Filters, MCP and About. Appearance shows every theme and code color at once, with the sizes in a part of
-  their own. Each saved filter is one line until you press it, and About keeps only what matters.
+  Appearance, Filters, MCP and About. Appearance keeps the sizes in a part of their own, above a sample that changes with
+  what you pick. Each saved filter is one line until you press it, and About keeps only what matters.
 - Settings: What the review itself lets you change, such as the diff view or the merge method, is no longer repeated.
 
 ## 1.10.1 - 2026-12-30

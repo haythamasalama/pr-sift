@@ -55,7 +55,7 @@ updates) and `apps/extension/src/background` (network), so everything else can b
   GitHub tabs that are already open, because Chrome only does so for pages opened later. Nothing opens by itself after that.
   `toolbar.ts` is a press on the toolbar icon, which has no menu: it always opens the settings.
 - `options/` is the settings page around `features/settings/SettingsForm.vue`, which the review shows too. The page adds its
-  own look (`settingsPage.css`), shows every theme and code colour at once, and keeps PR Sift's own colours whatever theme is picked. `welcome/` and `whats-new/` are
+  own look (`settingsPage.css`) and keeps PR Sift's own colours whatever theme is picked. `welcome/` and `whats-new/` are
   the same around `features/welcome` and `features/news/NewsPage.vue`. `vite.pages.config.ts` builds the three together.
   They share `lib/ownPage.css`, `components/OwnPageTop.vue` and the clips, and the review asks the service worker to open them (`openPage` in `lib/extension.ts`).
 - `features/` holds one folder per feature. A feature owns its components, state (`use*.ts`) and tests:

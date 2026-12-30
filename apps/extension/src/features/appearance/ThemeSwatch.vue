@@ -8,7 +8,7 @@ const { name, dark } = defineProps<{ name: ThemeStyle; dark: boolean }>()
 
 <template>
   <span
-    class="ps-root flex h-8 w-[72px] shrink-0 items-center overflow-hidden rounded-[min(var(--radius),7px)] border border-input bg-background text-xs leading-none font-medium text-foreground"
+    class="ps-root flex h-6 w-14 shrink-0 items-center overflow-hidden rounded-[min(var(--radius),7px)] border border-input bg-background text-[11px] leading-none font-medium text-foreground"
     style="z-index: auto"
     :class="{ dark }"
     v-bind="themeAttrs(name)"
