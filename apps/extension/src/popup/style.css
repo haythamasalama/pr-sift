@@ -16,7 +16,6 @@
   --word: #0a0a0a;
   --soft: #4a4a4a;
   --raised: #f3f3f3;
-  --raised-hover: #e8e8e8;
   --ink: #0a0a0a;
   --ink-hover: #363636;
   --on-ink: #ffffff;
@@ -30,7 +29,6 @@
     --word: #f5f5f5;
     --soft: #bdbdbd;
     --raised: #2a2a2a;
-    --raised-hover: #363636;
     --ink: #f5f5f5;
     --ink-hover: #ffffff;
     --on-ink: #0a0a0a;
@@ -72,15 +70,15 @@ button:focus-visible {
 .menu {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  width: 320px;
-  padding: 14px;
+  gap: 6px;
+  width: 288px;
+  padding: 12px 12px 8px;
 }
-.menu-head {
+header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 4px 6px 2px;
+  padding: 0 0 4px 2px;
 }
 .menu-brand {
   display: flex;
@@ -95,10 +93,22 @@ button:focus-visible {
   width: 28px;
   height: 28px;
 }
-.menu-head small {
+.menu-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-right: -4px;
+  border-radius: 10px;
   color: var(--soft);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
+}
+.menu-icon:hover {
+  background: var(--raised);
+  color: var(--word);
+}
+.menu-icon svg {
+  width: 20px;
+  height: 20px;
 }
 .fill-logo-tile {
   fill: var(--color-logo-tile);
@@ -108,32 +118,26 @@ button:focus-visible {
 }
 
 .menu-main,
-.menu-second,
 .menu-row {
   height: 44px;
   border-radius: 12px;
-  background: var(--raised);
-}
-.menu-main,
-.menu-second {
-  font-weight: 600;
 }
 .menu-main {
   background: var(--ink);
   color: var(--on-ink);
+  font-weight: 600;
 }
 .menu-main:hover {
   background: var(--ink-hover);
 }
-.menu-second:hover,
 .menu-row:hover {
-  background: var(--raised-hover);
+  background: var(--raised);
 }
 .menu-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 12px 0 14px;
+  padding: 0 10px;
 }
 .menu-row b {
   font-weight: 600;
@@ -164,25 +168,7 @@ button:focus-visible {
   transform: translateX(14px);
 }
 
-/* The same words as in the bar. */
-nav {
-  display: flex;
-  justify-content: space-between;
-  margin: 2px -3px -4px;
-}
-nav button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 9px;
-  border-radius: 9px;
-  white-space: nowrap;
-}
-nav button:hover {
-  background: var(--raised);
-}
-nav i {
+.menu-row i {
   padding: 0 6px;
   border-radius: 9px;
   background: #ffd04a;

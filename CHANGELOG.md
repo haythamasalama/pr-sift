@@ -8,14 +8,14 @@ goes under `## Unreleased` until the next release moves it under its version and
 ### Added
 
 - Review: **What's new** opens a page that shows the newest version in short clips and says where to find each thing. A
-  changelog beside it has every version in plain words. It is always in the review's top bar, in the menu of the toolbar
-  icon and in settings.
+  changelog beside it has every version in plain words. It is always in the review's top bar and in settings, and in the
+  menu of the toolbar icon while there is something new.
 - Review: After an update you can't miss what it brought. The PR Sift button says **New** and explains it in a small card,
   once, and the top bar keeps it marked until you read it. An update that only fixes something stays silent.
 - Review: **MCP** in the top bar opens the page that connects your AI.
 - Review: After you have pressed the PR Sift button twice, resting the pointer on it offers to open PR Sift automatically.
-- Settings: The PR Sift icon in the browser's toolbar opens a small menu. It holds the review of the page you are on, your
-  pull requests, the website, what's new and settings.
+- Settings: The PR Sift icon in the browser's toolbar opens a small menu: one button for the review of the page you are on,
+  or for your pull requests anywhere else, a switch for Open automatically, and settings.
 - Settings: One-click filter examples for JavaScript, Python, PHP, Go and Java.
 - Settings: A welcome opens once, right after PR Sift is installed. Six short steps, with clips of the real review, show
   what it does and where to press. The last one lets you pick your look and leads to your pull requests or a sample one.

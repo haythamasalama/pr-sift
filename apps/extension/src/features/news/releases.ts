@@ -54,7 +54,7 @@ export const RELEASES: readonly Release[] = [
     clip: { id: 'menu', field: 'pink' },
     items: [
       { icon: McpMark, name: 'Ask your AI', text: 'MCP in the top bar opens the page that connects it.' },
-      { icon: PanelTop, name: 'Toolbar menu', text: 'The PR Sift icon holds your pull requests, what’s new and settings.' },
+      { icon: PanelTop, name: 'Toolbar menu', text: 'The PR Sift icon opens the review, with settings beside it.' },
       { icon: Zap, name: 'Open automatically', text: 'Rest the pointer on the PR Sift button to turn it on.' },
       { icon: Hand, name: 'A welcome', text: 'Six short steps after you install. Settings opens it again.' },
       { icon: Braces, name: 'Filters for your language', text: 'One-click examples for JavaScript, Python, PHP, Go and Java.' },

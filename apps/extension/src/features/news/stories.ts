@@ -39,7 +39,7 @@ export const STORIES: readonly Story[] = [
         field: 'pink',
         title: 'A menu in your toolbar',
         text: [
-          'Press the PR Sift icon beside the address bar. Your pull requests, what’s new and settings are one press away.',
+          'Press the PR Sift icon beside the address bar. It opens the review, with settings beside it.',
           'Can’t see the icon? Open the puzzle and pin it.',
         ],
         where: 'The PR Sift icon in your browser',

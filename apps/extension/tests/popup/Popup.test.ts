@@ -1,6 +1,6 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PULLS_URL, SAMPLE_PR_URL, WEBSITE_URL } from '../../src/lib/links'
+import { PULLS_URL, WEBSITE_URL } from '../../src/lib/links'
 import { openInTab, pageKind } from '../../src/popup/pageAction'
 import Popup from '../../src/popup/Popup.vue'
 import { installChrome } from '../helpers/chrome'
@@ -33,19 +33,20 @@ async function mountPopup(url?: string, stored: Record<string, unknown> = {}) {
 }
 
 describe('toolbar menu', () => {
-  it('leads to your pull requests when the page is not one', async () => {
-    const { wrapper, press, chrome, sent } = await mountPopup('https://example.com/', { start: { fresh: true, opens: 0 } })
-    expect(wrapper.findAll('button').filter((b) => b.text().includes('Your pull requests'))).toHaveLength(1)
+  it('has one button, one switch and the settings, and leads to your pull requests from any other page', async () => {
+    const { wrapper, chrome, sent } = await mountPopup('https://example.com/')
+    expect(wrapper.findAll('button').map((b) => b.text() || b.attributes('aria-label'))).toEqual([
+      'PR Sift',
+      'Settings',
+      'Your pull requests',
+      'Open automatically',
+    ])
     await wrapper.find('.menu-main').trigger('click')
-    await press('Try a sample pull request')
-    await press('Welcome')
-    expect(sent).toContainEqual({ type: 'page', page: 'welcome' })
-    expect(chrome.tabs.create.mock.calls.map(([tab]) => tab.url)).toEqual([PULLS_URL, SAMPLE_PR_URL])
-  })
-
-  it('drops the sample once PR Sift was opened', async () => {
-    const { wrapper } = await mountPopup(undefined, { start: { fresh: true, opens: 1 } })
-    expect(wrapper.text()).not.toContain('sample')
+    await wrapper.find('.menu-brand').trigger('click')
+    await wrapper.find('[aria-label="Settings"]').trigger('click')
+    await flushPromises()
+    expect(chrome.tabs.create.mock.calls.map(([tab]) => tab.url)).toEqual([PULLS_URL, WEBSITE_URL])
+    expect(sent).toContainEqual({ type: 'options', section: undefined })
   })
 
   it('opens the review of the page behind it', async () => {
@@ -57,17 +58,6 @@ describe('toolbar menu', () => {
     expect(chrome.tabs.reload).not.toHaveBeenCalled()
   })
 
-  it('leads to the pages of PR Sift, and from its name to the website', async () => {
-    const { wrapper, press, chrome, sent } = await mountPopup()
-    expect(wrapper.findAll('nav button').map((b) => b.text())).toEqual(['Welcome', 'What’s new', 'Settings'])
-    await wrapper.find('.menu-brand').trigger('click')
-    await press('What’s new')
-    await press('Settings')
-    expect(chrome.tabs.create.mock.calls.map(([tab]) => tab.url)).toEqual([WEBSITE_URL])
-    expect(sent).toContainEqual({ type: 'page', page: 'whats-new' })
-    expect(sent).toContainEqual({ type: 'options', section: undefined })
-  })
-
   it('switches the automatic opening', async () => {
     const { wrapper, press, store } = await mountPopup()
     await press('Open automatically')
@@ -75,9 +65,11 @@ describe('toolbar menu', () => {
     expect(wrapper.find('[role="switch"]').attributes('aria-checked')).toBe('true')
   })
 
-  it('marks What’s new while there is something the person has not seen', async () => {
-    const { wrapper } = await mountPopup(undefined, { newsFrom: '1.10.1' })
-    expect(wrapper.findAll('nav button').map((b) => b.text())).toEqual(['Welcome', 'What’s new New', 'Settings'])
+  it('shows What’s new only while there is something the person has not seen', async () => {
+    const { wrapper, press, sent } = await mountPopup(undefined, { newsFrom: '1.10.1' })
+    expect(wrapper.findAll('.menu-row').map((b) => b.text())).toEqual(['Open automatically', 'What’s new New'])
+    await press('What’s new')
+    expect(sent).toContainEqual({ type: 'page', page: 'whats-new' })
   })
 })
 
