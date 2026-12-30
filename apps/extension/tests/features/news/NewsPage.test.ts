@@ -36,7 +36,7 @@ describe('What’s new page', () => {
     expect(wrapper.findAll('.log-release')).toHaveLength(RELEASES.length)
     const mine = wrapper.find('[id="v1.10.0"]')
     expect(mine.find('.log-when').text()).toBe('1.10.0 December 30 You have this one')
-    expect(wrapper.findAll('.log-when b')).toHaveLength(1)
+    expect(wrapper.findAll('.log-when i')).toHaveLength(1)
   })
 
   it('goes from one to the other by its address', async () => {

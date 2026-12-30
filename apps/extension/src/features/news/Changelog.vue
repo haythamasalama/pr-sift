@@ -1,15 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
 import { parseChangelog } from '@pr-sift/core'
 import changelog from '../../../../../CHANGELOG.md?raw'
 import ClipStage from '../../components/ClipStage.vue'
 import { currentVersion } from '../../lib/updates'
-import { RELEASES } from './releases'
+import { RELEASES, type Release } from './releases'
 
 defineProps<{ dark: boolean }>()
 
 const RELEASES_PAGE = 'https://github.com/haythamasalama/pr-sift/releases'
-/** A version with less than this is a fix or two, and takes one row. */
 const WORTH_A_SECTION = 3
 
 const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en', { timeZone: 'UTC', ...options })
@@ -20,65 +18,62 @@ const current = currentVersion()
 const dates = new Map(parseChangelog(changelog).map((release) => [release.version, release.date]))
 const newestDate = [...dates.values()].find(Boolean)!
 
-const months = computed(() => {
-  const groups: { id: string; name: string; year: string; releases: ((typeof RELEASES)[number] & { day: string; big: boolean })[] }[] = []
-  for (const release of RELEASES) {
-    const date = dates.get(release.version)
-    // Not released yet: it stands with the newest ones.
-    const at = date || newestDate
-    const id = at.slice(0, 7)
-    if (groups.at(-1)?.id !== id) groups.push({ id, name: monthName.format(new Date(at)), year: at.slice(0, 4), releases: [] })
-    groups.at(-1)!.releases.push({
-      ...release,
-      day: date ? day.format(new Date(date)) : 'This update',
-      big: release.items.length >= WORTH_A_SECTION,
-    })
-  }
-  return groups
-})
-
-const body = useTemplateRef<HTMLElement>('body')
-const shown = shallowRef(months.value[0]!.id)
-function follow() {
-  const passed = [...(body.value?.querySelectorAll<HTMLElement>('[data-month]') ?? [])].filter((m) => m.getBoundingClientRect().top < 200)
-  shown.value = passed.at(-1)?.dataset.month ?? months.value[0]!.id
+type Dated = Release & { day: string }
+// What is worth a look comes first in its month, and the fixes of that month share one quiet list under it.
+const months: { id: string; name: string; year: string; big: Dated[]; small: Dated[] }[] = []
+for (const release of RELEASES) {
+  const date = dates.get(release.version)
+  // Not released yet: it stands with the newest ones.
+  const at = date || newestDate
+  const id = at.slice(0, 7)
+  if (months.at(-1)?.id !== id) months.push({ id, name: monthName.format(new Date(at)), year: at.slice(0, 4), big: [], small: [] })
+  const month = months.at(-1)!
+  const dated = { ...release, day: date ? day.format(new Date(date)) : 'This update' }
+  ;(release.items.length >= WORTH_A_SECTION ? month.big : month.small).push(dated)
 }
-// The page's address already says which page it is, so a month is scrolled to and not linked.
-const jump = (id: string) => body.value?.querySelector(`[data-month="${id}"]`)?.scrollIntoView({ behavior: 'smooth' })
-onMounted(() => window.addEventListener('scroll', follow, { passive: true }))
-onBeforeUnmount(() => window.removeEventListener('scroll', follow))
 </script>
 
 <template>
   <main class="log">
-    <nav class="log-months" aria-label="Months">
-      <template v-for="(m, i) in months" :key="m.id">
-        <b v-if="m.year !== months[i - 1]?.year">{{ m.year }}</b>
-        <button type="button" :aria-current="m.id === shown ? 'true' : undefined" @click="jump(m.id)">{{ m.name }}</button>
-      </template>
-    </nav>
-    <div ref="body">
+    <header class="log-head">
       <h1>Changelog</h1>
-      <section v-for="m in months" :key="m.id" class="log-month" :data-month="m.id" :aria-label="`${m.name} ${m.year}`">
-        <article v-for="r in m.releases" :id="`v${r.version}`" :key="r.version" class="log-release" :data-big="r.big">
+      <p>Everything new in PR Sift, newest first.</p>
+    </header>
+
+    <section v-for="m in months" :key="m.id" class="log-month" :aria-label="`${m.name} ${m.year}`">
+      <h2 class="log-name">
+        {{ m.name }} <span>{{ m.year }}</span>
+      </h2>
+      <div>
+        <article v-for="r in m.big" :id="`v${r.version}`" :key="r.version" class="log-release log-big">
           <p class="log-when">
-            <code>{{ r.version }}</code> {{ r.day }} <b v-if="r.version === current">You have this one</b>
+            <b>{{ r.version }}</b> {{ r.day }} <i v-if="r.version === current">You have this one</i>
           </p>
-          <div class="log-words">
-            <h2>{{ r.title }}</h2>
-            <p v-if="r.text" class="log-text">{{ r.text }}</p>
-            <dl v-if="r.items.length > 1">
-              <div v-for="item in r.items" :key="item.name">
-                <dt>{{ item.name }}</dt>
-                <dd>{{ item.text }}</dd>
-              </div>
-            </dl>
-            <p v-else class="log-text">{{ r.items[0]!.text }}</p>
-          </div>
+          <h3>{{ r.title }}</h3>
+          <p v-if="r.text" class="log-text">{{ r.text }}</p>
           <ClipStage v-if="r.clip" :id="r.clip.id" :field="r.clip.field" :dark="dark" :label="r.title" />
+          <ul>
+            <li v-for="item in r.items" :key="item.name">
+              <span class="log-icon"><component :is="item.icon" /></span>
+              <h4>{{ item.name }}</h4>
+              <p>{{ item.text }}</p>
+            </li>
+          </ul>
         </article>
-      </section>
-      <p class="log-end">Every small detail is in the <a :href="RELEASES_PAGE" class="own-link">release notes on GitHub</a>.</p>
-    </div>
+
+        <section v-if="m.small.length" class="log-small" aria-label="Smaller changes">
+          <h3>Smaller changes</h3>
+          <article v-for="r in m.small" :id="`v${r.version}`" :key="r.version" class="log-release">
+            <h4>{{ r.title }}</h4>
+            <p>{{ r.items.map((item) => item.text).join(' ') }}</p>
+            <p class="log-when">
+              <b>{{ r.version }}</b> {{ r.day }} <i v-if="r.version === current">You have this one</i>
+            </p>
+          </article>
+        </section>
+      </div>
+    </section>
+
+    <p class="log-end">Every small detail is in the <a :href="RELEASES_PAGE" class="own-link">release notes on GitHub</a>.</p>
   </main>
 </template>

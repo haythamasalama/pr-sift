@@ -1,3 +1,36 @@
+import type { Component } from 'vue'
+import {
+  ALargeSmall,
+  ArrowRight,
+  Bell,
+  Bookmark,
+  Braces,
+  CircleDot,
+  Code,
+  Download,
+  FileCheck,
+  Folder,
+  GitCommitHorizontal,
+  GitMerge,
+  Hand,
+  Highlighter,
+  History,
+  Inbox,
+  ListChecks,
+  ListFilter,
+  MessageSquare,
+  NotebookPen,
+  Palette,
+  PanelTop,
+  Pin,
+  RefreshCw,
+  Search,
+  Settings2,
+  SquareCheck,
+  Undo2,
+  Zap,
+} from '@lucide/vue'
+import McpMark from '../../components/McpMark.vue'
 import type { ClipField, ClipId } from '../../lib/clips'
 
 export interface Release {
@@ -7,7 +40,8 @@ export interface Release {
   text?: string
   /** A film of it, for the versions worth a look. */
   clip?: { id: ClipId; field: ClipField }
-  items: readonly { name: string; text: string }[]
+  /** Three or more get an icon each, and the version gets room. Fewer are a fix or two, and take one row. */
+  items: readonly { icon?: Component; name: string; text: string }[]
 }
 
 // CHANGELOG.md in short, newest first: every version there has its entry here, and a test keeps it so. The dates are read
@@ -19,12 +53,12 @@ export const RELEASES: readonly Release[] = [
     text: 'A clear start, a toolbar menu and your AI in the top bar.',
     clip: { id: 'menu', field: 'pink' },
     items: [
-      { name: 'Ask your AI', text: 'MCP in the top bar opens the page that connects it.' },
-      { name: 'Toolbar menu', text: 'The PR Sift icon holds your pull requests, what’s new and settings.' },
-      { name: 'Open automatically', text: 'Rest the pointer on the PR Sift button to turn it on.' },
-      { name: 'A welcome', text: 'Six short steps after you install. Settings opens it again.' },
-      { name: 'Filters for your language', text: 'One-click examples for JavaScript, Python, PHP, Go and Java.' },
-      { name: 'Tidier settings', text: 'Five groups down the side, with nothing repeated.' },
+      { icon: McpMark, name: 'Ask your AI', text: 'MCP in the top bar opens the page that connects it.' },
+      { icon: PanelTop, name: 'Toolbar menu', text: 'The PR Sift icon holds your pull requests, what’s new and settings.' },
+      { icon: Zap, name: 'Open automatically', text: 'Rest the pointer on the PR Sift button to turn it on.' },
+      { icon: Hand, name: 'A welcome', text: 'Six short steps after you install. Settings opens it again.' },
+      { icon: Braces, name: 'Filters for your language', text: 'One-click examples for JavaScript, Python, PHP, Go and Java.' },
+      { icon: Settings2, name: 'Tidier settings', text: 'Five groups down the side, with nothing repeated.' },
     ],
   },
   {
@@ -38,10 +72,10 @@ export const RELEASES: readonly Release[] = [
     text: 'PR Sift now opens on GitHub’s pull requests pages too.',
     clip: { id: 'pull-list', field: 'purple' },
     items: [
-      { name: 'What waits for you first', text: 'One repository, or every one, in a single list.' },
-      { name: 'Filter and group', text: 'By author, label, review, checks, status or repository.' },
-      { name: 'Act on many at once', text: 'Approve, merge, close or label the ones you tick.' },
-      { name: 'Backup', text: 'Export your notes, viewed files and settings to one file.' },
+      { icon: Inbox, name: 'What waits for you first', text: 'One repository, or every one, in a single list.' },
+      { icon: ListFilter, name: 'Filter and group', text: 'By author, label, review, checks, status or repository.' },
+      { icon: ListChecks, name: 'Act on many at once', text: 'Approve, merge, close or label the ones you tick.' },
+      { icon: Download, name: 'Backup', text: 'Export your notes, viewed files and settings to one file.' },
     ],
   },
   {
@@ -66,10 +100,10 @@ export const RELEASES: readonly Release[] = [
     text: 'In beta, and off until you turn it on.',
     clip: { id: 'ai', field: 'blue' },
     items: [
-      { name: 'Any MCP client', text: 'Claude Code, Codex, Antigravity, Cursor or Copilot CLI.' },
-      { name: 'Easy files, marked', text: 'It can mark files where only an import path changed.' },
-      { name: 'Undo', text: 'A bar shows what it did and takes it back.' },
-      { name: 'You press Merge', text: 'It can open the merge window, and only you can merge.' },
+      { icon: McpMark, name: 'Any MCP client', text: 'Claude Code, Codex, Antigravity, Cursor or Copilot CLI.' },
+      { icon: FileCheck, name: 'Easy files, marked', text: 'It can mark files where only an import path changed.' },
+      { icon: Undo2, name: 'Undo', text: 'A bar shows what it did and takes it back.' },
+      { icon: GitMerge, name: 'You press Merge', text: 'It can open the merge window, and only you can merge.' },
     ],
   },
   {
@@ -95,10 +129,10 @@ export const RELEASES: readonly Release[] = [
     title: 'Every state, in plain sight',
     text: 'You always know why a pull request can or can’t merge.',
     items: [
-      { name: 'Merge status', text: 'Conflicts, failing checks, approvals and more, next to Open.' },
-      { name: 'The next step', text: 'One bar with the action GitHub wants from you.' },
-      { name: 'Always current', text: 'The state updates by itself after a push.' },
-      { name: 'Buttons that stay', text: 'Approve and Merge keep their place, with a short reason.' },
+      { icon: CircleDot, name: 'Merge status', text: 'Conflicts, failing checks, approvals and more, next to Open.' },
+      { icon: ArrowRight, name: 'The next step', text: 'One bar with the action GitHub wants from you.' },
+      { icon: RefreshCw, name: 'Always current', text: 'The state updates by itself after a push.' },
+      { icon: Pin, name: 'Buttons that stay', text: 'Approve and Merge keep their place, with a short reason.' },
     ],
   },
   {
@@ -141,10 +175,10 @@ export const RELEASES: readonly Release[] = [
     title: 'Know what a push changed',
     clip: { id: 'push', field: 'purple' },
     items: [
-      { name: 'New changes', text: 'A bar says what changed, who pushed and when.' },
-      { name: 'Changed since last view', text: 'Files you had finished come back with a label.' },
-      { name: 'Bigger or smaller', text: 'Interface size and code size, each on its own.' },
-      { name: 'Undo a mark', text: 'Cmd or Ctrl+Z, on any keyboard language.' },
+      { icon: Bell, name: 'New changes', text: 'A bar says what changed, who pushed and when.' },
+      { icon: History, name: 'Changed since last view', text: 'Files you had finished come back with a label.' },
+      { icon: ALargeSmall, name: 'Bigger or smaller', text: 'Interface size and code size, each on its own.' },
+      { icon: Undo2, name: 'Undo a mark', text: 'Cmd or Ctrl+Z, on any keyboard language.' },
     ],
   },
   {
@@ -159,10 +193,10 @@ export const RELEASES: readonly Release[] = [
     version: '1.5.0',
     title: 'Pick your colors',
     items: [
-      { name: 'Five themes', text: 'PR Sift, GitHub, Minimal, Soft and Mono.' },
-      { name: 'Seven code colors', text: 'From GitHub to Tokyo Night, each light and dark.' },
-      { name: 'One commit at a time', text: 'Pick a commit, or a range, from the commits menu.' },
-      { name: 'Quick filters', text: 'Tests, docs, translations, config and AI files.' },
+      { icon: Palette, name: 'Five themes', text: 'PR Sift, GitHub, Minimal, Soft and Mono.' },
+      { icon: Highlighter, name: 'Seven code colors', text: 'From GitHub to Tokyo Night, each light and dark.' },
+      { icon: GitCommitHorizontal, name: 'One commit at a time', text: 'Pick a commit, or a range, from the commits menu.' },
+      { icon: ListFilter, name: 'Quick filters', text: 'Tests, docs, translations, config and AI files.' },
     ],
   },
   {
@@ -187,10 +221,10 @@ export const RELEASES: readonly Release[] = [
     version: '1.2.0',
     title: 'The whole review in one place',
     items: [
-      { name: 'Saved filters', text: 'Keep the types and folders you picked, by name.' },
-      { name: 'Comments in the code', text: 'GitHub’s threads show under their lines.' },
-      { name: 'Approve and merge', text: 'Both without leaving the review.' },
-      { name: 'Open source', text: 'PR Sift is now under the MIT license.' },
+      { icon: Bookmark, name: 'Saved filters', text: 'Keep the types and folders you picked, by name.' },
+      { icon: MessageSquare, name: 'Comments in the code', text: 'GitHub’s threads show under their lines.' },
+      { icon: GitMerge, name: 'Approve and merge', text: 'Both without leaving the review.' },
+      { icon: Code, name: 'Open source', text: 'PR Sift is now under the MIT license.' },
     ],
   },
   {
@@ -212,10 +246,10 @@ export const RELEASES: readonly Release[] = [
     text: 'The first release.',
     clip: { id: 'note', field: 'coral' },
     items: [
-      { name: 'Filters and folders', text: 'Only the files you want to read.' },
-      { name: 'Private notes', text: 'On one line or many. Copy them for your AI.' },
-      { name: 'Viewed marks', text: 'They follow the content, so changed files come back.' },
-      { name: 'Search', text: 'The tree opens to the files that match.' },
+      { icon: Folder, name: 'Filters and folders', text: 'Only the files you want to read.' },
+      { icon: NotebookPen, name: 'Private notes', text: 'On one line or many. Copy them for your AI.' },
+      { icon: SquareCheck, name: 'Viewed marks', text: 'They follow the content, so changed files come back.' },
+      { icon: Search, name: 'Search', text: 'The tree opens to the files that match.' },
     ],
   },
 ]
