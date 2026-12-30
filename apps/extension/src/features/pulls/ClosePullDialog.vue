@@ -1,22 +1,21 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="P extends ClosablePull">
 import { computed, shallowRef } from 'vue'
 import { CircleAlert } from '@lucide/vue'
-import type { PullItem } from '@pr-sift/core'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Spinner } from '@/components/ui/spinner'
 import { reason } from '../review/github'
-import { closePull } from './github'
+import { closePull, type ClosablePull } from './github'
 import { usePullBatch } from './usePullBatch'
 
-const props = defineProps<{ pulls: PullItem[] }>()
-const emit = defineEmits<{ cancel: []; closed: [pull: PullItem]; done: [] }>()
+const props = defineProps<{ pulls: P[] }>()
+const emit = defineEmits<{ cancel: []; closed: [pull: P]; done: [] }>()
 
 const many = props.pulls.length > 1
 const alsoBranch = shallowRef(false)
-const ownBranch = (pull: PullItem) => pull.canPush && pull.sameRepo
+const ownBranch = (pull: ClosablePull) => pull.canPush && pull.sameRepo
 // Kept as they were when asked: the list behind drops each one as it closes.
 const {
   left,
@@ -47,8 +46,8 @@ async function confirm() {
         <DialogTitle v-if="!left.length">Closed</DialogTitle>
         <DialogTitle v-else>Close {{ left.length === 1 ? name(left[0]!) : `${left.length} pull requests` }}?</DialogTitle>
         <DialogDescription v-if="left.length"
-          >{{ left.length === 1 ? 'It closes' : 'They close' }} without merging. You can reopen {{ left.length === 1 ? 'it' : 'them' }} on
-          GitHub.</DialogDescription
+          >{{ left.length === 1 ? 'It closes' : 'They close' }} without merging. You can reopen
+          {{ left.length === 1 ? 'it' : 'them' }} later.</DialogDescription
         >
         <DialogDescription v-else>Something is left to do on GitHub.</DialogDescription>
       </DialogHeader>

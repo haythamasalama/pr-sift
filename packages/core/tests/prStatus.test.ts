@@ -28,27 +28,32 @@ const failing = { total: 5, failing: ['lint', 'e2e'], pending: 0 }
 const running = { total: 5, failing: [], pending: 2 }
 
 describe('prStatus', () => {
-  // Every state of the approved design, and the ones that stand side by side.
+  // Every state of the approved design, and the ones that hold together, the most pressing first.
   it.each<[string, Partial<StatusInput>, string[]]>([
     ['your review was asked for', { mergeableState: 'blocked', yourReview: true, decision: 'REVIEW_REQUIRED' }, ['Needs your review']],
     ['someone else was asked', { mergeableState: 'clean', waitingFor: 1 }, ['Needs review']],
     ['a rule needs an approval', { mergeableState: 'blocked', decision: 'REVIEW_REQUIRED', checks: idle }, ['Needs approval']],
     ['changes were asked for', { mergeableState: 'blocked', changesRequested: 1, checks: idle }, ['Changes requested']],
-    ['approved, checks still running', { mergeableState: 'blocked', approvals: 1, checks: running }, ['Approved', 'Checks running']],
+    ['approved, checks still running', { mergeableState: 'blocked', approvals: 1, checks: running }, ['Checks running', 'Approved']],
     ['nothing in the way', { mergeableState: 'clean', approvals: 1, checks: idle }, ['Ready to merge']],
     ['checks running', { mergeableState: 'unstable', checks: running }, ['Checks running']],
     ['checks failing', { mergeableState: 'unstable', checks: failing }, ['2 checks failing']],
     ['checks not passing, without their names', { mergeableState: 'unstable', checks: idle }, ['Checks not passing']],
     ['conflicts', { mergeableState: 'dirty' }, ['Merge conflicts']],
-    ['conflicts and no approval', { mergeableState: 'dirty', decision: 'REVIEW_REQUIRED' }, ['Needs approval', 'Merge conflicts']],
+    ['conflicts and no approval', { mergeableState: 'dirty', decision: 'REVIEW_REQUIRED' }, ['Merge conflicts', 'Needs approval']],
     ['behind its base', { mergeableState: 'behind' }, ['Behind main']],
     ['behind its base and no approval', { mergeableState: 'behind', decision: 'REVIEW_REQUIRED' }, ['Needs approval', 'Behind main']],
     ['a rule blocks it', { mergeableState: 'blocked', decision: null, checks: idle }, ['Blocked']],
-    ['approved, and a rule blocks it', { mergeableState: 'blocked', approvals: 1, checks: idle }, ['Approved', 'Blocked']],
+    ['approved, and a rule blocks it', { mergeableState: 'blocked', approvals: 1, checks: idle }, ['Blocked', 'Approved']],
     [
       'auto-merge waits for an approval',
       { mergeableState: 'blocked', decision: 'REVIEW_REQUIRED', autoMerge: { method: 'squash' } },
       ['Needs approval', 'Auto-merge on'],
+    ],
+    [
+      'four things hold at once',
+      { mergeableState: 'dirty', yourReview: true, checks: failing, autoMerge: { method: 'squash' } },
+      ['Merge conflicts', '2 checks failing', 'Needs your review', 'Auto-merge on'],
     ],
     ['its turn in the queue', { mergeableState: 'blocked', approvals: 1, queue: { position: 2 } }, ['In merge queue']],
     ['a draft', { state: 'draft', mergeableState: 'draft', checks: idle }, ['Draft']],
@@ -80,6 +85,18 @@ describe('prStatus', () => {
     const auto = { mergeableState: 'clean', autoMerge: { method: 'squash', by: 'sam' } }
     expect(actions({ ...auto, canPush: true })).toEqual([undefined, 'disable-auto-merge'])
     expect(actions(auto)).toEqual([undefined, undefined])
+  })
+
+  it('can be closed while it is open, by its author or whoever can push', () => {
+    const closes = (over: Partial<StatusInput>) => prStatus(open(over)).canClose
+    expect([closes({ isAuthor: true }), closes({ canPush: true }), closes({ state: 'draft', isAuthor: true })]).toEqual([true, true, true])
+    expect([closes({}), closes({ canPush: false })]).toEqual([false, false])
+    const yours = { isAuthor: true, canPush: true }
+    expect([closes({ ...yours, state: 'merged' }), closes({ ...yours, state: 'closed' }), closes({ ...yours, archived: true })]).toEqual([
+      false,
+      false,
+      false,
+    ])
   })
 
   it('keeps the whole sentence for whoever points at a state', () => {

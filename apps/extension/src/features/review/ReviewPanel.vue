@@ -52,6 +52,8 @@ import FileTree from '../tree/FileTree.vue'
 import FilterBar from '../filters/FilterBar.vue'
 import FilterSkeleton from '../filters/FilterSkeleton.vue'
 import NotesDialog from '../notes/NotesDialog.vue'
+import ClosePullDialog from '../pulls/ClosePullDialog.vue'
+import type { ClosablePull } from '../pulls/github'
 import PrPanel from './PrPanel.vue'
 import PrSummary from './PrSummary.vue'
 import ReviewActions from './ReviewActions.vue'
@@ -285,6 +287,17 @@ const actionError = shallowRef<{ title: string; text: string } | null>(null)
 async function onStatusAction(action: StatusAction, done: () => void) {
   actionError.value = null
   const data = statusData.value
+  if (action === 'close') {
+    closing.value = {
+      ...pr,
+      url: `https://github.com/${pr.owner}/${pr.repo}/pull/${pr.number}`,
+      title: info.value?.title ?? '',
+      branch: data?.headRef ?? '',
+      canPush: !!data?.canPush,
+      sameRepo: !!data?.sameRepo && !!data.headRef,
+    }
+    return done()
+  }
   const result =
     action === 'update-branch'
       ? await updateBranch(pr, data?.headSha ?? headSha.value)
@@ -300,6 +313,12 @@ async function onStatusAction(action: StatusAction, done: () => void) {
   if (result.ok) await statusPoll.now()
   else actionError.value = { title: ACTION_FAILED[action] ?? 'It did not work.', text: result.message }
   done()
+}
+
+const closing = shallowRef<ClosablePull | null>(null)
+function onClosed() {
+  if (info.value) info.value = { ...info.value, state: 'closed' }
+  void statusPoll.now()
 }
 
 // An approval sent from GitHub or another tab shows once you come back to this tab.
@@ -676,8 +695,7 @@ const facts = computed<ReviewFacts>(() => {
   const { done, total } = filter.overallProgress.value
   const { title, head, state } = info.value ?? {}
   // A tab has room for one state, so it takes the one that most needs someone.
-  const known = mergeStatus.value?.pills.filter((pill) => pill.kind !== 'checking') ?? []
-  const worst = known.find((pill) => pill.tone === 'danger') ?? known.find((pill) => pill.tone === 'attention') ?? known[0]
+  const worst = mergeStatus.value?.pills.find((pill) => pill.kind !== 'checking')
   const now = state && state !== 'open' ? ENDED[state] : worst && { label: worst.label, tone: worst.tone }
   return { ...(title ? { title } : {}), ...(head ? { branch: head } : {}), ...(now ? { state: now } : {}), done, total }
 })
@@ -998,6 +1016,7 @@ watch(
 
     <GetStarted v-if="status === 'ready'" :prepare="prepareStep" />
 
+    <ClosePullDialog v-if="closing" :pulls="[closing]" @closed="onClosed" @cancel="closing = null" @done="closing = null" />
     <NotesDialog
       v-if="notesOpen"
       v-model:show-resolved="showResolved"

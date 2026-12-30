@@ -89,7 +89,12 @@ const hasComments = computed(() => !!conversation || reading || !canAct)
         <span class="@max-[930px]/meta:sr-only">{{ info.author }}</span>
       </span>
 
-      <StatePill v-for="pill in pills" :key="pill.kind" :pill="pill" :pr="pr" :can-act="canAct" @act="act" />
+      <Skeleton
+        v-if="pills.some((pill) => pill.kind === 'checking')"
+        class="h-2.5 w-[92px] shrink-0 rounded-[5px]"
+        aria-label="Checking the merge status"
+      />
+      <StatePill :pills="pills" :pr="pr" :can-act="canAct" :can-close="canAct && status?.canClose" @act="act" />
 
       <span
         v-if="info?.base && info.head"

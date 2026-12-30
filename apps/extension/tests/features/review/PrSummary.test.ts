@@ -1,5 +1,5 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PrStatus, StatusAction, StatusPill } from '@pr-sift/core'
 import PrSummary from '../../../src/features/review/PrSummary.vue'
 import type { Conversation } from '../../../src/features/review/conversation'
@@ -56,35 +56,74 @@ describe('PrSummary', () => {
     expect(wrapper.text()).toContain('Draft')
   })
 
-  it('puts two states side by side, each with what settles it', () => {
-    const approval: StatusPill = { kind: 'needs-approval', tone: 'attention', label: 'Needs approval', hint: 'main needs an approval.' }
-    const wrapper = mount(PrSummary, { props: { info, conversation, status: pills(approval, conflicts), pr } })
-    expect(wrapper.findAll('[data-state-pill]').map((p) => p.text())).toEqual(['Needs approval', 'Merge conflictsResolve'])
-    expect(wrapper.get('a').attributes('href')).toBe('https://github.com/acme/shop/pull/7/conflicts')
-  })
-
-  it('runs the action beside a state once, and only for someone signed in', async () => {
+  describe('the state', () => {
     const draft: StatusPill = { kind: 'draft', tone: 'attention', label: 'Draft', hint: '', action: 'ready-for-review' }
-    const wrapper = mount(PrSummary, { props: { info, conversation, status: pills(draft), pr } })
-    expect(wrapper.text()).not.toContain('Ready for review')
-    await wrapper.setProps({ canAct: true })
-    const button = wrapper.get('[data-state-pill] button')
-    await button.trigger('click')
-    await button.trigger('click')
-    const [first, ...more] = wrapper.emitted<[StatusAction, () => void]>('act')!
-    expect([first![0], more]).toEqual(['ready-for-review', []])
-    expect(button.attributes('disabled')).toBeDefined()
-    first![1]()
-    await wrapper.vm.$nextTick()
-    expect(button.attributes('disabled')).toBeUndefined()
-  })
+    const approval: StatusPill = { kind: 'needs-approval', tone: 'attention', label: 'Needs approval', hint: 'main needs an approval.' }
+    const show = (status: PrStatus, props = {}) =>
+      mount(PrSummary, { props: { info, conversation, status, pr, canAct: true, ...props }, attachTo: document.body })
+    const press = async (wrapper: VueWrapper) => {
+      await wrapper.get('[data-state-pill]').trigger('click')
+      await flushPromises()
+    }
+    const card = () => document.querySelector<HTMLElement>('[data-slot="popover-content"]')
+    const button = (name: string) => [...(card()?.querySelectorAll('button') ?? [])].find((b) => b.textContent!.trim() === name)
 
-  it('opens the comments when changes were requested', async () => {
-    const changes: StatusPill = { kind: 'changes-requested', tone: 'danger', label: 'Changes requested', hint: '', action: 'see-comments' }
-    const wrapper = mount(PrSummary, { props: { info, conversation, status: pills(changes), pr, canAct: true } })
-    await wrapper.get('[data-state-pill] button').trigger('click')
-    expect(wrapper.emitted('update:panel')).toEqual([['conversation']])
-    expect(wrapper.emitted('act')).toBeUndefined()
+    afterEach(() => (document.body.innerHTML = ''))
+
+    it('is one pill that opens every state with what settles it', async () => {
+      const wrapper = show(pills(conflicts, approval))
+      expect(wrapper.findAll('[data-state-pill]').map((p) => p.text())).toEqual(['Merge conflicts+1'])
+      await press(wrapper)
+      expect([...card()!.querySelectorAll('[data-state-row] p:first-child')].map((p) => p.textContent)).toEqual([
+        'Merge conflicts',
+        'Needs approval',
+      ])
+      expect(card()!.querySelector('a')!.href).toBe('https://github.com/acme/shop/pull/7/conflicts')
+      expect(button('Close pull request')).toBeUndefined()
+      wrapper.unmount()
+    })
+
+    it('opens nothing when there is nothing to do', () => {
+      expect(show(pills(approval)).get('[data-state-pill]').element.tagName).toBe('SPAN')
+      expect(show(pills(draft), { canAct: false }).get('[data-state-pill]').element.tagName).toBe('SPAN')
+    })
+
+    it('runs an action once and closes when it is done', async () => {
+      const wrapper = show(pills(draft))
+      await press(wrapper)
+      button('Ready for review')!.click()
+      button('Ready for review')!.click()
+      await wrapper.vm.$nextTick()
+      const [first, ...more] = wrapper.emitted<[StatusAction, () => void]>('act')!
+      expect([first![0], more, button('Ready for review')!.disabled]).toEqual(['ready-for-review', [], true])
+      first![1]()
+      await vi.waitFor(() => expect(wrapper.get('[data-state-pill]').attributes('data-state')).toBe('closed'))
+      wrapper.unmount()
+    })
+
+    it('opens the comments when changes were requested', async () => {
+      const changes: StatusPill = {
+        kind: 'changes-requested',
+        tone: 'danger',
+        label: 'Changes requested',
+        hint: '',
+        action: 'see-comments',
+      }
+      const wrapper = show(pills(changes))
+      await press(wrapper)
+      button('See comments')!.click()
+      expect(wrapper.emitted('update:panel')).toEqual([['conversation']])
+      expect(wrapper.emitted('act')).toBeUndefined()
+      wrapper.unmount()
+    })
+
+    it('has closing it at the foot, for whoever can', async () => {
+      const wrapper = show({ ...pills(approval), canClose: true })
+      await press(wrapper)
+      button('Close pull request')!.click()
+      expect(wrapper.emitted<[StatusAction]>('act')![0]![0]).toBe('close')
+      wrapper.unmount()
+    })
   })
 
   it('says that there is no description instead of opening nothing', async () => {

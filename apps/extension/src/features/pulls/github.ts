@@ -204,8 +204,11 @@ export async function loadPullStates(list: PullListRef, page: PageRequest = {}):
   )
 }
 
+/** What closing a pull request needs to know about it. */
+export type ClosablePull = Pick<PullItem, 'url' | 'owner' | 'repo' | 'number' | 'title' | 'branch' | 'canPush' | 'sameRepo'>
+
 /** Closes a pull request without merging it, and deletes its branch when asked. Returns why the branch stayed, if it did. */
-export async function closePull(pull: PullItem, deleteBranch: boolean): Promise<string> {
+export async function closePull(pull: ClosablePull, deleteBranch: boolean): Promise<string> {
   const repo = `/repos/${pull.owner}/${pull.repo}`
   await gh(`${repo}/pulls/${pull.number}`, 'PATCH', { state: 'closed' })
   if (!deleteBranch) return ''

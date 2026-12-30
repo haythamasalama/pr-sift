@@ -3,6 +3,7 @@ import { computed, shallowRef } from 'vue'
 import {
   Archive,
   CheckCheck,
+  ChevronDown,
   CircleCheck,
   CircleX,
   ExternalLink,
@@ -22,13 +23,18 @@ import {
   type LucideIcon,
 } from '@lucide/vue'
 import type { StatusAction, StatusKind, StatusPill, StatusTone } from '@pr-sift/core'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ROW } from '@/components/controls'
+import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Spinner } from '@/components/ui/spinner'
 import { statusLink } from './statusLink'
 import type { PrRef } from '../../lib/types'
 
-/** One state of the pull request: a soft pill in its colour, and beside it, in plain words, the button that settles it. */
-const { pill, pr, canAct } = defineProps<{ pill: StatusPill; pr?: PrRef; canAct?: boolean }>()
+/**
+ * Where the pull request stands, in one pill: the state that matters most, and how many more hold with it. Pressed, it opens
+ * every state in full with what settles it, and closing the pull request.
+ */
+const { pills, pr, canAct, canClose } = defineProps<{ pills: StatusPill[]; pr?: PrRef; canAct?: boolean; canClose?: boolean }>()
 const emit = defineEmits<{ act: [action: StatusAction, done: () => void] }>()
 
 const ICONS: Record<Exclude<StatusKind, 'checking'>, LucideIcon> = {
@@ -58,45 +64,98 @@ const TONES: Record<StatusTone, string> = {
   muted: '[--st:var(--muted-foreground)]',
   merged: '[--st:var(--merged)]',
 }
-const BUTTONS: Record<StatusAction, string> = {
+const BUTTONS: Record<Exclude<StatusAction, 'close'>, string> = {
   'see-comments': 'See comments',
   'resolve-conflicts': 'Resolve',
   'update-branch': 'Update branch',
-  'view-checks': 'See why',
+  'view-checks': 'See checks',
   'ready-for-review': 'Ready for review',
   'delete-branch': 'Delete branch',
   reopen: 'Reopen',
   'disable-auto-merge': 'Turn off',
 }
-const ACT =
-  'inline-flex h-full items-center gap-[5px] rounded-[min(var(--radius),6px)] px-[7px] font-medium text-muted-foreground no-underline hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-60'
+const PILL =
+  'inline-flex h-[22px] shrink-0 items-center gap-[5px] rounded-[min(var(--radius),99px)] bg-[color-mix(in_srgb,var(--st)_9%,var(--background))] pr-[9px] pl-[7px] font-medium text-[color-mix(in_srgb,var(--st)_86%,var(--foreground))]'
+const PRESSED =
+  'pr-[7px] inset-ring inset-ring-[color-mix(in_srgb,var(--st)_24%,var(--background))] outline-none hover:bg-[color-mix(in_srgb,var(--st)_15%,var(--background))] focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-[color-mix(in_srgb,var(--st)_15%,var(--background))]'
 
-const icon = computed(() => (pill.kind === 'checking' ? null : ICONS[pill.kind]))
-const link = computed(() => (pr ? statusLink(pill.action, pr) : null))
-const button = computed(() => (pill.action && canAct ? BUTTONS[pill.action] : ''))
+const states = computed(() =>
+  pills
+    .filter((pill) => pill.kind !== 'checking')
+    .map((pill) => ({
+      ...pill,
+      icon: ICONS[pill.kind as Exclude<StatusKind, 'checking'>],
+      link: pr ? statusLink(pill.action, pr) : null,
+      word: pill.action && pill.action !== 'close' ? BUTTONS[pill.action] : '',
+    })),
+)
+const settles = (state: { link: unknown; word: string }) => !!state.link || (canAct && !!state.word)
+const lead = computed(() => states.value[0])
+const more = computed(() => states.value.length - 1)
+const opens = computed(() => canClose || states.value.length > 1 || states.value.some(settles))
+const hints = computed(() => states.value.map((state) => state.hint).join(' '))
 
-const busy = shallowRef(false)
-function run() {
-  if (!pill.action || busy.value) return
-  busy.value = true
-  emit('act', pill.action, () => (busy.value = false))
+const open = shallowRef(false)
+const busy = shallowRef<StatusAction | null>(null)
+function run(action: StatusAction) {
+  if (busy.value) return
+  busy.value = action
+  emit('act', action, () => {
+    busy.value = null
+    open.value = false
+  })
 }
 </script>
 
 <template>
-  <Skeleton v-if="!icon" class="h-2.5 w-[92px] shrink-0 rounded-[5px]" aria-label="Checking the merge status" />
-  <span v-else class="inline-flex h-[22px] shrink-0 items-center gap-0.5" :class="TONES[pill.tone]" :data-state-pill="pill.kind">
-    <span
-      class="inline-flex h-full items-center gap-[5px] rounded-[min(var(--radius),99px)] bg-[color-mix(in_srgb,var(--st)_9%,var(--background))] pr-[9px] pl-[7px] font-medium text-[color-mix(in_srgb,var(--st)_86%,var(--foreground))]"
-      :title="pill.hint"
-    >
-      <component :is="icon" class="size-3 shrink-0" aria-hidden="true" />{{ pill.label }}
-    </span>
-    <a v-if="link" :href="link.href" target="_blank" rel="noopener noreferrer" :class="ACT" :title="link.label"
-      >{{ BUTTONS[pill.action!] }}<ExternalLink class="size-3 shrink-0" aria-hidden="true"
-    /></a>
-    <button v-else-if="button" type="button" :class="ACT" :disabled="busy" @click="run">
-      <Spinner v-if="busy" class="size-3" />{{ button }}
-    </button>
+  <Popover v-if="lead && opens" v-model:open="open">
+    <PopoverTrigger as-child>
+      <button
+        type="button"
+        :class="[PILL, PRESSED, TONES[lead.tone]]"
+        :data-state-pill="lead.kind"
+        :title="hints"
+        :aria-label="`${states.map((state) => state.label).join(', ')}. See what you can do`"
+      >
+        <component :is="lead.icon" class="size-3 shrink-0" aria-hidden="true" />{{ lead.label
+        }}<span
+          v-if="more"
+          class="rounded-full bg-[color-mix(in_srgb,var(--st)_22%,var(--background))] px-[5px] text-[10px] leading-[15px] tabular-nums"
+          >+{{ more }}</span
+        ><ChevronDown class="size-3 shrink-0 opacity-70" aria-hidden="true" />
+      </button>
+    </PopoverTrigger>
+    <PopoverContent align="start" class="w-[340px] gap-0 divide-y p-0" aria-label="Where this pull request stands">
+      <ul class="flex flex-col p-1.5">
+        <li
+          v-for="state in states"
+          :key="state.kind"
+          class="flex items-start gap-2 p-1.5"
+          :class="TONES[state.tone]"
+          :data-state-row="state.kind"
+        >
+          <component :is="state.icon" class="mt-[3px] size-3.5 shrink-0 text-(--st)" aria-hidden="true" />
+          <div class="min-w-0 flex-1">
+            <p class="text-[13px] leading-5 font-medium">{{ state.label }}</p>
+            <p v-if="state.hint" class="text-xs break-words text-muted-foreground">{{ state.hint }}</p>
+          </div>
+          <Button v-if="state.link" as-child variant="outline" size="xs"
+            ><a :href="state.link.href" target="_blank" rel="noopener noreferrer" :title="state.link.label" @click="open = false"
+              >{{ state.word }}<ExternalLink aria-hidden="true" /></a
+          ></Button>
+          <Button v-else-if="settles(state)" variant="outline" size="xs" :disabled="!!busy" @click="run(state.action!)"
+            ><Spinner v-if="busy === state.action" class="size-3" />{{ state.word }}</Button
+          >
+        </li>
+      </ul>
+      <div v-if="canClose" class="p-1.5">
+        <button type="button" :class="[ROW, 'gap-2 px-1.5 text-[13px] text-destructive']" :disabled="!!busy" @click="run('close')">
+          <GitPullRequestClosed class="size-3.5 shrink-0" aria-hidden="true" />Close pull request
+        </button>
+      </div>
+    </PopoverContent>
+  </Popover>
+  <span v-else-if="lead" :class="[PILL, TONES[lead.tone]]" :data-state-pill="lead.kind" :title="hints">
+    <component :is="lead.icon" class="size-3 shrink-0" aria-hidden="true" />{{ lead.label }}
   </span>
 </template>

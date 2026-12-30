@@ -76,6 +76,7 @@ export type StatusAction =
   | 'delete-branch'
   | 'reopen'
   | 'disable-auto-merge'
+  | 'close'
 
 export type StatusKind =
   | 'checking'
@@ -109,12 +110,14 @@ export interface StatusPill {
 }
 
 export interface PrStatus {
-  /** What people said comes first, then what git and the checks say. Usually one, and never a repeated fact. */
+  /** The one that most stands in the way comes first, and a draft before all. Usually one, and never a repeated fact. */
   pills: StatusPill[]
   /** A short reason when GitHub would refuse the merge, else ''. */
   mergeBlocked: string
   /** The repository is archived, so nothing can be reviewed, merged or changed. */
   readOnly?: boolean
+  /** You can close it without merging: it is yours, or you can push. */
+  canClose?: boolean
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -210,12 +213,21 @@ function conflictsPill(input: StatusInput): StatusPill {
   }
 }
 
+const URGENCY: Record<StatusTone, number> = { danger: 1, attention: 2, success: 3, merged: 3, muted: 4 }
+const urgency = (pill: StatusPill) => (pill.kind === 'draft' ? 0 : URGENCY[pill.tone])
+
 export function prStatus(input: StatusInput): PrStatus {
-  const status = statusOf(input)
-  return input.archived ? { ...status, readOnly: true } : status
+  const { pills, mergeBlocked } = statusOf(input)
+  const ended = input.state === 'merged' || input.state === 'closed'
+  return {
+    pills: pills.sort((a, b) => urgency(a) - urgency(b)),
+    mergeBlocked,
+    readOnly: !!input.archived,
+    canClose: !ended && !input.archived && !!(input.isAuthor || input.canPush),
+  }
 }
 
-function statusOf(input: StatusInput): PrStatus {
+function statusOf(input: StatusInput): Pick<PrStatus, 'pills' | 'mergeBlocked'> {
   const base = input.base ?? 'the base branch'
   const readOnly = input.archived ? 'This repository is archived' : ''
 
@@ -243,7 +255,7 @@ function statusOf(input: StatusInput): PrStatus {
   }
   if (input.state === 'draft' || input.mergeableState === 'draft') {
     const conflicts = input.mergeableState === 'dirty' ? conflictsPill(input) : null
-    return { pills: present([draftPill(input), conflicts ?? checksPill(input.checks)]), mergeBlocked: 'Still a draft' }
+    return { pills: present([draftPill(input), conflicts, checksPill(input.checks)]), mergeBlocked: 'Still a draft' }
   }
   if (input.queue) {
     const { position } = input.queue
@@ -267,7 +279,7 @@ function statusOf(input: StatusInput): PrStatus {
 
   switch (input.mergeableState) {
     case 'dirty':
-      return { pills: present([review, conflictsPill(input), auto]), mergeBlocked: 'Has merge conflicts' }
+      return { pills: present([review, conflictsPill(input), checks, auto]), mergeBlocked: 'Has merge conflicts' }
     case 'behind': {
       const behind: StatusPill = {
         kind: 'behind',
@@ -276,7 +288,7 @@ function statusOf(input: StatusInput): PrStatus {
         hint: `Its branch is out of date with ${base}, which must be merged in first.`,
         action: input.canPush !== false || input.isAuthor ? 'update-branch' : undefined,
       }
-      return { pills: present([review, behind, auto]), mergeBlocked: 'Update the branch from its base first' }
+      return { pills: present([review, behind, checks, auto]), mergeBlocked: 'Update the branch from its base first' }
     }
     case 'blocked': {
       // Without a word from GitHub about the rules, a missing approval is the usual reason.

@@ -19,7 +19,10 @@ goes under `## Unreleased` until the next release moves it under its version and
   repository open in PR Sift.
 - Review: Open in Code, on every file of a review, shows the whole file in the Code tab, on the pull request's branch.
 - Review: Every state of a pull request has its name under the title: also Needs your review, Needs review, Approved and In
-  merge queue. When two things hold it back, such as a conflict and a missing approval, both show.
+  merge queue. It is one button that shows the state that matters most, and how many more hold with it. Press it to read them
+  all, each with what settles it, such as Resolve, Update branch or Ready for review.
+- Review: Close a pull request without leaving the review. Press its state, then Close pull request. PR Sift asks first, and
+  can delete the branch too.
 - Appearance: Pick the theme, the file icons, the code colors and the place of the tabs from one menu at the foot of the sidebar,
   or at the top of PR Sift. Each choice shows a sample beside its name, and moving through the code colors shows each set on the
   code behind it.
@@ -42,7 +45,7 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Filters: A chip you choose keeps its own color: green for added, amber for modified, red for deleted. One you always hide is
   crossed out in red with a closed eye, so it never looks switched off.
 - Review: New commits show as one Refresh button beside Approve, so the code below never moves. Rest the pointer on it for who
-  pushed and what changed. A failing check or a conflict is a link to where GitHub settles it.
+  pushed and what changed.
 - Appearance: A calmer look, and themes that differ at a glance. The page is plain white in all of them. Behind the tabs,
   PR Sift is a pale grey, GitHub a cool blue, Soft a lavender and Mono a firm grey. The open review lies on the bar with a faint
   shade round its tab. Buttons and lines are quieter, and corners are rounder. Text is darker, or lighter in dark mode, so names,
