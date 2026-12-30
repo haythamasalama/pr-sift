@@ -25,6 +25,7 @@ updates) and `apps/extension/src/background` (network), so everything else can b
 | `bridge`       | The messages the MCP server and the extension exchange                |
 | `changeKinds`  | Whether a file's whole change is import paths, whitespace, comments…  |
 | `codeBrowse`   | A repository's code: page addresses, the tree as rows, matching lines |
+| `changelog`    | Read `CHANGELOG.md` into versions, kinds, titles and text             |
 | `comments`     | Group GitHub review comments into threads; relative times             |
 | `diff`         | Parse GitHub patches into rows; build split rows; hash file content   |
 | `tree`         | Build the folder tree and collect files below a node                  |
@@ -66,9 +67,29 @@ updates) and `apps/extension/src/background` (network), so everything else can b
   the same around `features/welcome` and `features/news/NewsPage.vue`. `vite.pages.config.ts` builds the three together.
   They share `lib/ownPage.css`, `components/OwnPageTop.vue` and the clips, and the review asks the service worker to open them (`openPage` in `lib/extension.ts`).
 - `features/` holds one folder per feature. A feature owns its components, state (`use*.ts`) and tests:
-  `diff`, `tree`, `filters`, `notes`, `review`, `code`, `quick-merge`, `appearance`, `updates`, `settings`, `assistant`.
+  `diff`, `tree`, `filters`, `notes`, `review`, `code`, `quick-merge`, `appearance`, `updates`, `settings`, `assistant`,
+  `launcher`, `start`, `welcome`, `news`, `pulls`, `nav`.
 - `features/code` reads a repository in the review's own view: the same filters and search over every file, one file or a
   whole folder at a time. See "Browsing code" below.
+- `features/launcher` is the PR Sift button on GitHub's page. Its colours are its own, in `launcher.css`, so a theme never
+  changes it.
+- `features/welcome` is what a new user sees right after the install: six steps (`steps.ts`), five with a clip whose lines
+  light up as it plays, and the last one with the themes to press. Back and Next stay in one bar at the bottom. A press saves
+  at once: the theme, the code colors, or a ready filter for a language. `lookSample.html` is the review's own markup, made by
+  `tools/capture/look-sample.mjs`; the live theme styles color it, so run that again when the review's look changes.
+- `media/clips`, at the top of the repository, holds the short films of the real review, one for light and one for dark. They
+  are not in the package: `lib/clips.ts` plays them from GitHub at one commit (`CLIPS_AT`), so an older version keeps the films
+  that match it. To change one, commit the file, then set `CLIPS_AT` to that commit. `assets/stills` has one picture of each in
+  the package, for when GitHub can't be reached. `components/ClipStage.vue` plays them: only the one on screen, and none by
+  itself for people who asked for less motion.
+- `features/start` remembers whether PR Sift was ever opened, under the `start` key. Only a new install sets `fresh`. Until the
+  first press, a card beside the button says where to press or where to go (`guided`).
+- `features/news` says what an update brought. Add an entry to `NEWS` in `news.ts` with the version that brings it, a name of
+  two or three words and where to try it, and a drawing in `NewsArt.vue`. The button, the top bar, the toolbar badge, its menu
+  and the What's new page read the same list, and `newsFrom` (the version a person started from) keeps it silent for a new
+  install. Its card comes up once (`newsShown`), and the mark stays until it is read (`newsSeen`). Leave fixes out.
+  `NewsPage.vue` has two tabs. What's new (`stories.ts`) shows the versions with something to see, a clip for each part.
+  Changelog (`releases.ts`) has every version of `CHANGELOG.md` in a few words, and a test fails when one is missing.
 - `features/quick-merge` puts a "Merge without AI" button next to GitHub's own merge button on the Conversation page. It
   lives in a small shadow root of its own beside the merge box and is moved back when GitHub re-renders the box.
 - `features/pulls` is the pull request list on `github.com/<owner>/<repo>/pulls` and `github.com/pulls`. Nothing is asked of
