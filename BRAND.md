@@ -2,7 +2,7 @@
 
 <img src="apps/extension/icons/logo.svg" alt="PR Sift logo" width="72" />
 
-This file describes the brand as the code ships it (December 2026). Every colour, size and file below is read from the code: the site
+This file describes the brand as the code ships it (31 December 2026). Every colour, size and file below is read from the code: the site
 tokens in `apps/site/src/style.css`, the extension tokens in `apps/extension/src/content/style.css`, the logo in
 `apps/site/scripts/build-pages.mjs` and the social cards in `tools/capture/cards.mjs`. Change a value there and here
 together.
@@ -16,12 +16,13 @@ Principles:
 
 1. **The diff is the hero.** Red and green lines are the only strong colour, and they always mean removed and added.
 2. **Black and white first.** Buttons, the logo and links use ink on paper. There is no brand blue. Colour appears only
-   as one flat field behind each core feature on the home page.
+   as one flat field behind a window of the real interface.
 3. **Feels like GitHub, is not GitHub.** The extension uses GitHub's own colours so it sits naturally on github.com.
    The site is quieter and its own. Every listing says "Not affiliated with GitHub".
 4. **Private by default, in the design too.** No remote fonts, no CDNs, no analytics. Every font and icon is bundled. The one thing read from
    outside is the clips of the welcome and What's new pages, from this repository on GitHub, with a bundled still of each.
-5. **Show, don't tell.** Real screenshots and short videos of a real pull request, not illustrations.
+5. **Show, don't tell.** Films of the real extension on a demo pull request, not illustrations. The whole window, always.
+6. **Soft and quiet.** Large round corners, neutral greys, a lot of space and few words. One thing to press at a time.
 
 ## Name
 
@@ -59,36 +60,41 @@ A rounded square tile with a funnel drawn as one stroke.
 
 ### Site
 
-| Token            | Light                 | Dark                                 | Use                                              |
-| :--------------- | :-------------------- | :----------------------------------- | :----------------------------------------------- |
-| `paper`          | `#ffffff`             | `#171716`                            | Page                                             |
-| `raised`         | `#f6f6f5`             | `#1f1f1e`                            | Panels, video frames, hover on cards and buttons |
-| `well` / hover   | `#ececeb` / `#e2e2e1` | `#292928` / `#333331`                | Secondary buttons, hover on icon buttons         |
-| `ink`            | `#1b1b1a`             | `#ececea`                            | Headings, body, primary buttons                  |
-| `muted`          | `#5c5c59`             | `#a5a5a1`                            | Descriptions, footer links                       |
-| `line`           | `#e2e2e1`             | `#2f2f2d`                            | Borders and dividers                             |
-| `add` / `add-bg` | `#1a7f37` / `#e4f6e8` | `#4ade80` / `rgb(74 222 128 / .13)`  | Added lines                                      |
-| `del` / `del-bg` | `#cf222e` / `#fdeceb` | `#ff7b72` / `rgb(255 123 114 / .14)` | Removed lines                                    |
+| Token            | Light                 | Dark                                 | Use                                |
+| :--------------- | :-------------------- | :----------------------------------- | :--------------------------------- |
+| `paper`          | `#ffffff`             | `#000000`                            | Page                               |
+| `well` / hover   | `#f3f3f3` / `#e8e8e8` | `#1a1a1a` / `#2a2a2a`                | Panels, grey buttons, the footer   |
+| `ink`            | `#1b1b1a`             | `#f5f5f5`                            | Headings, body, the black button   |
+| `muted`          | `#5c5c59`             | `#bdbdbd`                            | Descriptions, footer links         |
+| `line`           | `#e6e6e6`             | `#2a2a2a`                            | Dividers inside tables and lists   |
+| `float` / `well` | `#ffffff` / `#f3f3f3` | `#262626` / `#383838`                | The menu that floats over the page |
+| `window-bar`     | `#ececec`             | `#262626`                            | The browser bar of a window        |
+| `add` / `add-bg` | `#1a7f37` / `#e4f6e8` | `#4ade80` / `rgb(74 222 128 / .13)`  | Added lines                        |
+| `del` / `del-bg` | `#cf222e` / `#fdeceb` | `#ff7b72` / `rgb(255 123 114 / .14)` | Removed lines                      |
 
-- The browser `theme-color` is `#ffffff` in light and `#171716` in dark, and follows the page when the visitor picks a mode.
-- Primary button: `ink` background with `paper` text. Secondary: `well` with `ink` text and no border.
-- The dark theme is a warm charcoal, never pure black, with no blue tint. A change of grey (`paper`, `raised`, `well`)
-  tells areas apart, not a border. `line` stays inside white areas, such as tables and file lists.
-- Core features on the home page each sit on their own flat field, with a dark panel of the interface on top. Light fields
-  are bright, dark ones are deep and quiet so they don't glare. Don't use these colours for buttons, links or icons, or
-  anywhere else on the site.
+- The browser `theme-color` is `#ffffff` in light and `#000000` in dark, and follows the page when the visitor picks a mode.
+- Greys are neutral, with no blue, brown or green in them. Dark is true black with grey panels, the same as the
+  extension's own pages, never a warm charcoal.
+- One black (white in dark) button on a screen: `ink` with `paper` text. Every other button is `well` with no border.
+- A change of grey tells areas apart, not a border.
 
-| Field              | Light     | Dark      |
-| :----------------- | :-------- | :-------- |
-| Hide the noise     | `#a6f0b5` | `#132e1e` |
-| New pushes         | `#ffd04a` | `#362b0e` |
-| Pull request list  | `#ffb3d9` | `#38192d` |
-| Themes             | `#f3f1ea` | `#262521` |
-| Merge (white text) | `#7c4ddb` | `#2a1f49` |
-| Ask your AI        | `#9cc8ff` | `#152943` |
-| Private notes      | `#ff9f8c` | `#3b221c` |
+### Fields
 
-- The press kit lists three colours: Black `#000000`, White `#ffffff`, Gray `#57606a`.
+The one flat colour behind a window. The dark ones are deeper versions of the same colour, still easy to recognise.
+
+| Field  | Light     | Dark      |
+| :----- | :-------- | :-------- |
+| Pink   | `#ffb3d9` | `#7d315b` |
+| Yellow | `#ffd04a` | `#755a10` |
+| Purple | `#7c4ddb` | `#4b2d8f` |
+| Green  | `#a6f0b5` | `#205a37` |
+| Coral  | `#ff9f8c` | `#863f32` |
+| Blue   | `#9cc8ff` | `#245089` |
+| Sand   | `#e9e6db` | `#2e2e2e` |
+
+- Flat colour only: no gradient, pattern, glow or second colour. Never on buttons, links, icons or text.
+- Two windows next to each other never share a colour.
+- The press kit lists Black `#000000`, White `#ffffff`, Panel `#f3f3f3`, Dark panel `#1a1a1a` and the fields.
 
 ### Extension
 
@@ -211,63 +217,107 @@ The signature move of the brand: a headline written as a two-line diff.
 
 ## Shape and space
 
-| Element                                                | Radius                                                  |
-| :----------------------------------------------------- | :------------------------------------------------------ |
-| Logo tile                                              | 22 % of its size                                        |
-| Buttons, inputs                                        | 7 px (`rounded-md`), large buttons 10 px (`rounded-lg`) |
-| Screenshots, videos, the demo, cards on the brand page | 10 px (`rounded-lg`)                                    |
-| Cards and the panels in the core features              | 12 px (`rounded-xl`)                                    |
-| Theme switch                                           | Full pill                                               |
-| Extension components                                   | Per theme, see [Themes](#themes) (4 px in PR Sift)      |
+| Element                                                | Radius                                             |
+| :----------------------------------------------------- | :------------------------------------------------- |
+| Logo tile                                              | 22 % of its size                                   |
+| The colour behind a window, the comparison, the footer | 32 px, 22 to 24 px on phones                       |
+| Feature cards                                          | 24 px                                              |
+| Windows, the menu, large buttons                       | 14 px, windows 9 px on phones                      |
+| Small buttons, items inside the menu                   | 9 or 10 px: the outer corner minus the gap         |
+| Extension components                                   | Per theme, see [Themes](#themes) (4 px in PR Sift) |
 
-- Site content width 1152 px (`max-w-6xl`) with 16 px side gutters on phones and 24 px from `sm`.
-- Separate sections with space and a change of grey. White cards on `raised` get one soft shadow and no border.
+- Site content is 1200 px wide.
+- Separate sections with space. Only what floats has a shadow: the menu and the windows.
 
 ## Imagery
 
-All media is generated from a demo pull request by `tools/capture` (`pnpm --filter @pr-sift/capture capture`),
-except the README images, which are made for the Product Hunt page. `pull-list.mjs` there films the pull request list.
+### The window
 
-| Asset                                            | Size                                                                                                                              | Where                  |
-| :----------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- | :--------------------- |
-| Screenshots `media/screenshots/*.webp`           | 3200 × 2120                                                                                                                       | Site, docs             |
-| Videos `media/videos/*.mp4` with a poster `.jpg` | 1600 × 1000, recorded at 2× and zoomed on the action                                                                              | Site                   |
-| README images `media/product-hunt/*.jpg`         | 2540 × 1520, one colour, one short headline and one enlarged piece of the real UI each                                            | README, Product Hunt   |
-| Share image `media/og.png`                       | 1200 × 630 at 2×                                                                                                                  | Open Graph and X cards |
-| Store promo tiles `media/store/promo-*.png`      | 440 × 280 and 1400 × 560                                                                                                          | Chrome Web Store       |
-| Store screenshots `media/store/screenshot-*.png` | 1280 × 800, a two-line diff headline (red old way, green PR Sift way) and one enlarged piece of the real UI, so it stays readable | Chrome Web Store       |
+Every picture of PR Sift, on the site, in a post or in a video, is made the same way:
 
-- Show the extension on a real-looking pull request. Every screenshot, video and poster has a light file and a
-  `-dark` file (dark ones sit on the Tahoe Dark wallpaper). The site shows the one that matches its theme and only
-  loads that one. The README uses the Product Hunt images, the same in both themes. Store images
-  alternate dark and light in the PR Sift theme.
-- Posters come from the middle of each video, so the still frame shows the feature, not an empty start. The pull request
-  list opens on the full list, so its poster is the first frame.
-- `pull-list` is dark in both themes, like the panels it sits with. Its `.gif` is the README's copy, on the pink field.
+1. **The whole window**, with all four sides in view. Never cut off, zoomed, tilted or squeezed. When the text gets too
+   small, film a smaller window instead of cropping a large one.
+2. **On one flat field** from the table above, with the same space on every side.
+3. **A plain browser bar** on top: three dots, the address, and the PR Sift tile at the end.
+4. **The real extension in the PR Sift theme**, on a demo pull request in `acme/storefront`. Never a drawing of it, and never
+   a real company, person or private repository.
+5. **Room to breathe**: fold what the picture is not about, so few filters and files show, and no word is cut.
+6. **A light and a dark take** wherever the page can be both.
+
+| Window  | Size       | Films                              |
+| :------ | :--------- | :--------------------------------- |
+| Wide    | 1180 × 700 | list, pulls, filter, copy, img, ai |
+| Medium  | 1060 × 740 | hide                               |
+| Small   | 900 × 720  | note                               |
+| Compact | 820 × 740  | push, merge                        |
+
+Films are recorded at 2×, 30 frames a second, 8 to 14 seconds, with one large pointer and no sound. They tell one thing: the
+start, one action, the result, then a rest of about two seconds.
+
+### Social posts and videos
+
+The same window on the same field, so a post and the site look like one thing.
+
+- White or black background, or one field over the whole picture. IBM Plex Sans 600 for the title, one short line. No
+  more than one line of small text.
+- Links and calls to action are black or white, never a field colour.
+- The logo is the tile alone, small, in a corner. It never sits on top of the window.
+- The diff headline can replace the title: one red line, one green line.
+- Show only what is released. When the look of the extension changes, film again: an old look is never reused.
+
+### Files
+
+`pnpm capture` builds the extension and makes everything below that is marked generated. The scripts are in `tools/capture`.
+
+| Asset                                            | Size                                                                                   | Where                  | Made by                      |
+| :----------------------------------------------- | :------------------------------------------------------------------------------------- | :--------------------- | :--------------------------- |
+| Films `media/films/<name>-<theme>.mp4`           | The window at 2×                                                                       | Site                   | `films.mjs`, `pull-list.mjs` |
+| Stills `media/stills/<name>-<theme>.webp`        | 720 to 2640 wide                                                                       | Site, press kit        | `films.mjs stills`           |
+| README film `media/videos/pull-list.gif`         | 1200 × 884, on the pink field                                                          | README                 | `pull-list.mjs readme`       |
+| Share image `media/og.png`                       | 1200 × 630 at 2×                                                                       | Open Graph and X cards | `cards.mjs`                  |
+| README images `media/product-hunt/*.jpg`         | 2540 × 1520, one colour, one short headline and one enlarged piece of the real UI each | README, Product Hunt   | By hand                      |
+| Store promo tiles `media/store/promo-*.png`      | 440 × 280 and 1400 × 560                                                               | Chrome Web Store       | By hand                      |
+| Store screenshots `media/store/screenshot-*.png` | 1280 × 800, a two-line diff headline and one enlarged piece of the real UI             | Chrome Web Store       | By hand                      |
+
 - Browser logos on the site are monochrome (Simple Icons), so no brand colour competes with the diff.
 
 ## Motion
 
-- Videos play only while on screen. With reduced motion they don't autoplay and show controls instead.
-- The demo file list filters itself in the hero, and its height is fixed so the page never jumps.
-- The theme changes instantly, with no animation.
+- Short and soft: 160 ms for a hover, `cubic-bezier(0.2, 0, 0, 1)`.
+- Films play only while on screen, and each has a pause button. With reduced motion they wait for a press.
+- A grey skeleton holds the place of a film until it is ready. Never the word "Loading".
+- The theme changes at once, with no animation.
 - Smooth scrolling for in-page links.
 
-## Home page
+## Website
 
-- Order: hero with the live demo, the seven core features, the problem, the smaller features, source code, compare, questions.
-- Each fact appears once. A core feature gets one headline, one or two lines and one panel you can click.
-- The badge above the headline names the newest thing in the current version. Update it with every release.
+### Menu
 
-## Site header
+One floating bar that stays while the page scrolls: the logo, What's new, Changelog, Features, one sun or moon button, and Add
+to Chrome as the only black button. Nothing else goes in it. On phones Add to Chrome leaves the bar and stays in the hero.
+The extension's own pages use the same bar.
 
-- One filled button, Add to Chrome, at the end. GitHub is a word in the menu, not an icon next to the button.
-- One sun or moon button for light and dark, before Add to Chrome. A first visit follows the device; picking the
-  device's own mode again goes back to following it. The live demo and other open tabs follow the choice.
+A first visit follows the device. Picking the device's own mode again goes back to following it. The live demo and other open tabs
+follow the choice.
 
-## Site footer
+### Home page
 
-- Columns: Product, Guides, Compare, Resources. The System, Light and Dark switch sits under Resources.
+- Order: hero with the live demo, What's new, features, the small things, comparison, source code, questions.
+- **What's new is the most important section.** It shows the newest release first, then what came before it.
+- The badge above the headline is the version and "See what's new".
+- Features don't all look the same: one is full width, some have text beside the window, some are two cards side by side.
+- Each fact appears once. A feature gets one headline, one line and one window.
+
+### What's new and Changelog
+
+- `/whats-new/` tells the releases worth a story, each with a film, what it does and where to find it.
+- `/changelog/` lists every version by month. A big release gets a title, a film and short points with icons. Fixes sit
+  together under Smaller changes. The words come from `CHANGELOG.md`, and are in English.
+- With every release, add its entry on top of `apps/site/scripts/releases.mjs`. The build stops when one is missing.
+
+### Footer
+
+- One rounded grey panel: a last Add to Chrome, then four short columns, Product, Guides, Compare and Project.
 - Bottom row: "Copyright © year Haytham A. Salama. MIT license.", then Privacy Policy, License, X, and the
   author's signature.
 - The signature is pure black `#000` in light and pure white `#fff` in dark, 44 × 22 px, linking to
