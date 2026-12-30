@@ -923,6 +923,7 @@ watch(
         <template v-else>
           <FileTree
             :tree="tree"
+            :progress="filter.progress.value"
             :search="filter.query.value"
             :selected="filter.selectedFolder.value"
             :is-viewed="isViewed"
@@ -954,18 +955,6 @@ watch(
               />
             </template>
           </FileTree>
-          <div
-            class="flex h-9 shrink-0 items-center gap-2.5 px-1 text-xs text-muted-foreground tabular-nums"
-            :title="`${filter.progress.value.done} of ${filter.progress.value.total} files viewed`"
-          >
-            <span aria-hidden="true" class="h-1 flex-1 overflow-hidden rounded-full bg-(--skeleton)">
-              <span
-                class="block h-full rounded-full bg-success-fg transition-[width]"
-                :style="{ width: `${filter.progress.value.total ? (100 * filter.progress.value.done) / filter.progress.value.total : 0}%` }"
-              />
-            </span>
-            {{ filter.progress.value.done }} of {{ filter.progress.value.total }} viewed
-          </div>
         </template>
       </SidePane>
       <main

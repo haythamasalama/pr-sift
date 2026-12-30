@@ -60,6 +60,8 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Views: The pull request list is easier to scan. Each repository is a band of its own, with clear lines between the pull
   requests, badges for every number and a clear mark on the ones you ticked. Press a repository to open its code beside the
   list, or the arrow to fold it. Filter, Group and View are at the right. Row height moved into View.
+- Tree: How far you are is a thin line under All folders, beside its number. The number now keeps counting while viewed files
+  are hidden, where it used to stay at 0.
 - Tree: The sidebar hides and comes back with one button, which stays in the same place on every page.
 - Tree: Smart filters has the filter icon. The stars now always mean **What's new**.
 

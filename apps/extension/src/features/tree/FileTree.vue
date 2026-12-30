@@ -5,7 +5,7 @@ import CountBadge from '@/components/CountBadge.vue'
 import { TOOL, TOOL_ICON } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { treeExpandKey, treeLayoutKey, treeOpenFileKey, type ExpandCommand } from './expandContext'
-import { collectFiles, compactTree } from '@pr-sift/core'
+import { compactTree } from '@pr-sift/core'
 import type { PrFile, TreeNode } from '../../lib/types'
 import TreeFile from './TreeFile.vue'
 import TreeNodeView from './TreeNode.vue'
@@ -13,6 +13,7 @@ import { fadeOut, markLeaving } from './fadeOut'
 
 const {
   tree,
+  progress,
   selected,
   isViewed,
   search = '',
@@ -20,6 +21,8 @@ const {
   guides = true,
 } = defineProps<{
   tree: TreeNode
+  /** Files viewed in this view. The tree can't tell: it leaves them out while viewed files are hidden. */
+  progress: { done: number; total: number }
   search?: string
   indent?: number
   guides?: boolean
@@ -68,7 +71,6 @@ function toggleFile(file: PrFile, value: boolean) {
 }
 
 const compact = computed(() => compactTree(tree))
-const viewedCount = computed(() => collectFiles(tree).filter(isViewed).length)
 </script>
 
 <template>
@@ -78,10 +80,10 @@ const viewedCount = computed(() => collectFiles(tree).filter(isViewed).length)
         variant="ghost"
         size="xs"
         :class="TOOL"
-        :title="selected === '' ? `${viewedCount} of ${tree.count} files viewed` : 'Show all folders'"
+        :title="selected === '' ? `${progress.done} of ${progress.total} files viewed` : 'Show all folders'"
         @click="showAll"
       >
-        All folders <CountBadge :count="`${viewedCount}/${tree.count}`" />
+        All folders <CountBadge :count="`${progress.done}/${progress.total}`" />
       </Button>
       <span class="flex-1" />
       <slot name="tools" />
@@ -104,7 +106,14 @@ const viewedCount = computed(() => collectFiles(tree).filter(isViewed).length)
         ><ChevronsDownUp
       /></Button>
     </div>
-    <nav aria-label="Files" class="-mx-1 min-h-0 flex-1 overflow-auto px-1 pb-2">
+    <!-- How far you are, right under its number, and the edge that the files scroll away under. -->
+    <span aria-hidden="true" class="-mt-0.5 h-[3px] shrink-0 overflow-hidden rounded-full bg-(--skeleton)">
+      <span
+        class="block h-full rounded-full bg-success-fg transition-[width] duration-300 ease-out"
+        :style="{ width: `${progress.total ? (100 * progress.done) / progress.total : 0}%` }"
+      />
+    </span>
+    <nav aria-label="Files" class="-mx-1 min-h-0 flex-1 overflow-auto mask-b-from-[calc(100%-16px)] px-1 pb-4">
       <TransitionGroup :css="false" @leave="fadeOut">
         <TreeNodeView
           v-for="d in compact.dirs"

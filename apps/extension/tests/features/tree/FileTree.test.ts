@@ -11,7 +11,7 @@ const files = [file('src/Domain/Order/A.php'), file('src/Domain/Order/B.php'), f
 
 const mountTree = (viewed: string[] = []) =>
   mount(FileTree, {
-    props: { tree: buildTree(files), selected: '', isViewed: (f) => viewed.includes(f.filename) },
+    props: { tree: buildTree(files), progress: { done: 1, total: 5 }, selected: '', isViewed: (f) => viewed.includes(f.filename) },
     attachTo: document.body,
   })
 
@@ -35,6 +35,12 @@ describe('FileTree', () => {
     const files = mountTree().get('nav[aria-label="Files"]')
     expect(files.classes()).toContain('overflow-auto')
     expect(files.find('[aria-label="Expand all folders"]').exists()).toBe(false)
+  })
+
+  it('counts the files the tree leaves out once they are viewed', () => {
+    const button = mountTree().get('[title="1 of 5 files viewed"]')
+    expect(button.text()).toContain('1/5')
+    expect(button.element.parentElement!.nextElementSibling!.firstElementChild!.getAttribute('style')).toContain('width: 20%')
   })
 
   it('expands every folder at once and collapses them again', async () => {
