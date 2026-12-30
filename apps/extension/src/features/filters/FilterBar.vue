@@ -173,12 +173,10 @@ const chipClass = (chip: ExtChip) => [
 </script>
 
 <template>
-  <div class="flex border-b bg-toolbar" :class="$slots.lead ? 'flex-wrap' : 'flex-col'">
+  <!-- With a lead this is the top bar, so both rows leave its corner to the button that closes PR Sift. -->
+  <div class="flex border-b bg-toolbar" :class="$slots.lead ? 'flex-wrap pr-(--shell-end,0px)' : 'flex-col'">
     <!-- Row 1: what this pull request holds, file types and kinds of change. -->
-    <div
-      class="flex min-h-11 max-w-full flex-wrap items-center gap-1.5 px-3 py-[9px] sm:px-4"
-      :class="$slots.lead ? 'pr-[calc(0.75rem+var(--shell-end,0px))] sm:pr-[calc(1rem+var(--shell-end,0px))]' : ''"
-    >
+    <div class="flex min-h-11 max-w-full flex-wrap items-center gap-1.5 px-3 py-[9px] sm:px-4">
       <template v-if="$slots.lead">
         <slot name="lead" />
         <Separator orientation="vertical" class="mx-1.5 h-4 data-[orientation=vertical]:self-center" />
@@ -266,7 +264,7 @@ const chipClass = (chip: ExtChip) => [
          row 1 where there is room. -->
     <div
       class="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2 px-3 py-[7px] sm:px-4"
-      :class="$slots.lead ? 'max-w-full grow pr-[calc(1rem+var(--shell-end,0px))]' : 'border-t border-border/60'"
+      :class="$slots.lead ? 'max-w-full grow' : 'border-t border-border/60'"
     >
       <div class="flex min-w-0 flex-wrap items-center gap-1.5">
         <template v-if="presets.length">
