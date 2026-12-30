@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef, type Ref } from 'vue'
-import { Plus, Trash2 } from '@lucide/vue'
+import { computed, nextTick, shallowRef, useTemplateRef, type Ref } from 'vue'
+import { ChevronRight, Plus, Trash2, TriangleAlert } from '@lucide/vue'
 import { cleanSavedFilters, matcher, missingExamples, splitLines, type SavedFilter } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
 import { FieldLabel } from '@/components/ui/field'
@@ -81,9 +81,14 @@ function matches(filter: FilterDraft): string {
   return `Matches ${count} file${count === 1 ? '' : 's'} in this pull request`
 }
 
+/** The one being edited. The rest are one line each, so the whole list is in view. */
+const editing = shallowRef<number>()
+const toggle = (filter: FilterDraft) => (editing.value = editing.value === filter.key ? undefined : filter.key)
+
 async function add() {
   const filter = blank()
   draft.value.push(filter)
+  editing.value = filter.key
   await nextTick()
   const section = root.value?.$el as HTMLElement | undefined
   section?.querySelector<HTMLInputElement>(`[data-filter="${filter.key}"] input`)?.focus()
@@ -112,49 +117,74 @@ function setIncludeHidden(filter: FilterDraft, value: boolean) {
     title="Saved filters"
     description="Buttons in the review’s top bar. One click lists only their files."
   >
-    <div v-for="(filter, index) in draft" :key="filter.key" :data-filter="filter.key" class="flex flex-col gap-2 rounded-md border p-2.5">
-      <div class="flex items-center gap-2">
-        <Input
-          v-model="filter.name"
-          :aria-label="`Name of filter ${index + 1}`"
-          placeholder="Name, such as Backend"
-          class="h-7 flex-1 font-medium"
-          @input="schedule"
-          @blur="flush"
-        />
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          :aria-label="`Delete ${filter.name.trim() || `filter ${index + 1}`}`"
-          title="Delete filter"
-          @click="remove(index)"
-        >
-          <Trash2 />
-        </Button>
-      </div>
-      <Textarea
-        v-model="filter.patterns"
-        :aria-label="`Paths for ${filter.name.trim() || `filter ${index + 1}`}`"
-        rows="3"
-        spellcheck="false"
-        placeholder="src/**"
-        class="min-h-16 font-mono text-xs md:text-xs"
-        @input="schedule"
-        @blur="flush"
-      />
-      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-        <p class="text-xs text-muted-foreground">{{ problems[index] || matches(filter) }}</p>
-        <div class="flex items-center gap-2">
-          <Switch
-            :id="`saved-filter-hidden-${filter.key}`"
-            size="sm"
-            :model-value="filter.includeHidden"
-            @update:model-value="(value) => setIncludeHidden(filter, value)"
+    <ul v-if="draft.length" class="flex flex-col divide-y overflow-hidden rounded-lg border">
+      <li v-for="(filter, index) in draft" :key="filter.key" :data-filter="filter.key">
+        <div class="relative flex h-10 items-center gap-2.5 pr-1.5 pl-3 text-[13px] hover:bg-muted">
+          <button
+            type="button"
+            class="absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+            :aria-label="`Edit ${filter.name.trim() || `filter ${index + 1}`}`"
+            :aria-expanded="editing === filter.key"
+            @click="toggle(filter)"
           />
-          <FieldLabel :for="`saved-filter-hidden-${filter.key}`" class="text-xs font-normal">Include hidden files</FieldLabel>
+          <ChevronRight
+            class="size-3.5 shrink-0 text-muted-foreground transition-transform"
+            :class="editing === filter.key ? 'rotate-90' : ''"
+          />
+          <span class="max-w-[60%] shrink-0 truncate font-medium">{{ filter.name.trim() || 'New filter' }}</span>
+          <span class="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">{{
+            editing === filter.key ? '' : splitLines(filter.patterns).join('  ')
+          }}</span>
+          <TriangleAlert
+            v-if="problems[index] && editing !== filter.key"
+            class="size-3.5 shrink-0 text-attention"
+            :aria-label="problems[index]"
+          />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            class="relative shrink-0 text-muted-foreground hover:bg-foreground/10"
+            :aria-label="`Delete ${filter.name.trim() || `filter ${index + 1}`}`"
+            title="Delete filter"
+            @click="remove(index)"
+          >
+            <Trash2 class="size-3.5" />
+          </Button>
         </div>
-      </div>
-    </div>
+        <div v-if="editing === filter.key" class="flex flex-col gap-2 px-3 pt-1 pb-3">
+          <Input
+            v-model="filter.name"
+            :aria-label="`Name of filter ${index + 1}`"
+            placeholder="Name, such as Backend"
+            class="h-8 text-[13px] md:text-[13px]"
+            @input="schedule"
+            @blur="flush"
+          />
+          <Textarea
+            v-model="filter.patterns"
+            :aria-label="`Paths for ${filter.name.trim() || `filter ${index + 1}`}`"
+            rows="3"
+            spellcheck="false"
+            placeholder="src/**"
+            class="min-h-16 font-mono text-xs md:text-xs"
+            @input="schedule"
+            @blur="flush"
+          />
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+            <p class="text-xs text-muted-foreground">{{ problems[index] || matches(filter) }}</p>
+            <div class="flex items-center gap-2">
+              <Switch
+                :id="`saved-filter-hidden-${filter.key}`"
+                size="sm"
+                :model-value="filter.includeHidden"
+                @update:model-value="(value) => setIncludeHidden(filter, value)"
+              />
+              <FieldLabel :for="`saved-filter-hidden-${filter.key}`" class="text-xs font-normal">Include hidden files</FieldLabel>
+            </div>
+          </div>
+        </div>
+      </li>
+    </ul>
     <div class="flex flex-col items-start gap-2.5">
       <p v-if="!draft.length" class="text-xs text-muted-foreground">
         No saved filters yet. Start from an example, or press Save view in the review.

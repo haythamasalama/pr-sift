@@ -23,7 +23,7 @@ const current = computed(() => THEME_STYLES.find((t) => t.value === model.value)
 <template>
   <DropdownMenu v-model:open="open">
     <DropdownMenuTrigger as-child>
-      <Button variant="outline" class="w-60 justify-start font-normal" aria-label="Theme">
+      <Button variant="secondary" class="w-60 justify-start text-[13px] font-normal" aria-label="Theme">
         <ThemeSwatch :name="model" :dark="dark" />
         <span class="flex-1 text-left">{{ current }}</span>
         <ChevronDown class="text-muted-foreground" />

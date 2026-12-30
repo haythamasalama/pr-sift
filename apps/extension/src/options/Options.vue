@@ -50,7 +50,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', track))
         </header>
 
         <div class="grid items-start gap-8 md:grid-cols-[11rem_minmax(0,1fr)]">
-          <SettingsNav page :current="current" class="md:sticky md:top-24" @pick="go" />
+          <SettingsNav :current="current" class="md:sticky md:top-24" @pick="go" />
           <main class="min-w-0">
             <SettingsForm ref="form" layout="page" :section="section" />
           </main>

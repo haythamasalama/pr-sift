@@ -32,6 +32,9 @@ const buttonIn = (wrapper: Wrapper, id: string, label: string) =>
     .findAll('button')
     .find((b) => b.text().includes(label) || b.attributes('aria-label') === label)
 
+/** Every saved filter is one line until it is pressed. */
+const edit = (wrapper: Wrapper, name: string) => buttonIn(wrapper, 'filters', `Edit ${name}`)!.trigger('click')
+
 async function addChip(wrapper: Wrapper, label: string, value: string) {
   const input = wrapper.find(`input[aria-label="Add to ${label}"]`)
   await input.setValue(value)
@@ -153,6 +156,7 @@ describe('SettingsForm', () => {
       { files },
     )
     expect(section(wrapper, 'hidden').text()).toContain('Hides 2 files in this pull request')
+    await edit(wrapper, 'PHP')
     expect(section(wrapper, 'filters').text()).toContain('Matches 2 files in this pull request')
   })
 
@@ -234,6 +238,9 @@ describe('SettingsForm saved filters', () => {
     expect(section(wrapper, 'filters').find('h3').text()).toBe('Saved filters')
     expect(section(wrapper, 'filters').text()).not.toContain('JSON')
     const [row] = rows(wrapper)
+    expect(row!.text()).toBe('APIapi/**  routes/**')
+    expect(row!.find('input').exists()).toBe(false)
+    await edit(wrapper, 'API')
     expect((row!.find('input').element as HTMLInputElement).value).toBe('API')
     expect((row!.find('textarea').element as HTMLTextAreaElement).value).toBe('api/**\nroutes/**')
     expect(row!.find('[role="switch"]').attributes('data-state')).toBe('checked')
@@ -260,6 +267,7 @@ describe('SettingsForm saved filters', () => {
 
   it('saves edits after a pause, and the hidden files switch right away', async () => {
     const wrapper = await mountForm({ settings: { presets: [{ name: 'API', include: ['api/**'] }] } })
+    await edit(wrapper, 'API')
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     await rows(wrapper)[0]!.find('input').setValue('Server')
     await vi.advanceTimersByTimeAsync(SAVE_DELAY)
@@ -273,6 +281,7 @@ describe('SettingsForm saved filters', () => {
 
   it('keeps focus in the paths box when another stored value arrives while typing', async () => {
     const wrapper = await mountForm({ settings: { presets: [{ name: 'Lang', include: ['lang/**'] }] } }, { section: 'filters' })
+    await edit(wrapper, 'Lang')
     const box = rows(wrapper)[0]!.find('textarea').element as HTMLTextAreaElement
     box.focus()
     const listeners = vi.mocked(chrome.storage.onChanged.addListener).mock.calls.map(([listener]) => listener)

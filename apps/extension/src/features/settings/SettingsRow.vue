@@ -24,8 +24,8 @@ const {
     ]"
   >
     <FieldContent class="min-w-40">
-      <FieldLabel v-if="controlId" :for="controlId">{{ label }}</FieldLabel>
-      <FieldTitle v-else>{{ label }}</FieldTitle>
+      <FieldLabel v-if="controlId" :for="controlId" class="text-[13px]">{{ label }}</FieldLabel>
+      <FieldTitle v-else class="text-[13px]">{{ label }}</FieldTitle>
       <FieldDescription v-if="description || $slots.description" class="text-xs">
         <slot name="description">{{ description }}</slot>
       </FieldDescription>

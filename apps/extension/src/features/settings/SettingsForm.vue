@@ -208,37 +208,6 @@ defineExpose({ scrollToSection })
     </SettingsSection>
 
     <SettingsSection
-      v-show="shows('files')"
-      id="files"
-      :framed="layout === 'page'"
-      :headless="layout === 'tabs'"
-      title="Filters"
-      description="Your own filters, and what every review leaves out."
-      area="sidebar"
-    >
-      <SavedFiltersSection :model-value="settings.presets" :files="files" @update:model-value="(v) => update('presets', v)" />
-      <SettingsGroup id="hidden" title="Always hidden" :description="hiddenSummary">
-        <PatternList
-          :model-value="settings.hide"
-          label="hidden paths"
-          placeholder="Add a path, like **/*.snap"
-          @update:model-value="(v) => update('hide', v)"
-        />
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <span class="text-xs text-muted-foreground">Also hide</span>
-          <div v-for="s in STATUSES" :key="s.value" class="flex items-center gap-1.5">
-            <Checkbox
-              :id="`settings-status-${s.value}`"
-              :model-value="settings.hideStatuses.includes(s.value)"
-              @update:model-value="(v) => toggleStatus(s.value, v === true)"
-            />
-            <FieldLabel :for="`settings-status-${s.value}`" class="text-xs font-normal">{{ s.label }}</FieldLabel>
-          </div>
-        </div>
-      </SettingsGroup>
-    </SettingsSection>
-
-    <SettingsSection
       v-show="shows('appearance')"
       id="appearance"
       :framed="layout === 'page'"
@@ -312,6 +281,37 @@ defineExpose({ scrollToSection })
           </Button>
         </div>
       </div>
+    </SettingsSection>
+
+    <SettingsSection
+      v-show="shows('files')"
+      id="files"
+      :framed="layout === 'page'"
+      :headless="layout === 'tabs'"
+      title="Filters"
+      description="Your own filters, and what every review leaves out."
+      area="sidebar"
+    >
+      <SavedFiltersSection :model-value="settings.presets" :files="files" @update:model-value="(v) => update('presets', v)" />
+      <SettingsGroup id="hidden" title="Always hidden" :description="hiddenSummary">
+        <PatternList
+          :model-value="settings.hide"
+          label="hidden paths"
+          placeholder="Add a path, like **/*.snap"
+          @update:model-value="(v) => update('hide', v)"
+        />
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span class="text-xs text-muted-foreground">Also hide</span>
+          <div v-for="s in STATUSES" :key="s.value" class="flex items-center gap-1.5">
+            <Checkbox
+              :id="`settings-status-${s.value}`"
+              :model-value="settings.hideStatuses.includes(s.value)"
+              @update:model-value="(v) => toggleStatus(s.value, v === true)"
+            />
+            <FieldLabel :for="`settings-status-${s.value}`" class="text-xs font-normal">{{ s.label }}</FieldLabel>
+          </div>
+        </div>
+      </SettingsGroup>
     </SettingsSection>
 
     <AssistantSection
