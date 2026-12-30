@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
-import { ChevronsDownUp, ChevronsUpDown, Folder } from '@lucide/vue'
+import { ChevronsDownUp, ChevronsUpDown } from '@lucide/vue'
 import type { PrFile } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { cardsExpandKey, type ExpandCommand } from '../tree/expandContext'
+import FileIcon from '../icons/FileIcon.vue'
 import CodeCard from './CodeCard.vue'
+import type { Place } from './place'
 import type { CodeTree, RepoRef } from './source'
 
 const { path, files, repo, tree } = defineProps<{ path: string; files: PrFile[]; repo: RepoRef; tree: CodeTree }>()
-const emit = defineEmits<{ openFolder: [path: string] }>()
+const emit = defineEmits<{ openFolder: [path: string]; open: [place: Place] }>()
 
 // More cards are added as the end comes near, so a folder with thousands of files does not read them all.
 const BATCH = 30
@@ -46,7 +48,7 @@ onBeforeUnmount(() => observer?.disconnect())
 <template>
   <div class="flex flex-col gap-3">
     <div class="flex h-6 items-center gap-2">
-      <Folder class="size-4 shrink-0 text-muted-foreground" />
+      <FileIcon :path="path" folder />
       <h2 class="min-w-0 truncate text-sm font-semibold" :title="path">{{ path || 'All folders' }}</h2>
       <span class="shrink-0 text-xs text-muted-foreground tabular-nums"
         >{{ files.length.toLocaleString() }} {{ files.length === 1 ? 'file' : 'files' }}</span
@@ -75,7 +77,15 @@ onBeforeUnmount(() => observer?.disconnect())
     <Empty v-if="!files.length" class="border-0">
       <EmptyHeader><EmptyTitle class="text-sm">No files match these filters</EmptyTitle></EmptyHeader>
     </Empty>
-    <CodeCard v-for="f in shown" :key="f.filename" :file="f" :repo="repo" :tree="tree" @open-folder="emit('openFolder', $event)" />
+    <CodeCard
+      v-for="f in shown"
+      :key="f.filename"
+      :file="f"
+      :repo="repo"
+      :tree="tree"
+      @open-folder="emit('openFolder', $event)"
+      @open="emit('open', $event)"
+    />
     <div ref="end" aria-hidden="true" />
   </div>
 </template>

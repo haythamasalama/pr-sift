@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { File, KeyRound, RefreshCw } from '@lucide/vue'
+import { KeyRound, RefreshCw } from '@lucide/vue'
 import { excerpt } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { openOptions } from '../../lib/extension'
+import FileIcon from '../icons/FileIcon.vue'
 import type { Problem } from '../review/problem'
 import type { Place } from './place'
 import type { CodeHit } from './useCodeSearch'
@@ -97,7 +98,7 @@ const trouble = computed(() => {
           :title="hit.path"
           @click="emit('open', { kind: 'file', path: hit.path, line: hit.matches?.[0]?.line })"
         >
-          <File class="size-3.5 shrink-0 text-muted-foreground" />
+          <FileIcon :path="hit.path" />
           <span class="max-w-[75%] shrink-0 truncate font-medium">{{ nameOf(hit.path) }}</span>
           <span class="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">{{ folderOf(hit.path) }}</span>
           <span v-if="hit.matches?.length" class="text-[11px] text-muted-foreground tabular-nums">{{ hit.matches.length }}</span>

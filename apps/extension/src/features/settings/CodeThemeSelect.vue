@@ -9,9 +9,11 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { CODE_THEMES, codeFor } from '../appearance/useAppearance'
+import type { ThemeStyle } from '../../lib/types'
+import { CODE_THEMES, codeFor, themeAttrs } from '../appearance/useAppearance'
 
-const { dark } = defineProps<{ dark: boolean }>()
+// "Same as theme" shows its colours with the theme they come from.
+const { dark, themeStyle } = defineProps<{ dark: boolean; themeStyle: ThemeStyle }>()
 const model = defineModel<string>({ required: true })
 const open = shallowRef(false)
 const current = computed(() => CODE_THEMES.find((o) => o.value === model.value)?.label ?? model.value)
@@ -22,7 +24,13 @@ const DOTS = ['bg-(--hl-keyword)', 'bg-(--hl-entity)', 'bg-(--hl-string)', 'bg-(
   <DropdownMenu v-model:open="open">
     <DropdownMenuTrigger as-child>
       <Button variant="outline" class="w-60 justify-start font-normal" aria-label="Code colors">
-        <span class="ps-root flex gap-[3px]" style="z-index: auto" :class="{ dark }" :data-code="codeFor(model, dark)" aria-hidden="true">
+        <span
+          class="ps-root flex gap-[3px]"
+          style="z-index: auto"
+          :class="{ dark }"
+          v-bind="themeAttrs(themeStyle, codeFor(model, dark))"
+          aria-hidden="true"
+        >
           <span v-for="d in DOTS" :key="d" class="size-2 rounded-full" :class="d" />
         </span>
         <span class="flex-1 text-left">{{ current }}</span>
@@ -37,7 +45,7 @@ const DOTS = ['bg-(--hl-keyword)', 'bg-(--hl-entity)', 'bg-(--hl-string)', 'bg-(
             class="ps-root flex gap-[3px]"
             style="z-index: auto"
             :class="{ dark }"
-            :data-code="codeFor(o.value, dark)"
+            v-bind="themeAttrs(themeStyle, codeFor(o.value, dark))"
             aria-hidden="true"
           >
             <span v-for="d in DOTS" :key="d" class="size-2 rounded-full" :class="d" />

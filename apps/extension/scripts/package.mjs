@@ -8,6 +8,7 @@ for (const required of [
   'dist/content.js',
   'dist/early.js',
   'dist/highlighter.js',
+  'dist/icons.js',
   'dist/background.js',
   'dist/options.html',
   'icons/icon-128.png',
@@ -16,5 +17,7 @@ for (const required of [
 }
 
 rmSync(output, { force: true })
-execFileSync('zip', ['-r', '-q', output, 'manifest.json', 'dist', 'icons', '-x', '*.map', '*.DS_Store'], { stdio: 'inherit' })
+execFileSync('zip', ['-r', '-q', output, 'manifest.json', 'dist', 'icons', 'THIRD_PARTY_NOTICES.md', '-x', '*.map', '*.DS_Store'], {
+  stdio: 'inherit',
+})
 console.log(`Created ${output}`)

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, inject, provide, shallowRef, watch } from 'vue'
-import { Check, ChevronRight, ChevronsDownUp, ChevronsUpDown, EyeOff, Folder, Minus } from '@lucide/vue'
+import { Check, ChevronRight, ChevronsDownUp, ChevronsUpDown, EyeOff, Minus } from '@lucide/vue'
 import { Checkbox } from '@/components/ui/checkbox'
 import { treeExpandKey, treeLayoutKey, useExpandCommand, type ExpandCommand } from './expandContext'
 import { collectFiles } from '@pr-sift/core'
 import type { PrFile, TreeNode } from '../../lib/types'
+import FileIcon from '../icons/FileIcon.vue'
 import TreeFile from './TreeFile.vue'
 import { fadeOut } from './fadeOut'
 import { isHideGesture } from '@/lib/hideGesture'
@@ -85,7 +86,7 @@ function jump() {
         class="flex min-w-0 flex-1 items-center gap-1.5 text-left"
         @click="(e: MouseEvent) => (isHideGesture(e) ? emit('hideFolder', node.path) : jump())"
       >
-        <Folder :size="14" class="shrink-0 text-muted-foreground" />
+        <FileIcon :path="node.name" folder />
         <span class="truncate font-medium" :class="viewedState === 'all' ? 'text-muted-foreground' : ''">{{ node.name }}</span>
       </button>
       <span class="hidden shrink-0 items-center group-focus-within:flex group-hover:flex">

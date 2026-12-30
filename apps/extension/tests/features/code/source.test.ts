@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { codeUrl, fetchBranches, inBatches, loadTree, readFile, searchCode } from '../../../src/features/code/source'
+import { codeUrl, fetchBranches, inBatches, loadTree, readFile, readMarkdown, searchCode } from '../../../src/features/code/source'
 import { NeedsTokenError } from '../../../src/features/review/pull'
-import { SHOP, fakeGithub } from '../../helpers/githubCode'
+import { README_HTML, SHOP, fakeGithub } from '../../helpers/githubCode'
 
 const repo = { owner: 'acme', repo: 'shop' }
 const root = { kind: 'root', rest: '' } as const
@@ -106,6 +106,26 @@ describe('readFile', () => {
   function installFailure() {
     fakeGithub(undefined, { token: false, page: false })
   }
+})
+
+describe('readMarkdown', () => {
+  it('asks GitHub for the finished page once', async () => {
+    const { asked } = fakeGithub()
+    const tree = { at: 'commit-main' }
+    expect(await readMarkdown({ owner: 'acme', repo: 'shop' }, tree, 'README.md')).toBe(README_HTML)
+    await readMarkdown(repo, tree, 'README.md')
+    expect(asked).toEqual(['/repos/acme/shop/contents/README.md?ref=commit-main'])
+  })
+
+  it('reads it through the page without a token, or when the token can’t see it', async () => {
+    const first = fakeGithub({ next: SHOP }, { token: false })
+    expect(await readMarkdown(repo, { at: 'commit-next' }, 'README.md')).toBe(README_HTML)
+    expect(first.asked).toEqual([])
+    const second = fakeGithub({ later: SHOP })
+    second.override.set('/repos/acme/shop/contents', { ok: false, status: 404, data: { message: 'Not Found' } })
+    expect(await readMarkdown(repo, { at: 'commit-later' }, 'README.md')).toBe(README_HTML)
+    expect(second.fetched).toEqual(['/acme/shop/blob/commit-later/README.md'])
+  })
 })
 
 describe('the rest', () => {

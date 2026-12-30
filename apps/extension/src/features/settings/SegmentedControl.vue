@@ -27,7 +27,7 @@ const model = defineModel<T>({ required: true })
       :title="o.hint"
       class="data-[state=on]:bg-background data-[state=on]:shadow-xs data-[state=on]:ring-1 data-[state=on]:ring-border"
     >
-      <component :is="o.icon" v-if="o.icon" />{{ o.label }}
+      <slot name="icon" :value="o.value"><component :is="o.icon" v-if="o.icon" /></slot>{{ o.label }}
     </ToggleGroupItem>
   </ToggleGroup>
 </template>

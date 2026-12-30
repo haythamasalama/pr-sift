@@ -50,4 +50,17 @@ describe('background requests on a poor connection', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(send).toHaveBeenCalledWith({ ok: false, status: 404, data: { message: 'Not Found' } })
   })
+
+  it('passes on a file asked for as HTML as it is', async () => {
+    const { message, store } = await startWorker()
+    store.token = 'ghp_test'
+    const fetch = vi.fn(async (_url: URL, _init: RequestInit) => new Response('<article>Shop</article>'))
+    vi.stubGlobal('fetch', fetch)
+    const send = vi.fn()
+    const accept = 'application/vnd.github.html+json'
+    message({ type: 'gh', path: '/repos/o/r/contents/README.md', accept }, self, send)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(send).toHaveBeenCalledWith({ ok: true, status: 200, data: '<article>Shop</article>' })
+    expect(fetch.mock.calls[0]![1].headers).toMatchObject({ Accept: accept })
+  })
 })

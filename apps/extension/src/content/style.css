@@ -268,7 +268,7 @@
 }
 
 .ps-markdown a {
-  color: var(--emphasis);
+  color: var(--link, var(--emphasis));
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -347,4 +347,135 @@
   display: inline-block;
   vertical-align: text-bottom;
   fill: currentColor;
+}
+
+/* A README and other Markdown files, read as a page instead of a comment. */
+.ps-readme {
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.ps-readme :is(p, ul, ol, blockquote, pre, table, details, .highlight, .markdown-alert) {
+  margin-bottom: 1rem;
+}
+
+.ps-readme .highlight pre {
+  margin: 0;
+}
+
+.ps-readme .markdown-heading {
+  scroll-margin-top: 4rem;
+}
+
+.ps-readme :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.75rem 0 0.75rem;
+}
+
+.ps-readme h1 {
+  margin-top: 0;
+  font-size: 1.8em;
+}
+
+.ps-readme h2 {
+  font-size: 1.35em;
+}
+
+.ps-readme h3 {
+  font-size: 1.1em;
+}
+
+.ps-readme :is(h1, h2) {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.35em;
+}
+
+.ps-readme :is(ul, ol) {
+  padding-left: 1.75rem;
+}
+
+.ps-readme li.task-list-item input {
+  margin: 0 0.5rem 0 -1.4rem;
+  accent-color: var(--emphasis);
+}
+
+.ps-readme code {
+  border-radius: 4px;
+}
+
+.ps-readme pre {
+  border: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.ps-readme .markdown-alert {
+  border-left-color: var(--alert, var(--c-blue));
+  color: inherit;
+}
+
+.ps-readme .markdown-alert > :last-child {
+  margin-bottom: 0;
+}
+
+.ps-readme .markdown-alert-title {
+  margin-bottom: 0.25rem;
+  color: var(--alert, var(--c-blue));
+  font-weight: 600;
+}
+
+.ps-readme .markdown-alert-tip {
+  --alert: var(--success-fg);
+}
+
+.ps-readme .markdown-alert-important {
+  --alert: var(--merged);
+}
+
+.ps-readme .markdown-alert-warning {
+  --alert: var(--attention);
+}
+
+.ps-readme .markdown-alert-caution {
+  --alert: var(--destructive);
+}
+
+.ps-readme :is(th, td) {
+  padding: 0.45rem 0.85rem;
+}
+
+.ps-readme :is(th, td):not([align]) {
+  text-align: left;
+}
+
+.ps-readme img {
+  display: inline-block;
+}
+
+/* GitHub colours the code blocks with these names. */
+.ps-markdown .pl-k {
+  color: var(--hl-keyword);
+}
+
+.ps-markdown :is(.pl-en, .pl-e) {
+  color: var(--hl-entity);
+}
+
+.ps-markdown .pl-ent {
+  color: var(--hl-tag);
+}
+
+.ps-markdown :is(.pl-c1, .pl-sc) {
+  color: var(--hl-constant);
+}
+
+.ps-markdown :is(.pl-s, .pl-pds) {
+  color: var(--hl-string);
+}
+
+.ps-markdown :is(.pl-v, .pl-smi) {
+  color: var(--hl-variable);
+}
+
+.ps-markdown .pl-c {
+  color: var(--hl-comment);
 }

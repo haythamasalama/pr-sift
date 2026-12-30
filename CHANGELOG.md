@@ -9,7 +9,13 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 - Code: The PR Sift button now shows on a repository's code too, and opens it in the same view as a review: the file tree,
   the file type, quick and saved filters, and hidden files. Click a file to read it alone, or a folder to read its files
-  one under the other. Search by file name or inside the files, and switch branches. Pictures show as pictures.
+  one under the other. Find a file by name or search in every file, and switch branches. Pictures show as pictures.
+- Code: A README or any Markdown file opens as GitHub shows it, with Preview and Code to switch. Links to other files of the
+  repository open in PR Sift.
+- Appearance: Seven colour themes, each with its own code colours, light and dark: Catppuccin, Gruvbox, Nord, Pierre, Rosé
+  Pine, Tokyo Night and Vitesse. Code colors has a new first choice, Same as theme.
+- Tree: Files and folders have icons for what they are, in the review and in the code. Settings > Appearance > File icons
+  picks Soft, in the theme's colours, Material, as in VS Code, or Plain, the grey icons from before.
 
 ## 1.10.0 - 2026-12-30
 

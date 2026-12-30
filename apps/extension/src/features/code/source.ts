@@ -209,6 +209,35 @@ export function readFile(repo: RepoRef, tree: Pick<CodeTree, 'at' | 'sizes'>, pa
   return result
 }
 
+const HTML = 'application/vnd.github.html+json'
+const rendered = new Map<string, Promise<string>>()
+
+/** A Markdown file as GitHub shows it. It comes from GitHub, so its own flavour, badges and emoji all look right. */
+export function readMarkdown(repo: RepoRef, tree: Pick<CodeTree, 'at'>, path: string): Promise<string> {
+  const key = `${repoKey(repo)}@${tree.at}:${path}`
+  const known = rendered.get(key)
+  if (known) return known
+  const fromFilePage = async () => {
+    const { payload } = await pageData<{ payload: unknown }>(`${pagePath(repo)}/blob/${encodePath(tree.at)}/${encodePath(path)}`)
+    const html = findKey(payload, 'richText')
+    if (typeof html !== 'string') throw new Error('GitHub did not show this file')
+    return html
+  }
+  const read = async () => {
+    if (!(await hasToken())) return fromFilePage()
+    const file = `${apiPath(repo)}/contents/${encodePath(path)}?ref=${encodeURIComponent(tree.at)}`
+    return gh<string>(file, 'GET', undefined, HTML).catch((e: unknown) => {
+      if (pageMayHelp(e)) return fromFilePage()
+      throw e
+    })
+  }
+  const result = read()
+  rendered.set(key, result)
+  result.catch(() => rendered.delete(key))
+  if (rendered.size > KEEP_FILES) rendered.delete(rendered.keys().next().value!)
+  return result
+}
+
 const BRANCHES = 100
 
 /** Branch names. A repository with more than fit in one answer is searched on GitHub by how the name starts. */

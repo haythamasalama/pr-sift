@@ -116,6 +116,19 @@ describe('SettingsForm', () => {
     expect(saved().themeStyle).toBe('mono')
   })
 
+  it('picks the file icons, each shown on its own choice', async () => {
+    const wrapper = await mountForm()
+    const row = section(wrapper, 'file-icons')
+    expect(row.findAll('button').map((b) => b.text())).toEqual(['Soft', 'Material', 'Plain'])
+    await vi.waitFor(() => expect(row.findAll('button svg')).toHaveLength(3))
+    await wrapper.find('#settings-file-icons-material').trigger('click')
+    await flushPromises()
+    expect(saved().fileIcons).toBe('material')
+    await wrapper.find('[aria-label="Reset appearance"]').trigger('click')
+    await flushPromises()
+    expect(saved().fileIcons).toBe('soft')
+  })
+
   it('steps sizes with minus and plus, and stops at the ends', async () => {
     const wrapper = await mountForm()
     await wrapper.find('[aria-label="Smaller code size"]').trigger('click')

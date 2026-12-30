@@ -24,16 +24,17 @@ type Message =
   | { type: 'update-check' }
   | { type: 'apply-update' }
   | { type: 'extensions-page' }
-  | { type: 'highlighter' }
+  | { type: 'highlighter' | 'icons' }
 
 // The review keeps its last few pull requests in session storage, which content scripts can only read once allowed.
 void chrome.storage.session.setAccessLevel?.({ accessLevel: 'TRUSTED_AND_UNTRUSTED_CONTEXTS' }).catch(() => undefined)
 
-// highlight.js is loaded into a page only when a review there needs colours, into the extension's isolated world.
-async function injectHighlighter(sender: chrome.runtime.MessageSender) {
+// highlight.js and the file icons are loaded into a page only when something there needs them, into the extension's
+// isolated world.
+async function injectPart(part: 'highlighter' | 'icons', sender: chrome.runtime.MessageSender) {
   const tabId = sender.tab?.id
   if (tabId === undefined) return { ok: false }
-  await chrome.scripting.executeScript({ target: { tabId, frameIds: [sender.frameId ?? 0] }, files: ['dist/highlighter.js'] })
+  await chrome.scripting.executeScript({ target: { tabId, frameIds: [sender.frameId ?? 0] }, files: [`dist/${part}.js`] })
   return { ok: true }
 }
 
@@ -81,7 +82,9 @@ async function api(msg: ApiMessage) {
     },
     body: msg.body ? JSON.stringify(msg.body) : undefined,
   })
-  return { ok: res.ok, status: res.status, retryAt: res.retryAt, data: parseJson(res.text) }
+  // A file asked for as HTML is not JSON, and comes back as it is.
+  const data = parseJson(res.text) ?? (res.ok && res.text ? res.text : null)
+  return { ok: res.ok, status: res.status, retryAt: res.retryAt, data }
 }
 
 const ACCEPT = /^application\/vnd\.github(\.[a-z-]+)?\+json$/
@@ -126,8 +129,8 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, send) => {
     void checkForUpdate().then(send)
     return true
   }
-  if (msg.type === 'highlighter') {
-    injectHighlighter(sender).then(send, (e: unknown) => send({ ok: false, error: String(e) }))
+  if (msg.type === 'highlighter' || msg.type === 'icons') {
+    injectPart(msg.type, sender).then(send, (e: unknown) => send({ ok: false, error: String(e) }))
     return true
   }
   const task = msg.type === 'gh' ? api(msg) : msg.type === 'text' ? fetchText(msg.url, msg.fresh) : null

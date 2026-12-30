@@ -10,6 +10,11 @@ export const SHOP: Record<string, string> = {
   'package-lock.json': '{}\n',
 }
 
+/** What GitHub makes of the README, in the shape its API answers with. */
+export const README_HTML =
+  '<div id="file" class="md"><article class="markdown-body"><div class="markdown-heading"><h1>Shop</h1>' +
+  '<a class="anchor" href="#shop"></a></div><p>See <a href="app/Cart/Cart.php">the cart</a>.</p></article></div>'
+
 type Branches = Record<string, Record<string, string>>
 interface Message {
   type: string
@@ -46,6 +51,8 @@ export function fakeGithub(branches: Branches = { main: SHOP }, { token = true, 
       const names = refs[1] === 'heads' ? Object.keys(branches).filter((name) => name.startsWith(refs[2]!)) : []
       return data(names.map((name) => ({ ref: `refs/heads/${name}`, object: { sha: `commit-${name}` } })))
     }
+    const file = /^\/contents\/(.*)\?ref=(.*)$/.exec(rest)
+    if (file) return filesAt(file[2]!)?.[file[1]!] === undefined ? error(404, 'Not Found') : data(README_HTML)
     const files = filesAt(/^\/git\/trees\/([^?]*)/.exec(rest)?.[1] ?? '')
     if (!files) return error(404, 'Not Found')
     const tree = Object.entries(files).map(([name, text]) => ({ path: name, type: 'blob', sha: `sha-${name}`, size: text.length }))
@@ -63,6 +70,8 @@ export function fakeGithub(branches: Branches = { main: SHOP }, { token = true, 
       if (typeof text === 'string') return new Response(text)
       if (!page) return new Response('', { status: 404 })
       if (url.includes('/tree-list/')) return Response.json({ paths: Object.keys(branches.main!) })
+      if (url.includes('/blob/') && url.endsWith('.md'))
+        return Response.json({ payload: { codeViewBlobLayoutRoute: { blob: { richText: README_HTML } } } })
       if (url.startsWith('/acme/shop'))
         return Response.json({ payload: { codeViewRepoRoute: { refInfo: { name: 'main', currentOid: 'commit-main' } } } })
       return new Response('', { status: 404 })

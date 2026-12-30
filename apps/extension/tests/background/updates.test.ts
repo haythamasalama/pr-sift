@@ -92,6 +92,13 @@ describe('background highlighter', () => {
     expect(send).toHaveBeenCalledWith({ ok: true })
   })
 
+  it('injects the file icons the same way', async () => {
+    const worker = await startWorker()
+    worker.message({ type: 'icons' }, { ...self, tab: { id: 4 } }, vi.fn())
+    await flushPromises()
+    expect(fake.chrome.scripting.executeScript).toHaveBeenCalledWith({ target: { tabId: 4, frameIds: [0] }, files: ['dist/icons.js'] })
+  })
+
   it('does nothing for a message that did not come from a tab', async () => {
     const worker = await startWorker()
     const send = vi.fn()

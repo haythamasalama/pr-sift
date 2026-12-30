@@ -7,6 +7,8 @@ export interface Place {
   path: string
   /** A line to scroll to and light up. */
   line?: number
+  /** A heading of a Markdown file to scroll to, as its link names it. */
+  heading?: string
 }
 
 /** Where a repository opens: the file or folder its page was on, or else its README. */

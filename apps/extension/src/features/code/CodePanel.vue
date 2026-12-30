@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch, type Component } from 'vue'
 import { refDebounced, useMediaQuery } from '@vueuse/core'
 import {
   FileQuestionMark,
@@ -80,10 +80,11 @@ const filter = useFileFilter(files, settings, () => false)
 filter.reviewMode.value = false
 
 type SearchIn = 'names' | 'code'
-const SEARCH_IN: { value: SearchIn; label: string }[] = [
-  { value: 'names', label: 'File names' },
-  { value: 'code', label: 'Inside files' },
+const TABS: { value: SearchIn; label: string; hint: string; icon: Component }[] = [
+  { value: 'names', label: 'Files', hint: 'Find a file', icon: FolderTree },
+  { value: 'code', label: 'Search', hint: 'Search in every file', icon: Search },
 ]
+const hint = computed(() => TABS.find((tab) => tab.value === searchIn.value)!.hint)
 const searchIn = shallowRef<SearchIn>('names')
 const words = shallowRef('')
 const settledWords = refDebounced(words, 120)
@@ -177,14 +178,18 @@ function hideSidebar() {
   collapsed.value = true
   void saveSetting('sidebarCollapsed', true)
 }
-async function showSidebar(focus = false) {
+async function showSidebar(where = searchIn.value) {
+  searchIn.value = where
   collapsed.value = false
   void saveSetting('sidebarCollapsed', false)
-  if (!focus) return
   await nextTick()
   ;(searchInput.value?.$el as HTMLInputElement | undefined)?.focus()
 }
-async function pickSearch(where: SearchIn) {
+function searchTheCode() {
+  void pickTab('code')
+  void search.search()
+}
+async function pickTab(where: SearchIn) {
   searchIn.value = where
   await nextTick()
   ;(searchInput.value?.$el as HTMLInputElement | undefined)?.focus()
@@ -357,70 +362,55 @@ onMounted(async () => {
             /></Button>
             <span class="my-1 h-px w-5 bg-border" />
             <Button
+              v-for="tab in TABS"
+              :key="tab.value"
               variant="ghost"
               size="icon"
               class="size-8 text-muted-foreground hover:text-foreground"
-              title="Search files"
-              aria-label="Search files"
-              @click="showSidebar(true)"
-              ><Search
-            /></Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              class="size-8 text-muted-foreground hover:text-foreground"
-              title="Tree"
-              aria-label="Show the file tree"
-              @click="showSidebar()"
-              ><FolderTree
+              :title="tab.label"
+              :aria-label="tab.label"
+              @click="showSidebar(tab.value)"
+              ><component :is="tab.icon"
             /></Button>
           </nav>
 
           <template v-else>
-            <div class="flex flex-col gap-2 border-b px-3.5 py-2.5">
-              <div class="flex items-center gap-1.5">
-                <div class="relative flex flex-1 items-center">
-                  <Search class="pointer-events-none absolute left-2 size-3.5 text-muted-foreground" />
-                  <Input
-                    ref="searchInput"
-                    v-model="words"
-                    :placeholder="searchIn === 'names' ? 'Search files' : 'Search the code'"
-                    :aria-label="searchIn === 'names' ? 'Search files' : 'Search the code'"
-                    class="h-7 rounded-md bg-background pr-7 pl-7 text-xs shadow-none md:text-xs dark:bg-background"
-                    @keydown.enter="onEnter"
-                  />
-                  <Button
-                    v-if="words"
-                    variant="ghost"
-                    size="icon-xs"
-                    class="absolute right-0.5"
-                    aria-label="Clear search"
-                    @click="words = ''"
-                    ><X
-                  /></Button>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  class="-mr-1 size-7 shrink-0 text-muted-foreground hover:text-foreground"
-                  title="Hide sidebar"
-                  aria-label="Hide sidebar"
-                  @click="hideSidebar"
-                  ><PanelLeftClose
-                /></Button>
-              </div>
-              <div role="group" aria-label="Search in" class="flex gap-0.5 rounded-md bg-muted p-0.5">
-                <Button
-                  v-for="s in SEARCH_IN"
-                  :key="s.value"
-                  size="xs"
-                  variant="ghost"
-                  :aria-pressed="searchIn === s.value"
-                  class="h-6 flex-1 rounded-sm text-xs text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs dark:aria-pressed:bg-accent"
-                  @click="pickSearch(s.value)"
-                  >{{ s.label }}</Button
+            <div class="flex h-10 shrink-0 items-stretch border-b pr-2 pl-1.5">
+              <div role="group" aria-label="Sidebar" class="-mb-px flex flex-1">
+                <button
+                  v-for="tab in TABS"
+                  :key="tab.value"
+                  type="button"
+                  :aria-pressed="searchIn === tab.value"
+                  class="flex items-center gap-1.5 border-b-2 border-transparent px-2.5 text-[13px] font-medium text-muted-foreground hover:text-foreground aria-pressed:border-emphasis/70 aria-pressed:text-foreground"
+                  @click="pickTab(tab.value)"
                 >
+                  <component :is="tab.icon" class="size-[15px]" />{{ tab.label }}
+                </button>
               </div>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                class="size-7 shrink-0 self-center text-muted-foreground hover:text-foreground"
+                title="Hide sidebar"
+                aria-label="Hide sidebar"
+                @click="hideSidebar"
+                ><PanelLeftClose
+              /></Button>
+            </div>
+            <div class="relative flex shrink-0 items-center px-3 pt-2.5 pb-1">
+              <Search class="pointer-events-none absolute left-5 size-3.5 text-muted-foreground" />
+              <Input
+                ref="searchInput"
+                v-model="words"
+                :placeholder="hint"
+                :aria-label="hint"
+                class="h-7 rounded-md bg-background pr-7 pl-7 text-xs shadow-none md:text-xs dark:bg-background"
+                @keydown.enter="onEnter"
+              />
+              <Button v-if="words" variant="ghost" size="icon-xs" class="absolute right-3.5" aria-label="Clear search" @click="words = ''"
+                ><X
+              /></Button>
             </div>
             <div class="min-h-0 flex-1">
               <RepoTree
@@ -430,10 +420,12 @@ onMounted(async () => {
                 :total="files.length"
                 :place="place"
                 :narrowed="narrowed"
+                :query="settledWords.trim()"
                 :indent="settings.treeIndent"
                 :guides="settings.treeGuides"
                 @open="go"
                 @hide-folder="(path) => filter.toggleChip(folderChip(path), true)"
+                @search-code="searchTheCode"
               />
               <CodeSearch
                 v-if="searchIn === 'code'"
@@ -463,7 +455,9 @@ onMounted(async () => {
               :repo="page"
               :tree="repoTree"
               :line="place.line"
+              :heading="place.heading"
               :query="marked"
+              @open="go"
               @open-folder="openFolder"
             />
             <Empty v-else-if="place.kind === 'file'" class="mx-auto mt-12 max-w-sm border-0">
@@ -473,7 +467,7 @@ onMounted(async () => {
                 <EmptyDescription class="font-mono text-xs break-all">{{ place.path }}</EmptyDescription>
               </EmptyHeader>
             </Empty>
-            <CodeStack v-else :path="place.path" :files="inFolder" :repo="page" :tree="repoTree" @open-folder="openFolder" />
+            <CodeStack v-else :path="place.path" :files="inFolder" :repo="page" :tree="repoTree" @open="go" @open-folder="openFolder" />
           </div>
         </main>
       </div>

@@ -46,15 +46,16 @@ token.
 Press **PR Sift** on a repository's front page, or on one of its folders or files, to read its code in the same view as a
 review.
 
-| Action                  | How                                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------ |
-| Read a file             | Click it in the tree                                                                             |
-| Read a whole folder     | Click the folder: its files come one under the other. **All folders** shows the whole repository |
-| Go up to a folder       | Click its name in the path above the file                                                        |
-| Find a file             | Type its name above the tree and press Enter for the first one                                   |
-| Find words in the files | **Inside files**, then click a line. Needs a token, and GitHub searches the default branch only  |
-| Filter                  | The same types, quick and saved filters and hidden files as in a review                          |
-| Switch branch           | The branch name under the repository's name                                                      |
+| Action                  | How                                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------- |
+| Read a file             | Click it in the tree                                                                              |
+| Read a whole folder     | Click the folder: its files come one under the other. **All folders** shows the whole repository  |
+| Go up to a folder       | Click its name in the path above the file                                                         |
+| Find a file             | The **Files** tab. When no name matches, one click looks for the same words in the code           |
+| Find words in the files | The **Search** tab, then click a line. Needs a token, and GitHub searches the default branch only |
+| Read a README           | It opens on **Preview**. **Code** shows its Markdown                                              |
+| Filter                  | The same types, quick and saved filters and hidden files as in a review                           |
+| Switch branch           | The branch name under the repository's name                                                       |
 
 ## Settings
 

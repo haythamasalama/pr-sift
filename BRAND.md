@@ -145,6 +145,14 @@ so it follows every theme.
 | Minimal          | Neutral greys                                                                    | 10 px                 |
 | Soft             | Warm greys                                                                       | 16 px                 |
 | Mono             | Square corners and a monospace font                                              | 0                     |
+| Colour themes    | Catppuccin, Gruvbox, Nord, Pierre, Rosé Pine, Tokyo Night, Vitesse; IBM Plex     | 6 px                  |
+
+A colour theme only names its palette (`--c-paper`, `--c-ink`, `--c-main`, `--c-red` and so on, light and dark) and its code
+colours. One shared block turns the palette into the tokens. Text and code keep at least 4.5:1 on the page, so some of the
+original colours are a little darker or lighter here.
+
+The file icons come in two sets, Catppuccin's (Soft) and the Material Icon Theme's (Material). Soft icons are drawn with the
+theme's own hues, so they need no version per theme. Plain keeps lucide's grey file and folder.
 
 PR Sift theme values: lines and inputs `#e5e5e5` / `#262626`, surfaces `#f5f5f5` / `#0a0a0a`, muted text
 `#525252` / `#a3a3a3`, emphasis is ink (`#000000` / `#f5f5f5`). Its radius steps are flat: `--radius: 4px` and
@@ -169,16 +177,16 @@ Black background, white text, GitHub's dark diff colours: removed `#f85149` on `
 
 ## Type
 
-| Where                                         | Family                                                             | Weights       |
-| :-------------------------------------------- | :----------------------------------------------------------------- | :------------ |
-| Site                                          | IBM Plex Sans                                                      | 400, 500, 600 |
-| Site code, the hero diff, numbers in the demo | IBM Plex Mono                                                      | 400, 500      |
-| Social and store cards                        | IBM Plex Sans 500/600 and IBM Plex Mono 500, embedded in the image |               |
-| Extension                                     | The system UI font; IBM Plex Sans in the PR Sift theme             | 400, 500, 600 |
-| Extension code                                | `ui-monospace`, SF Mono, Menlo; IBM Plex Mono in the PR Sift theme | 400, 500      |
+| Where                                         | Family                                                                         | Weights       |
+| :-------------------------------------------- | :----------------------------------------------------------------------------- | :------------ |
+| Site                                          | IBM Plex Sans                                                                  | 400, 500, 600 |
+| Site code, the hero diff, numbers in the demo | IBM Plex Mono                                                                  | 400, 500      |
+| Social and store cards                        | IBM Plex Sans 500/600 and IBM Plex Mono 500, embedded in the image             |               |
+| Extension                                     | The system UI font; IBM Plex Sans in PR Sift and the colour themes             | 400, 500, 600 |
+| Extension code                                | `ui-monospace`, SF Mono, Menlo; IBM Plex Mono in PR Sift and the colour themes | 400, 500      |
 
 - Fonts are self-hosted from `@fontsource`. Nothing loads from Google Fonts or any other host. The extension bundles
-  its IBM Plex files and adds them with the FontFace API only when the PR Sift theme is on.
+  its IBM Plex files and adds them with the FontFace API only when a theme that uses them is on.
 - Headings are semibold (600) with tight tracking. Nothing heavier than 600.
 - The extension UI is 13 px, like GitHub.
 

@@ -1,4 +1,4 @@
 import * as highlighter from './highlighter'
-import { HIGHLIGHTER_GLOBAL } from './highlight'
+import { GLOBALS } from '../../lib/injected'
 
-Object.assign(globalThis, { [HIGHLIGHTER_GLOBAL]: highlighter })
+Object.assign(globalThis, { [GLOBALS.highlighter]: highlighter })

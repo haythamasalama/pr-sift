@@ -14,7 +14,8 @@ import DiffUnifiedIcon from '@/components/DiffUnifiedIcon.vue'
 import BrandIcon from '../../components/BrandIcon.vue'
 import GithubMark from '../../components/GithubMark.vue'
 import type { DiffMode, MergeMethod, PrFile, ThemeMode } from '../../lib/types'
-import { CODE_SIZES, UI_SCALES, useAppearance } from '../appearance/useAppearance'
+import { CODE_SIZES, FILE_ICONS, UI_SCALES, useAppearance } from '../appearance/useAppearance'
+import FileIcon from '../icons/FileIcon.vue'
 import SizeStepper from './SizeStepper.vue'
 import { DEFAULTS } from '../../lib/settings'
 import AboutSection from './AboutSection.vue'
@@ -69,8 +70,21 @@ const { section, files, layout = 'tabs' } = defineProps<{ section?: SettingsSect
 const tab = shallowRef<SettingsTab>(section ? TAB_OF[section] : SHEET_TABS[0]!.id)
 const shows = (id: SettingsTab) => layout === 'page' || tab.value === id
 
-const { theme, setTheme, themeStyle, setThemeStyle, codeTheme, setCodeTheme, dark, uiScale, setUiScale, codeSize, setCodeSize } =
-  useAppearance()
+const {
+  theme,
+  setTheme,
+  themeStyle,
+  setThemeStyle,
+  codeTheme,
+  setCodeTheme,
+  fileIcons,
+  setFileIcons,
+  dark,
+  uiScale,
+  setUiScale,
+  codeSize,
+  setCodeSize,
+} = useAppearance()
 const { settings, load, update, reset } = useSettingsState()
 const { isNew, markSeen } = useNewMarks()
 const root = useTemplateRef<HTMLElement>('root')
@@ -83,6 +97,7 @@ const appearanceIsDefault = computed(
     theme.value === DEFAULTS.theme &&
     themeStyle.value === DEFAULTS.themeStyle &&
     codeTheme.value === DEFAULTS.codeTheme &&
+    fileIcons.value === DEFAULTS.fileIcons &&
     uiScale.value === DEFAULTS.uiScale &&
     codeSize.value === DEFAULTS.codeSize &&
     settings.value.treeIndent === DEFAULTS.treeIndent &&
@@ -93,6 +108,7 @@ function resetAppearance() {
   setTheme(DEFAULTS.theme)
   setThemeStyle(DEFAULTS.themeStyle)
   setCodeTheme(DEFAULTS.codeTheme)
+  setFileIcons(DEFAULTS.fileIcons)
   setUiScale(DEFAULTS.uiScale)
   setCodeSize(DEFAULTS.codeSize)
   update('treeIndent', DEFAULTS.treeIndent)
@@ -349,7 +365,19 @@ defineExpose({ scrollToSection })
         <ThemeSelect :model-value="themeStyle" :dark="dark" @update:model-value="setThemeStyle" />
       </SettingsRow>
       <SettingsRow id="settings-section-code-colors" data-section="code-colors" label="Code colors">
-        <CodeThemeSelect :model-value="codeTheme" :dark="dark" @update:model-value="setCodeTheme" />
+        <CodeThemeSelect :model-value="codeTheme" :dark="dark" :theme-style="themeStyle" @update:model-value="setCodeTheme" />
+      </SettingsRow>
+      <SettingsRow id="settings-section-file-icons" data-section="file-icons" label="File icons">
+        <SegmentedControl
+          :model-value="fileIcons"
+          :options="FILE_ICONS"
+          name="settings-file-icons"
+          label="File icons"
+          class="w-60 *:flex-1"
+          @update:model-value="setFileIcons"
+        >
+          <template #icon="{ value }"><FileIcon path="app.ts" :set="value" /></template>
+        </SegmentedControl>
       </SettingsRow>
       <SettingsRow id="settings-section-ui-size" data-section="ui-size" label="Interface size">
         <SizeStepper :model-value="uiScale" :stops="UI_SCALES" unit="%" label="Interface size" @update:model-value="setUiScale" />

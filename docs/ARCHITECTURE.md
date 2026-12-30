@@ -51,6 +51,9 @@ updates) and `apps/extension/src/background` (network), so everything else can b
 - `features/diff/highlighter.ts` (highlight.js with every language) is built on its own as `dist/highlighter.js`. It is
   not part of the script that runs on every GitHub page: the first diff or quote that needs colours asks the service
   worker to inject it (`chrome.scripting`) into the extension's isolated world on that page.
+- `features/icons` draws the file and folder icons. `names.ts` says which icon a name gets, and `tools/icons/build.mjs` writes
+  `drawings.json` from the two icon sets: run it after adding a kind. They are built as `dist/icons.js` and injected the first
+  time a tree shows, as the highlighter is (`lib/injected.ts`). Until then a row keeps an empty space of the same size.
 - `background/` is the service worker that talks to the GitHub API, reads cross-origin text and sets the toolbar
   badge while an update is ready or was just installed.
 - `options/` is the settings page, a thin page around `features/settings/SettingsForm.vue`.
@@ -122,6 +125,9 @@ Build it with `pnpm --filter pr-sift-mcp build` and try it with
    quick. Contents are read at the branch's commit and kept while the tab is open.
 4. `useCodeSearch` asks GitHub's code search which files hold the words, then finds the lines in the files. GitHub searches
    the default branch only, files under 384 KB, ten times a minute.
+
+5. `MarkdownView` shows a Markdown file as GitHub's API renders it, or as GitHub's own file page holds it when there is no
+   token. `markdown.ts` makes its links and pictures whole and cleans the HTML again before it is shown.
 
 It opens from the button only, never by itself, and nothing is read before the pointer is on the button.
 

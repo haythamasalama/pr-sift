@@ -4,7 +4,7 @@ import sansMedium from '../assets/fonts/ibm-plex-sans-latin-500-normal.woff2?inl
 import sans from '../assets/fonts/ibm-plex-sans-latin-400-normal.woff2?inline'
 import sansSemibold from '../assets/fonts/ibm-plex-sans-latin-600-normal.woff2?inline'
 
-// The PR Sift theme uses the website's IBM Plex fonts, bundled so nothing loads from another host. They are
+// The PR Sift theme and the colour themes use the website's IBM Plex fonts, bundled so nothing loads from another host. They are
 // added from memory with the FontFace API: github.com's content security policy blocks font URLs it does not
 // list, and fonts declared inside a shadow root are ignored. The names are ours, so no site uses them.
 const FACES: [family: string, url: string, weight: string][] = [

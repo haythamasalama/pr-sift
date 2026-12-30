@@ -1,14 +1,29 @@
 import { computed, shallowRef } from 'vue'
 import { DEFAULTS, getSettings, onSettingsChange, saveSetting } from '../../lib/settings'
 import { installFonts } from '../../lib/fonts'
-import type { Settings, ThemeMode, ThemeStyle } from '../../lib/types'
+import type { FileIcons, Settings, ThemeMode, ThemeStyle } from '../../lib/types'
 
-export const THEME_STYLES: { value: ThemeStyle; label: string; hint: string }[] = [
+interface ThemeOption {
+  value: ThemeStyle
+  label: string
+  hint: string
+  /** A colour theme: a whole palette with its own code colours. The others keep GitHub's. */
+  palette?: true
+}
+
+export const THEME_STYLES: ThemeOption[] = [
   { value: 'prsift', label: 'PR Sift', hint: 'Like the PR Sift website: black and white, IBM Plex and thin lines' },
   { value: 'github', label: 'GitHub', hint: 'Like github.com: GitHub blue and the system font' },
   { value: 'minimal', label: 'Minimal', hint: 'Neutral greys and soft corners' },
   { value: 'soft', label: 'Soft', hint: 'Warm greys and round corners' },
   { value: 'mono', label: 'Mono', hint: 'Square corners and a monospace font' },
+  { value: 'catppuccin', label: 'Catppuccin', hint: 'Soft purple with pastel code', palette: true },
+  { value: 'gruvbox', label: 'Gruvbox', hint: 'Warm brown and yellow', palette: true },
+  { value: 'nord', label: 'Nord', hint: 'Quiet blue greys', palette: true },
+  { value: 'pierre', label: 'Pierre', hint: 'Plain greys with bright code', palette: true },
+  { value: 'rose-pine', label: 'Rosé Pine', hint: 'Muted violet and rose', palette: true },
+  { value: 'tokyo-night', label: 'Tokyo Night', hint: 'Deep blue with clear code', palette: true },
+  { value: 'vitesse', label: 'Vitesse', hint: 'Near black or white with green', palette: true },
 ]
 
 // Names used by earlier test builds, mapped to the theme that replaced them.
@@ -21,7 +36,14 @@ const RENAMED: Record<string, ThemeStyle> = {
   lyra: 'mono',
 }
 
+export const hasPalette = (style: ThemeStyle) => !!THEME_STYLES.find((t) => t.value === style)?.palette
+const usesPlex = (style: ThemeStyle) => style === 'prsift' || hasPalette(style)
+
+/** The code colours that come with the theme. */
+export const SAME_AS_THEME = 'theme'
+
 export const CODE_THEMES = [
+  { value: SAME_AS_THEME, label: 'Same as theme' },
   { value: 'github', label: 'GitHub' },
   { value: 'one', label: 'One' },
   { value: 'catppuccin', label: 'Catppuccin' },
@@ -29,6 +51,12 @@ export const CODE_THEMES = [
   { value: 'solarized', label: 'Solarized' },
   { value: 'tokyo-night', label: 'Tokyo Night' },
   { value: 'night-owl', label: 'Night Owl' },
+]
+
+export const FILE_ICONS: { value: FileIcons; label: string }[] = [
+  { value: 'soft', label: 'Soft' },
+  { value: 'material', label: 'Material' },
+  { value: 'plain', label: 'Plain' },
 ]
 
 // Sizes snap to stops, as in macOS and Figma, so text never lands on a blurry half pixel.
@@ -42,11 +70,13 @@ const nearest = (list: number[], value: unknown, fallback: number) =>
 export const stepStop = (list: number[], value: number, by: -1 | 1) =>
   list[Math.min(list.length - 1, Math.max(0, list.indexOf(nearest(list, value, value)) + by))]!
 
-export const codeFor = (theme: string, dark: boolean) => `${theme}-${dark ? 'dark' : 'light'}`
+// "Same as theme" sets nothing, so the code colours in the theme's own block stay.
+export const codeFor = (theme: string, dark: boolean) => (theme === SAME_AS_THEME ? '' : `${theme}-${dark ? 'dark' : 'light'}`)
 
 const theme = shallowRef<ThemeMode>(DEFAULTS.theme)
 const themeStyle = shallowRef<ThemeStyle>(DEFAULTS.themeStyle)
 const codeTheme = shallowRef(DEFAULTS.codeTheme)
+const fileIcons = shallowRef<FileIcons>(DEFAULTS.fileIcons)
 const uiScale = shallowRef(DEFAULTS.uiScale)
 const codeSize = shallowRef(DEFAULTS.codeSize)
 const systemDark = shallowRef(false)
@@ -59,10 +89,11 @@ function apply(settings: Partial<Settings>) {
   theme.value = settings.theme ?? DEFAULTS.theme
   themeStyle.value = pick(RENAMED[settings.themeStyle ?? ''] ?? settings.themeStyle, THEME_STYLES, DEFAULTS.themeStyle)
   codeTheme.value = pick(settings.codeTheme, CODE_THEMES, DEFAULTS.codeTheme)
+  fileIcons.value = pick(settings.fileIcons, FILE_ICONS, DEFAULTS.fileIcons)
   uiScale.value = nearest(UI_SCALES, settings.uiScale, DEFAULTS.uiScale)
   codeSize.value = nearest(CODE_SIZES, settings.codeSize, DEFAULTS.codeSize)
-  // Only the PR Sift theme uses the bundled IBM Plex fonts, so other themes skip decoding them.
-  if (themeStyle.value === 'prsift') installFonts()
+  // The bundled IBM Plex fonts are decoded only for the themes that use them.
+  if (usesPlex(themeStyle.value)) installFonts()
 }
 
 function start() {
@@ -89,6 +120,7 @@ export function useAppearance() {
     theme,
     themeStyle,
     codeTheme,
+    fileIcons,
     systemDark,
     dark,
     // Bind on every .ps-root so the chosen theme and code colours reach it.
@@ -111,12 +143,21 @@ export function useAppearance() {
     },
     setThemeStyle: (value: ThemeStyle) => {
       themeStyle.value = value
-      if (value === 'prsift') installFonts()
+      if (usesPlex(value)) installFonts()
+      // A colour theme arrives with its code colours, as in an editor. Another set can still be picked after.
+      if (hasPalette(value) && codeTheme.value !== SAME_AS_THEME) {
+        codeTheme.value = SAME_AS_THEME
+        void saveSetting('codeTheme', SAME_AS_THEME)
+      }
       return saveSetting('themeStyle', value)
     },
     setCodeTheme: (value: string) => {
       codeTheme.value = value
       return saveSetting('codeTheme', value)
+    },
+    setFileIcons: (value: FileIcons) => {
+      fileIcons.value = value
+      return saveSetting('fileIcons', value)
     },
   }
 }

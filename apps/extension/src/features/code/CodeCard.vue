@@ -11,6 +11,9 @@ import ImageDiff from '../diff/ImageDiff.vue'
 import { fetchFileBytes } from '../review/pull'
 import { cardsExpandKey, useExpandCommand } from '../tree/expandContext'
 import CodeLines from './CodeLines.vue'
+import MarkdownView from './MarkdownView.vue'
+import { isMarkdown } from './markdown'
+import type { Place } from './place'
 import { codeUrl, readFile, type CodeTree, type FileContent, type RepoRef } from './source'
 
 const {
@@ -18,6 +21,7 @@ const {
   repo,
   tree,
   line = 0,
+  heading = '',
   query = '',
   alone = false,
 } = defineProps<{
@@ -25,11 +29,12 @@ const {
   repo: RepoRef
   tree: CodeTree
   line?: number
+  heading?: string
   query?: string
   /** The only card on screen, so it is read at once. In a folder each one waits until it is near. */
   alone?: boolean
 }>()
-const emit = defineEmits<{ openFolder: [path: string] }>()
+const emit = defineEmits<{ openFolder: [path: string]; open: [place: Place] }>()
 
 const folders = computed(() => foldersAbove(file.filename).map((path) => ({ path, name: path.slice(path.lastIndexOf('/') + 1) })))
 const name = computed(() => file.filename.slice(file.filename.lastIndexOf('/') + 1))
@@ -37,6 +42,12 @@ const url = computed(() => codeUrl(repo, tree.ref, file.filename, line))
 const image = computed(() => imageType(file.filename))
 // An SVG is a picture and code at once.
 const readable = computed(() => !image.value || image.value === 'image/svg+xml')
+
+const VIEWS = ['Preview', 'Code'] as const
+const markdown = computed(() => isMarkdown(file.filename))
+const view = shallowRef<(typeof VIEWS)[number]>('Preview')
+// A search result or a link to a line is about the code.
+watch([() => file.filename, () => line, () => query], () => (view.value = line || query ? 'Code' : 'Preview'), { immediate: true })
 
 const content = shallowRef<FileContent | null>(null)
 const failed = shallowRef(false)
@@ -121,6 +132,18 @@ async function copy(text: string) {
         </span>
         <span class="max-w-full shrink-0 truncate font-medium">{{ name }}</span>
       </h2>
+      <div v-if="markdown" role="group" aria-label="Show" class="flex shrink-0 gap-0.5 rounded-md border bg-background p-px">
+        <Button
+          v-for="v in VIEWS"
+          :key="v"
+          variant="ghost"
+          size="xs"
+          :aria-pressed="view === v"
+          class="h-5 rounded-sm px-2 text-xs font-normal text-muted-foreground aria-pressed:bg-accent aria-pressed:text-foreground"
+          @click="((view = v), (collapsed = false))"
+          >{{ v }}</Button
+        >
+      </div>
       <span v-if="content?.kind === 'text'" class="shrink-0 text-xs text-muted-foreground tabular-nums"
         >{{ content.lines.length.toLocaleString() }} {{ content.lines.length === 1 ? 'line' : 'lines' }}</span
       >
@@ -147,7 +170,15 @@ async function copy(text: string) {
 
     <div :hidden.attr="collapsed ? 'until-found' : undefined" @beforematch="collapsed = false">
       <ImageDiff v-if="image && near" plain :file="file" :github-url="url" :class="readable ? 'border-b' : ''" />
-      <template v-if="readable">
+      <MarkdownView
+        v-if="markdown && near && view === 'Preview'"
+        :path="file.filename"
+        :repo="repo"
+        :tree="tree"
+        :heading="heading"
+        @open="emit('open', $event)"
+      />
+      <template v-else-if="readable">
         <CodeLines v-if="content?.kind === 'text'" :lines="content.lines" :filename="file.filename" :line="line" :query="query" />
         <p v-else-if="content" class="p-4 text-xs text-muted-foreground">
           {{ content.kind === 'binary' ? 'This file is not text.' : 'This file is too big to show here.' }}

@@ -43,7 +43,8 @@ Everything else in one place
 • Unified or split diffs, for every file or just one.
 • The pull request description one click away.
 • Pick commits or a range of commits to review only what changed there.
-• Themes (GitHub, PR Sift, Minimal, Soft, Mono) in light, dark or system mode, with seven code color schemes.
+• Twelve themes, such as GitHub, Catppuccin, Gruvbox, Nord and Tokyo Night, in light, dark or system mode.
+• File and folder icons like the ones in your editor.
 • Interface size and Code size to make the whole review, or only the code, larger or smaller.
 • Open every pull request straight in PR Sift, if you want.
 
@@ -75,13 +76,13 @@ Helps people review large GitHub pull requests: filter changed files, track view
 
 **Permission justifications**
 
-| Permission                                   | Justification                                                                                   |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `storage`                                    | Saves settings, viewed files and private notes locally in the browser.                          |
-| `scripting`                                  | Loads the packaged code highlighter into a GitHub tab only when a review opens there.           |
-| `https://github.com/*`                       | Shows the review on pull request pages and reads the pull request diff with the user's login.   |
-| `https://patch-diff.githubusercontent.com/*` | GitHub redirects some diff downloads to this host.                                              |
-| `https://api.github.com/*`                   | Only with a user-added token: reads large diffs and comments, approves, merges and posts notes. |
+| Permission                                   | Justification                                                                                       |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `storage`                                    | Saves settings, viewed files and private notes locally in the browser.                              |
+| `scripting`                                  | Loads the packaged code highlighter and file icons into a GitHub tab only when PR Sift opens there. |
+| `https://github.com/*`                       | Shows the review on pull request pages and reads the pull request diff with the user's login.       |
+| `https://patch-diff.githubusercontent.com/*` | GitHub redirects some diff downloads to this host.                                                  |
+| `https://api.github.com/*`                   | Only with a user-added token: reads large diffs and comments, approves, merges and posts notes.     |
 
 **Remote code:** No, all code is in the package.
 
