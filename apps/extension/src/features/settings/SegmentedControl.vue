@@ -15,6 +15,7 @@ const model = defineModel<T>({ required: true })
   <ToggleGroup
     type="single"
     size="sm"
+    :spacing="0.5"
     :model-value="model"
     :aria-label="label"
     :class="TRACK"
