@@ -82,7 +82,7 @@ const drawn = computed(() => {
             class="text-muted-foreground aria-expanded:bg-transparent"
             :class="
               how === 'repo'
-                ? 'z-1 hover:bg-foreground/10 aria-expanded:hover:bg-foreground/10'
+                ? 'z-1 hover:bg-foreground/6 aria-expanded:hover:bg-foreground/6'
                 : 'static after:absolute after:inset-0 after:rounded-lg hover:bg-transparent'
             "
             :aria-expanded="group.open"

@@ -17,7 +17,7 @@ const {
 
 <template>
   <span
-    class="ps-root flex shrink-0 items-center overflow-hidden rounded-[min(var(--radius),7px)] border border-input bg-background leading-none font-medium text-foreground"
+    class="ps-root flex shrink-0 items-center overflow-hidden rounded-[min(var(--radius),7px)] border border-(--outline) bg-background leading-none font-medium text-foreground"
     style="z-index: auto"
     :class="[large ? 'h-8 w-[72px] text-xs' : 'h-6 w-14 text-[11px]', { dark }]"
     v-bind="themeAttrs(name)"

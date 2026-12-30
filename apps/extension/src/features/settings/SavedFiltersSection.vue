@@ -143,7 +143,7 @@ function setIncludeHidden(filter: FilterDraft, value: boolean) {
           <Button
             variant="ghost"
             size="icon-sm"
-            class="relative shrink-0 text-muted-foreground hover:bg-foreground/10"
+            class="relative shrink-0 text-muted-foreground hover:bg-foreground/6"
             :aria-label="`Delete ${filter.name.trim() || `filter ${index + 1}`}`"
             title="Delete filter"
             @click="remove(index)"

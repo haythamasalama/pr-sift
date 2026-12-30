@@ -162,7 +162,7 @@ async function submit() {
           v-model="comment"
           aria-label="Comment"
           rows="3"
-          class="max-h-40 min-h-16 resize-none text-xs focus-visible:ring-2 focus-visible:ring-ring/25"
+          class="max-h-40 min-h-16 resize-none text-xs focus-visible:border-foreground/30 focus-visible:ring-0"
           :placeholder="event === 'APPROVE' ? 'Comment (optional)' : 'Comment (required)'"
           @keydown.enter.ctrl.prevent="submit"
           @keydown.enter.meta.prevent="submit"
@@ -177,10 +177,8 @@ async function submit() {
             v-for="e in EVENTS"
             :key="e.value"
             :for="`review-${e.value}`"
-            class="flex w-full items-start gap-2.5 border-b px-2.5 py-2 font-normal last:border-b-0"
-            :class="
-              reasonFor(e.value) ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-muted/50 has-data-[state=checked]:bg-muted'
-            "
+            class="flex w-full items-start gap-2.5 border-b px-2.5 py-2 font-normal last:border-b-0 has-data-checked:border-border has-data-checked:bg-chosen dark:has-data-checked:border-border dark:has-data-checked:bg-chosen"
+            :class="reasonFor(e.value) ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-accent'"
             :title="reasonFor(e.value) || undefined"
           >
             <RadioGroupItem :id="`review-${e.value}`" :value="e.value" :disabled="!!reasonFor(e.value)" class="mt-px" />
