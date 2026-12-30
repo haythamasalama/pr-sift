@@ -49,8 +49,8 @@ export const RELEASES: readonly Release[] = [
   {
     version: '1.11.0',
     title: 'Always one press away',
-    text: 'A clear start, and your AI in the top bar.',
-    clip: 'ai',
+    text: 'A clear start, your AI in every review, and a filter for your language.',
+    clip: 'open',
     items: [
       { icon: McpMark, name: 'Ask your AI', text: 'MCP in the top bar opens the page that connects it.' },
       { icon: PanelTop, name: 'What’s new', text: 'Press the PR Sift icon in your browser: it is above the settings.' },
