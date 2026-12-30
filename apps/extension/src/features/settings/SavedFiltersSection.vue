@@ -9,7 +9,6 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import type { Preset, PrFile } from '../../lib/types'
 import SettingsGroup from './SettingsGroup.vue'
-import { useNewMarks } from './useNewMarks'
 import { useDraft } from './useDraft'
 
 interface FilterDraft {
@@ -39,23 +38,28 @@ const toFilter = (draft: FilterDraft): SavedFilter => ({
   includeHidden: draft.includeHidden,
 })
 
-const { isNew, markSeen } = useNewMarks()
-
 let current: Ref<FilterDraft[]> | undefined
 
 // Rows keep their keys when a stored value replaces the draft, so the field being typed in is not rebuilt and keeps focus.
 const { draft, schedule, flush, save } = useDraft({
   source: () => model.value,
-  commit: (value) => {
-    model.value = value
-    void markSeen('saved-filters')
-  },
+  commit: (value) => (model.value = value),
   toDraft: (filters) => filters.map((filter, i) => ({ ...toDraft(filter), key: current?.value[i]?.key ?? nextKey++ })),
   fromDraft: (drafts) => cleanSavedFilters(drafts.map(toFilter)),
 })
 current = draft
 
-const examples = computed(() => missingExamples(draft.value))
+const EXAMPLE_GROUPS = [
+  { id: 'part', label: 'By part' },
+  { id: 'language', label: 'By language' },
+] as const
+
+const examples = computed(() => {
+  const missing = missingExamples(draft.value)
+  return EXAMPLE_GROUPS.map((group) => ({ ...group, filters: missing.filter((example) => example.group === group.id) })).filter(
+    (group) => group.filters.length,
+  )
+})
 const root = useTemplateRef<InstanceType<typeof SettingsGroup>>('root')
 
 const problems = computed(() => {
@@ -106,7 +110,6 @@ function setIncludeHidden(filter: FilterDraft, value: boolean) {
     id="filters"
     ref="root"
     title="Saved filters"
-    :is-new="isNew('saved-filters')"
     description="Buttons in the review’s top bar. One click lists only their files."
   >
     <div v-for="(filter, index) in draft" :key="filter.key" :data-filter="filter.key" class="flex flex-col gap-2 rounded-md border p-2.5">
@@ -157,10 +160,10 @@ function setIncludeHidden(filter: FilterDraft, value: boolean) {
         No saved filters yet. Start from an example, or press Save view in the review.
       </p>
       <Button variant="outline" size="sm" @click="add"><Plus /> Add filter</Button>
-      <div v-if="examples.length" class="flex flex-wrap items-center gap-1">
-        <span class="mr-1 text-xs text-muted-foreground">Examples:</span>
+      <div v-for="group in examples" :key="group.id" class="flex flex-wrap items-center gap-1">
+        <span class="w-20 text-xs text-muted-foreground">{{ group.label }}</span>
         <Button
-          v-for="example in examples"
+          v-for="example in group.filters"
           :key="example.name"
           variant="ghost"
           size="xs"

@@ -4,15 +4,62 @@ export interface SavedFilter {
   includeHidden?: boolean
 }
 
-export const SAVED_FILTER_EXAMPLES: readonly SavedFilter[] = [
-  { name: 'Backend', include: ['src/**', 'app/**', '**/*.php'] },
-  { name: 'Frontend', include: ['resources/js/**', '**/*.vue', '**/*.ts', '**/*.tsx', '**/*.css'] },
-  { name: 'Tests', include: ['tests/**', '**/*.test.ts', '**/*.spec.ts', '**/*Test.php'] },
-  { name: 'Docs', include: ['docs/**', '**/*.md'] },
+export interface FilterExample extends SavedFilter {
+  group: 'part' | 'language'
+}
+
+export const SAVED_FILTER_EXAMPLES: readonly FilterExample[] = [
   {
+    group: 'part',
+    name: 'Backend',
+    include: [
+      'app/Http/**',
+      'server/**',
+      'api/**',
+      'backend/**',
+      '**/*.php',
+      '**/*.py',
+      '**/*.rb',
+      '**/*.go',
+      '**/*.java',
+      '**/*.kt',
+      '**/*.cs',
+      '**/*.rs',
+      '**/*.sql',
+    ],
+  },
+  {
+    group: 'part',
+    name: 'Frontend',
+    include: ['resources/js/**', 'frontend/**', '**/*.vue', '**/*.svelte', '**/*.tsx', '**/*.jsx', '**/*.html', '**/*.css', '**/*.scss'],
+  },
+  {
+    group: 'part',
+    name: 'Tests',
+    include: [
+      'tests/**',
+      'test/**',
+      '**/__tests__/**',
+      '**/*.test.*',
+      '**/*.spec.*',
+      '**/test_*.py',
+      '**/*_test.*',
+      '**/*_spec.rb',
+      '**/*Test.php',
+      '**/*Test.java',
+    ],
+  },
+  { group: 'part', name: 'Docs', include: ['docs/**', '**/*.md', '**/*.mdx', '**/*.rst'] },
+  {
+    group: 'part',
     name: 'AI',
     include: ['**/CLAUDE.md', '**/AGENTS.md', '.claude/**', '.cursor/**', '.github/copilot-instructions.md', '**/*.mdc'],
   },
+  { group: 'language', name: 'JavaScript', include: ['**/*.js', '**/*.jsx', '**/*.mjs', '**/*.cjs', '**/*.ts', '**/*.tsx'] },
+  { group: 'language', name: 'Python', include: ['**/*.py', '**/*.ipynb', '**/requirements*.txt', '**/pyproject.toml'] },
+  { group: 'language', name: 'PHP', include: ['**/*.php', '**/composer.json'] },
+  { group: 'language', name: 'Go', include: ['**/*.go', '**/go.mod'] },
+  { group: 'language', name: 'Java', include: ['**/*.java', '**/*.kt', '**/pom.xml', '**/build.gradle*'] },
 ]
 
 const nameKey = (name: string) => name.trim().toLowerCase()
@@ -38,7 +85,7 @@ export function cleanSavedFilters(filters: readonly SavedFilter[]): SavedFilter[
   return clean
 }
 
-export function missingExamples(filters: readonly Pick<SavedFilter, 'name'>[]): SavedFilter[] {
+export function missingExamples(filters: readonly Pick<SavedFilter, 'name'>[]): FilterExample[] {
   const taken = new Set(filters.map((filter) => nameKey(filter.name)))
   return SAVED_FILTER_EXAMPLES.filter((example) => !taken.has(nameKey(example.name))).map((example) => ({
     ...example,

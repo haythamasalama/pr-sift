@@ -30,19 +30,35 @@ describe('cleanSavedFilters', () => {
 })
 
 describe('SAVED_FILTER_EXAMPLES', () => {
-  it('offers backend, frontend, tests, docs and AI filters', () => {
-    expect(SAVED_FILTER_EXAMPLES.map((example) => example.name)).toEqual(['Backend', 'Frontend', 'Tests', 'Docs', 'AI'])
+  it('offers filters by part of the project and by language', () => {
+    const names = (group: string) => SAVED_FILTER_EXAMPLES.filter((e) => e.group === group).map((e) => e.name)
+    expect(names('part')).toEqual(['Backend', 'Frontend', 'Tests', 'Docs', 'AI'])
+    expect(names('language')).toEqual(['JavaScript', 'Python', 'PHP', 'Go', 'Java'])
   })
 
   it.each([
     ['Backend', 'app/Http/Controllers/OrderController.php', true],
+    ['Backend', 'orders/views.py', true],
+    ['Backend', 'server/index.ts', true],
+    ['Backend', 'src/components/Button.tsx', false],
     ['Frontend', 'resources/js/Pages/Orders.vue', true],
+    ['Frontend', 'app/page.tsx', true],
+    ['Frontend', 'orders/views.py', false],
     ['Tests', 'tests/Feature/OrderTest.php', true],
     ['Tests', 'src/cart.spec.ts', true],
+    ['Tests', 'orders/test_views.py', true],
+    ['Tests', 'pkg/cart_test.go', true],
+    ['Tests', 'src/latest.ts', false],
     ['Docs', 'docs/setup.md', true],
     ['AI', 'packages/api/CLAUDE.md', true],
     ['AI', '.cursor/rules/style.mdc', true],
     ['AI', 'README.md', false],
+    ['JavaScript', 'src/cart.ts', true],
+    ['JavaScript', 'package.json', false],
+    ['Python', 'requirements-dev.txt', true],
+    ['PHP', 'resources/views/cart.blade.php', true],
+    ['Go', 'go.mod', true],
+    ['Java', 'app/build.gradle.kts', true],
   ])('%s matches %s: %s', (name, path, expected) => {
     const example = SAVED_FILTER_EXAMPLES.find((e) => e.name === name)!
     expect(matcher(example.include)(path)).toBe(expected)
@@ -52,7 +68,7 @@ describe('SAVED_FILTER_EXAMPLES', () => {
 describe('missingExamples', () => {
   it('offers only the examples whose name is not taken, ignoring case and spaces', () => {
     const names = missingExamples([{ name: ' backend' }, { name: 'AI' }]).map((example) => example.name)
-    expect(names).toEqual(['Frontend', 'Tests', 'Docs'])
+    expect(names).toEqual(['Frontend', 'Tests', 'Docs', 'JavaScript', 'Python', 'PHP', 'Go', 'Java'])
   })
 
   it('returns copies, so editing one does not change the examples', () => {
