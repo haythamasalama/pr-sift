@@ -2,36 +2,51 @@ const html = document.documentElement
 const systemDark = matchMedia('(prefers-color-scheme: dark)')
 const themeButtons = document.querySelectorAll('[data-theme-mode]')
 
+const themeToggle = document.querySelector('[data-theme-toggle]')
+const themeColors = document.querySelectorAll('meta[name="theme-color"]')
+const deviceMode = () => (systemDark.matches ? 'dark' : 'light')
+const readTheme = (value) => (value === 'light' || value === 'dark' ? value : 'system')
+
 function applyTheme(mode) {
+  const dark = (mode === 'system' ? deviceMode() : mode) === 'dark'
   html.dataset.theme = mode
-  html.classList.toggle('dark', mode === 'dark' || (mode === 'system' && systemDark.matches))
+  if (html.classList.contains('dark') !== dark) {
+    // Every colour changes in the same frame instead of fading at its own speed.
+    html.dataset.themeSwitching = ''
+    html.classList.toggle('dark', dark)
+    void getComputedStyle(html).color
+    requestAnimationFrame(() => requestAnimationFrame(() => delete html.dataset.themeSwitching))
+  }
   for (const button of themeButtons) button.setAttribute('aria-pressed', String(button.dataset.themeMode === mode))
+  // The browser's own bar follows the page, not only the device.
+  for (const meta of themeColors) meta.content = dark ? meta.dataset.dark : meta.dataset.light
+  if (themeToggle) themeToggle.title = dark ? 'Switch to light' : 'Switch to dark'
+  themeToggle?.setAttribute('aria-label', themeToggle.title)
 }
 
-function saveTheme(mode) {
+function setTheme(mode) {
+  applyTheme(mode)
   try {
     if (mode === 'system') localStorage.removeItem('theme')
     else localStorage.setItem('theme', mode)
   } catch {
-    return
+    // Private windows can refuse storage; the choice then lasts for this page.
   }
 }
 
-applyTheme(html.dataset.theme || 'system')
+applyTheme(readTheme(html.dataset.theme))
 systemDark.addEventListener('change', () => {
   if (html.dataset.theme === 'system') applyTheme('system')
 })
-for (const button of themeButtons) {
-  button.addEventListener('click', () => {
-    saveTheme(button.dataset.themeMode)
-    applyTheme(button.dataset.themeMode)
-  })
-}
-
-document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
-  const mode = html.classList.contains('dark') ? 'light' : 'dark'
-  saveTheme(mode)
-  applyTheme(mode)
+// Other open tabs of the site follow the choice.
+addEventListener('storage', (event) => {
+  if (event.key === 'theme' || event.key === null) applyTheme(readTheme(event.newValue))
+})
+for (const button of themeButtons) button.addEventListener('click', () => setTheme(button.dataset.themeMode))
+themeToggle?.addEventListener('click', () => {
+  const next = html.classList.contains('dark') ? 'light' : 'dark'
+  // Back on the device's own mode, the site follows the device again.
+  setTheme(next === deviceMode() ? 'system' : next)
 })
 
 // Feature panels and cards on the home page. Each control keeps its state in an ARIA attribute that the card's classes read.

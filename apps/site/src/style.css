@@ -105,7 +105,7 @@ html.dark {
   --add: #4ade80;
   --add-bg: rgb(74 222 128 / 0.13);
   --del: #ff7b72;
-  --del-bg: rgb(255 107 107 / 0.14);
+  --del-bg: rgb(255 123 114 / 0.14);
   --accent: #4493f8;
   --attention: #d29922;
   --attention-bg: rgb(187 128 9 / 0.15);
@@ -124,6 +124,10 @@ html.dark {
 }
 
 /* Keyed on the html attribute set in <head>, so the active option shows before main.js runs. */
+html[data-theme-switching] * {
+  transition: none !important;
+}
+
 html[data-theme='system'] [data-theme-mode='system'],
 html[data-theme='light'] [data-theme-mode='light'],
 html[data-theme='dark'] [data-theme-mode='dark'] {

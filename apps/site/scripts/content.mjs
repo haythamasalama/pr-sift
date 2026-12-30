@@ -7,16 +7,6 @@ export const storeLink = (place) => `${INSTALL_URL}?utm_source=pr-sift-site&utm_
 export const LAST_STORE_RATING = 5
 export const AUTHOR = { name: 'Haytham A. Salama', url: 'https://haythamasalama.me/', x: 'https://x.com/haythamasalama' }
 
-export const SIBLING_APPS = [
-  { logo: 'easyshoot', name: 'EasyShoot', about: 'Screenshot app for Mac', url: 'https://easyshoot.app/' },
-  {
-    logo: 'whatsapp-business-monitor',
-    name: 'WhatsApp Business Monitor',
-    about: 'Open-source WhatsApp dashboard',
-    url: 'https://wbm.haythamasalama.me/',
-  },
-]
-
 export const home = {
   title: 'PR Sift: review large GitHub pull requests without the noise',
   description:

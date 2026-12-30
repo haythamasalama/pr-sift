@@ -58,32 +58,34 @@ A rounded square tile with a funnel drawn as one stroke.
 
 ### Site
 
-| Token            | Light                 | Dark                                | Use                                              |
-| :--------------- | :-------------------- | :---------------------------------- | :----------------------------------------------- |
-| `paper`          | `#ffffff`             | `#000000`                           | Page                                             |
-| `raised`         | `#f6f8fa`             | `#0a0a0a`                           | Panels, video frames, hover on cards and buttons |
-| `ink`            | `#000000`             | `#f5f5f5`                           | Headings, body, primary buttons                  |
-| `muted`          | `#57606a`             | `#a3a3a3`                           | Descriptions, footer links                       |
-| `line`           | `#d0d7de`             | `#262626`                           | Borders and dividers                             |
-| `add` / `add-bg` | `#1a7f37` / `#dafbe1` | `#4ade80` / `rgb(74 222 128 / .18)` | Added lines                                      |
-| `del` / `del-bg` | `#cf222e` / `#ffebe9` | `#ff6b6b` / `rgb(255 107 107 / .2)` | Removed lines                                    |
+| Token            | Light                 | Dark                                 | Use                                              |
+| :--------------- | :-------------------- | :----------------------------------- | :----------------------------------------------- |
+| `paper`          | `#ffffff`             | `#171716`                            | Page                                             |
+| `raised`         | `#f6f6f5`             | `#1f1f1e`                            | Panels, video frames, hover on cards and buttons |
+| `well` / hover   | `#ececeb` / `#e2e2e1` | `#292928` / `#333331`                | Secondary buttons, hover on icon buttons         |
+| `ink`            | `#1b1b1a`             | `#ececea`                            | Headings, body, primary buttons                  |
+| `muted`          | `#5c5c59`             | `#a5a5a1`                            | Descriptions, footer links                       |
+| `line`           | `#e2e2e1`             | `#2f2f2d`                            | Borders and dividers                             |
+| `add` / `add-bg` | `#1a7f37` / `#e4f6e8` | `#4ade80` / `rgb(74 222 128 / .13)`  | Added lines                                      |
+| `del` / `del-bg` | `#cf222e` / `#fdeceb` | `#ff7b72` / `rgb(255 123 114 / .14)` | Removed lines                                    |
 
-- The browser `theme-color` is `#ffffff` in light and `#000000` in dark.
-- Primary button: `ink` background with `paper` text. Secondary: `paper` with a `line` border, `raised` on hover.
-- The dark theme is the same deep black as the logo, with neutral greys and no blue tint. Sections are told apart by a `line` border, not by a different shade.
-- Core features on the home page each sit on their own flat field, with a black panel of the interface on top. Light fields
+- The browser `theme-color` is `#ffffff` in light and `#171716` in dark, and follows the page when the visitor picks a mode.
+- Primary button: `ink` background with `paper` text. Secondary: `well` with `ink` text and no border.
+- The dark theme is a warm charcoal, never pure black, with no blue tint. A change of grey (`paper`, `raised`, `well`)
+  tells areas apart, not a border. `line` stays inside white areas, such as tables and file lists.
+- Core features on the home page each sit on their own flat field, with a dark panel of the interface on top. Light fields
   are bright, dark ones are deep and quiet so they don't glare. Don't use these colours for buttons, links or icons, or
   anywhere else on the site.
 
 | Field              | Light     | Dark      |
 | :----------------- | :-------- | :-------- |
-| Hide the noise     | `#a6f0b5` | `#10291a` |
-| New pushes         | `#ffd04a` | `#30260a` |
-| Pull request list  | `#ffb3d9` | `#331428` |
-| Themes             | `#f3f1ea` | `#1b1a17` |
-| Merge (white text) | `#7c4ddb` | `#241a40` |
-| Ask your AI        | `#9cc8ff` | `#11233d` |
-| Private notes      | `#ff9f8c` | `#351d18` |
+| Hide the noise     | `#a6f0b5` | `#132e1e` |
+| New pushes         | `#ffd04a` | `#362b0e` |
+| Pull request list  | `#ffb3d9` | `#38192d` |
+| Themes             | `#f3f1ea` | `#262521` |
+| Merge (white text) | `#7c4ddb` | `#2a1f49` |
+| Ask your AI        | `#9cc8ff` | `#152943` |
+| Private notes      | `#ff9f8c` | `#3b221c` |
 
 - The press kit lists three colours: Black `#000000`, White `#ffffff`, Gray `#57606a`.
 
@@ -196,17 +198,17 @@ The signature move of the brand: a headline written as a two-line diff.
 
 ## Shape and space
 
-| Element                                                | Radius                                             |
-| :----------------------------------------------------- | :------------------------------------------------- |
-| Logo tile                                              | 22 % of its size                                   |
-| Buttons, inputs                                        | 6 px (`rounded-md`)                                |
-| Screenshots, videos, the demo, cards on the brand page | 8 px (`rounded-lg`)                                |
-| Sibling app cards                                      | 12 px (`rounded-xl`)                               |
-| Theme switch                                           | Full pill                                          |
-| Extension components                                   | Per theme, see [Themes](#themes) (4 px in PR Sift) |
+| Element                                                | Radius                                                  |
+| :----------------------------------------------------- | :------------------------------------------------------ |
+| Logo tile                                              | 22 % of its size                                        |
+| Buttons, inputs                                        | 7 px (`rounded-md`), large buttons 10 px (`rounded-lg`) |
+| Screenshots, videos, the demo, cards on the brand page | 10 px (`rounded-lg`)                                    |
+| Cards and the panels in the core features              | 12 px (`rounded-xl`)                                    |
+| Theme switch                                           | Full pill                                               |
+| Extension components                                   | Per theme, see [Themes](#themes) (4 px in PR Sift)      |
 
 - Site content width 1152 px (`max-w-6xl`) with 16 px side gutters on phones and 24 px from `sm`.
-- Separate sections with space and a `line` border, not with shadows.
+- Separate sections with space and a change of grey. White cards on `raised` get one soft shadow and no border.
 
 ## Imagery
 
@@ -244,13 +246,15 @@ except the README images, which are made for the Product Hunt page. `pull-list.m
 - Each fact appears once. A core feature gets one headline, one or two lines and one panel you can click.
 - The badge above the headline names the newest thing in the current version. Update it with every release.
 
+## Site header
+
+- One filled button, Add to Chrome, at the end. GitHub is a word in the menu, not an icon next to the button.
+- One sun or moon button for light and dark, before Add to Chrome. A first visit follows the device; picking the
+  device's own mode again goes back to following it. The live demo and other open tabs follow the choice.
+
 ## Site footer
 
-- Columns: Product, Guides, Compare, Resources. The System, Light and Dark switch sits under Resources. The header has
-  one sun or moon button for light and dark; a first visit follows the system.
-- **Sibling apps**: the other apps by the same maker, each as a card with its own logo in its own colours. EasyShoot
-  (blue tile, "Easy" in ink and "Shoot" in `#1a63d6` light / `#8cc4ff` dark) and WhatsApp Business Monitor (green
-  tile). The whole card is the link, with a `raised` background on hover and no underline.
+- Columns: Product, Guides, Compare, Resources. The System, Light and Dark switch sits under Resources.
 - Bottom row: "Copyright © year Haytham A. Salama. MIT license.", then Privacy Policy, License, X, and the
   author's signature.
 - The signature is pure black `#000` in light and pure white `#fff` in dark, 44 × 22 px, linking to
