@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useWindowScroll } from '@vueuse/core'
 import { Settings } from '@lucide/vue'
 import { useNews } from '../features/news/useNews'
 import { installFonts } from '../lib/fonts'
@@ -16,14 +15,13 @@ const TABS: readonly { id: OwnPageTab; label: string; href: string }[] = [
   { id: 'changelog', label: 'Changelog', href: './whats-new.html#changelog' },
 ]
 const { news } = useNews()
-const { y } = useWindowScroll()
 installFonts()
 </script>
 
 <template>
-  <header class="own-top" :data-moved="y > 0">
+  <header class="own-top">
     <nav class="own-bar" aria-label="Pages">
-      <a :href="WEBSITE_URL" target="_blank" rel="noopener" class="own-bar-logo" title="PR Sift website"><BrandLogo />PR Sift</a>
+      <a :href="WEBSITE_URL" target="_blank" rel="noopener" class="own-bar-logo" aria-label="PR Sift website"><BrandLogo /></a>
       <a v-for="t in TABS" :key="t.id" :href="t.href" :aria-current="t.id === tab ? 'page' : undefined"
         >{{ t.label }}<span v-if="t.id === 'whats-new' && news.length" class="own-bar-new">New</span></a
       >
