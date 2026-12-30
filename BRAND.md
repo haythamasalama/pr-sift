@@ -61,17 +61,16 @@ A rounded square tile with a funnel drawn as one stroke.
 
 ### Site
 
-| Token            | Light                 | Dark                                 | Use                                |
-| :--------------- | :-------------------- | :----------------------------------- | :--------------------------------- |
-| `paper`          | `#ffffff`             | `#000000`                            | Page                               |
-| `well` / hover   | `#f3f3f3` / `#e8e8e8` | `#1a1a1a` / `#2a2a2a`                | Panels, grey buttons, the footer   |
-| `ink`            | `#1b1b1a`             | `#f5f5f5`                            | Headings, body, the black button   |
-| `muted`          | `#5c5c59`             | `#bdbdbd`                            | Descriptions, footer links         |
-| `line`           | `#e6e6e6`             | `#2a2a2a`                            | Dividers inside tables and lists   |
-| `float` / `well` | `#ffffff` / `#f3f3f3` | `#262626` / `#383838`                | The menu that floats over the page |
-| `window-bar`     | `#ececec`             | `#262626`                            | The browser bar of a window        |
-| `add` / `add-bg` | `#1a7f37` / `#e4f6e8` | `#4ade80` / `rgb(74 222 128 / .13)`  | Added lines                        |
-| `del` / `del-bg` | `#cf222e` / `#fdeceb` | `#ff7b72` / `rgb(255 123 114 / .14)` | Removed lines                      |
+| Token            | Light                 | Dark                                 | Use                              |
+| :--------------- | :-------------------- | :----------------------------------- | :------------------------------- |
+| `paper`          | `#ffffff`             | `#000000`                            | Page                             |
+| `well` / hover   | `#f3f3f3` / `#e8e8e8` | `#1a1a1a` / `#2a2a2a`                | Panels, grey buttons, the footer |
+| `ink`            | `#1b1b1a`             | `#f5f5f5`                            | Headings, body, the black button |
+| `muted`          | `#5c5c59`             | `#bdbdbd`                            | Descriptions, footer links       |
+| `line`           | `#e6e6e6`             | `#2a2a2a`                            | Dividers inside tables and lists |
+| `window-bar`     | `#ececec`             | `#262626`                            | The browser bar of a window      |
+| `add` / `add-bg` | `#1a7f37` / `#e4f6e8` | `#4ade80` / `rgb(74 222 128 / .13)`  | Added lines                      |
+| `del` / `del-bg` | `#cf222e` / `#fdeceb` | `#ff7b72` / `rgb(255 123 114 / .14)` | Removed lines                    |
 
 - The browser `theme-color` is `#ffffff` in light and `#000000` in dark, and follows the page when the visitor picks a mode.
 - Greys are neutral, with no blue, brown or green in them. Dark is true black with grey panels, the same as the
@@ -222,12 +221,12 @@ The signature move of the brand: a headline written as a two-line diff.
 | Logo tile                                              | 22 % of its size                                   |
 | The colour behind a window, the comparison, the footer | 32 px, 22 to 24 px on phones                       |
 | Feature cards                                          | 24 px                                              |
-| Windows, the menu, large buttons                       | 14 px, windows 9 px on phones                      |
-| Small buttons, items inside the menu                   | 9 or 10 px: the outer corner minus the gap         |
+| Windows, large buttons                                 | 14 px, windows 9 px on phones                      |
+| Small buttons                                          | 9 or 10 px: the outer corner minus the gap         |
 | Extension components                                   | Per theme, see [Themes](#themes) (4 px in PR Sift) |
 
 - Site content is 1200 px wide.
-- Separate sections with space. Only what floats has a shadow: the menu and the windows.
+- Separate sections with space. Only the windows have a shadow.
 
 ## Imagery
 
@@ -293,12 +292,12 @@ The same window on the same field, so a post and the site look like one thing.
 
 ### Menu
 
-One floating bar that stays while the page scrolls: the logo, What's new, Changelog, Features, one sun or moon button, and Add
-to Chrome as the only black button. Nothing else goes in it. On phones Add to Chrome leaves the bar and stays in the hero.
-The extension's own pages use the same bar.
+A short, flat bar (760 px wide, 52 px high) that stays while the page scrolls, with a thin line under it once the page moves: the logo with the name PR Sift, then What's new, Changelog, Features, and Add to
+Chrome as the only black button. Nothing else goes in it. The page you are on, or the link you point at, reads as an added line:
+`add-bg` behind it and a `+` in front. On phones Add to Chrome leaves the bar and stays in the hero.
 
-A first visit follows the device. Picking the device's own mode again goes back to following it. The live demo and other open tabs
-follow the choice.
+The light and dark button is in the footer. A first visit follows the device. Picking the device's own mode again goes back to
+following it. The live demo and other open tabs follow the choice.
 
 ### Home page
 
@@ -318,8 +317,8 @@ follow the choice.
 ### Footer
 
 - One rounded grey panel: a last Add to Chrome, then four short columns, Product, Guides, Compare and Project.
-- Bottom row: "Copyright © year Haytham A. Salama. MIT license.", then Privacy Policy, License, X, and the
-  author's signature.
+- Bottom row: "Copyright © year Haytham A. Salama. MIT license.", then the light and dark button, Privacy Policy, License, X, and
+  the author's signature.
 - The signature is pure black `#000` in light and pure white `#fff` in dark, 44 × 22 px, linking to
   [haythamasalama.me](https://haythamasalama.me/). It never takes the theme's ink colour or a hover colour.
 
