@@ -119,4 +119,31 @@ describe('FileCard', () => {
     const badge = wrapper.get('button[title^="3 comments on GitHub"]')
     expect(badge.text()).toBe('3')
   })
+
+  it('opens the whole file in Code, where there is a Code tab and the file still exists', async () => {
+    const opened: string[] = []
+    const mountIn = (status: 'modified' | 'removed', href: string | undefined) =>
+      mount(FileCard, {
+        props: { file: file('src/A.php', { status }), viewed: false },
+        global: {
+          provide: {
+            ...provideContext(notesContext()),
+            [fileContextKey as symbol]: {
+              canExpand: computed(() => false),
+              githubUrl: async () => null,
+              lines: async () => [],
+              inCode: { href: () => href, open: (name: string) => opened.push(name) },
+            },
+          },
+        },
+      })
+    const link = mountIn('modified', '/o/r/blob/next/src/A.php').get('[aria-label="Open in Code"]')
+    expect(link.attributes('href')).toBe('/o/r/blob/next/src/A.php')
+    await link.trigger('click', { metaKey: true })
+    expect(opened).toEqual([])
+    await link.trigger('click')
+    expect(opened).toEqual(['src/A.php'])
+    expect(mountIn('removed', '/o/r/blob/next/src/A.php').find('[aria-label="Open in Code"]').exists()).toBe(false)
+    expect(mountIn('modified', undefined).find('[aria-label="Open in Code"]').exists()).toBe(false)
+  })
 })

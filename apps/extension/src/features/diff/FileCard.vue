@@ -18,6 +18,7 @@ import { imageType } from './imageType'
 import FileStatusIcon from './FileStatusIcon.vue'
 import { useFreshness } from '../review/freshness'
 import { mountWhenIdle } from '../../lib/mountQueue'
+import { plainClick } from '../nav/clicks'
 
 const { file, viewed } = defineProps<{ file: PrFile; viewed: boolean }>()
 const fresh = useFreshness(() => file)
@@ -32,6 +33,8 @@ watch(
   },
   { immediate: true },
 )
+// A deleted file is not in the code any more.
+const codeHref = computed(() => (file.status === 'removed' ? undefined : fileContext?.inCode?.href(file.filename)))
 const commentCount = computed(() => fileContext?.comments?.value.get(file.filename) ?? 0)
 const expandable = computed(() => !!fileContext?.canExpand.value && file.status !== 'added' && file.status !== 'removed')
 
@@ -187,6 +190,19 @@ defineExpose({ reveal, flash, el })
       >
         <DiffUnifiedIcon v-if="mode === 'split'" />
         <DiffSplitIcon v-else />
+      </Button>
+      <Button
+        v-if="codeHref"
+        as-child
+        variant="ghost"
+        size="xs"
+        class="h-6 shrink-0 gap-1.5 px-1.5 text-xs font-normal text-muted-foreground no-underline"
+        title="Open the whole file in Code"
+        aria-label="Open in Code"
+      >
+        <a :href="codeHref" @click="plainClick($event, () => fileContext!.inCode!.open(file.filename))"
+          ><FolderTree /><span class="max-[1100px]:hidden">Open in Code</span></a
+        >
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
