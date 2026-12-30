@@ -37,6 +37,8 @@
   --del: #cf222e;
   --del-bg: #fdeceb;
   --attention: #9a6700;
+  --menu-edge: #e2e2e2;
+  --menu-mark: #ffffff;
   --window-bar: #ececec;
   --window-field: #ffffff;
   --window-edge: 0 0 0 1px rgb(0 0 0 / 0.13), 0 26px 60px -18px rgb(0 0 0 / 0.4);
@@ -62,6 +64,8 @@ html.dark {
   --del: #ff7b72;
   --del-bg: rgb(255 123 114 / 0.14);
   --attention: #d29922;
+  --menu-edge: #333333;
+  --menu-mark: #333333;
   --window-bar: #262626;
   --window-field: #383838;
   --window-edge: 0 0 0 1px rgb(255 255 255 / 0.14), 0 26px 60px -18px #000000;
@@ -173,29 +177,35 @@ body {
 /* Menu: short and flat, with a line under it once the page moves. The page you are on, or point at, reads as an added line. */
 .top-bar {
   position: fixed;
-  inset: 0 0 auto;
+  inset: 16px 16px auto;
   z-index: 40;
-  background: var(--paper);
-  transition: box-shadow 0.16s;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
 }
-.top-bar.is-moved {
-  box-shadow: 0 1px 0 var(--line);
-}
+/* The page's own panel grey, in light and in dark, with a thin edge so it holds over any picture. */
 .menu {
   display: flex;
   align-items: center;
-  max-width: 808px;
-  height: 52px;
-  margin-inline: auto;
-  padding-inline: 24px;
+  height: 50px;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--well);
+  box-shadow: 0 0 0 1px var(--menu-edge);
   font-size: 15px;
   font-weight: 500;
   white-space: nowrap;
+  pointer-events: auto;
 }
-.menu-home {
+.menu a {
   display: flex;
   align-items: center;
+  height: 40px;
+  border-radius: 9px;
+}
+.menu-home {
   gap: 9px;
+  padding-inline: 8px 12px;
   font-size: 17px;
 }
 .menu-home b {
@@ -207,46 +217,43 @@ body {
   height: 26px;
 }
 .menu-links {
+  position: relative;
   display: flex;
-  gap: 6px;
-  margin-inline: auto 18px;
+  margin-inline: 4px 10px;
 }
 .menu-links a {
   position: relative;
-  padding: 5px 10px 5px 24px;
-  border-radius: 6px;
-  transition: background 0.16s;
+  padding-inline: 14px;
 }
-.menu-links a::before {
-  content: '+';
+/* One quiet mark for the whole menu: it slides to the link you point at or press. */
+.menu-mark {
   position: absolute;
-  left: 9px;
-  color: var(--add);
-  font-family: var(--font-mono);
+  inset: 0 auto 0 0;
+  width: var(--w, 0);
+  border-radius: 9px;
+  background: var(--menu-mark);
   opacity: 0;
-  transition: opacity 0.16s;
+  translate: var(--x, 0);
+  transition:
+    translate 0.28s cubic-bezier(0.2, 0, 0, 1),
+    width 0.28s cubic-bezier(0.2, 0, 0, 1),
+    opacity 0.16s;
 }
-.menu-links a:hover,
-.menu-links [aria-current] {
-  background: var(--add-bg);
-}
-.menu-links a:hover::before,
-.menu-links [aria-current]::before {
+.menu-mark.is-on {
   opacity: 1;
 }
+.menu-mark.is-still {
+  transition: opacity 0.16s;
+}
 .menu-add {
-  display: flex;
-  align-items: center;
   gap: 8px;
-  height: 34px;
-  padding: 0 13px;
-  border-radius: 9px;
+  padding-inline: 14px;
   background: var(--ink);
   color: var(--paper);
   transition: opacity 0.16s;
 }
 .menu-add:hover {
-  opacity: 0.86;
+  opacity: 0.88;
 }
 .menu-add svg {
   width: 16px;
@@ -265,30 +272,25 @@ body {
   background: var(--well-hover);
   color: var(--ink);
 }
-@media (max-width: 640px) {
-  .menu {
-    height: 50px;
-    padding-inline: 16px;
+@media (max-width: 680px) {
+  .top-bar {
+    inset: 12px 12px auto;
   }
   .menu-links {
-    gap: 0;
-    margin-right: -10px;
+    margin-inline: 0;
   }
-  .menu-add {
+  .menu .menu-add {
     display: none;
   }
 }
-@media (max-width: 460px) {
-  .menu-features {
+@media (max-width: 480px) {
+  .menu .menu-features {
     display: none;
   }
 }
-@media (max-width: 340px) {
-  .menu-links a {
-    padding-left: 20px;
-  }
-  .menu-links a::before {
-    left: 6px;
+@media (max-width: 370px) {
+  .menu-home b {
+    display: none;
   }
 }
 
@@ -506,7 +508,7 @@ body {
 
 /* Home */
 .hero {
-  padding-top: 112px;
+  padding-top: 130px;
 }
 .demo {
   margin-top: 56px;
@@ -791,7 +793,7 @@ body {
 }
 @media (max-width: 700px) {
   .hero {
-    padding-top: 92px;
+    padding-top: 112px;
   }
   .earlier {
     grid-template-columns: 1fr;
