@@ -106,7 +106,7 @@ export const home = {
       ['Merge without AI', 'Ask, and the merge window opens with AI co-authors left out. You press Merge.'],
       ['You stay in charge', 'Off until you turn it on. It can never comment, approve or merge.'],
     ],
-    setup: 'First turn on Settings › AI › Connect an assistant.',
+    setup: 'First turn on Settings › MCP › Connect your AI.',
   },
   openSource: {
     title: 'Built in the open',
@@ -136,7 +136,7 @@ export const home = {
     ],
     [
       'Can Claude, Codex or Antigravity work with the pull request I have open?',
-      'Yes, in beta. Connect one from Settings › AI. Cursor, Copilot CLI and any other assistant that runs MCP servers work too. It can answer questions about the changes, mark files as viewed and add private notes. It can never comment, approve or merge.',
+      'Yes, in beta. Connect one from Settings › MCP. Cursor, Copilot CLI and any other assistant that runs MCP servers work too. It can answer questions about the changes, mark files as viewed and add private notes. It can never comment, approve or merge.',
     ],
     [
       'Do I need a GitHub token?',
@@ -247,7 +247,7 @@ export const guides = [
       'Connect Claude Code, Codex, Antigravity, Cursor, Copilot CLI or any MCP client to PR Sift, then ask about the changes in plain words. In beta.',
     setup: true,
     sections: [
-      ['toggle-right', 'Turn it on', 'In PR Sift, open Settings › AI and turn on Connect an assistant. It is off until you do.'],
+      ['toggle-right', 'Turn it on', 'In PR Sift, press MCP in the top bar and turn on Connect your AI. It is off until you do.'],
       [
         'terminal',
         'Add PR Sift to your assistant',
