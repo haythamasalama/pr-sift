@@ -3,11 +3,11 @@
 .own-page {
   --page: #ffffff;
   --word: #0a0a0a;
-  --soft: #5b5f66;
-  --line: #dcdfe3;
-  --raised: #f3f4f5;
+  --soft: #5e5e5e;
+  --line: #dedede;
+  --raised: #f3f3f3;
   --ink: #0a0a0a;
-  --ink-hover: #33363b;
+  --ink-hover: #363636;
   --on-ink: #ffffff;
   --pink: #ffb3d9;
   --yellow: #ffd04a;

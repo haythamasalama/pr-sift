@@ -86,12 +86,15 @@ describe('Welcome', () => {
     const { wrapper, press } = open()
     await press('Skip')
     expect(wrapper.findAll('.look-tile .look-name').map((t) => t.text())).toEqual(['PR Sift', 'GitHub', 'Minimal', 'Soft', 'Mono'])
+    const line = () => wrapper.find('.welcome-lines [aria-current]').text()
+    expect(line()).toBe('Press the look you like.')
     await wrapper.find('[data-theme-style="mono"]').trigger('click')
     await wrapper.find('[data-code-theme="gruvbox"]').trigger('click')
     await flushPromises()
     expect(fake.store.settings).toMatchObject({ themeStyle: 'mono', codeTheme: 'gruvbox' })
     expect(wrapper.find('.look-sample').attributes('data-style')).toBe('mono')
     expect(wrapper.attributes('data-style')).toBe('prsift')
+    expect(line()).toBe('It’s saved right away.')
   })
 
   it('goes through the themes with the arrow keys without leaving the step', async () => {

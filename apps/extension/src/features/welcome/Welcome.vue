@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { ArrowLeft, ArrowRight } from '@lucide/vue'
 import ClipStage from '../../components/ClipStage.vue'
 import GithubMark from '../../components/GithubMark.vue'
@@ -15,7 +15,7 @@ import { lineAt, STEPS } from './steps'
 
 // The page keeps PR Sift's own look, whatever theme is picked on it.
 installFonts()
-const { dark } = useAppearance()
+const { dark, theme, themeStyle, codeTheme } = useAppearance()
 
 const index = shallowRef(0)
 const line = shallowRef(0)
@@ -34,6 +34,11 @@ function onTime(seconds: number, duration: number) {
   line.value = lineAt(step.value, seconds)
   progress.value = duration ? seconds / duration : 0
 }
+
+// The last step has no clip: its second line lights up once a look was pressed.
+watch([theme, themeStyle, codeTheme], () => {
+  if (index.value === last) line.value = 1
+})
 
 function onKey(e: KeyboardEvent) {
   if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return

@@ -33,10 +33,10 @@ async function mountPopup(url?: string, stored: Record<string, unknown> = {}) {
 }
 
 describe('toolbar menu', () => {
-  it('says where PR Sift works when the page is not one of them', async () => {
+  it('leads to your pull requests when the page is not one', async () => {
     const { wrapper, press, chrome, sent } = await mountPopup('https://example.com/', { start: { fresh: true, opens: 0 } })
-    expect(wrapper.text()).toContain('Works on pull requests inside GitHub')
-    await press('Your pull requests')
+    expect(wrapper.findAll('button').filter((b) => b.text().includes('Your pull requests'))).toHaveLength(1)
+    await wrapper.find('.menu-main').trigger('click')
     await press('Try a sample pull request')
     await press('How PR Sift works')
     expect(sent).toContainEqual({ type: 'page', page: 'welcome' })
@@ -52,15 +52,15 @@ describe('toolbar menu', () => {
   it('opens the review of the page behind it', async () => {
     const { wrapper, press, chrome } = await mountPopup(PR)
     chrome.tabs.sendMessage.mockResolvedValueOnce(true)
-    expect(wrapper.text()).not.toContain('Works on pull requests')
+    expect(wrapper.find('.menu-main').text()).toBe('Review this pull request')
     await press('Review this pull request')
     expect(chrome.tabs.sendMessage).toHaveBeenCalledWith(3, { type: 'open' })
     expect(chrome.tabs.reload).not.toHaveBeenCalled()
   })
 
-  it('has a button each for the website, what is new and the settings', async () => {
+  it('has a row each for what is new, the settings and the website', async () => {
     const { wrapper, press, chrome, sent } = await mountPopup()
-    expect(wrapper.findAll('nav button').map((b) => b.text())).toEqual(['Website', 'What’s new', 'Settings'])
+    expect(wrapper.findAll('nav button').map((b) => b.text())).toEqual(['What’s new 1.11.0', 'Settings', 'Website'])
     await press('Website')
     await press('What’s new')
     await press('Settings')
