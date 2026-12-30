@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, shallowRef, watch, type Component } from 'vue'
-import { Palette, PanelLeft, PanelTop } from '@lucide/vue'
-import { TRACK, TRACK_ITEM } from '@/components/controls'
+import { onBeforeUnmount, shallowRef, watch } from 'vue'
+import { Check, Palette } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -15,6 +14,7 @@ import type { TabPlace, ThemeStyle } from '../../lib/types'
 import CodeThemeDots from '../appearance/CodeThemeDots.vue'
 import ThemeSwatch from '../appearance/ThemeSwatch.vue'
 import { CODE_THEMES, THEME_STYLES, useAppearance } from '../appearance/useAppearance'
+import PlacePicture from './PlacePicture.vue'
 
 const { side = 'bottom', places = true } = defineProps<{
   side?: 'bottom' | 'top'
@@ -24,9 +24,9 @@ const { side = 'bottom', places = true } = defineProps<{
 const open = shallowRef(false)
 const { dark, themeStyle, setThemeStyle, codeTheme, setCodeTheme, tryCodeTheme, tabPlace, setTabPlace } = useAppearance()
 
-const PLACES: { value: TabPlace; label: string; icon: Component }[] = [
-  { value: 'top', label: 'Top bar', icon: PanelTop },
-  { value: 'side', label: 'Sidebar', icon: PanelLeft },
+const PLACES: { value: TabPlace; label: string }[] = [
+  { value: 'top', label: 'Top bar' },
+  { value: 'side', label: 'Sidebar' },
 ]
 
 // The tabs take this menu's button with them, so the menu closes on its way.
@@ -60,45 +60,46 @@ const PLAIN = '[&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden'
       :side="side"
       align="end"
       :collision-padding="8"
-      class="flex w-[372px] max-w-[calc(100vw-1rem)] flex-col gap-0 divide-y rounded-xl p-0 *:p-3"
+      class="flex w-[392px] max-w-[calc(100vw-1rem)] flex-col gap-0 divide-y rounded-xl p-0 *:p-3"
       @pointerleave="stopTrying"
     >
       <DropdownMenuRadioGroup
         v-if="places"
-        class="flex items-center justify-between"
+        class="flex flex-col gap-2.5"
         :model-value="tabPlace"
         @update:model-value="(v) => moveTabs(v as TabPlace)"
       >
         <DropdownMenuLabel :class="HEADING">Tabs</DropdownMenuLabel>
-        <div class="flex" :class="TRACK">
+        <div class="grid grid-cols-2 gap-3.5 px-2">
           <DropdownMenuRadioItem
             v-for="p in PLACES"
             :key="p.value"
             :value="p.value"
-            :class="[
-              TRACK_ITEM,
-              PLAIN,
-              'gap-1.5 py-0 focus:bg-transparent focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=checked]:bg-raised data-[state=checked]:font-medium data-[state=checked]:text-foreground',
-            ]"
+            :class="[PLAIN, 'group/place flex-col gap-2 p-0 text-[13px] focus:bg-transparent data-[state=checked]:font-medium']"
             @focus="stopTrying"
             @select.prevent
           >
-            <component :is="p.icon" /> {{ p.label }}
+            <PlacePicture
+              :place="p.value"
+              class="group-focus-visible/place:ring-2 group-focus-visible/place:ring-ring/50 group-data-[state=checked]/place:ring-2 group-data-[state=checked]/place:ring-foreground/25 group-data-[state=checked]/place:ring-offset-2 group-data-[state=checked]/place:ring-offset-popover"
+            />
+            <span class="flex h-5 items-center gap-1.5"><Check v-if="tabPlace === p.value" class="size-3.5" />{{ p.label }}</span>
           </DropdownMenuRadioItem>
         </div>
       </DropdownMenuRadioGroup>
       <DropdownMenuRadioGroup
-        class="flex flex-col gap-2"
+        class="flex flex-col gap-1.5"
         :model-value="themeStyle"
         @update:model-value="(v) => setThemeStyle(v as ThemeStyle)"
       >
         <DropdownMenuLabel :class="HEADING">Theme</DropdownMenuLabel>
-        <div class="grid grid-cols-5 gap-1">
+        <!-- Two columns, each read from top to bottom, as the arrow keys go. -->
+        <div class="grid grid-flow-col grid-cols-2 grid-rows-3 gap-x-1 gap-y-0.5">
           <DropdownMenuRadioItem
             v-for="t in THEME_STYLES"
             :key="t.value"
             :value="t.value"
-            :class="[PLAIN, CHOSEN, 'flex-col gap-1.5 rounded-lg p-1.5 text-xs']"
+            :class="[PLAIN, CHOSEN, 'h-11 gap-3 rounded-lg px-2 py-0 text-[13px]']"
             @focus="stopTrying"
             @select.prevent
           >
@@ -106,9 +107,8 @@ const PLAIN = '[&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden'
           </DropdownMenuRadioItem>
         </div>
       </DropdownMenuRadioGroup>
-      <DropdownMenuRadioGroup class="flex flex-col gap-2" :model-value="codeTheme" @update:model-value="(v) => setCodeTheme(v as string)">
+      <DropdownMenuRadioGroup class="flex flex-col gap-1.5" :model-value="codeTheme" @update:model-value="(v) => setCodeTheme(v as string)">
         <DropdownMenuLabel :class="HEADING">Code colors</DropdownMenuLabel>
-        <!-- Two columns, each read from top to bottom, as the arrow keys go. -->
         <div class="grid grid-flow-col grid-cols-2 grid-rows-7 gap-x-1">
           <DropdownMenuRadioItem
             v-for="o in CODE_THEMES"
