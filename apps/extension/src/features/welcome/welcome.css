@@ -93,8 +93,12 @@
 .own-switch + p {
   margin-top: 24px;
 }
-.welcome-chips + a {
+.welcome-sample {
+  height: 42px;
   margin-top: 26px;
+  padding: 0 18px;
+  border-radius: 12px;
+  font-size: 15px;
 }
 .welcome-chips > * {
   display: inline-flex;

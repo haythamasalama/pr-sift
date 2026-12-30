@@ -104,8 +104,8 @@ describe('Welcome', () => {
     await press('Dark')
     expect(fake.store.settings).toMatchObject({ theme: 'dark' })
     expect(wrapper.find('.own-switch [aria-pressed="true"]').text()).toBe('Dark')
-    expect(wrapper.find('.own-button-line').text()).toBe('Try a sample pull request')
-    expect(wrapper.find('.own-button-line').attributes('href')).toBe(SAMPLE_PR_PAGE)
+    expect(wrapper.find('.welcome-sample').text()).toBe('Try a sample pull request')
+    expect(wrapper.find('.welcome-sample').attributes('href')).toBe(SAMPLE_PR_PAGE)
   })
 
   it('goes through the themes with the arrow keys without leaving the step', async () => {

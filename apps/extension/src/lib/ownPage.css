@@ -105,14 +105,6 @@
 .own-button-soft:hover {
   background: var(--line);
 }
-.own-button-line {
-  background: none;
-  box-shadow: inset 0 0 0 1.5px var(--word);
-  color: var(--word);
-}
-.own-button-line:hover {
-  background: var(--raised);
-}
 .own-button-quiet {
   background: none;
   color: var(--soft);
