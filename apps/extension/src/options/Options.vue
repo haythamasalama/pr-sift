@@ -40,7 +40,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', track))
 
 <template>
   <div class="ps-root min-h-screen bg-background text-foreground" :class="{ dark }" v-bind="rootAttrs">
-    <OwnPageTop tab="settings" />
+    <OwnPageTop />
     <!-- The interface size changes the settings, not the bar, which is the same on every page. -->
     <div :style="zoomStyle">
       <div class="mx-auto flex max-w-5xl flex-col gap-8 px-6 pt-8 pb-10">

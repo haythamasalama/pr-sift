@@ -4,14 +4,14 @@ import { WEBSITE_URL } from '../lib/links'
 import BrandLogo from './BrandLogo.vue'
 
 // The same bar as on the PR Sift website, with the pages of the extension in it.
-export type OwnPageTab = 'welcome' | 'whats-new' | 'changelog' | 'settings'
-defineProps<{ tab: OwnPageTab }>()
+export type OwnPageTab = 'welcome' | 'whats-new' | 'changelog'
+/** None of them is the settings page, which has the bar too. */
+defineProps<{ tab?: OwnPageTab }>()
 
 const TABS: readonly { id: OwnPageTab; label: string; href: string }[] = [
   { id: 'welcome', label: 'Welcome', href: './welcome.html' },
   { id: 'whats-new', label: 'What’s new', href: './whats-new.html#new' },
   { id: 'changelog', label: 'Changelog', href: './whats-new.html#changelog' },
-  { id: 'settings', label: 'Settings', href: './options.html' },
 ]
 installFonts()
 </script>

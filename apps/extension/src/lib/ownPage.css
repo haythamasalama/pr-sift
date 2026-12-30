@@ -328,12 +328,6 @@
     border-radius: 20px;
   }
 }
-@media (max-width: 420px) {
-  .own-bar a {
-    padding: 0 7px;
-    font-size: 14px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .own-page *,
   .own-page *::before {
