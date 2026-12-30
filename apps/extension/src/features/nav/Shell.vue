@@ -6,6 +6,7 @@ import type { PullItem } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
 import { coverPage } from '../../lib/coverPage'
 import { openOptions } from '../../lib/extension'
+import { canAnimate, EASE, FADE } from '../../lib/motion'
 import { prKey, type PrFile, type PrRef } from '../../lib/types'
 import { useAppearance } from '../appearance/useAppearance'
 import CodePanel from '../code/CodePanel.vue'
@@ -33,6 +34,17 @@ const base = nav.base.value!
 const list = listOf(base.repo)
 const current = computed(() => tabKey(nav.view.value))
 const kind = computed(() => nav.view.value?.kind)
+
+// The tab that comes on screen fades in, so a move reads as one place turning into another and not as a jump.
+const panel = useTemplateRef<HTMLElement>('panel')
+watch(
+  current,
+  () => {
+    const shown = [...(panel.value?.children ?? [])].find((el) => (el as HTMLElement).style.display !== 'none')
+    if (shown && canAnimate(shown)) shown.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: FADE, easing: EASE })
+  },
+  { flush: 'post' },
+)
 
 const { tabPlace } = useAppearance()
 const narrow = useMediaQuery('(max-width: 900px)')
@@ -182,7 +194,7 @@ onBeforeUnmount(() => uncover())
     </component>
 
     <div class="flex min-h-0 min-w-0 flex-1" :class="[side ? 'py-1.5 pr-1.5' : narrow ? '' : 'px-1.5 pb-1.5']">
-      <div class="relative min-w-0 flex-1 overflow-clip bg-background" :class="narrow ? '' : 'rounded-(--panel-radius)'">
+      <div ref="panel" class="relative min-w-0 flex-1 overflow-clip bg-background" :class="narrow ? '' : 'rounded-(--panel-radius)'">
         <CodePanel
           v-if="visited.code && nav.spot.value"
           v-show="kind === 'code'"

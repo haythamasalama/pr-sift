@@ -120,6 +120,29 @@
 }
 
 /* The tab on screen runs into the panel under it (or beside it), so its near corners turn outwards. */
+/* A tab that opens comes up from the panel instead of popping in. */
+.ps-root .ps-tab {
+  transition:
+    color 160ms,
+    opacity 200ms cubic-bezier(0.2, 0, 0, 1),
+    translate 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+@starting-style {
+  .ps-root .ps-tab {
+    opacity: 0;
+  }
+  .ps-root .ps-tab-top {
+    translate: 0 6px;
+  }
+  .ps-root .ps-tab-side {
+    translate: 6px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-root .ps-tab {
+    transition: none;
+  }
+}
 .ps-root .ps-tab[data-on] {
   background: var(--toolbar);
 }
