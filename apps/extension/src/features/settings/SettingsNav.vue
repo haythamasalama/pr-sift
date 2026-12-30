@@ -1,14 +1,11 @@
 <script setup lang="ts">
-import { ArrowUpRight, FolderTree, Palette, Settings2, Sparkles } from '@lucide/vue'
+import { ArrowUpRight, Sparkles } from '@lucide/vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import BrandIcon from '../../components/BrandIcon.vue'
-import McpMark from '../../components/McpMark.vue'
 import { openPage } from '../../lib/extension'
 import { WEBSITE_URL } from '../../lib/links'
+import { SECTION_ICONS } from './sectionIcons'
 import { SETTINGS_TABS, type SettingsTab } from './sections'
-
-const ICONS = { general: Settings2, files: FolderTree, appearance: Palette, ai: McpMark, about: BrandIcon }
 
 const { current } = defineProps<{ current: SettingsTab }>()
 const emit = defineEmits<{ pick: [id: SettingsTab] }>()
@@ -25,7 +22,7 @@ const emit = defineEmits<{ pick: [id: SettingsTab] }>()
       :aria-current="current === t.id ? 'true' : undefined"
       @click="emit('pick', t.id)"
     >
-      <component :is="ICONS[t.id]" class="size-4" />{{ t.label
+      <component :is="SECTION_ICONS[t.id]" class="size-4" />{{ t.label
       }}<Badge v-if="t.beta" variant="outline" class="h-4 px-1.5 text-[10px]">Beta</Badge>
     </Button>
     <div class="flex shrink-0 gap-1 sm:mt-auto sm:flex-col sm:pt-6">

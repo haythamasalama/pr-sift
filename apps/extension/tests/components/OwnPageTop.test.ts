@@ -19,7 +19,7 @@ describe('the bar on PR Sift’s own pages', () => {
 
   it('marks What’s new until it has been read', async () => {
     const { store, chrome } = installChrome()
-    chrome.runtime.getManifest.mockReturnValue({ version: '1.11.0' })
+    chrome.runtime.getManifest.mockReturnValue({ version: '1.11.0', action: { default_title: 'PR Sift' } })
     store.newsFrom = '1.9.0'
     const wrapper = mount(OwnPageTop, { props: { tab: 'settings' } })
     await flushPromises()

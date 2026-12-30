@@ -1,16 +1,13 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef } from 'vue'
-import { Info, ListFilter, Palette, Settings2 } from '@lucide/vue'
-import McpMark from '../components/McpMark.vue'
 import OwnPageTop from '../components/OwnPageTop.vue'
 import ThemeTiles from '../features/appearance/ThemeTiles.vue'
 import { useAppearance } from '../features/appearance/useAppearance'
 import { portalTargetKey } from '../lib/portal'
 import LookPreview from '../features/settings/LookPreview.vue'
 import SettingsForm from '../features/settings/SettingsForm.vue'
+import { SECTION_ICONS } from '../features/settings/sectionIcons'
 import { SETTINGS_TABS, TAB_OF, type SettingsSectionId, type SettingsTab } from '../features/settings/sections'
-
-const ICONS = { general: Settings2, appearance: Palette, files: ListFilter, ai: McpMark, about: Info }
 
 // The page keeps PR Sift's own look, like the ones beside it in the bar. The theme picked on it changes only the preview.
 const { dark, themeStyle, rootAttrs, zoomStyle } = useAppearance()
@@ -47,7 +44,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
         <h1>Settings</h1>
         <nav aria-label="Settings">
           <button v-for="t in SETTINGS_TABS" :key="t.id" type="button" :aria-current="tab === t.id ? 'true' : undefined" @click="go(t.id)">
-            <component :is="ICONS[t.id]" aria-hidden="true" />{{ t.label }}<small v-if="t.beta">Beta</small>
+            <component :is="SECTION_ICONS[t.id]" aria-hidden="true" />{{ t.label }}<small v-if="t.beta">Beta</small>
           </button>
         </nav>
       </div>
