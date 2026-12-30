@@ -121,6 +121,7 @@ async function showComments() {
   el.value?.querySelector('[data-thread]')?.scrollIntoView({ block: 'center' })
 }
 
+/** Marks the file just picked, in its own border: a ring around the card is cut by the strip above a stuck header. */
 function flash() {
   flashing.value = true
   setTimeout(() => (flashing.value = false), 1400)
@@ -133,8 +134,8 @@ defineExpose({ reveal, flash, el })
   <section
     ref="el"
     :data-file="file.filename"
-    class="mb-3 scroll-mt-3 overflow-clip rounded-xl border bg-background transition-shadow"
-    :class="flashing ? 'border-primary ring-2 ring-primary' : 'border-border'"
+    class="mb-3 scroll-mt-3 overflow-clip rounded-xl border bg-background transition-colors"
+    :class="flashing ? 'border-primary/60 duration-150' : 'border-border duration-700'"
   >
     <div
       class="sticky top-3 z-10 flex min-h-[42px] items-center gap-2 border-(--edge) bg-muted px-2 py-1"

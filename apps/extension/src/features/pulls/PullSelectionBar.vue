@@ -54,7 +54,7 @@ const actions = computed(() => [
   <div
     role="region"
     aria-label="Selected pull requests"
-    class="sticky bottom-2 z-10 mx-auto flex h-12 max-w-full items-center gap-3 rounded-lg border bg-popover pr-2 pl-4 text-sm shadow-lg"
+    class="sticky bottom-2 z-10 mx-auto flex h-12 max-w-full items-center gap-3 rounded-lg border bg-popover pr-2 pl-4 text-sm shadow-overlay"
   >
     <span role="status" class="font-semibold whitespace-nowrap tabular-nums">{{ count }} selected</span>
     <span class="h-5 w-px shrink-0 bg-border" aria-hidden="true" />

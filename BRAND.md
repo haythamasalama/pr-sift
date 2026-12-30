@@ -171,8 +171,9 @@ colours need it.
 
 The page is plain white in light in every theme. Quiet text keeps at least 7:1 on every ground. In PR Sift a grey never stands
 alone: a line (`--edge`) runs round everything that is pressed, a softer one (`--chip`) round the small filters, and what is
-chosen is white inside a line. The tab of the open review has the only shade: a faint one round it (`--tab-shade`) and where the
-bar ends (`--bar-shade`), the same in every theme except Minimal, whose bar is the page. Cards, buttons and chips have none.
+chosen is white inside a line, or the palest grey where the ground is white (`ps-chosen`, for every list and menu). The tab of
+the open review has the only shade: a faint one round it (`--tab-shade`) and where the bar ends (`--bar-shade`), the same in
+every theme except Minimal, whose bar is the page. Cards, buttons and chips have none.
 Every bare number is a `CountBadge`; PR Sift keeps the ones that are not chosen pale (`--count`). A viewed box is `--viewed`:
 `success` where the theme is black and white, the theme's own colour elsewhere.
 

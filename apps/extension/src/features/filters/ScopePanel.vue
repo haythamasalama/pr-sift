@@ -44,7 +44,7 @@ const prefix = (path: string) => (path.includes('/') ? path.slice(0, path.lastIn
       <Input v-model="query" type="search" placeholder="Search folders…" class="h-8 pl-8 text-xs md:text-xs" />
     </div>
 
-    <div v-if="selected.length" class="flex flex-col gap-1.5 rounded-md border border-primary/40 bg-primary/10 p-2">
+    <div v-if="selected.length" class="flex flex-col gap-1.5 rounded-md ps-chosen p-2">
       <div class="flex items-center justify-between">
         <span class="font-medium text-primary">Showing only</span>
         <Button variant="ghost" size="xs" @click="emit('clear')">Clear</Button>

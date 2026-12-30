@@ -45,7 +45,7 @@ onBeforeUnmount(stopTrying)
 
 const HEADING = 'px-2 py-0 text-[13px] leading-5 font-medium text-foreground'
 // What is chosen is marked the same way as anywhere else, so the ticks can go.
-const CHOSEN = 'focus:bg-accent data-[state=checked]:bg-primary/10 data-[state=checked]:font-medium dark:data-[state=checked]:bg-primary/20'
+const CHOSEN = 'focus:bg-accent data-[state=checked]:ps-chosen data-[state=checked]:font-medium'
 const PLAIN = '[&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden'
 </script>
 
@@ -83,7 +83,7 @@ const PLAIN = '[&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden'
           >
             <PlacePicture
               :place="p.value"
-              class="group-focus-visible/place:ring-2 group-focus-visible/place:ring-ring/50 group-data-[state=checked]/place:ring-2 group-data-[state=checked]/place:ring-foreground/25 group-data-[state=checked]/place:ring-offset-2 group-data-[state=checked]/place:ring-offset-popover"
+              class="group-focus-visible/place:ring-2 group-focus-visible/place:ring-ring/50 group-data-[state=checked]/place:inset-ring-foreground/45"
             />
             <span class="flex h-5 items-center gap-1.5"><Check v-if="tabPlace === p.value" class="size-3.5" />{{ p.label }}</span>
           </DropdownMenuRadioItem>
