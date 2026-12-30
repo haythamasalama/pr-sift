@@ -8,14 +8,15 @@ goes under `## Unreleased` until the next release moves it under its version and
 ### Added
 
 - Views: Move between the code, the pull requests and every review you opened without leaving PR Sift. They are tabs now, on
-  top or on the side, and each stays where you left it. A review's tab shows how much of it you have viewed. Back and
-  Forward work between them, the address is always GitHub's own, and one button opens the same page on GitHub.
+  top or on the side, and each stays where you left it. A review's tab shows its number and how much of it you have viewed.
+  Rest the pointer on one for its title, branch and state. Back and Forward work between them, and the address is always
+  GitHub's own.
 - Review: Open in Code, on every file of a review, shows the whole file in the Code tab, on the pull request's branch.
-- Appearance: Pick the theme and the code colors from one menu at the top of PR Sift. Moving through the code colors shows
-  each set on the code behind it.
-- Code: The PR Sift button now shows on a repository's code too, and opens it in the same view as a review: the file tree,
-  the file type, quick and saved filters, and hidden files. Click a file to read it alone, or a folder to read its files
-  one under the other. One search box finds files by name and words inside the code. Switch branches, and see pictures as
+- Appearance: Pick the theme, the code colors and the place of the tabs from one menu at the top of PR Sift. Each theme shows
+  a sample beside its name, and moving through the code colors shows each set on the code behind it.
+- Code: The PR Sift button now shows on a repository's code too, and opens it in the same view as a review: the file tree
+  and the file types and saved filters, behind one Filter button. Click a file to read it alone, or a folder to read its
+  files one under the other. One search box finds files by name and words inside the code. Switch branches, and see pictures as
   pictures.
 - Code: A README or any Markdown file opens as GitHub shows it, with Preview and Code to switch. Links to other files of the
   repository open in PR Sift.
@@ -27,7 +28,13 @@ goes under `## Unreleased` until the next release moves it under its version and
 ### Changed
 
 - Settings: The gear moved to the top of PR Sift, beside the tabs, and works from the pull requests and the code as well.
-- Appearance: The PR Sift theme moved to softer greys and rounder corners, light and dark.
+- Appearance: A calmer look in every theme. The page is plain white with one soft grey for the bar, buttons and lines are
+  quieter, and corners are rounder. Dark keeps each theme's own ground.
+- Filters: The filters over a review stand in two tidy rows. File types and changes come first, with the less common ones
+  behind "+N more". Your saved filters are one switch below them, each with its number of files.
+- Views: The pull request list has more air. The groups have quiet titles, thin lines stand between the pull requests, and
+  Filter, Group and View are at the right. Row height moved into View.
+- Tree: The sidebar hides and comes back with one button, which stays in the same place on every page.
 
 ## 1.10.1 - 2026-12-30
 

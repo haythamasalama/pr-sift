@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import CodeMark from '@/components/CodeMark.vue'
 import DiffSplitIcon from '@/components/DiffSplitIcon.vue'
 import DiffUnifiedIcon from '@/components/DiffUnifiedIcon.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
-import { Check, ChevronDown, Code, Copy, ExternalLink, FileDiff, FileText, FolderTree, ListPlus, MessageSquare } from '@lucide/vue'
+import { Check, ChevronDown, Copy, ExternalLink, FileDiff, FileText, FolderTree, ListPlus, MessageSquare } from '@lucide/vue'
+import { TOOL_ICON } from '@/components/controls'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -76,7 +78,7 @@ async function copy(text: string) {
   copied.value = true
   setTimeout(() => (copied.value = false), 1500)
 }
-const estimatedHeight = computed(() => (file.patch ? Math.min(file.patch.split('\n').length * 18 + 8, 40000) : 64))
+const estimatedHeight = computed(() => (file.patch ? Math.min(file.patch.split('\n').length * 21 + 8, 40000) : 64))
 // The code is built when the card comes near the screen, or else when the browser is idle, and then it stays, so the
 // browser's find (Ctrl+F or Cmd+F) can reach every file. Off screen it costs little: content-visibility skips its
 // layout and paint until it is scrolled to. A collapsed card keeps its code hidden until found: find still matches
@@ -129,11 +131,11 @@ defineExpose({ reveal, flash, el })
   <section
     ref="el"
     :data-file="file.filename"
-    class="mb-3 scroll-mt-4 overflow-clip rounded-lg border bg-background transition-shadow"
+    class="mb-3 scroll-mt-3 overflow-clip rounded-xl border bg-background transition-shadow"
     :class="flashing ? 'border-primary ring-2 ring-primary' : 'border-border'"
   >
-    <div class="sticky top-3 z-10 flex items-center gap-2.5 border-b bg-muted px-3 py-1.5">
-      <Button variant="ghost" size="icon-xs" :aria-label="collapsed ? 'Expand file' : 'Collapse file'" @click="collapsed = !collapsed">
+    <div class="sticky top-3 z-10 flex min-h-[42px] items-center gap-2 bg-muted px-2 py-1">
+      <Button variant="ghost" size="icon-sm" :aria-label="collapsed ? 'Expand file' : 'Collapse file'" @click="collapsed = !collapsed">
         <ChevronDown class="transition-transform" :class="collapsed ? '-rotate-90' : ''" />
       </Button>
       <div class="flex items-center gap-1.5" title="Mark as viewed">
@@ -142,7 +144,9 @@ defineExpose({ reveal, flash, el })
       </div>
       <FileStatusIcon :status="file.status" class="size-4" />
       <button type="button" class="min-w-0 truncate text-left font-mono text-xs" @click="collapsed = !collapsed">
-        {{ file.filename }}
+        <span class="text-muted-foreground">{{ file.filename.slice(0, -fileName.length) }}</span><span class="font-medium">{{
+          fileName
+        }}</span>
       </button>
       <Badge
         v-if="fresh === 'updated'"
@@ -178,12 +182,13 @@ defineExpose({ reveal, flash, el })
       >
         <MessageSquare class="size-3.5" />{{ commentCount }}
       </button>
-      <span class="text-xs font-medium text-add-fg">+{{ file.additions }}</span>
-      <span class="text-xs font-medium text-del-fg">−{{ file.deletions }}</span>
+      <span class="text-xs text-add-fg">+{{ file.additions }}</span>
+      <span class="mr-1 text-xs text-del-fg">−{{ file.deletions }}</span>
       <Button
         v-if="file.patch"
         variant="ghost"
-        size="icon-xs"
+        size="icon-sm"
+        :class="TOOL_ICON"
         :title="mode === 'split' ? 'Show this file as unified' : 'Show this file as split'"
         :aria-label="mode === 'split' ? 'Show this file as unified' : 'Show this file as split'"
         @click="override = mode === 'split' ? 'unified' : 'split'"
@@ -195,18 +200,16 @@ defineExpose({ reveal, flash, el })
         v-if="codeHref"
         as-child
         variant="ghost"
-        size="xs"
-        class="h-6 shrink-0 gap-1.5 px-1.5 text-xs font-normal text-muted-foreground no-underline"
+        size="icon-sm"
+        :class="TOOL_ICON"
         title="Open the whole file in Code"
         aria-label="Open in Code"
       >
-        <a :href="codeHref" @click="plainClick($event, () => fileContext!.inCode!.open(file.filename))"
-          ><Code /><span class="max-[1100px]:hidden">Open in Code</span></a
-        >
+        <a :href="codeHref" @click="plainClick($event, () => fileContext!.inCode!.open(file.filename))"><CodeMark /></a>
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
-          <Button variant="ghost" size="icon-xs" title="Copy…" aria-label="Copy">
+          <Button variant="ghost" size="icon-sm" :class="TOOL_ICON" title="Copy…" aria-label="Copy">
             <Check v-if="copied" class="text-success" />
             <Copy v-else />
           </Button>
@@ -218,7 +221,14 @@ defineExpose({ reveal, flash, el })
           <DropdownMenuItem :disabled="!addedLines" @select="copy(addedLines)"><ListPlus /> Copy added lines</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <Button variant="ghost" size="icon-xs" as-child title="Open this file in the pull request on GitHub" aria-label="Open on GitHub">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        as-child
+        :class="TOOL_ICON"
+        title="Open this file in the pull request on GitHub"
+        aria-label="Open on GitHub"
+      >
         <a :href="githubUrl" target="_blank" rel="noreferrer"><ExternalLink /></a>
       </Button>
     </div>

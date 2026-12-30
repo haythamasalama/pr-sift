@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
-import { ChevronDown, ChevronUp, Code, GitPullRequest, X } from '@lucide/vue'
+import { ChevronDown, ChevronUp, X } from '@lucide/vue'
 import type { PullItem } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
+import CodeMark from '../../components/CodeMark.vue'
+import PullRequestMark from '../../components/PullRequestMark.vue'
 import { coverPage } from '../../lib/coverPage'
 import { openOptions } from '../../lib/extension'
 import { canAnimate, EASE, FADE } from '../../lib/motion'
@@ -19,9 +21,11 @@ import { hasToken } from '../review/github'
 import SettingsSheet from '../settings/SettingsSheet.vue'
 import type { SettingsSectionId } from '../settings/sections'
 import { settingsOpenerKey } from '../settings/useSettingsOpener'
+import PaneToggle from './PaneToggle.vue'
 import ShellTools from './ShellTools.vue'
-import TabRail from './TabRail.vue'
+import SideBar from './SideBar.vue'
 import TabStrip from './TabStrip.vue'
+import { createPane, paneKey } from './pane'
 import { shellKey } from './shell'
 import type { FixedTab, OpenTab } from './tabItems'
 import type { Navigation } from './useNavigation'
@@ -50,10 +54,15 @@ const { tabPlace } = useAppearance()
 const narrow = useMediaQuery('(max-width: 900px)')
 const side = computed(() => tabPlace.value === 'side' && !narrow.value)
 
-// How much the tabs take when they are on the side.
-const RAIL = 68
+const pane = createPane()
+provide(paneKey, pane)
+/** The tabs are on the side and put away, so the page starts at the edge and leaves room for the buttons over it. */
+const away = computed(() => side.value && pane.hidden.value)
+// Open through a change of place, so both can be looked at before the menu closes.
+const looks = shallowRef(false)
+
 const files = shallowRef<PrFile[]>()
-provide(shellKey, { inset: computed(() => (side.value ? RAIL : 0)), files, openCode: nav.openCode })
+provide(shellKey, { files, openCode: nav.openCode })
 
 const total = shallowRef<number>()
 /** The list as it is shown, which Previous and Next walk. */
@@ -64,15 +73,14 @@ const fixed = computed<FixedTab[]>(() => {
   const pulls: FixedTab = {
     key: 'pulls',
     label: 'Pull requests',
-    short: 'PRs',
-    icon: GitPullRequest,
+    icon: PullRequestMark,
     href: addressOf({ kind: 'pulls' }, base.repo),
     count: total.value,
   }
   const repo = codeRepo.value
   if (!repo) return [pulls]
   const label = sameRepo(repo, base.repo) ? 'Code' : `Code · ${repo.repo}`
-  return [{ key: 'code', label, short: 'Code', icon: Code, href: `/${repo.owner}/${repo.repo}` }, pulls]
+  return [{ key: 'code', label, icon: CodeMark, href: `/${repo.owner}/${repo.repo}` }, pulls]
 })
 const openTabs = computed<OpenTab[]>(() =>
   nav.shown.value.map((tab) => {
@@ -164,12 +172,12 @@ onBeforeUnmount(() => uncover())
   <div
     ref="root"
     tabindex="-1"
-    class="fixed inset-0 z-40 flex bg-toolbar text-foreground outline-none"
-    :class="side ? '' : 'flex-col'"
-    :style="{ '--shell-end': side ? '36px' : '0px' }"
+    class="fixed inset-0 z-40 flex bg-background text-foreground outline-none"
+    :class="[side ? '' : 'flex-col', pane.dragging.value ? 'select-none' : '']"
+    :style="{ '--shell-start': away ? '38px' : '0px', '--shell-end': away ? '36px' : '0px' }"
   >
     <component
-      :is="side ? TabRail : TabStrip"
+      :is="side ? SideBar : TabStrip"
       :repo="base.repo"
       :fixed="fixed"
       :open="openTabs"
@@ -180,12 +188,23 @@ onBeforeUnmount(() => uncover())
       @near="near"
     >
       <template #tools>
-        <ShellTools :href="nav.address.value" :narrow="narrow" :side="side" @github="nav.toGithub" />
+        <ShellTools v-model:looks="looks" :narrow="narrow" :side="side" />
         <Button
           v-if="!side"
           variant="ghost"
           size="icon"
-          class="size-[30px] text-muted-foreground"
+          class="size-8 text-muted-foreground"
+          aria-label="Close"
+          title="Close · Esc"
+          @click="nav.close"
+          ><X
+        /></Button>
+      </template>
+      <template v-if="!away" #close>
+        <Button
+          variant="ghost"
+          size="icon"
+          class="size-[30px] shrink-0 text-muted-foreground"
           aria-label="Close"
           title="Close · Esc"
           @click="nav.close"
@@ -193,6 +212,7 @@ onBeforeUnmount(() => uncover())
         /></Button>
       </template>
     </component>
+    <PaneToggle v-if="side" :shown="!away" class="absolute top-[11px] left-3 z-40" @click="pane.toggle()" />
 
     <div class="flex min-h-0 min-w-0 flex-1">
       <div ref="panel" class="relative min-w-0 flex-1 overflow-clip bg-background">
@@ -251,13 +271,12 @@ onBeforeUnmount(() => uncover())
           </template>
         </ReviewPanel>
 
-        <!-- With the tabs on the side nothing runs along the top, so each view's own bar leaves this corner free. -->
+        <!-- With the sidebar put away nothing runs along the top, so each view's own bar leaves this corner free. -->
         <Button
-          v-if="side"
+          v-if="away"
           variant="ghost"
           size="icon"
-          class="absolute right-2.5 z-30 size-[30px] text-muted-foreground"
-          :class="kind === 'review' ? 'top-[13px]' : 'top-[7px]'"
+          class="absolute top-[11px] right-2.5 z-40 size-[30px] text-muted-foreground"
           aria-label="Close"
           title="Close · Esc"
           @click="nav.close"

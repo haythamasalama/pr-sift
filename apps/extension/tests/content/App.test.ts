@@ -24,7 +24,7 @@ describe('App on repository code', () => {
     await new Promise((done) => setTimeout(done, 50))
     expect(closeButton(wrapper).exists()).toBe(false)
     await launcher(wrapper)!.trigger('click')
-    await vi.waitFor(() => expect(wrapper.find('h1').text()).toContain('acme/shop'))
+    await vi.waitFor(() => expect(wrapper.find('header [title="acme/shop"]').exists()).toBe(true))
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     await vi.waitFor(() => expect(launcher(wrapper)).toBeDefined())
     wrapper.unmount()

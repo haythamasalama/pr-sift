@@ -1,19 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
-import {
-  CheckCircle2,
-  FolderTree,
-  GitCommitHorizontal,
-  Hourglass,
-  KeyRound,
-  PanelLeftClose,
-  PanelLeftOpen,
-  RefreshCw,
-  Search,
-  WifiOff,
-  X,
-} from '@lucide/vue'
-import { Input } from '@/components/ui/input'
+import { useMediaQuery } from '@vueuse/core'
+import { CheckCircle2, GitCommitHorizontal, Hourglass, KeyRound, RefreshCw, WifiOff, X } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -25,7 +13,6 @@ import { cardsExpandKey, type ExpandCommand } from '../tree/expandContext'
 import { notesKey, useNotes } from '../notes/useNotes'
 import { useConnection } from './useConnection'
 import { isEmpty, usePullRequest } from './usePullRequest'
-import { useResizable } from './useResizable'
 import { useUpdateWatcher } from './useUpdateWatcher'
 import { useViewed } from './useViewed'
 import {
@@ -53,6 +40,7 @@ import { prKey, type DiffMode, type MergeMethod, type PrFile, type PrRef, type R
 import FileList from '../diff/FileList.vue'
 import FileTree from '../tree/FileTree.vue'
 import FilterBar from '../filters/FilterBar.vue'
+import FilterSkeleton from '../filters/FilterSkeleton.vue'
 import NotesDialog from '../notes/NotesDialog.vue'
 import PrPanel from './PrPanel.vue'
 import PrSummary from './PrSummary.vue'
@@ -62,7 +50,9 @@ import Toolbar from './Toolbar.vue'
 import { openOptions } from '../../lib/extension'
 import UpdateNotice from '../updates/UpdateNotice.vue'
 import AutoOpenTip from './AutoOpenTip.vue'
+import FilesSkeleton from '../../components/FilesSkeleton.vue'
 import NoticeBar from '../../components/NoticeBar.vue'
+import SearchField from '../../components/SearchField.vue'
 import PushNotice, { type AfterRefresh, type IncomingPush } from './PushNotice.vue'
 import { freshnessKey, type Freshness } from './freshness'
 import { UPDATED_CHIP } from '../filters/useFileFilter'
@@ -70,7 +60,10 @@ import { REVIEWS_URL } from '../../lib/updates'
 import AssistantNotice from '../assistant/AssistantNotice.vue'
 import McpTip from '../assistant/McpTip.vue'
 import { useAssistant } from '../assistant/useAssistant'
-import { useOpenCode, usePanelFiles, usePanelMax } from '../nav/shell'
+import SidePane from '../nav/SidePane.vue'
+import { usePane } from '../nav/pane'
+import type { ReviewFacts } from '../nav/reviewTabs'
+import { useOpenCode, usePanelFiles } from '../nav/shell'
 import { codeUrl } from '../code/source'
 
 const {
@@ -83,7 +76,7 @@ const {
   active?: boolean
   externalUpdate?: boolean
 }>()
-const emit = defineEmits<{ refreshed: []; facts: [facts: { title?: string; done: number; total: number }] }>()
+const emit = defineEmits<{ refreshed: []; facts: [facts: ReviewFacts] }>()
 let stopWatchingSettings = () => {}
 let stopWatchingToken = () => {}
 onBeforeUnmount(() => {
@@ -164,36 +157,13 @@ const list = useTemplateRef<InstanceType<typeof FileList>>('list')
 const main = useTemplateRef<HTMLElement>('main')
 
 const diffMode = settingRef(settings, 'diffView')
-const compact = usePanelMax(900)
-const narrow = usePanelMax(760)
-const sidebarOpen = shallowRef(false)
+const pane = usePane()
+// Below this a split diff has no room for two columns.
+const narrow = useMediaQuery('(max-width: 760px)')
 provide(
   diffModeKey,
   computed<DiffMode>(() => (narrow.value ? 'unified' : diffMode.value)),
 )
-
-const sidebarSize = useResizable(DEFAULTS.sidebarWidth, 220, 760, (width) => saveSetting('sidebarWidth', width))
-// On wide screens the sidebar folds into a thin rail of icons; on small ones it is a drawer that closes instead.
-const RAIL = 44
-const collapsed = shallowRef(false)
-const searchInput = useTemplateRef<InstanceType<typeof Input>>('searchInput')
-const sidebarWidth = computed(() => (collapsed.value ? RAIL : sidebarSize.width.value))
-function hideSidebar() {
-  if (compact.value) {
-    sidebarOpen.value = false
-    return
-  }
-  collapsed.value = true
-  void saveSetting('sidebarCollapsed', true)
-}
-async function showSidebar(tab?: 'tree' | 'search') {
-  collapsed.value = false
-  void saveSetting('sidebarCollapsed', false)
-  if (tab === 'search') {
-    await nextTick()
-    ;(searchInput.value?.$el as HTMLInputElement | undefined)?.focus()
-  }
-}
 
 const cardsExpand = shallowRef<ExpandCommand>({ open: true, n: 0 })
 provide(cardsExpandKey, cardsExpand)
@@ -641,12 +611,22 @@ watch(
   },
 )
 
-const facts = computed(() => {
+const ENDED = {
+  draft: { label: 'Draft', tone: 'muted' },
+  merged: { label: 'Merged', tone: 'merged' },
+  closed: { label: 'Closed', tone: 'danger' },
+} as const
+/** What this review's tab says about it. */
+const facts = computed<ReviewFacts>(() => {
   const { done, total } = filter.overallProgress.value
-  return { ...(info.value?.title ? { title: info.value.title } : {}), done, total }
+  const { title, head, state } = info.value ?? {}
+  const chip = mergeStatus.value?.chip
+  const now =
+    state && state !== 'open' ? ENDED[state] : chip && chip.kind !== 'checking' ? { label: chip.label, tone: chip.tone } : undefined
+  return { ...(title ? { title } : {}), ...(head ? { branch: head } : {}), ...(now ? { state: now } : {}), done, total }
 })
 watch(
-  () => [status.value, facts.value.title, facts.value.done, facts.value.total],
+  () => [status.value, ...Object.values(facts.value), facts.value.state?.label],
   () => status.value === 'ready' && emit('facts', facts.value),
 )
 usePanelFiles(() => active, files)
@@ -684,8 +664,6 @@ onMounted(async () => {
   })
   filter.loadHiddenTypes(settings.value.hiddenTypes)
   filter.reviewMode.value = settings.value.reviewMode
-  sidebarSize.set(settings.value.sidebarWidth)
-  collapsed.value = settings.value.sidebarCollapsed
   await load(pr)
   emit('refreshed')
 })
@@ -699,15 +677,16 @@ watch(
 <template>
   <div class="absolute inset-0 flex flex-col bg-background text-foreground">
     <Toolbar
-      :title="info ? `#${pr.number} ${info.title}` : `#${pr.number}`"
+      :title="info?.title ?? ''"
+      :number="pr.number"
       :done="filter.progress.value.done"
       :total="filter.progress.value.total"
       :overall="filter.overallProgress.value"
       :note-count="notesStore.notes.value.filter((n) => !n.resolved).length"
-      :compact="compact"
+      :compact="pane.compact.value"
       :loading="status === 'loading'"
       :failed="status === 'error'"
-      @toggle-sidebar="sidebarOpen = !sidebarOpen"
+      @toggle-sidebar="pane.toggle"
       @open-notes="notesOpen = true"
     >
       <template #lead><slot name="lead" /></template>
@@ -777,6 +756,7 @@ watch(
       :chips="filter.chips.value"
       :presets="settings.presets"
       :active-preset="filter.activePreset.value?.name ?? ''"
+      :preset-counts="filter.presetCounts.value"
       :hidden-presets="filter.hiddenPresets.value"
       :view-patterns="viewPatterns"
       :listed-count="filter.inScope.value.length"
@@ -798,6 +778,8 @@ watch(
       @expand-files="(open) => (cardsExpand = { open, n: cardsExpand.n + 1 })"
       @toggle-quick="filter.toggleScope"
     />
+
+    <FilterSkeleton v-else-if="status === 'loading'" :saved="settings.presets.length > 0" />
 
     <PushNotice
       :incoming="pushWaiting ? (incoming ?? {}) : null"
@@ -845,10 +827,8 @@ watch(
     <AutoOpenTip v-if="status === 'ready'" :enabled="settings.autoOpen" />
     <McpTip v-if="status === 'ready'" :connected="settings.assistantAccess" :auto-open="settings.autoOpen" />
 
-    <ReviewSkeleton v-if="status === 'loading'" :compact="compact" :sidebar-width="sidebarWidth" />
-
     <LoadProblem
-      v-else-if="status === 'error' && problem"
+      v-if="status === 'error' && problem"
       :problem="problem"
       :owner="pr.owner"
       :repo="pr.repo"
@@ -856,151 +836,70 @@ watch(
       @retry="load(pr)"
     />
 
-    <div
-      v-else
-      class="relative grid min-h-0 flex-1"
-      :class="sidebarSize.dragging.value ? 'select-none' : ''"
-      :style="{ gridTemplateColumns: compact ? '1fr' : `${sidebarWidth}px 1fr` }"
-    >
-      <div v-if="compact && sidebarOpen" class="absolute inset-0 z-20 bg-black/40" @click="sidebarOpen = false" />
-      <aside
-        v-show="!compact || sidebarOpen"
-        class="flex min-h-0 flex-col border-r bg-sidebar"
-        :class="compact ? 'absolute inset-y-0 left-0 z-30 w-[min(22rem,88vw)] shadow-xl' : 'relative'"
-      >
-        <div
-          v-if="!compact && !collapsed"
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize sidebar"
-          title="Drag to resize · double-click to reset"
-          class="group/resize absolute inset-y-0 -right-1 z-20 w-2 cursor-col-resize transition-colors hover:bg-emphasis/25"
-          :class="sidebarSize.dragging.value ? 'bg-emphasis/35' : ''"
-          @pointerdown.prevent="sidebarSize.start"
-          @dblclick="sidebarSize.set(DEFAULTS.sidebarWidth)"
-        >
-          <span
-            class="absolute top-1/2 left-1/2 h-8 w-1 -translate-1/2 rounded-full bg-muted-foreground/50 transition-colors group-hover/resize:bg-emphasis"
-          />
-        </div>
-        <nav v-if="!compact && collapsed" class="flex flex-col items-center gap-1 py-2" aria-label="Sidebar">
-          <Button
-            variant="ghost"
-            size="icon"
-            class="size-8 text-muted-foreground hover:text-foreground"
-            title="Show sidebar"
-            aria-label="Show sidebar"
-            @click="showSidebar()"
-          >
-            <PanelLeftOpen />
-          </Button>
-          <span class="my-1 h-px w-5 bg-border" />
-          <Button
-            variant="ghost"
-            size="icon"
-            class="size-8 text-muted-foreground hover:text-foreground"
-            title="Search files"
-            aria-label="Search files"
-            @click="showSidebar('search')"
-          >
-            <Search />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            class="relative size-8 text-muted-foreground hover:text-foreground"
-            :title="filter.selectedFolder.value ? `Tree · ${filter.selectedFolder.value}` : 'Tree'"
-            aria-label="Show the file tree"
-            @click="showSidebar('tree')"
-          >
-            <FolderTree />
-            <span v-if="filter.selectedFolder.value" class="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-foreground" />
-          </Button>
-        </nav>
+    <div v-else class="relative flex min-h-0 flex-1">
+      <SidePane :pane="pane" :active="active" :toggle="!pane.compact.value">
+        <template #search>
+          <Skeleton v-if="status === 'loading'" class="h-9 rounded-lg" />
+          <SearchField v-else v-model="filter.query.value" label="Search files" />
+        </template>
+        <FilesSkeleton v-if="status === 'loading'" />
         <template v-else>
-          <div class="flex items-center gap-1.5 border-b px-3.5 py-2.5">
-            <div class="relative flex flex-1 items-center">
-              <Search class="pointer-events-none absolute left-2 size-3.5 text-muted-foreground" />
-              <Input
-                ref="searchInput"
-                v-model="filter.query.value"
-                placeholder="Search files"
-                aria-label="Search files"
-                class="h-7 rounded-md bg-background pr-7 pl-7 text-xs shadow-none md:text-xs dark:bg-background"
+          <FileTree
+            :tree="tree"
+            :search="filter.query.value"
+            :selected="filter.selectedFolder.value"
+            :is-viewed="isViewed"
+            :indent="settings.treeIndent"
+            :guides="settings.treeGuides"
+            @select-folder="selectFolder"
+            @jump-folder="
+              (path) => {
+                jumpToFolder(path)
+                pane.done()
+              }
+            "
+            @select-file="
+              (name) => {
+                goToFile(name)
+                pane.done()
+              }
+            "
+            @toggle-viewed="toggleFolder"
+            @toggle-file="setViewed"
+            @hide-folder="hideFolder"
+          >
+            <template #tools>
+              <SmartFiltersMenu
+                :smart="filter.smart.value"
+                :selected="filter.scopes.value"
+                @toggle="filter.toggleScope"
+                @clear="filter.setScopes([])"
               />
-              <Button
-                v-if="filter.query.value"
-                variant="ghost"
-                size="icon-xs"
-                class="absolute right-0.5"
-                aria-label="Clear search"
-                @click="filter.query.value = ''"
-              >
-                <X />
-              </Button>
-            </div>
-            <SmartFiltersMenu
-              :smart="filter.smart.value"
-              :selected="filter.scopes.value"
-              @toggle="filter.toggleScope"
-              @clear="filter.setScopes([])"
-            />
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              class="-mr-1 size-7 shrink-0 text-muted-foreground hover:text-foreground"
-              title="Hide sidebar"
-              aria-label="Hide sidebar"
-              @click="hideSidebar"
-            >
-              <PanelLeftClose />
-            </Button>
-          </div>
-          <div class="min-h-0 flex-1 overflow-auto">
-            <FileTree
-              :tree="tree"
-              :search="filter.query.value"
-              :selected="filter.selectedFolder.value"
-              :is-viewed="isViewed"
-              :indent="settings.treeIndent"
-              :guides="settings.treeGuides"
-              @select-folder="selectFolder"
-              @jump-folder="
-                (path) => {
-                  jumpToFolder(path)
-                  sidebarOpen = false
-                }
-              "
-              @select-file="
-                (name) => {
-                  goToFile(name)
-                  sidebarOpen = false
-                }
-              "
-              @toggle-viewed="toggleFolder"
-              @toggle-file="setViewed"
-              @hide-folder="hideFolder"
-            />
+            </template>
+          </FileTree>
+          <div
+            class="flex h-9 shrink-0 items-center gap-2.5 px-1 text-xs text-muted-foreground tabular-nums"
+            :title="`${filter.progress.value.done} of ${filter.progress.value.total} files viewed`"
+          >
+            <span aria-hidden="true" class="h-1 flex-1 overflow-hidden rounded-full bg-well">
+              <span
+                class="block h-full rounded-full bg-success-fg transition-[width]"
+                :style="{ width: `${filter.progress.value.total ? (100 * filter.progress.value.done) / filter.progress.value.total : 0}%` }"
+              />
+            </span>
+            {{ filter.progress.value.done }} of {{ filter.progress.value.total }} viewed
           </div>
         </template>
-        <div
-          v-if="!(collapsed && !compact)"
-          class="flex items-center gap-1.5 border-t px-3.5 py-2 text-[11px] text-muted-foreground tabular-nums"
-          :title="`${filter.progress.value.done} of ${filter.progress.value.total} files viewed`"
-        >
-          <span class="relative h-1 flex-1 overflow-hidden rounded-full bg-border">
-            <span
-              class="absolute inset-y-0 left-0 bg-emphasis transition-[width]"
-              :style="{ width: `${filter.progress.value.total ? (100 * filter.progress.value.done) / filter.progress.value.total : 0}%` }"
-            />
-          </span>
-          {{ filter.progress.value.done }} of {{ filter.progress.value.total }} viewed
-        </div>
-      </aside>
-      <main ref="main" class="min-h-0 overflow-auto px-4 pb-4">
+      </SidePane>
+      <main
+        ref="main"
+        class="min-h-0 min-w-0 flex-1 overflow-auto px-4 pb-6"
+        :class="pane.host.value || pane.beside.value || pane.compact.value ? '' : 'pl-[53px]'"
+      >
         <!-- Keeps a clean gap above a stuck file header, so code never shows above it. -->
-        <div aria-hidden="true" class="sticky top-0 z-20 -mx-4 h-3 bg-background" />
-        <Empty v-if="allReviewed" class="mx-auto mt-16 max-w-sm border-0">
+        <div aria-hidden="true" class="sticky top-0 z-20 -mx-1 h-3 bg-background" />
+        <ReviewSkeleton v-if="status === 'loading'" />
+        <Empty v-else-if="allReviewed" class="mx-auto mt-16 max-w-sm border-0">
           <EmptyHeader>
             <EmptyMedia variant="icon"><CheckCircle2 class="text-success" /></EmptyMedia>
             <EmptyTitle class="text-sm">Everything in this view is reviewed</EmptyTitle>
@@ -1020,8 +919,8 @@ watch(
           </EmptyHeader>
           <Button variant="outline" @click="filter.resetFilters">Reset filters</Button>
         </Empty>
-        <div v-else class="pt-4">
-          <div v-if="commitBanner" class="mb-3 flex items-center gap-2 rounded-md border bg-muted px-3 py-1.5 text-xs" role="status">
+        <div v-else>
+          <div v-if="commitBanner" class="mb-3 flex items-center gap-2 rounded-lg bg-muted px-3 py-1.5 text-xs" role="status">
             <GitCommitHorizontal class="size-3.5 shrink-0 text-muted-foreground" />
             <span class="shrink-0"
               >Showing <span class="font-mono font-medium">{{ commitBanner.what }}</span></span

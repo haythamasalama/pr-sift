@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import Toolbar from '../../../src/features/review/Toolbar.vue'
 import { portalTargetKey } from '../../../src/lib/portal'
 
-const props = { title: '#1 Title', done: 0, total: 3, noteCount: 0, compact: false }
+const props = { title: 'Title', number: 1, done: 0, total: 3, noteCount: 0, compact: false }
 
 describe('Toolbar while loading', () => {
   it('shows placeholders instead of the title and the progress', () => {

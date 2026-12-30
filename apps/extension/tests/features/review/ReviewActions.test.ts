@@ -50,7 +50,7 @@ describe('ReviewActions', () => {
   it('leads with Approve until you approve, then with Merge', () => {
     const before = mountActions()
     expect(before.text()).toContain('Approve')
-    expect(mergeButton(before).attributes('data-variant')).toBe('outline')
+    expect(mergeButton(before).attributes('data-variant')).toBe('secondary')
 
     const after = mountActions({ conversation: conversation({ reviews: { approvals: 1, changesRequested: 0, mine: 'approved' } }) })
     expect(after.text()).toContain('Approved')

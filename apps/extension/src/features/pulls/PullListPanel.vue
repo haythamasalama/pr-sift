@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
-import { ChevronsDownUp, ChevronsUpDown, CircleAlert, GitPullRequest, KeyRound, RefreshCw, Search, Timer, WifiOff } from '@lucide/vue'
+import { ChevronsDownUp, ChevronsUpDown, CircleAlert, GitPullRequest, KeyRound, RefreshCw, Timer, WifiOff } from '@lucide/vue'
 import {
   NO_PULL_FILTERS,
   canApprovePull,
@@ -18,15 +18,17 @@ import {
   type PullShow,
   type ReviewEvent,
 } from '@pr-sift/core'
+import { ROW } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Skeleton } from '@/components/ui/skeleton'
 import NoticeBar from '../../components/NoticeBar.vue'
+import SearchField from '../../components/SearchField.vue'
 import { openOptions } from '../../lib/extension'
 import { whenIdle } from '../../lib/idle'
 import { DEFAULTS, getSettings, onSettingsChange, saveSetting } from '../../lib/settings'
 import type { PullListRef, Settings } from '../../lib/types'
+import { usePane } from '../nav/pane'
 import AutoOpenTip from '../review/AutoOpenTip.vue'
 import LoadProblem from '../review/LoadProblem.vue'
 import { watchToken } from '../review/github'
@@ -34,7 +36,6 @@ import { clock as clockOf } from '../review/problem'
 import { prefetchPr } from '../review/pull'
 import { useConnection } from '../review/useConnection'
 import { pullListKey } from './context'
-import DensityToggle from './DensityToggle.vue'
 import { TOOL_ICON } from './controls'
 import ActOnPullsDialog from './ActOnPullsDialog.vue'
 import ClosePullDialog from './ClosePullDialog.vue'
@@ -223,6 +224,11 @@ useConnection({
   onBack: () => void refresh(),
 })
 
+// With the tabs on the side, what picks the rows stands in their column, where the other pages have their files.
+const pane = usePane()
+const inColumn = computed(() => !!pane.host.value && !pane.hidden.value)
+const showing = computed(() => (show.value === 'all' ? 'Pull requests' : SHOWS.find((option) => option.value === show.value)!.label))
+
 const root = useTemplateRef<HTMLElement>('root')
 const onReturn = () => {
   now.value = Date.now()
@@ -268,28 +274,47 @@ watch(at, () => (now.value = Date.now()))
 
 <template>
   <div ref="root" tabindex="-1" class="absolute inset-0 flex flex-col bg-background text-foreground outline-none" @keydown.esc="onEscape">
-    <h2 class="sr-only">Pull requests</h2>
-    <div v-if="connected !== false && status !== 'error'" class="flex shrink-0 flex-col border-b bg-toolbar">
+    <Teleport v-if="pane.host.value && connected !== false && status !== 'error'" :to="pane.host.value">
+      <div v-show="active" class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+        <SearchField v-model="text" label="Search pull requests" :disabled="!page" class="shrink-0" @keydown.esc="onSearchEscape" />
+        <div v-if="page" role="group" aria-label="Show" class="flex flex-col gap-0.5">
+          <button
+            v-for="o in shows"
+            :key="o.value"
+            type="button"
+            :class="[ROW, 'h-[34px] shrink-0 px-2.5', show === o.value ? 'bg-chosen font-medium hover:bg-chosen' : '']"
+            :aria-pressed="show === o.value"
+            @click="show = o.value"
+          >
+            <span class="flex-1">{{ o.label }}</span><span class="text-xs font-normal text-muted-foreground tabular-nums">{{
+              o.count
+            }}</span>
+          </button>
+        </div>
+        <div v-else class="flex flex-col gap-5 px-2.5 pt-2">
+          <Skeleton v-for="w in [40, 96, 52, 60]" :key="w" class="h-2.5" :style="{ width: `${w}px` }" />
+        </div>
+      </div>
+    </Teleport>
+
+    <h2 v-if="!inColumn" class="sr-only">Pull requests</h2>
+    <div v-if="connected !== false && status !== 'error'" class="flex shrink-0 flex-col">
       <div
-        class="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 py-2 pr-[calc(0.75rem+var(--shell-end,0px))] pl-3 sm:pr-[calc(1rem+var(--shell-end,0px))] sm:pl-4"
+        class="flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-2 py-2 pr-[calc(0.75rem+var(--shell-end,0px))] pl-[calc(1rem+var(--shell-start,0px))]"
       >
-        <InputGroup class="h-7 w-60 max-w-full rounded-md bg-background shadow-none">
-          <InputGroupAddon><Search class="size-3.5" /></InputGroupAddon>
-          <InputGroupInput
+        <h2 v-if="inColumn" class="pl-1 text-[15px] font-medium">{{ showing }}</h2>
+        <template v-else>
+          <SearchField
             v-model="text"
-            class="text-xs md:text-xs"
-            placeholder="Filter by title, branch, author"
-            aria-label="Filter pull requests"
+            label="Search pull requests"
             :disabled="!page"
+            class="w-[280px] max-w-full"
             @keydown.esc="onSearchEscape"
           />
-        </InputGroup>
-        <template v-if="page">
-          <SegmentedTabs v-model="show" :options="shows" label="Show" />
-          <PullFilterMenu v-model="filters" :pulls="pulls" :ci="ci" />
+          <SegmentedTabs v-if="page" v-model="show" :options="shows" label="Show" />
+          <Skeleton v-else class="h-9 w-80 max-w-full rounded-lg" />
         </template>
-        <Skeleton v-else class="h-7 w-80 max-w-full" />
-        <span class="ml-auto flex flex-wrap items-center gap-2.5">
+        <span class="ml-auto flex flex-wrap items-center gap-0.5">
           <template v-if="page">
             <Button
               variant="ghost"
@@ -313,9 +338,9 @@ watch(at, () => (now.value = Date.now()))
             >
               <ChevronsUpDown v-if="allFolded" /><ChevronsDownUp v-else />
             </Button>
+            <PullFilterMenu v-model="filters" :pulls="pulls" :ci="ci" />
           </template>
           <PullGroupMenu :model-value="how" :scope="list.scope" @update:model-value="(v) => store.groupBy(list.scope, v)" />
-          <DensityToggle :model-value="view.density" @update:model-value="store.setDensity" />
           <PullViewMenu :store="store" :ci="ci" />
         </span>
       </div>
@@ -340,7 +365,7 @@ watch(at, () => (now.value = Date.now()))
       </template>
     </NoticeBar>
 
-    <main class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-4">
+    <main class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-5">
       <Empty v-if="connected === false" class="mx-auto mt-16 max-w-md flex-none border-0">
         <EmptyHeader>
           <EmptyMedia variant="icon"><KeyRound /></EmptyMedia>

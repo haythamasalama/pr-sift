@@ -12,7 +12,7 @@ export const DEFAULTS: Settings = {
   reviewMode: true,
   autoOpen: false,
   diffView: 'unified',
-  sidebarWidth: 320,
+  sidebarWidth: 292,
   theme: 'system',
   themeStyle: 'github',
   codeTheme: 'github',

@@ -29,11 +29,11 @@ const count = computed(() => pullFilterCount(model.value))
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button size="xs" variant="outline" :class="[TOOL, count ? 'border-foreground/25' : '']"
+      <Button size="xs" variant="ghost" :class="[TOOL, count ? 'text-foreground' : '']"
         ><ListFilter /> Filter<Badge v-if="count" :class="COUNT">{{ count }}</Badge></Button
       >
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="start" class="w-48">
+    <DropdownMenuContent align="end" class="w-48">
       <DropdownMenuSub v-for="k in kinds" :key="k.kind">
         <DropdownMenuSubTrigger :disabled="!k.choices.length">{{ k.name }}</DropdownMenuSubTrigger>
         <DropdownMenuSubContent class="max-h-80 w-56 overflow-y-auto">

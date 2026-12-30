@@ -44,13 +44,30 @@ describe('FilterBar', () => {
     expect(wrapper.emitted('expandFiles')).toEqual([[false], [true]])
   })
 
-  it('leaves out what only a change needs while browsing a repository', async () => {
+  it('keeps the saved filters in one switch, each with its count, and All to leave them', async () => {
     const wrapper = mountBar()
-    await wrapper.setProps({ browsing: true, splitDisabled: true, reviewMode: false })
-    expect(wrapper.text()).not.toContain('Hide viewed')
-    expect(wrapper.find('[aria-label="Collapse all files"]').exists()).toBe(false)
-    expect(wrapper.find('[aria-label="Diff display"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('1 hidden')
+    expect(wrapper.find('[aria-label="Saved filters"]').exists()).toBe(false)
+    await wrapper.setProps({
+      presets: [
+        { name: 'Backend', include: ['app/**'] },
+        { name: 'Docs', include: ['**/*.md'] },
+      ],
+      presetCounts: new Map([
+        ['', 6],
+        ['Backend', 4],
+        ['Docs', 1],
+      ]),
+      activePreset: 'Backend',
+    })
+    const saved = wrapper.get('[aria-label="Saved filters"]').findAll('button')
+    expect(saved.map((b) => [b.text(), b.attributes('aria-pressed')])).toEqual([
+      ['All 6', 'false'],
+      ['Backend 4', 'true'],
+      ['Docs 1', 'false'],
+    ])
+    await saved[0]!.trigger('click')
+    await saved[2]!.trigger('click')
+    expect(wrapper.emitted('selectPreset')).toEqual([['Backend'], ['Docs']])
   })
 
   it('emits the chip key when a chip is clicked', async () => {
@@ -116,7 +133,7 @@ describe('FilterBar', () => {
 
   it('shows the include state with the primary variant', () => {
     expect(button(mountBar(), '.ts').attributes('data-variant')).toBe('default')
-    expect(button(mountBar(), '.php').attributes('data-variant')).toBe('outline')
+    expect(button(mountBar(), '.php').attributes('data-variant')).toBe('secondary')
   })
 
   it('lets custom types be removed', async () => {
@@ -213,7 +230,7 @@ describe('FilterBar', () => {
     expect(mountBar().text()).not.toContain('Save view')
   })
 
-  it('folds types after the first six behind "+N more" and keeps a chosen one visible', async () => {
+  it('folds types after the first five behind "+N more" and keeps a chosen one in the row', async () => {
     const many: ExtChip[] = ['.a', '.b', '.c', '.d', '.e', '.f', '.g', '.h'].map((ext, i) => ({
       ext,
       label: ext,
@@ -233,11 +250,14 @@ describe('FilterBar', () => {
         diffMode: 'unified' as const,
       },
     })
-    expect(wrapper.text()).not.toContain('.g')
+    expect(wrapper.text()).not.toContain('.f')
     expect(wrapper.text()).toContain('.h')
-    await button(wrapper, '+1 more').trigger('click')
-    expect(wrapper.text()).toContain('.g')
-    expect(wrapper.text()).toContain('Show less')
+    await button(wrapper, '+2 more').trigger('click')
+    const menu = document.querySelector('[role="dialog"]')!
+    expect([...menu.querySelectorAll('button')].map((b) => b.textContent!.replace(/\s+/g, ''))).toEqual(['.f5', '.g4'])
+    menu.querySelector('button')!.click()
+    expect(wrapper.emitted('toggleExtension')).toEqual([['.f', false]])
+    wrapper.unmount()
   })
 
   it('offers the viewed list only while viewed files are hidden', async () => {

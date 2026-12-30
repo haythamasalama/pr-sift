@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends string">
 import type { Component } from 'vue'
+import { TRACK, TRACK_ITEM } from '@/components/controls'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 const { options, label, name } = defineProps<{
@@ -16,7 +17,7 @@ const model = defineModel<T>({ required: true })
     size="sm"
     :model-value="model"
     :aria-label="label"
-    class="gap-0.5 rounded-lg border bg-muted p-0.5"
+    :class="TRACK"
     @update:model-value="(v) => v && (model = v as T)"
   >
     <ToggleGroupItem
@@ -25,7 +26,7 @@ const model = defineModel<T>({ required: true })
       :key="o.value"
       :value="o.value"
       :title="o.hint"
-      class="data-[state=on]:bg-background data-[state=on]:shadow-xs data-[state=on]:ring-1 data-[state=on]:ring-border"
+      :class="[TRACK_ITEM, 'text-[13px]']"
     >
       <slot name="icon" :value="o.value"><component :is="o.icon" v-if="o.icon" /></slot>{{ o.label }}
     </ToggleGroupItem>

@@ -2,17 +2,19 @@
 import type { ThemeStyle } from '../../lib/types'
 import { themeAttrs } from './useAppearance'
 
-/** A small tile in a theme's own colours. */
+/** A theme in small: its bar beside its page, its letters, and its main colour in its own corners. */
 const { name, dark } = defineProps<{ name: ThemeStyle; dark: boolean }>()
 </script>
 
 <template>
   <span
-    class="ps-root flex h-5 w-9 shrink-0 items-center justify-center gap-0.5 rounded-[3px] border bg-background"
+    class="ps-root flex h-6 w-14 shrink-0 items-center overflow-hidden rounded-[min(var(--radius),7px)] border border-input bg-background text-[11px] leading-none font-medium text-foreground"
     style="z-index: auto"
     :class="{ dark }"
     v-bind="themeAttrs(name)"
     aria-hidden="true"
-    ><span class="h-1.5 w-2.5 rounded-[2px] border bg-muted" /><span class="h-1.5 w-3 rounded-[2px] bg-primary"
-  /></span>
+    ><span class="flex h-full flex-1 items-center justify-center bg-toolbar">Aa</span
+    ><span class="flex h-full flex-1 items-center justify-center"
+      ><span class="h-2.5 w-[13px] rounded-[min(var(--radius),4px)] bg-primary" /></span
+  ></span>
 </template>

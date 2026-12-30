@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
 import {
-  ArrowLeft,
+  ArrowRight,
   Check,
   ChevronDown,
   FileText,
+  GitBranch,
   GitMerge,
   GitPullRequest,
   GitPullRequestClosed,
@@ -44,12 +45,12 @@ const STATES = {
   closed: { label: 'Closed', icon: GitPullRequestClosed, tone: 'text-destructive' },
 }
 
-const CHIP: Record<StatusTone, string> = {
-  danger: 'bg-destructive/10 text-destructive',
-  attention: 'bg-attention/15 text-attention',
-  success: 'bg-success/10 text-success-fg',
-  muted: 'bg-muted text-muted-foreground',
-  merged: 'bg-merged/10 text-merged',
+const TEXT: Record<StatusTone, string> = {
+  danger: 'text-destructive',
+  attention: 'text-attention',
+  success: 'text-success-fg',
+  muted: 'text-muted-foreground',
+  merged: 'text-merged',
 }
 const DOT: Record<StatusTone, string> = {
   danger: 'bg-destructive',
@@ -69,10 +70,10 @@ async function copyBranch(branch: string) {
   copiedTimer = window.setTimeout(() => (copied.value = ''), 1500)
 }
 
-const state = computed(() => (info?.state ? STATES[info.state] : null))
-const verb = computed(() => (info?.state === 'merged' ? 'merged' : 'wants to merge'))
+// What stands in the way already says that it is open.
+const state = computed(() => (info?.state && !(info.state === 'open' && status?.chip) ? STATES[info.state] : null))
 const commits = computed(() =>
-  info?.commits === undefined || commitList.length ? '' : `${info.commits} commit${info.commits === 1 ? '' : 's'} `,
+  info?.commits === undefined || commitList.length ? '' : `${info.commits} commit${info.commits === 1 ? '' : 's'}`,
 )
 const comments = computed(() => (conversation?.conversation ?? 0) + (conversation?.code ?? 0))
 const commentsTitle = computed(() =>
@@ -83,66 +84,68 @@ const commentsTitle = computed(() =>
 </script>
 
 <template>
-  <div class="flex min-w-0 items-center gap-2 overflow-hidden text-[11px] leading-4 text-muted-foreground">
-    <span v-if="state" class="inline-flex shrink-0 items-center gap-1 font-medium" :class="state.tone">
-      <component :is="state.icon" class="size-3" />{{ state.label }}
-    </span>
-    <Skeleton v-if="status?.chip?.kind === 'checking'" class="h-4 w-20 shrink-0 rounded-full" aria-label="Checking the merge status" />
-    <span
-      v-else-if="status?.chip"
-      class="inline-flex h-4 shrink-0 items-center gap-1 rounded-full px-1.5 text-[10px] font-medium"
-      :class="CHIP[status.chip.tone]"
-      :title="status.mergeBlocked ? `Can’t merge: ${status.mergeBlocked}` : status.chip.label"
-      ><span class="size-1.5 rounded-full" :class="DOT[status.chip.tone]" />{{ status.chip.label }}</span
-    >
-    <span v-if="info?.author && info.base && info.head" class="hidden min-w-0 items-center gap-1 truncate md:flex">
+  <!-- Who wrote it and the count of commits give way first, so the branch keeps a name that can be read. -->
+  <div
+    class="@container/meta flex min-w-0 items-center gap-3 overflow-hidden text-xs leading-[18px] whitespace-nowrap text-muted-foreground"
+  >
+    <span v-if="info?.author" class="hidden min-w-0 shrink-0 items-center gap-1.5 @min-[560px]/meta:flex">
       <Avatar class="size-4">
         <AvatarImage v-if="info.authorAvatar" :src="info.authorAvatar" alt="" />
         <AvatarFallback class="text-[8px] uppercase">{{ info.author.slice(0, 1) }}</AvatarFallback>
       </Avatar>
-      <span class="truncate">
-        <span class="font-medium text-foreground">{{ info.author }}</span>{{ ' ' }}
-        <span class="hidden xl:inline">{{ `${verb} ${commits}into ` }}</span>
-        <template v-for="(branch, i) in [info.base, info.head]" :key="i">
-          <button
-            type="button"
-            class="inline-flex items-center gap-0.5 rounded-sm bg-emphasis/10 px-1 font-mono text-emphasis hover:bg-emphasis/20"
-            :title="copied === branch ? 'Copied' : 'Copy the branch name'"
-            :aria-label="`Copy ${branch}`"
-            @click="copyBranch(branch)"
-          >
-            {{ branch }}<Check v-if="copied === branch" class="size-3" />
-          </button>
-          <template v-if="i === 0">
-            <span class="hidden xl:inline">{{ ' from ' }}</span>
-            <ArrowLeft class="mx-0.5 inline size-3 align-[-2px] xl:hidden" aria-label="from" />
-          </template>
-        </template>
-      </span>
+      {{ info.author }}
     </span>
+    <span v-if="info?.base && info.head" class="hidden min-w-0 items-center gap-1.5 @min-[380px]/meta:flex">
+      <GitBranch class="size-[13px] shrink-0" />
+      <template v-for="(branch, i) in [info.head, info.base]" :key="i">
+        <ArrowRight v-if="i" class="size-3 shrink-0" aria-label="into" />
+        <button
+          type="button"
+          class="inline-flex min-w-0 items-center gap-1 text-foreground underline-offset-2 hover:underline"
+          :class="i ? 'shrink-0' : ''"
+          :title="copied === branch ? 'Copied' : `${branch} · click to copy the name`"
+          :aria-label="`Copy ${branch}`"
+          @click="copyBranch(branch)"
+        >
+          <span class="truncate">{{ branch }}</span><Check v-if="copied === branch" class="size-3 shrink-0 text-success-fg" />
+        </button>
+      </template>
+    </span>
+    <span v-if="state" class="inline-flex shrink-0 items-center gap-1.5" :class="state.tone">
+      <component :is="state.icon" class="size-[13px]" />{{ state.label }}
+    </span>
+    <Skeleton v-if="status?.chip?.kind === 'checking'" class="h-2.5 w-20 shrink-0" aria-label="Checking the merge status" />
+    <span
+      v-else-if="status?.chip"
+      class="inline-flex shrink-0 items-center gap-1.5"
+      :class="TEXT[status.chip.tone]"
+      :title="status.mergeBlocked ? `Can’t merge: ${status.mergeBlocked}` : status.chip.label"
+      ><span class="size-[7px] rounded-full" :class="DOT[status.chip.tone]" />{{ status.chip.label }}</span
+    >
+    <span v-if="commits" class="hidden shrink-0 @min-[640px]/meta:inline">{{ commits }}</span>
     <CommitsMenu v-if="commitList.length" v-model="range" :commits="commitList" />
     <LinkedIssues v-if="pr" :key="`${pr.owner}/${pr.repo}#${pr.number}`" :pr="pr" />
     <button
       v-if="conversation"
       type="button"
-      class="inline-flex shrink-0 items-center gap-1 hover:text-foreground"
+      class="inline-flex shrink-0 items-center gap-1.5 hover:text-foreground"
       :class="panel === 'conversation' ? 'text-foreground' : ''"
       :aria-expanded="panel === 'conversation'"
       :title="commentsTitle"
       :aria-label="commentsTitle"
       @click="toggle('conversation')"
     >
-      <MessageSquare class="size-3" />{{ comments }}
+      <MessageSquare class="size-[13px]" />{{ comments }}
     </button>
     <button
       type="button"
-      class="inline-flex shrink-0 items-center gap-1 hover:text-foreground"
+      class="inline-flex shrink-0 items-center gap-1.5 hover:text-foreground"
       :class="panel === 'description' ? 'text-foreground' : ''"
       :aria-expanded="panel === 'description'"
       title="Show the pull request description"
       @click="toggle('description')"
     >
-      <FileText class="size-3" />Description
+      <FileText class="size-[13px]" />Description
       <ChevronDown class="size-3 transition-transform" :class="panel === 'description' ? 'rotate-180' : ''" />
     </button>
   </div>

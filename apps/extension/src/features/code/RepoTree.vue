@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
-import { ChevronRight, ChevronsDownUp, ChevronsUpDown, EyeOff } from '@lucide/vue'
+import { ChevronRight, EyeOff } from '@lucide/vue'
 import { compactTree, folderPaths, foldersAbove, treeRows, type TreeNode } from '@pr-sift/core'
-import { Button } from '@/components/ui/button'
 import { isHideGesture } from '@/lib/hideGesture'
 import FileIcon from '../icons/FileIcon.vue'
 import type { Place } from './place'
@@ -29,7 +28,7 @@ const emit = defineEmits<{ open: [place: Place]; hideFolder: [path: string] }>()
 
 // A small repository opens every folder, as a review does. In a big one that would bury the folders themselves.
 const OPEN_ALL_UP_TO = 200
-const ROW = 28
+const ROW = 30
 const SPARE = 12
 
 const compact = computed(() => compactTree(tree))
@@ -87,6 +86,8 @@ async function reveal() {
   if (from < el.scrollTop || from + 3 * ROW > el.scrollTop + el.clientHeight) el.scrollTop = Math.max(0, from - el.clientHeight / 2)
 }
 watch(() => place, reveal)
+defineExpose({ setAll: (on: boolean) => (open.value = on ? all() : new Set()) })
+
 onMounted(() => {
   // A README that opened by itself sits below every folder, and going there would hide them.
   if (place.kind === 'folder' || place.path.includes('/')) void reveal()
@@ -97,48 +98,18 @@ onMounted(() => {
   <nav
     ref="scroller"
     aria-label="Files"
-    class="h-full overflow-auto px-2 pb-2 text-[13px]"
+    class="-mx-1 h-full overflow-auto px-1 pb-2 text-[13px]"
     @scroll.passive="top = scroller?.scrollTop ?? 0"
   >
-    <div class="sticky top-0 z-10 -mx-2 flex h-9 items-center gap-1 bg-sidebar px-3.5 pt-1">
-      <button
-        type="button"
-        class="flex min-w-0 flex-1 items-center gap-1.5 self-stretch text-left text-[11px] font-medium tracking-wide text-muted-foreground uppercase hover:text-foreground"
-        title="Show every file, one under the other"
-        @click="emit('open', { kind: 'folder', path: '' })"
-      >
-        All folders
-        <span class="font-normal tracking-normal tabular-nums">{{ tree.count === total ? total : `${tree.count}/${total}` }}</span>
-      </button>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        class="size-[22px] text-muted-foreground hover:text-foreground [&_svg]:size-[13px]"
-        title="Expand all folders"
-        aria-label="Expand all folders"
-        @click="open = all()"
-        ><ChevronsUpDown
-      /></Button>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        class="size-[22px] text-muted-foreground hover:text-foreground [&_svg]:size-[13px]"
-        title="Collapse all folders"
-        aria-label="Collapse all folders"
-        @click="open = new Set()"
-        ><ChevronsDownUp
-      /></Button>
-    </div>
-
-    <p v-if="!rows.length" class="px-1.5 py-2 text-xs text-muted-foreground">No files match.</p>
+    <p v-if="!rows.length" class="px-2.5 py-2 text-muted-foreground">No files match.</p>
     <div class="relative" :style="{ height: `${rows.length * ROW}px` }">
       <div class="absolute inset-x-0" :style="{ top: `${first * ROW}px` }">
         <div
           v-for="row in shown"
           :key="row.path"
           :data-row="row.path"
-          class="group relative flex h-7 items-center rounded-sm pr-1.5 hover:bg-accent"
-          :class="isHere(row.path) ? 'bg-accent' : ''"
+          class="group relative flex h-[30px] items-center rounded-md pr-1.5"
+          :class="isHere(row.path) ? 'bg-chosen' : 'hover:bg-accent'"
           :style="{ paddingLeft: `${(row.kind === 'folder' ? 4 : 24) + row.depth * step}px` }"
           @contextmenu="
             (e) => {

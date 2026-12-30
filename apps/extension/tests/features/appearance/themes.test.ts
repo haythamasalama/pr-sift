@@ -7,6 +7,38 @@ import { installChrome } from '../../helpers/chrome'
 const themes = readFileSync('src/content/themes.css', 'utf8')
 const codes = readFileSync('src/content/codethemes.css', 'utf8')
 
+/** What a theme's tokens come to: the shared blocks with its own over them, and veils laid on its page. */
+function looks(style: string, dark: boolean) {
+  const own = (selector: string) => {
+    const start = themes.indexOf(`\n${selector} {`)
+    expect(start, selector).toBeGreaterThan(-1)
+    return Object.fromEntries(
+      [...themes.slice(start, themes.indexOf('}', start)).matchAll(/--([\w-]+): ([^;]+);/g)].map((m) => [m[1]!, m[2]!]),
+    )
+  }
+  const roots = dark ? ['.ps-root', '.ps-root.dark'] : ['.ps-root']
+  const tokens: Record<string, string> = Object.assign(
+    {},
+    ...roots.map((root) => own(root)),
+    ...roots.map((root) => own(`${root}[data-style]`)),
+    ...roots.map((root) => own(`${root}[data-style='${style}']`)),
+  )
+  const hex = (name: string): string => {
+    const value = tokens[name]!
+    const named = /^var\(--([\w-]+)\)$/.exec(value)
+    if (named) return hex(named[1]!)
+    const veil = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/.exec(value)
+    if (!veil) return value
+    const under = hex('background')
+    const mix = [1, 2, 3].map((i) => {
+      const below = parseInt(under.slice(i * 2 - 1, i * 2 + 1), 16)
+      return Math.round(below + (Number(veil[i]) - below) * Number(veil[4]))
+    })
+    return `#${mix.map((c) => c.toString(16).padStart(2, '0')).join('')}`
+  }
+  return hex
+}
+
 /** The colours one block sets by hand. */
 function colours(css: string, selector: string) {
   const start = css.indexOf(`\n${selector} {`)
@@ -36,14 +68,24 @@ describe('code colours', () => {
   })
 })
 
-describe('the PR Sift theme', () => {
-  it.each([".ps-root[data-style='prsift']", ".ps-root.dark[data-style='prsift']"])('%s reads well', (selector) => {
-    const c = colours(themes, selector)
-    for (const ground of ['background', 'toolbar', 'sidebar', 'popover'])
+describe('themes', () => {
+  it.each([
+    ['prsift', false],
+    ['prsift', true],
+    ['github', false],
+    ['github', true],
+  ] as const)('%s reads well (dark: %s)', (style, dark) => {
+    const hex = looks(style, dark)
+    for (const ground of ['background', 'toolbar', 'sidebar', 'popover', 'muted'])
       for (const ink of ['foreground', 'muted-foreground', 'success-fg', 'attention', 'destructive'])
-        expect(contrast(c[ink]!, c[ground]!), `${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5)
-    for (const fill of ['accent', 'well'])
-      expect(contrast(c['muted-foreground']!, c[fill]!), `a quiet word on ${fill}`).toBeGreaterThanOrEqual(4.5)
+        expect(contrast(hex(ink), hex(ground)), `${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5)
+    for (const fill of ['accent', 'well', 'chosen', 'field', 'secondary'])
+      expect(contrast(hex('muted-foreground'), hex(fill)), `a quiet word on ${fill}`).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it.each(THEME_STYLES.map((t) => t.value))('%s has the one grey for the bar in light, and a plain white page', (style) => {
+    const hex = looks(style, false)
+    expect([hex('background'), hex('toolbar')]).toEqual(['#ffffff', '#f3f3f3'])
   })
 })
 

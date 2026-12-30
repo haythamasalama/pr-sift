@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, provide, shallowRef, watch } from 'vue'
 import { ChevronsDownUp, ChevronsUpDown } from '@lucide/vue'
+import { TOOL, TOOL_ICON } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { treeExpandKey, treeLayoutKey, treeOpenFileKey, type ExpandCommand } from './expandContext'
 import { collectFiles, compactTree } from '@pr-sift/core'
@@ -70,24 +71,23 @@ const viewedCount = computed(() => collectFiles(tree).filter(isViewed).length)
 </script>
 
 <template>
-  <nav class="h-full overflow-auto px-2 pb-2 text-[13px]">
-    <div class="sticky top-0 z-10 -mx-2 mb-0 flex h-9 items-center gap-1 bg-sidebar px-3.5 pt-1">
-      <button
-        type="button"
-        class="flex min-w-0 flex-1 items-center gap-1.5 self-stretch text-left text-[11px] font-medium tracking-wide uppercase"
-        :class="selected === '' ? 'text-muted-foreground' : 'text-muted-foreground hover:text-foreground'"
-        :title="selected === '' ? undefined : 'Show all folders'"
+  <div class="flex min-h-0 flex-1 flex-col gap-1 text-[13px]">
+    <div class="flex h-[34px] shrink-0 items-center gap-0.5">
+      <Button
+        variant="ghost"
+        size="xs"
+        :class="TOOL"
+        :title="selected === '' ? `${viewedCount} of ${tree.count} files viewed` : 'Show all folders'"
         @click="showAll"
       >
-        All folders
-        <span class="font-normal tracking-normal tabular-nums" :title="`${viewedCount} of ${tree.count} files viewed`"
-          >{{ viewedCount }}/{{ tree.count }}</span
-        >
-      </button>
+        All folders <span class="tabular-nums">{{ viewedCount }}/{{ tree.count }}</span>
+      </Button>
+      <span class="flex-1" />
+      <slot name="tools" />
       <Button
         variant="ghost"
         size="icon-xs"
-        class="size-[22px] text-muted-foreground hover:text-foreground [&_svg]:size-[13px]"
+        :class="TOOL_ICON"
         title="Expand all folders"
         aria-label="Expand all folders"
         @click="setAll(true)"
@@ -96,36 +96,37 @@ const viewedCount = computed(() => collectFiles(tree).filter(isViewed).length)
       <Button
         variant="ghost"
         size="icon-xs"
-        class="size-[22px] text-muted-foreground hover:text-foreground [&_svg]:size-[13px]"
+        :class="TOOL_ICON"
         title="Collapse all folders"
         aria-label="Collapse all folders"
         @click="setAll(false)"
         ><ChevronsDownUp
       /></Button>
     </div>
-
-    <TransitionGroup :css="false" @leave="fadeOut">
-      <TreeNodeView
-        v-for="d in compact.dirs"
-        :key="d.path"
-        :node="d"
-        :depth="0"
-        :selected="selected"
-        :is-viewed="isViewed"
-        @jump-folder="emit('jumpFolder', $event)"
-        @select-file="emit('selectFile', $event)"
-        @toggle-viewed="toggleViewed"
-        @toggle-file="toggleFile"
-        @hide-folder="emit('hideFolder', $event)"
-      />
-      <TreeFile
-        v-for="f in compact.files"
-        :key="f.filename"
-        :file="f"
-        :viewed="isViewed(f)"
-        @select="emit('selectFile', f.filename)"
-        @toggle="(value) => toggleFile(f, value)"
-      />
-    </TransitionGroup>
-  </nav>
+    <nav aria-label="Files" class="-mx-1 min-h-0 flex-1 overflow-auto px-1 pb-2">
+      <TransitionGroup :css="false" @leave="fadeOut">
+        <TreeNodeView
+          v-for="d in compact.dirs"
+          :key="d.path"
+          :node="d"
+          :depth="0"
+          :selected="selected"
+          :is-viewed="isViewed"
+          @jump-folder="emit('jumpFolder', $event)"
+          @select-file="emit('selectFile', $event)"
+          @toggle-viewed="toggleViewed"
+          @toggle-file="toggleFile"
+          @hide-folder="emit('hideFolder', $event)"
+        />
+        <TreeFile
+          v-for="f in compact.files"
+          :key="f.filename"
+          :file="f"
+          :viewed="isViewed(f)"
+          @select="emit('selectFile', f.filename)"
+          @toggle="(value) => toggleFile(f, value)"
+        />
+      </TransitionGroup>
+    </nav>
+  </div>
 </template>

@@ -75,19 +75,18 @@ describe('PullListPanel', () => {
   })
 
   it('shows the CI column only where a pull request runs CI, and filters by its result', async () => {
-    const { wrapper, row, rows } = await openList([pullItem(1, { state: { checks: 'SUCCESS' } }), pullItem(2, { state: {} })])
-    expect(wrapper.get('main').text()).toContain('CIStatus')
+    const { row, rows } = await openList([pullItem(1, { state: { checks: 'SUCCESS' } }), pullItem(2, { state: {} })])
     expect(row(2).find('[aria-label="Filter by No CI checks ran"]').exists()).toBe(true)
     await row(1).get('[aria-label="Filter by CI checks passed"]').trigger('click')
     expect(rows()).toEqual([1])
 
     const without = await openList([pullItem(1, { state: {} })])
-    expect(without.wrapper.get('main').text()).not.toContain('CIStatus')
+    expect(without.wrapper.find('[aria-label^="Filter by No CI"]').exists()).toBe(false)
   })
 
   it('searches, and Escape empties the search before it closes anything', async () => {
     const { wrapper, rows } = await openList(LIST)
-    const search = wrapper.get<HTMLInputElement>('[aria-label="Filter pull requests"]')
+    const search = wrapper.get<HTMLInputElement>('[aria-label="Search pull requests"]')
     await search.setValue('drawer')
     expect(rows()).toEqual([1])
     const outside = vi.fn()
@@ -136,7 +135,7 @@ describe('PullListPanel', () => {
 
   it('offers to clear the filters when nothing matches', async () => {
     const { wrapper, rows } = await openList(LIST)
-    await wrapper.get('[aria-label="Filter pull requests"]').setValue('nothing like this')
+    await wrapper.get('[aria-label="Search pull requests"]').setValue('nothing like this')
     expect(wrapper.text()).toContain('No pull requests match')
     await wrapper
       .findAll('button')

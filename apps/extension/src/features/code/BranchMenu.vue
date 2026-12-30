@@ -2,6 +2,7 @@
 import { computed, shallowRef, watch } from 'vue'
 import { refDebounced } from '@vueuse/core'
 import { Check, ChevronDown, GitBranch, RefreshCw, Search } from '@lucide/vue'
+import { TOOL } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -71,7 +72,7 @@ function pick(name: string) {
       <Button
         variant="ghost"
         size="xs"
-        class="h-[26px] max-w-[16rem] min-w-0 gap-1.5 rounded-sm bg-well px-2 font-mono text-xs font-normal text-foreground hover:bg-well hover:brightness-95 dark:hover:bg-well dark:hover:brightness-125 [&_svg]:size-[13px]"
+        :class="[TOOL, 'min-w-0 shrink [&_svg]:last:size-[13px]']"
         title="Switch branch"
         :aria-label="`Switch branch, now ${current}`"
       >

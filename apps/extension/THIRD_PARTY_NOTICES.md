@@ -27,6 +27,13 @@ Visual Studio Code theme, under the MIT License below.
 
 Copyright (c) 2020 Primer
 
+## Tab icons
+
+The icons of Code and Pull requests are GitHub's own, from [Octicons](https://github.com/primer/octicons), under the MIT License
+below.
+
+Copyright (c) GitHub Inc.
+
 ## The MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

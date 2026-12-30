@@ -1,4 +1,5 @@
 import { shallowRef } from 'vue'
+import type { StatusTone } from '@pr-sift/core'
 import { prKey, type PrRef } from '../../lib/types'
 
 export interface ReviewTab {
@@ -7,7 +8,12 @@ export interface ReviewTab {
   /** Viewed files, of all the files in the pull request. Zero of zero until it has loaded. */
   done: number
   total: number
+  branch?: string
+  /** Whether it can be merged, or what stands in the way. */
+  state?: { label: string; tone: StatusTone }
 }
+
+export type ReviewFacts = Partial<Omit<ReviewTab, 'pr'>>
 
 const KEY = 'pr-sift:tabs'
 const MOST = 12
@@ -43,7 +49,7 @@ export function useReviewTabs() {
     set([...tabs.value, { pr, title, done: 0, total: 0 }].slice(-MOST))
   }
 
-  function update(pr: PrRef, facts: Partial<Omit<ReviewTab, 'pr'>>) {
+  function update(pr: PrRef, facts: ReviewFacts) {
     if (at(pr) >= 0) set(tabs.value.map((tab) => (prKey(tab.pr) === prKey(pr) ? { ...tab, ...facts } : tab)))
   }
 

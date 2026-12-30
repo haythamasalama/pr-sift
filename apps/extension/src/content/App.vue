@@ -103,7 +103,6 @@ async function prefetch() {
 
 onMounted(async () => {
   sync()
-  if (nav.takeStayClosed()) decidedFor = base.value?.key ?? ''
   timer = window.setInterval(sync, 800)
   navigation?.addEventListener('navigatesuccess', sync)
   stopHistory = onBackForward(onHistory)

@@ -15,6 +15,7 @@ import LabelPicker from './LabelPicker.vue'
 import OwnerIcon from './OwnerIcon.vue'
 import PullActions from './PullActions.vue'
 import StatusPill from './StatusPill.vue'
+import { TONE_TEXT } from './tones'
 
 // `where` leaves out what the group heading already says.
 const { pull, where } = defineProps<{ pull: PullItem; where: 'full' | 'repo' | 'number' }>()
@@ -44,8 +45,8 @@ onBeforeUnmount(leave)
 
 <template>
   <li
-    class="relative flex items-center gap-4 border-t px-4 transition-colors first:border-t-0 [[data-ticked]+&]:border-foreground/15"
-    :class="selected.has(pull.url) ? 'border-foreground/15 bg-accent' : 'border-border hover:bg-muted/60'"
+    class="relative flex items-center gap-4 rounded-xl px-3.5 before:absolute before:inset-x-3.5 before:top-0 before:h-px before:bg-border before:content-[''] first:before:hidden"
+    :class="selected.has(pull.url) ? 'bg-chosen' : 'hover:bg-accent'"
     :data-ticked="selected.has(pull.url) || undefined"
   >
     <span class="relative z-1 flex" :title="locked ? 'There is nothing for you to do on this one' : undefined">
@@ -57,15 +58,15 @@ onBeforeUnmount(leave)
         @update:model-value="(v) => select([pull], v === true)"
       />
     </span>
-    <div class="flex min-w-0 flex-1 items-center gap-4" :class="compact ? 'py-1.5' : 'py-2.5'">
+    <div class="flex min-w-0 flex-1 items-center gap-4" :class="compact ? 'py-1.5' : 'py-[11px]'">
       <div class="flex min-w-0 flex-1 flex-col" :class="compact ? 'gap-0.5' : 'gap-1'">
         <div class="flex min-w-0 items-center gap-2 overflow-hidden">
           <!-- The link covers the row, so a click anywhere but on a filter or an action opens the pull request. -->
           <a
             :href="pull.url"
-            class="truncate font-semibold no-underline outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+            class="truncate font-medium no-underline outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
             :class="[
-              compact ? 'text-[13px] leading-[18px]' : 'text-[15px] leading-5',
+              compact ? 'text-[13px] leading-[18px]' : 'text-sm leading-[22px]',
               pull.draft ? 'text-muted-foreground' : 'text-foreground',
             ]"
             :title="`${pull.title}\n${pull.branch} into ${pull.base}`"
@@ -147,9 +148,9 @@ onBeforeUnmount(leave)
         <Skeleton v-if="!pull.state" class="size-4 rounded-full" />
         <ChecksIcon v-else :pull="pull" />
       </span>
-      <span v-if="shown.review" class="flex w-36 shrink-0 items-center text-xs @max-3xl:hidden">
+      <span v-if="shown.review" class="flex w-36 shrink-0 items-center text-[13px] @max-3xl:hidden">
         <FilterButton :by="reviewPick(pull, me, shown.checks)" :name="review.text" :title="review.hint"
-          ><StatusPill :tone="review.tone" :class="PILL">{{ review.text }}</StatusPill></FilterButton
+          ><span class="underline-offset-4 hover:underline" :class="TONE_TEXT[review.tone]">{{ review.text }}</span></FilterButton
         >
       </span>
     </div>

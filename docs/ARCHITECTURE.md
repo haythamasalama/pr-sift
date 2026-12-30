@@ -127,6 +127,12 @@ Build it with `pnpm --filter pr-sift-mcp build` and try it with
 4. `Shell.vue` keeps the code, the list and the last four reviews mounted and hides them, so a tab comes back as it was left.
    A hidden one gets `active: false` and stops polling, listening to keys and talking to an assistant.
 5. The open reviews are in `sessionStorage`, so they last through reloads for as long as the browser tab.
+6. The column with the files is one for all tabs. `createPane` in `pane.ts` holds its width and whether it is hidden. With the
+   tabs on top each page draws it beside itself (`SidePane`). With the tabs on the side, `SideBar` gives it a place in its own
+   column, and `SidePane` and the pull request list teleport into it.
+
+The greys are the same in every theme and stand once at the top of `content/themes.css`. A theme adds its ink, status colours,
+corners and fonts. `components/controls.ts` holds the shapes that the review, the code and the list share.
 
 ## Browsing code
 
@@ -134,7 +140,8 @@ Build it with `pnpm --filter pr-sift-mcp build` and try it with
    entries or 7 MB; then each folder is asked for by itself. A branch name can hold slashes, so the address is split by the
    branches that exist. Without a token, or for a repository the token can't see, the list comes from the page's own
    session, as GitHub's "Go to file" does.
-2. The files become `PrFile`s with the status `unchanged`, so `useFileFilter`, `FilterBar` and `buildTree` work as they are.
+2. The files become `PrFile`s with the status `unchanged`, so `useFileFilter` and `buildTree` work as they are. `CodeFilter` puts
+   the filters in one menu. The rules that hide files belong to a review and are left out.
 3. `RepoTree` draws only the rows on screen, and `CodeStack` adds and reads cards as they come near, so 50,000 files stay
    quick. Contents are read at the branch's commit and kept while the tab is open.
 4. One box searches both. File names match as you type. `useCodeSearch` asks GitHub's code search which files hold the words,

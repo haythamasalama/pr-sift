@@ -2,6 +2,7 @@
 import { computed, shallowRef, watch } from 'vue'
 import { KeyRound, RefreshCw } from '@lucide/vue'
 import { excerpt, type PrFile } from '@pr-sift/core'
+import { ROW } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { openOptions } from '../../lib/extension'
@@ -84,9 +85,9 @@ const trouble = computed(() => {
 </script>
 
 <template>
-  <div class="h-full overflow-auto px-2 pb-3 text-[13px]" data-results>
+  <div class="-mx-1 h-full overflow-auto px-1 pb-3 text-[13px]" data-results>
     <section v-if="named.length" aria-label="Files">
-      <h2 class="flex h-9 items-center gap-1.5 px-1.5 pt-1 text-xs font-medium text-muted-foreground">
+      <h2 class="flex h-9 items-center gap-1.5 px-2.5 pt-1 text-xs font-medium text-muted-foreground">
         Files <span class="font-normal tabular-nums">{{ named.length.toLocaleString() }}</span>
       </h2>
       <button
@@ -94,8 +95,7 @@ const trouble = computed(() => {
         :key="name.path"
         type="button"
         data-name
-        class="flex h-7 w-full items-center gap-1.5 rounded-sm px-1.5 text-left hover:bg-accent"
-        :class="place.path === name.path ? 'bg-accent' : ''"
+        :class="[ROW, 'gap-2 px-2.5', place.path === name.path ? 'bg-chosen hover:bg-chosen' : '']"
         :title="name.path"
         @click="emit('open', { kind: 'file', path: name.path })"
       >
@@ -109,7 +109,7 @@ const trouble = computed(() => {
       <button
         v-if="named.length > names.length && !everyName"
         type="button"
-        class="flex h-7 items-center rounded-sm pr-2 pl-7 text-xs text-muted-foreground hover:text-foreground"
+        class="flex h-7 items-center rounded-md pr-2 pl-8 text-xs text-muted-foreground hover:text-foreground"
         @click="everyName = true"
       >
         {{ (named.length - names.length).toLocaleString() }} more
@@ -117,7 +117,7 @@ const trouble = computed(() => {
     </section>
 
     <section aria-label="In the code">
-      <h2 class="flex h-9 items-center gap-1.5 px-1.5 pt-1 text-xs font-medium text-muted-foreground">
+      <h2 class="flex h-9 items-center gap-1.5 px-2.5 pt-1 text-xs font-medium text-muted-foreground">
         In the code
         <Skeleton v-if="status === 'loading' || (status === 'ready' && reading)" class="h-2.5 w-20" />
         <span v-else-if="status === 'ready' && hits.length" class="font-normal tabular-nums"
@@ -125,9 +125,9 @@ const trouble = computed(() => {
         >
       </h2>
 
-      <p v-if="status === 'idle'" class="px-1.5 text-xs text-muted-foreground">Type one more letter to look inside the files.</p>
+      <p v-if="status === 'idle'" class="px-2.5 text-xs text-muted-foreground">Type one more letter to look inside the files.</p>
 
-      <div v-else-if="status === 'loading'" role="status" aria-label="Searching" class="flex flex-col gap-3 px-1.5 py-1.5">
+      <div v-else-if="status === 'loading'" role="status" aria-label="Searching" class="flex flex-col gap-3 px-2.5 py-1.5">
         <div v-for="n in 4" :key="n" class="flex flex-col gap-2.5">
           <div class="flex items-center gap-2">
             <Skeleton class="size-3.5" /><Skeleton class="h-3" :style="{ width: `${28 + ((n * 23) % 30)}%` }" />
@@ -136,14 +136,14 @@ const trouble = computed(() => {
         </div>
       </div>
 
-      <div v-else-if="status === 'error'" role="alert" class="flex flex-col items-start gap-2.5 px-1.5 text-xs text-muted-foreground">
+      <div v-else-if="status === 'error'" role="alert" class="flex flex-col items-start gap-2.5 px-2.5 text-xs text-muted-foreground">
         <p>{{ trouble.text }}</p>
         <Button v-if="trouble.fix" size="sm" @click="openOptions('token')"><KeyRound /> {{ trouble.fix }}</Button>
         <Button v-else-if="trouble.retry" size="sm" variant="outline" @click="emit('retry')"><RefreshCw /> Try again</Button>
       </div>
 
       <template v-else>
-        <div class="flex flex-col gap-0.5 px-1.5 text-xs text-muted-foreground empty:hidden [&>:last-child]:mb-1.5">
+        <div class="flex flex-col gap-0.5 px-2.5 text-xs text-muted-foreground empty:hidden [&>:last-child]:mb-1.5">
           <p v-if="!hits.length">No results.</p>
           <p v-if="beyond">The first 100 of {{ beyond.toLocaleString() }} files. Add a word to narrow it.</p>
           <p v-if="onlyOn">GitHub searches {{ onlyOn }} only.</p>
@@ -151,7 +151,7 @@ const trouble = computed(() => {
         <div v-for="hit in shown" :key="hit.path" class="pb-1.5">
           <button
             type="button"
-            class="flex h-7 w-full items-center gap-1.5 rounded-sm px-1.5 text-left hover:bg-accent"
+            :class="[ROW, 'gap-2 px-2.5']"
             :title="hit.path"
             @click="emit('openHit', { kind: 'file', path: hit.path, line: hit.matches?.[0]?.line })"
           >
@@ -165,8 +165,8 @@ const trouble = computed(() => {
             v-for="l in hit.lines"
             :key="l.line"
             type="button"
-            class="flex h-6 w-full items-center gap-2.5 overflow-hidden rounded-sm pr-1.5 pl-6 text-left font-mono text-[11px] whitespace-pre hover:bg-accent"
-            :class="place.path === hit.path && place.line === l.line ? 'bg-accent' : ''"
+            class="flex h-6 w-full items-center gap-2.5 overflow-hidden rounded-md pr-2 pl-7 text-left font-mono text-[11px] whitespace-pre"
+            :class="place.path === hit.path && place.line === l.line ? 'bg-chosen' : 'hover:bg-accent'"
             @click="emit('openHit', { kind: 'file', path: hit.path, line: l.line })"
           >
             <span class="min-w-[3ch] shrink-0 text-right text-muted-foreground">{{ l.line }}</span>

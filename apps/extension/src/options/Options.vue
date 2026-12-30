@@ -63,7 +63,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', track))
             variant="ghost"
             size="sm"
             class="justify-start"
-            :class="current === t.id ? 'bg-muted text-foreground' : 'text-muted-foreground'"
+            :class="current === t.id ? 'bg-chosen text-foreground' : 'text-muted-foreground'"
             :aria-current="current === t.id ? 'true' : undefined"
             @click="go(t.id)"
           >

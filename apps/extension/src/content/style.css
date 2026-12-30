@@ -44,6 +44,9 @@
   --color-hunk: var(--hunk);
   --color-toolbar: var(--toolbar);
   --color-well: var(--well);
+  --color-raised: var(--raised);
+  --color-chosen: var(--chosen);
+  --color-field: var(--field);
   --color-dot: var(--dot, var(--emphasis));
   --color-logo-tile: var(--logo-tile);
   --color-logo-mark: var(--logo-mark);
@@ -118,22 +121,13 @@
   }
 }
 
-/* A tab that opens slides into its place instead of popping in. */
+/* A tab that opens fades in instead of popping in. */
 .ps-root .ps-tab {
-  transition:
-    color 160ms,
-    opacity 200ms cubic-bezier(0.2, 0, 0, 1),
-    translate 200ms cubic-bezier(0.2, 0, 0, 1);
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 @starting-style {
   .ps-root .ps-tab {
     opacity: 0;
-  }
-  .ps-root .ps-tab-top {
-    translate: -6px 0;
-  }
-  .ps-root .ps-tab-side {
-    translate: 0 -6px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -141,6 +135,50 @@
     transition: none;
   }
 }
+
+/* The white under the chosen tab. It is a layer of its own, so it can slide from the last tab to this one. An open review
+   is joined to the page: its two outer corners curve into it. */
+.ps-root .ps-slab {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  background: var(--background);
+}
+.ps-root .ps-slab-top {
+  border-radius: var(--tab-radius) var(--tab-radius) 0 0;
+}
+.ps-root .ps-slab-side {
+  border-radius: var(--tab-radius) 0 0 var(--tab-radius);
+}
+.ps-root :is(.ps-slab-top, .ps-slab-side)::before,
+.ps-root :is(.ps-slab-top, .ps-slab-side)::after {
+  position: absolute;
+  width: var(--tab-ear);
+  height: var(--tab-ear);
+  content: '';
+  background: radial-gradient(circle at var(--at), transparent calc(var(--tab-ear) - 0.5px), var(--background) var(--tab-ear));
+}
+.ps-root .ps-slab-top::before {
+  --at: 0 0;
+  right: 100%;
+  bottom: 0;
+}
+.ps-root .ps-slab-top::after {
+  --at: 100% 0;
+  bottom: 0;
+  left: 100%;
+}
+.ps-root .ps-slab-side::before {
+  --at: 0 0;
+  right: 0;
+  bottom: 100%;
+}
+.ps-root .ps-slab-side::after {
+  --at: 0 100%;
+  top: 100%;
+  right: 0;
+}
+
 .ps-root {
   position: relative;
   z-index: 2147483000;

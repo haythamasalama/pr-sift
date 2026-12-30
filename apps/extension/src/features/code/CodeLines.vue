@@ -58,8 +58,10 @@ const blocks = computed(() => {
   })
 })
 
-const height = (count: number) => `calc(${count} * 1.5 * var(--ps-code-size, 12px))`
-const numberWidth = computed(() => `calc(${String(lines.length).length}ch + 2rem)`)
+// Room between the lines, since this is for reading and not for comparing.
+const LEADING = 1.75
+const height = (count: number) => `calc(${count} * ${LEADING} * var(--ps-code-size, 12px))`
+const numberWidth = computed(() => `max(60px, calc(${String(lines.length).length}ch + 2rem))`)
 
 const lit = useTemplateRef<HTMLElement>('lit')
 async function goToLine() {
@@ -72,7 +74,7 @@ watch(() => [line, lines] as const, goToLine)
 </script>
 
 <template>
-  <div class="overflow-x-auto py-1 font-mono text-[length:var(--ps-code-size,12px)] leading-[1.5]">
+  <div class="overflow-x-auto pt-0.5 pb-5 font-mono text-[length:var(--ps-code-size,12px)]" :style="{ lineHeight: LEADING }">
     <div class="relative w-max min-w-full">
       <div
         v-if="line"
@@ -90,7 +92,7 @@ watch(() => [line, lines] as const, goToLine)
       >
         <div
           aria-hidden="true"
-          class="shrink-0 pr-4 pl-3 text-right text-muted-foreground select-none"
+          class="shrink-0 pr-3.5 pl-3 text-right text-muted-foreground select-none"
           :style="{ width: numberWidth, height: height(b.count) }"
         >
           {{ b.numbers }}

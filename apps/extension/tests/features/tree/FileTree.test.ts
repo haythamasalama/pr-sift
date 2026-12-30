@@ -31,8 +31,10 @@ describe('FileTree', () => {
   })
 
   it('keeps the All folders header pinned while the tree scrolls', () => {
-    const header = mountTree().find('[aria-label="Expand all folders"]').element.parentElement!
-    expect(header.className).toContain('sticky top-0')
+    // Only the files scroll. The header stands over them.
+    const files = mountTree().get('nav[aria-label="Files"]')
+    expect(files.classes()).toContain('overflow-auto')
+    expect(files.find('[aria-label="Expand all folders"]').exists()).toBe(false)
   })
 
   it('expands every folder at once and collapses them again', async () => {
@@ -47,7 +49,7 @@ describe('FileTree', () => {
     const wrapper = mountTree()
     const row = wrapper.find('[title="package.json"]')
     await row.trigger('click')
-    expect(row.element.parentElement!.className).toContain('bg-accent font-semibold')
+    expect(row.element.parentElement!.className).toContain('bg-chosen')
   })
 
   it('expands and collapses a single folder with everything inside it', async () => {

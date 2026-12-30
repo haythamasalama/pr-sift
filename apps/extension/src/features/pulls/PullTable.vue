@@ -22,7 +22,7 @@ export interface TableSection {
 // `limit` is how many rows to draw for now: the first screen shows at once and the rest follows when the page is idle.
 const { sections, scope, limit } = defineProps<{ sections: TableSection[]; scope: PullScope; limit: number }>()
 const emit = defineEmits<{ fold: [key: string, on: boolean] }>()
-const { me, view, ci, outcomes, selected, select } = usePullList()
+const { me, view, outcomes, selected, select } = usePullList()
 
 const how = computed(() => view.value.grouping[scope])
 const where = computed(() => (scope === 'repo' || how.value === 'repo' ? 'number' : how.value === 'owner' ? 'repo' : 'full'))
@@ -53,12 +53,9 @@ const drawn = computed(() => {
 </script>
 
 <template>
-  <div class="@container overflow-hidden rounded-lg border border-border">
-    <section v-for="(section, i) in drawn" :key="section.title" :aria-label="section.title">
-      <div
-        class="flex items-center gap-4 px-4 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase"
-        :class="i ? 'h-8 border-y border-border bg-muted/60' : 'h-9 border-b border-border'"
-      >
+  <div class="@container flex flex-col gap-4">
+    <section v-for="section in drawn" :key="section.title" :aria-label="section.title">
+      <div class="flex h-[30px] items-center gap-4 px-3.5 text-xs text-muted-foreground">
         <Checkbox
           :class="TICK"
           :model-value="section.ticked"
@@ -67,19 +64,13 @@ const drawn = computed(() => {
           @update:model-value="(v) => select(section.items, v === true)"
           ><Minus v-if="section.ticked === 'indeterminate'" /><Check v-else
         /></Checkbox>
-        <h2 class="flex-1">{{ section.title }} · {{ section.count }}</h2>
-        <template v-if="!i">
-          <span v-if="view.shown.checks && ci" class="w-6 text-center @max-3xl:hidden" title="Checks that run on the last commit">CI</span>
-          <span v-if="view.shown.review" class="w-36 @max-3xl:hidden">Status</span>
-          <span class="w-64 text-right @max-3xl:hidden @5xl:w-[21rem]">Actions</span>
-        </template>
+        <h3 class="flex-1 font-medium">{{ section.title }} · {{ section.count }}</h3>
       </div>
-      <template v-for="(group, j) in section.groups" :key="group.foldKey">
+      <template v-for="group in section.groups" :key="group.foldKey">
         <button
           v-if="how !== 'none'"
           type="button"
-          class="flex h-9 w-full items-center gap-2.5 bg-muted/40 px-4 text-left hover:bg-muted"
-          :class="[j ? 'border-t border-border' : '', group.open ? 'border-b border-b-border' : '']"
+          class="flex h-9 w-full items-center gap-2.5 rounded-lg px-3.5 text-left hover:bg-accent"
           :aria-expanded="group.open"
           @click="emit('fold', group.foldKey, group.open)"
         >
@@ -92,7 +83,7 @@ const drawn = computed(() => {
             ></Avatar
           >
           <OwnerIcon v-else :owner="group.items[0]!.owner" class="size-[18px]" />
-          <span class="min-w-0 truncate text-[13px] font-semibold">{{ group.name }}</span>
+          <span class="min-w-0 truncate text-[13px] font-medium">{{ group.name }}</span>
           <span class="text-xs text-muted-foreground tabular-nums">{{ group.items.length }}</span>
         </button>
         <ul v-if="group.rows.length">

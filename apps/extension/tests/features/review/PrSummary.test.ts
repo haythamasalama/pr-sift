@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import type { PrStatus } from '@pr-sift/core'
 import PrSummary from '../../../src/features/review/PrSummary.vue'
 import type { Conversation } from '../../../src/features/review/conversation'
 import type { PrInfo } from '../../../src/lib/types'
@@ -24,10 +25,16 @@ const conversation: Conversation = {
 }
 
 describe('PrSummary', () => {
-  it('reads like the GitHub pull request header', () => {
+  it('says who, from which branch into which, and its state', async () => {
     const wrapper = mount(PrSummary, { props: { info, conversation: null } })
-    expect(wrapper.text()).toContain('Open')
-    expect(wrapper.text().replace(/\s+/g, ' ')).toContain('sam wants to merge 3 commits into main from feat/ship')
+    for (const word of ['sam', 'Open', '3 commits']) expect(wrapper.text()).toContain(word)
+    expect(wrapper.findAll('button[aria-label^="Copy "]').map((b) => b.text())).toEqual(['feat/ship', 'main'])
+    // What stands in the way of the merge already says that it is open.
+    await wrapper.setProps({
+      status: { chip: { kind: 'conflicts', label: 'Conflicts', tone: 'danger' }, mergeBlocked: 'Conflicts' } as PrStatus,
+    })
+    expect(wrapper.text()).toContain('Conflicts')
+    expect(wrapper.text()).not.toContain('Open')
   })
 
   it('opens the conversation inside the review instead of linking to GitHub', async () => {
@@ -41,7 +48,7 @@ describe('PrSummary', () => {
 
   it('toggles the description', async () => {
     const wrapper = mount(PrSummary, { props: { info: { ...info, state: 'merged' }, conversation: null, panel: 'description' } })
-    expect(wrapper.text().replace(/\s+/g, ' ')).toContain('sam merged 3 commits')
+    expect(wrapper.text()).toContain('Merged')
     await wrapper.get('button[title="Show the pull request description"]').trigger('click')
     expect(wrapper.emitted('update:panel')).toEqual([[null]])
   })

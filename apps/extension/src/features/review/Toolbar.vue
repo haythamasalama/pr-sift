@@ -7,6 +7,7 @@ import ProgressRing from './ProgressRing.vue'
 
 defineProps<{
   title: string
+  number: number
   done: number
   total: number
   /** Viewed and total files of the whole pull request, shown in the tooltip when filters narrow the count. */
@@ -26,23 +27,25 @@ const emit = defineEmits<{ openNotes: []; toggleSidebar: [] }>()
        Approve and Merge under the title while there is room beside it. -->
   <div class="@container">
     <header
-      class="flex min-h-14 flex-wrap items-center gap-x-2 gap-y-2 border-b bg-toolbar py-2 pr-[calc(0.75rem+var(--shell-end,0px))] pl-3 @min-[480px]:gap-x-3 @min-[480px]:pl-4 @min-[640px]:flex-nowrap"
+      class="flex min-h-[66px] flex-wrap items-center gap-x-2 gap-y-2 py-2 pr-[calc(0.75rem+var(--shell-end,0px))] pl-[calc(0.75rem+var(--shell-start,0px))] @min-[480px]:gap-x-3 @min-[640px]:flex-nowrap"
     >
       <slot name="lead" />
       <Button
         v-if="compact"
-        variant="outline"
-        size="icon-sm"
-        class="order-1 shrink-0 @min-[640px]:order-none"
+        variant="ghost"
+        size="icon"
+        class="order-1 size-[30px] shrink-0 text-muted-foreground @min-[640px]:order-none"
         aria-label="Toggle sidebar"
         title="Files and filters"
         @click="emit('toggleSidebar')"
       >
         <PanelLeft />
       </Button>
-      <div class="order-1 flex min-w-0 flex-1 flex-col gap-0.5 @min-[640px]:order-none">
-        <div v-if="loading" class="flex h-5 items-center"><Skeleton class="h-3 w-[min(30rem,60vw)]" /></div>
-        <h2 v-else class="truncate text-sm leading-5 font-semibold" :title="title">{{ title }}</h2>
+      <div class="order-1 flex min-w-0 flex-1 flex-col gap-px @min-[640px]:order-none">
+        <div v-if="loading" class="flex h-[22px] items-center"><Skeleton class="h-3 w-[min(30rem,60vw)]" /></div>
+        <h2 v-else class="truncate text-[15px] leading-[22px] font-medium" :title="`${title} #${number}`.trim()">
+          {{ title }} <span class="font-normal text-muted-foreground" :class="title ? 'ml-1' : ''">#{{ number }}</span>
+        </h2>
         <slot name="meta" />
       </div>
       <div class="order-2 basis-full @min-[640px]:hidden" />
@@ -50,13 +53,11 @@ const emit = defineEmits<{ openNotes: []; toggleSidebar: [] }>()
       <Skeleton v-if="loading" class="order-3 h-4 w-11 @min-[640px]:order-none" />
       <div
         v-else-if="!failed"
-        class="order-3 flex shrink-0 items-center gap-1.5 px-1 text-xs font-semibold tabular-nums @min-[640px]:order-none"
+        class="order-3 flex shrink-0 items-center gap-2 px-1.5 text-[13px] tabular-nums @min-[640px]:order-none"
         :title="`${done} of ${total} files viewed · ${total - done} left${overall && overall.total !== total ? ` · ${overall.done} of ${overall.total} in the whole pull request` : ''}`"
       >
         <ProgressRing :done="done" :total="total" />
-        <span
-          >{{ done }}<span class="font-normal text-muted-foreground">/{{ total }}</span></span
-        >
+        <span>{{ done }}/{{ total }}</span>
       </div>
 
       <div class="order-3 flex-1 @min-[640px]:hidden" />
@@ -75,7 +76,7 @@ const emit = defineEmits<{ openNotes: []; toggleSidebar: [] }>()
           <NotepadText />
           <Badge
             v-if="noteCount"
-            class="pointer-events-none absolute top-px right-0 h-[15px] min-w-[15px] px-1 text-[10px] font-bold ring-2 ring-toolbar"
+            class="pointer-events-none absolute top-px right-0 h-[15px] min-w-[15px] px-1 text-[10px] font-bold ring-2 ring-background"
             >{{ noteCount }}</Badge
           >
         </Button>

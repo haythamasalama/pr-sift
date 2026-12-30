@@ -4,8 +4,6 @@ import type { ReviewTab } from './reviewTabs'
 export interface FixedTab {
   key: 'code' | 'pulls'
   label: string
-  /** A word for the narrow bar on the side. */
-  short: string
   icon: Component
   href: string
   count?: number
@@ -31,4 +29,10 @@ export type TabsEmits = {
   close: [tab: OpenTab]
   /** The pointer is on the tab, so its page can start loading. */
   near: [tab: FixedTab]
+}
+
+/** "feat(review): browse code" reads as "Browse code". With the prefix, every title starts with the same words. */
+export function shortTitle(title: string) {
+  const words = title.replace(/^[a-z]+(\([^)]*\))?!?:\s*/, '')
+  return words.slice(0, 1).toUpperCase() + words.slice(1)
 }

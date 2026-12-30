@@ -23,6 +23,18 @@ const shown = (wrapper: VueWrapper, selector: string) => {
   return found.exists() && found.isVisible()
 }
 
+/** Opens the menu of looks. Gives back one of its choices by its name and its group. */
+async function openLooks(wrapper: VueWrapper) {
+  await wrapper.get('[aria-label="Appearance"]').trigger('keydown', { key: 'Enter' })
+  await vi.waitFor(() => expect(wrapper.find('[role="menu"]').exists()).toBe(true))
+  return (name: string, group: string) =>
+    wrapper
+      .findAll('[role="menu"] [role="group"]')
+      .find((g) => g.text().startsWith(group))!
+      .findAll('[role="menuitemradio"]')
+      .find((i) => i.text().endsWith(name))!
+}
+
 /** Opens PR Sift from its button on a page of acme/shop, which has two pull requests. */
 async function openOn(path: string, settings = {}) {
   const pulls = githubPulls([pullItem(1, { title: 'Cart drawer' }), pullItem(2, { title: 'Coupons' })])
@@ -129,13 +141,13 @@ describe('Moving between tabs', () => {
   it('keeps a tab as it was left, and asks nothing of GitHub for the ones behind', async () => {
     const { wrapper } = await openOn('/acme/shop/pulls')
     await vi.waitFor(() => expect(wrapper.find('li a').exists()).toBe(true))
-    await wrapper.get('[aria-label="Filter pull requests"]').setValue('coupons')
+    await wrapper.get('[aria-label="Search pull requests"]').setValue('coupons')
     await pickTab(wrapper, 'Code')
     await vi.waitFor(() => expect(file(wrapper)).toBe('README.md'))
     expect(shown(wrapper, 'li a')).toBe(false)
     await pickTab(wrapper, 'Pull requests')
     expect(shown(wrapper, 'li a')).toBe(true)
-    expect(wrapper.get<HTMLInputElement>('[aria-label="Filter pull requests"]').element.value).toBe('coupons')
+    expect(wrapper.get<HTMLInputElement>('[aria-label="Search pull requests"]').element.value).toBe('coupons')
   })
 
   it('closes a review tab for the one beside it, and remembers the open ones when the page reloads', async () => {
@@ -161,56 +173,51 @@ describe('Moving between tabs', () => {
     again.unmount()
   })
 
-  it('leaves for GitHub’s page of what is on screen, and does not open over it by itself', async () => {
-    const { wrapper } = await openOn('/acme/shop')
+  it('puts the tabs on the side with the files under them, and hides the whole column with one button', async () => {
+    const { wrapper, store } = await openOn('/acme/shop')
     await vi.waitFor(() => expect(file(wrapper)).toBe('README.md'))
-    await pickTab(wrapper, 'Pull requests')
-    const github = wrapper.get('[title="Open this page on GitHub"]')
-    expect(github.attributes('href')).toBe('/acme/shop/pulls')
-    const reload = vi.spyOn(location, 'reload').mockImplementation(() => undefined)
-    await github.trigger('click')
-    expect(reload).toHaveBeenCalledOnce()
-    wrapper.unmount()
+    const looks = await openLooks(wrapper)
+    await looks('Sidebar', 'Tabs').trigger('click')
+    await flushPromises()
+    expect((store.settings as { tabPlace: string }).tabPlace).toBe('side')
+    // The menu stays, so both places can be looked at.
+    expect(wrapper.find('[role="menu"]').exists()).toBe(true)
+    expect(tabs(wrapper).map((a) => a.text())).toEqual(['Code', 'Pull requests'])
+    const column = wrapper.get('header')
+    expect(column.find('[placeholder="Search files and code"]').exists()).toBe(true)
+    expect(column.find('[data-row="app"]').exists()).toBe(true)
+    expect(wrapper.findAll('[aria-label="Close"]')).toHaveLength(1)
 
-    const { store } = fakeGithub()
-    store.settings = { autoOpen: true }
-    const after = mount(App, { attachTo: document.documentElement })
-    await vi.waitFor(() => expect(launcher(after)).toBeDefined())
-    await wait(100)
-    expect(launcher(after)).toBeDefined()
-    after.unmount()
+    await wrapper.get('[aria-label="Hide sidebar"]').trigger('click')
+    expect(column.isVisible()).toBe(false)
+    expect(wrapper.findAll('[aria-label="Close"]')).toHaveLength(1)
+    await wrapper.get('[aria-label="Show sidebar"]').trigger('click')
+    expect(column.isVisible()).toBe(true)
+
+    await looks('Top bar', 'Tabs').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('header').find('[placeholder="Search files and code"]').exists()).toBe(false)
+    expect(shown(wrapper, '[placeholder="Search files and code"]')).toBe(true)
   })
 
-  it('puts the tabs on the side, and remembers it', async () => {
-    const { wrapper, store } = await openOn('/acme/shop')
-    const choose = async (place: string) => {
-      await wrapper.get('[aria-label="Top bar or sidebar"]').trigger('click')
-      await vi.waitFor(() => expect(wrapper.find(`input[value="${place}"]`).exists()).toBe(true))
-      await wrapper.get(`input[value="${place}"]`).setValue()
-      await flushPromises()
-    }
-    await choose('side')
-    expect((store.settings as { tabPlace: string }).tabPlace).toBe('side')
-    // The narrow bar has short words, and the whole name for a screen reader.
-    expect(tabs(wrapper).map((a) => [a.text(), a.attributes('aria-label')])).toEqual([
-      ['Code', 'Code'],
-      ['PRs', 'Pull requests'],
-    ])
-    expect(wrapper.findAll('[aria-label="Close"]')).toHaveLength(1)
-    await choose('top')
-    expect(tabs(wrapper).map((a) => a.text())).toEqual(['Code', 'Pull requests'])
+  it('writes the number on every review’s tab, and the title on the one on screen', async () => {
+    const { wrapper } = await openOn('/acme/shop/pulls')
+    await vi.waitFor(() => expect(wrapper.findAll('li a')).toHaveLength(2))
+    await wrapper.findAll('li a')[0]!.trigger('click')
+    await pickTab(wrapper, 'Pull requests')
+    await wrapper.findAll('li a')[1]!.trigger('click')
+    const reviews = () =>
+      tabs(wrapper)
+        .slice(2)
+        .map((a) => a.text())
+    expect(reviews()).toEqual(['#1', '#2Coupons'])
+    await pickTab(wrapper, 'Code')
+    expect(reviews()).toEqual(['#1', '#2'])
   })
 
   it('changes the theme and the code colors from one menu, which stays open for both', async () => {
     const { wrapper, store } = await openOn('/acme/shop')
-    await wrapper.get('[aria-label="Theme and code colors"]').trigger('keydown', { key: 'Enter' })
-    await vi.waitFor(() => expect(wrapper.find('[role="menu"]').exists()).toBe(true))
-    const choice = (name: string, group: string) =>
-      wrapper
-        .findAll('[role="menu"] [role="group"]')
-        .find((g) => g.text().startsWith(group))!
-        .findAll('[role="menuitemradio"]')
-        .find((i) => i.text() === name)!
+    const choice = await openLooks(wrapper)
     const root = () => wrapper.get('.ps-root').attributes()
 
     // Code colours show as soon as they are reached. A theme waits until it is picked.

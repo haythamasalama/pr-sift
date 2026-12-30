@@ -11,8 +11,6 @@ interface Entry {
 }
 
 const STATE = 'prSift'
-// Set on the way to GitHub's own page, so PR Sift does not open over it again by itself.
-const STAY_CLOSED = 'pr-sift:stay-closed'
 
 // The Navigation API names each history entry, which finds PR Sift's own even if GitHub rewrites the entry's state.
 const entryKey = () => (window as { navigation?: { currentEntry?: { key?: string } | null } }).navigation?.currentEntry?.key ?? ''
@@ -46,8 +44,6 @@ export function useNavigation() {
 
   const here = (): Entry | null => (history.state?.[STATE] as Entry | undefined) ?? ours.get(entryKey()) ?? null
   const depth = () => here()?.depth ?? 0
-
-  const address = computed(() => (view.value ? addressOf(view.value, base.value?.repo ?? null) : ''))
 
   function write(next: View, replace: boolean) {
     const now = depth()
@@ -152,17 +148,6 @@ export function useNavigation() {
     else history.go(-steps)
   }
 
-  /** Leaves PR Sift for GitHub's page of what is on screen. */
-  function toGithub() {
-    if (!depth()) return close()
-    try {
-      sessionStorage.setItem(STAY_CLOSED, location.pathname)
-    } catch {
-      // Without storage PR Sift may open over the page again, if it is set to open by itself.
-    }
-    location.reload()
-  }
-
   /** Looks at the address GitHub shows. Returns false while the address is one of PR Sift's own. */
   function sync(moved = false): boolean {
     if (here()) return false
@@ -209,23 +194,11 @@ export function useNavigation() {
     open.value = true
   }
 
-  /** The page the person asked GitHub for a moment ago, once. */
-  function takeStayClosed(): boolean {
-    try {
-      const path = sessionStorage.getItem(STAY_CLOSED)
-      sessionStorage.removeItem(STAY_CLOSED)
-      return path === location.pathname
-    } catch {
-      return false
-    }
-  }
-
   return {
     base,
     open,
     view,
     spot,
-    address,
     reviews,
     shown,
     go,
@@ -237,10 +210,8 @@ export function useNavigation() {
     start,
     close,
     escape,
-    toGithub,
     sync,
     onHistory,
-    takeStayClosed,
   }
 }
 

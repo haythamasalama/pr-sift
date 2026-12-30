@@ -1,38 +1,30 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { refDebounced } from '@vueuse/core'
-import {
-  FileQuestionMark,
-  FolderOpen,
-  FolderTree,
-  Hourglass,
-  KeyRound,
-  PanelLeft,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Search,
-  WifiOff,
-  X,
-} from '@lucide/vue'
+import { ChevronsDownUp, ChevronsUpDown, FileQuestionMark, FolderOpen, Hourglass, KeyRound, WifiOff } from '@lucide/vue'
 import { buildTree, cleanSavedFilters, findNames, folderChip, normalizeExtension, patternsFromView } from '@pr-sift/core'
+import { TOOL_ICON } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
-import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
+import FilesSkeleton from '../../components/FilesSkeleton.vue'
 import NoticeBar from '../../components/NoticeBar.vue'
+import SearchField from '../../components/SearchField.vue'
 import { openOptions } from '../../lib/extension'
 import { DEFAULTS, getSettings, onSettingsChange, saveSetting } from '../../lib/settings'
 import type { Settings } from '../../lib/types'
-import FilterBar from '../filters/FilterBar.vue'
-import { usePanelFiles, usePanelMax } from '../nav/shell'
+import SidePane from '../nav/SidePane.vue'
+import { usePane } from '../nav/pane'
+import { usePanelFiles } from '../nav/shell'
 import type { CodeSpot } from '../nav/views'
 import { useFileFilter } from '../filters/useFileFilter'
 import LoadProblem from '../review/LoadProblem.vue'
 import { tokenRejected, watchToken } from '../review/github'
 import { useConnection } from '../review/useConnection'
-import { useResizable } from '../review/useResizable'
 import UpdateNotice from '../updates/UpdateNotice.vue'
 import BranchMenu from './BranchMenu.vue'
 import CodeCard from './CodeCard.vue'
+import CodeFilter from './CodeFilter.vue'
 import CodeSearch from './CodeSearch.vue'
 import CodeSkeleton from './CodeSkeleton.vue'
 import CodeStack from './CodeStack.vue'
@@ -65,7 +57,9 @@ usePanelFiles(() => active, files)
 const isEmptyRepo = computed(() => problem.value?.status === 409 || (status.value === 'ready' && !files.value.length))
 
 const settings = shallowRef<Settings>(DEFAULTS)
-const filter = useFileFilter(files, settings, () => false)
+// What a review leaves out, such as lock files, is part of the repository.
+const everything = computed<Settings>(() => ({ ...settings.value, hide: [], hideStatuses: [] }))
+const filter = useFileFilter(files, everything, () => false)
 filter.reviewMode.value = false
 
 // One box: the names are here already and show at once, the code is asked of GitHub after a pause. Empty, it leaves the tree.
@@ -91,6 +85,9 @@ const inFolder = computed(() => {
   return path ? filter.inScope.value.filter((f) => f.filename.startsWith(path + '/')) : filter.inScope.value
 })
 
+/** The repository once it can be read. */
+const open = computed(() => (status.value === 'loading' ? null : repoTree.value))
+
 const main = useTemplateRef<HTMLElement>('main')
 const samePath = (a: Place, b: Place) => a.kind === b.kind && a.path === b.path
 const toTop = () => void nextTick(() => main.value?.scrollTo({ top: 0 }))
@@ -101,7 +98,7 @@ function go(next: Place, hit = false) {
   fromHit.value = hit
   const before = place.value
   code.open(next)
-  if (compact.value) sidebarOpen.value = false
+  pane.done()
   if (samePath(before, next)) return void (next.line !== before.line && tell({ replace: true }))
   if (!next.line) toTop()
   tell()
@@ -129,10 +126,10 @@ function onEnter() {
 }
 
 // The arrow keys walk from the box through the results and back.
-const sidebar = useTemplateRef<HTMLElement>('sidebar')
+const sidebar = useTemplateRef('sidebar')
 function onArrows(event: KeyboardEvent) {
   const by = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
-  const rows = [...(sidebar.value?.querySelectorAll<HTMLElement>('[data-search], [data-results] button') ?? [])]
+  const rows = [...(sidebar.value?.el?.querySelectorAll<HTMLElement>('[data-search], [data-results] button') ?? [])]
   const at = rows.indexOf(event.target as HTMLElement)
   if (!by || at < 0 || rows.length < 2) return
   event.preventDefault()
@@ -172,26 +169,8 @@ function addExtension(raw: string) {
 }
 const removeExtension = (ext: string) => setCustomExtensions(settings.value.customExtensions.filter((e) => e !== ext))
 
-const compact = usePanelMax(900)
-const sidebarOpen = shallowRef(false)
-const sidebarSize = useResizable(DEFAULTS.sidebarWidth, 220, 760, (width) => saveSetting('sidebarWidth', width))
-const RAIL = 44
-const collapsed = shallowRef(false)
-const sidebarWidth = computed(() => (collapsed.value ? RAIL : sidebarSize.width.value))
-const searchInput = useTemplateRef<InstanceType<typeof Input>>('searchInput')
-
-function hideSidebar() {
-  if (compact.value) return void (sidebarOpen.value = false)
-  collapsed.value = true
-  void saveSetting('sidebarCollapsed', true)
-}
-async function showSidebar(focus = false) {
-  collapsed.value = false
-  void saveSetting('sidebarCollapsed', false)
-  if (!focus) return
-  await nextTick()
-  ;(searchInput.value?.$el as HTMLInputElement | undefined)?.focus()
-}
+const pane = usePane()
+const treeView = useTemplateRef('treeView')
 
 const { online, slow } = useConnection({
   status,
@@ -205,8 +184,6 @@ onMounted(async () => {
   stopWatchingSettings = onSettingsChange((next) => (settings.value = next))
   settings.value = await getSettings()
   filter.loadHiddenTypes(settings.value.hiddenTypes)
-  sidebarSize.set(settings.value.sidebarWidth)
-  collapsed.value = settings.value.sidebarCollapsed
   stopWatchingToken = watchToken((present) => {
     if (!present) return
     // A new token may be what the list or the search was waiting for.
@@ -219,7 +196,10 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="absolute inset-0 flex flex-col bg-background text-foreground">
+  <div
+    class="absolute inset-0 flex flex-col bg-background text-foreground"
+    :style="{ '--notice-start': 'var(--shell-start, 0px)', '--notice-end': 'var(--shell-end, 0px)' }"
+  >
     <h2 class="sr-only">Code</h2>
     <NoticeBar v-if="!online && status === 'ready'" title="No internet connection">
       <template #icon><WifiOff class="text-attention" /></template>
@@ -236,9 +216,7 @@ onMounted(async () => {
     </NoticeBar>
     <UpdateNotice />
 
-    <CodeSkeleton v-if="status === 'loading'" :compact="compact" :sidebar-width="sidebarWidth" />
-
-    <Empty v-else-if="isEmptyRepo" class="mx-auto mt-16 max-w-sm flex-none border-0">
+    <Empty v-if="isEmptyRepo" class="mx-auto mt-16 max-w-sm flex-none border-0">
       <EmptyHeader>
         <EmptyMedia variant="icon"><FolderOpen class="text-muted-foreground" /></EmptyMedia>
         <EmptyTitle class="text-sm">This repository is empty</EmptyTitle>
@@ -255,196 +233,121 @@ onMounted(async () => {
       @retry="code.load()"
     />
 
-    <template v-else-if="repoTree">
-      <FilterBar
-        v-model:show-hidden="filter.showHidden.value"
-        browsing
-        split-disabled
-        diff-mode="unified"
-        :review-mode="false"
-        :hidden-count="filter.hiddenCount.value"
-        :filters-active="filter.filtersActive.value"
-        :chips="filter.chips.value"
-        :presets="settings.presets"
-        :active-preset="filter.activePreset.value?.name ?? ''"
-        :hidden-presets="filter.hiddenPresets.value"
-        :view-patterns="viewPatterns"
-        :listed-count="filter.inScope.value.length"
-        :viewed-in-view="[]"
-        :quick="filter.smart.value.categories"
-        :quick-selected="filter.scopes.value"
-        @toggle-extension="filter.toggleChip"
-        @reset-filters="resetFilters"
-        @add-extension="addExtension"
-        @remove-extension="removeExtension"
-        @save-view="saveView"
-        @select-preset="filter.togglePreset"
-        @hide-preset="filter.hidePreset"
-        @toggle-quick="filter.toggleScope"
-      >
-        <template #lead>
-          <Button
-            v-if="compact"
-            variant="outline"
-            size="icon-sm"
-            class="size-[26px] shrink-0"
-            aria-label="Toggle sidebar"
-            title="Files and search"
-            @click="sidebarOpen = !sidebarOpen"
-          >
-            <PanelLeft />
-          </Button>
-          <BranchMenu :repo="page" :current="repoTree.ref" :default-branch="repoTree.defaultBranch" @pick="switchBranch" />
+    <div v-else class="relative flex min-h-0 flex-1">
+      <SidePane ref="sidebar" :pane="pane" :active="active">
+        <template #search>
+          <Skeleton v-if="!open" class="h-9 rounded-lg" />
+          <SearchField
+            v-else
+            v-model="words"
+            label="Search files and code"
+            data-search
+            @keydown="onArrows"
+            @keydown.enter="onEnter"
+            @keydown.esc="onSearchEscape"
+          />
         </template>
-      </FilterBar>
-
-      <div
-        class="relative grid min-h-0 flex-1"
-        :class="sidebarSize.dragging.value ? 'select-none' : ''"
-        :style="{ gridTemplateColumns: compact ? '1fr' : `${sidebarWidth}px 1fr` }"
-      >
-        <div v-if="compact && sidebarOpen" class="absolute inset-0 z-20 bg-black/40" @click="sidebarOpen = false" />
-        <aside
-          v-show="!compact || sidebarOpen"
-          ref="sidebar"
-          class="flex min-h-0 flex-col border-r bg-sidebar"
-          :class="compact ? 'absolute inset-y-0 left-0 z-30 w-[min(22rem,88vw)] shadow-xl' : 'relative'"
-        >
-          <div
-            v-if="!compact && !collapsed"
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="Resize sidebar"
-            title="Drag to resize · double-click to reset"
-            class="group/resize absolute inset-y-0 -right-1 z-20 w-2 cursor-col-resize transition-colors hover:bg-emphasis/25"
-            :class="sidebarSize.dragging.value ? 'bg-emphasis/35' : ''"
-            @pointerdown.prevent="sidebarSize.start"
-            @dblclick="sidebarSize.set(DEFAULTS.sidebarWidth)"
-          >
-            <span
-              class="absolute top-1/2 left-1/2 h-8 w-1 -translate-1/2 rounded-full bg-muted-foreground/50 transition-colors group-hover/resize:bg-emphasis"
+        <FilesSkeleton v-if="!open" />
+        <template v-else>
+          <div class="flex h-[34px] shrink-0 items-center gap-0.5">
+            <BranchMenu :repo="page" :current="open.ref" :default-branch="open.defaultBranch" @pick="switchBranch" />
+            <CodeFilter
+              :chips="filter.chips.value"
+              :presets="settings.presets"
+              :active-preset="filter.activePreset.value?.name"
+              :hidden-presets="filter.hiddenPresets.value"
+              :quick="filter.smart.value.categories"
+              :quick-selected="filter.scopes.value"
+              :view-patterns="viewPatterns"
+              :active="filter.filtersActive.value"
+              :listed="filter.inScope.value.length"
+              :total="files.length"
+              @toggle-type="filter.toggleChip"
+              @add-type="addExtension"
+              @remove-type="removeExtension"
+              @select-preset="filter.togglePreset"
+              @hide-preset="filter.hidePreset"
+              @toggle-quick="filter.toggleScope"
+              @save-view="saveView"
+              @reset="resetFilters"
             />
+            <span class="flex-1" />
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              :class="TOOL_ICON"
+              title="Expand all folders"
+              aria-label="Expand all folders"
+              @click="treeView?.setAll(true)"
+              ><ChevronsUpDown
+            /></Button>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              :class="TOOL_ICON"
+              title="Collapse all folders"
+              aria-label="Collapse all folders"
+              @click="treeView?.setAll(false)"
+              ><ChevronsDownUp
+            /></Button>
           </div>
-
-          <nav v-if="!compact && collapsed" class="flex flex-col items-center gap-1 py-2" aria-label="Sidebar">
-            <Button
-              variant="ghost"
-              size="icon"
-              class="size-8 text-muted-foreground hover:text-foreground"
-              title="Show sidebar"
-              aria-label="Show sidebar"
-              @click="showSidebar()"
-              ><PanelLeftOpen
-            /></Button>
-            <span class="my-1 h-px w-5 bg-border" />
-            <Button
-              variant="ghost"
-              size="icon"
-              class="size-8 text-muted-foreground hover:text-foreground"
-              title="Search files and code"
-              aria-label="Search files and code"
-              @click="showSidebar(true)"
-              ><Search
-            /></Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              class="size-8 text-muted-foreground hover:text-foreground"
-              title="Files"
-              aria-label="Show the files"
-              @click="showSidebar()"
-              ><FolderTree
-            /></Button>
-          </nav>
-
-          <template v-else>
-            <div class="flex shrink-0 items-center gap-1.5 px-3 pt-2.5 pb-1" @keydown="onArrows">
-              <div class="relative flex flex-1 items-center">
-                <Search class="pointer-events-none absolute left-2 size-3.5 text-muted-foreground" />
-                <Input
-                  ref="searchInput"
-                  v-model="words"
-                  data-search
-                  placeholder="Search files and code"
-                  aria-label="Search files and code"
-                  class="h-7 rounded-md bg-background pr-7 pl-7 text-xs shadow-none md:text-xs dark:bg-background"
-                  @keydown.enter="onEnter"
-                  @keydown.esc="onSearchEscape"
-                />
-                <Button v-if="words" variant="ghost" size="icon-xs" class="absolute right-0.5" aria-label="Clear search" @click="words = ''"
-                  ><X
-                /></Button>
-              </div>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                class="-mr-1 size-7 shrink-0 text-muted-foreground hover:text-foreground"
-                title="Hide sidebar"
-                aria-label="Hide sidebar"
-                @click="hideSidebar"
-                ><PanelLeftClose
-              /></Button>
-            </div>
-            <div class="min-h-0 flex-1" @keydown="onArrows">
-              <RepoTree
-                v-show="!searching"
-                :key="`${repoTree.ref}@${repoTree.at}`"
-                :tree="tree"
-                :total="files.length"
-                :place="place"
-                :narrowed="narrowed"
-                :indent="settings.treeIndent"
-                :guides="settings.treeGuides"
-                @open="go"
-                @hide-folder="(path) => filter.toggleChip(folderChip(path), true)"
-              />
-              <CodeSearch
-                v-if="searching"
-                :words="settledWords"
-                :named="named"
-                :hits="hits"
-                :status="search.status.value"
-                :problem="search.problem.value"
-                :query="search.searched.value"
-                :place="place"
-                :beyond="search.beyond.value"
-                :only-on="repoTree.ref === repoTree.defaultBranch ? '' : repoTree.defaultBranch"
-                @open="go"
-                @open-hit="(at) => go(at, true)"
-                @retry="search.search"
-              />
-            </div>
-          </template>
-        </aside>
-
-        <main ref="main" class="min-h-0 min-w-0 overflow-auto px-4 pb-4">
-          <!-- Keeps a clean gap above a stuck file header, so code never shows above it. -->
-          <div aria-hidden="true" class="sticky top-0 z-20 -mx-4 h-3 bg-background" />
-          <div class="pt-1">
-            <CodeCard
-              v-if="current"
-              :key="current.filename"
-              alone
-              :file="current"
-              :repo="page"
-              :tree="repoTree"
-              :line="place.line"
-              :heading="place.heading"
-              :query="marked"
+          <div class="min-h-0 flex-1" @keydown="onArrows">
+            <RepoTree
+              v-show="!searching"
+              ref="treeView"
+              :key="`${open.ref}@${open.at}`"
+              :tree="tree"
+              :total="files.length"
+              :place="place"
+              :narrowed="narrowed"
+              :indent="settings.treeIndent"
+              :guides="settings.treeGuides"
               @open="go"
-              @open-folder="openFolder"
+              @hide-folder="(path) => filter.toggleChip(folderChip(path), true)"
             />
-            <Empty v-else-if="place.kind === 'file'" class="mx-auto mt-12 max-w-sm border-0">
-              <EmptyHeader>
-                <EmptyMedia variant="icon"><FileQuestionMark class="text-muted-foreground" /></EmptyMedia>
-                <EmptyTitle class="text-sm">This file is not on {{ repoTree.ref }}</EmptyTitle>
-                <EmptyDescription class="font-mono text-xs break-all">{{ place.path }}</EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-            <CodeStack v-else :path="place.path" :files="inFolder" :repo="page" :tree="repoTree" @open="go" @open-folder="openFolder" />
+            <CodeSearch
+              v-if="searching"
+              :words="settledWords"
+              :named="named"
+              :hits="hits"
+              :status="search.status.value"
+              :problem="search.problem.value"
+              :query="search.searched.value"
+              :place="place"
+              :beyond="search.beyond.value"
+              :only-on="open.ref === open.defaultBranch ? '' : open.defaultBranch"
+              @open="go"
+              @open-hit="(at) => go(at, true)"
+              @retry="search.search"
+            />
           </div>
-        </main>
-      </div>
-    </template>
+        </template>
+      </SidePane>
+
+      <main ref="main" class="min-h-0 min-w-0 flex-1 overflow-auto" :style="{ '--page-start': pane.beside.value ? '20px' : '52px' }">
+        <CodeSkeleton v-if="!open" />
+        <CodeCard
+          v-else-if="current"
+          :key="current.filename"
+          alone
+          :file="current"
+          :repo="page"
+          :tree="open"
+          :line="place.line"
+          :heading="place.heading"
+          :query="marked"
+          @open="go"
+          @open-folder="openFolder"
+        />
+        <Empty v-else-if="place.kind === 'file'" class="mx-auto mt-16 max-w-sm border-0">
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><FileQuestionMark class="text-muted-foreground" /></EmptyMedia>
+            <EmptyTitle class="text-sm">This file is not on {{ open.ref }}</EmptyTitle>
+            <EmptyDescription class="font-mono text-xs break-all">{{ place.path }}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+        <CodeStack v-else :path="place.path" :files="inFolder" :repo="page" :tree="open" @open="go" @open-folder="openFolder" />
+      </main>
+    </div>
   </div>
 </template>

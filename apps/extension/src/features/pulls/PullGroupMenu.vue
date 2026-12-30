@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ChevronDown, Layers } from '@lucide/vue'
+import { Layers } from '@lucide/vue'
 import type { PullGrouping, PullScope } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
 import {
@@ -21,9 +21,7 @@ const label = computed(() => GROUPINGS[scope].find((g) => g.value === model.valu
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button size="xs" variant="outline" :class="TOOL"
-        ><Layers /> <span class="text-muted-foreground">Group by</span> {{ label }}<ChevronDown class="text-muted-foreground"
-      /></Button>
+      <Button size="xs" variant="ghost" :class="TOOL" :title="`Grouped by ${label?.toLowerCase()}`"><Layers /> Group</Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" class="w-40">
       <DropdownMenuRadioGroup :model-value="model" @update:model-value="(v) => (model = v as PullGrouping)">

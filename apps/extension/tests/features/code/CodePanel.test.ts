@@ -16,6 +16,9 @@ const rows = () => wrapper.findAll('[data-row]').map((r) => r.attributes('data-r
 const pick = (path: string) => wrapper.find(`[data-row="${path}"] button[title="${path}"]`).trigger('click')
 const cards = () => wrapper.findAll('main section').map((s) => s.attributes('data-file'))
 const button = (text: string) => wrapper.findAll('button').find((b) => b.text().startsWith(text) || b.attributes('aria-label') === text)!
+/** A button in the open Filter menu, which is drawn over the page. */
+const inMenu = (text: string) =>
+  [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find((b) => b.textContent!.trim().startsWith(text))!
 const names = () => wrapper.findAll('[data-name]').map((n) => n.attributes('title'))
 const results = () => wrapper.find('[aria-label="In the code"]').text()
 const type = (text: string) => wrapper.find('aside input').setValue(text)
@@ -35,9 +38,9 @@ describe('CodePanel', () => {
     expect(wrapper.text()).not.toMatch(/loading/i)
     await vi.waitFor(() => expect(cards()).toEqual(['README.md']))
     await vi.waitFor(() => expect(wrapper.find('main article h1').text()).toBe('Shop'))
-    expect(button('All folders').text()).toContain('5/6')
     expect(rows()).toContain('app/Cart/Cart.php')
-    expect(rows()).not.toContain('package-lock.json')
+    // The rules that hide files belong to a review. Browsing shows the repository as it is.
+    expect(rows()).toContain('package-lock.json')
   })
 
   it('opens on the file or the folder the page was on', async () => {
@@ -56,20 +59,30 @@ describe('CodePanel', () => {
     await pick('app/Cart/Cart.php')
     expect(cards()).toEqual(['app/Cart/Cart.php'])
     await vi.waitFor(() => expect(wrapper.find('main').text()).toContain('6 lines'))
-    await wrapper.find('main h2 button').trigger('click')
+    const crumbs = () => wrapper.findAll('main h2 button').map((b) => b.text())
+    expect(crumbs()).toEqual(['shop', 'app', 'Cart'])
+    await wrapper.findAll('main h2 button')[1]!.trigger('click')
     expect(cards()).toEqual(['app/Cart/Cart.php', 'app/Models/Coupon.php'])
-    expect(wrapper.find('main h2').text()).toBe('app')
+    expect(wrapper.find('main h2').text()).toBe('shopapp')
+    // A card leaves out the folders that stand over it.
+    expect(wrapper.find('main section h2').text()).toBe('CartCart.php')
   })
 
   it('filters the tree and an open folder like the review does', async () => {
     const { store } = fakeGithub()
     await open()
-    await button('All folders').trigger('click')
-    expect(cards()).toHaveLength(5)
-    await button('.ts').trigger('click')
+    await wrapper.find('main h2 button[title="Show every file"]').trigger('click')
+    expect(cards()).toHaveLength(6)
+    await button('Filter').trigger('click')
+    await vi.waitFor(() => expect(inMenu('.ts')).toBeDefined())
+    inMenu('.ts').click()
+    await flushPromises()
     expect(cards()).toEqual(['resources/js/useCart.ts'])
-    expect(button('All folders').text()).toContain('1/6')
-    await button('Reset filters').trigger('click')
+    expect(document.body.textContent).toContain('1 of 6 files')
+    expect(button('Filter, on').exists()).toBe(true)
+    inMenu('Reset filters').click()
+    await flushPromises()
+    expect(cards()).toHaveLength(6)
     await wrapper.find('[data-row="app"]').trigger('contextmenu')
     expect(rows().some((r) => r!.startsWith('app'))).toBe(false)
     await vi.waitFor(() => expect(store.settings).toMatchObject({ hiddenTypes: ['folder:app'] }))

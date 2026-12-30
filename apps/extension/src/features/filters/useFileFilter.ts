@@ -144,6 +144,19 @@ export function useFileFilter(
     scopes.value.length === 1 && scopes.value[0]!.startsWith('path:') ? scopes.value[0]!.slice(5) : '',
   )
 
+  /** How many files each saved filter holds, and all of them under ''. */
+  const presetCounts = computed(() => {
+    const byRules = matcher(settings.value.hide)
+    const statuses = new Set(settings.value.hideStatuses)
+    const shown = files.value.filter((f) => showHidden.value || !(byRules(f.filename) || statuses.has(f.status)))
+    const counts = new Map([['', shown.length]])
+    for (const preset of settings.value.presets) {
+      const inPreset = matcher(preset.include)
+      counts.set(preset.name, (preset.includeHidden ? files.value : shown).filter((f) => inPreset(f.filename)).length)
+    }
+    return counts
+  })
+
   const filtersActive = computed(
     () =>
       shownOnly.value.length > 0 ||
@@ -221,6 +234,7 @@ export function useFileFilter(
     toggleScope,
     setScopes,
     togglePreset,
+    presetCounts,
     hiddenPresets,
     hidePreset,
   }

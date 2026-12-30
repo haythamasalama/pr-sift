@@ -36,14 +36,9 @@ onMounted(async () => {
 <template>
   <Popover v-if="issues.length">
     <PopoverTrigger as-child>
-      <button
-        type="button"
-        class="inline-flex h-4 shrink-0 items-center gap-1 rounded-sm border px-1.5 text-[11px] text-foreground hover:bg-accent"
-        :title="label"
-        :aria-label="label"
-      >
-        <CircleCheck v-if="allClosed" class="size-[11px] text-merged" />
-        <CircleDot v-else class="size-[11px] text-success-fg" />
+      <button type="button" class="inline-flex shrink-0 items-center gap-1.5 hover:text-foreground" :title="label" :aria-label="label">
+        <CircleCheck v-if="allClosed" class="size-[13px] text-merged" />
+        <CircleDot v-else class="size-[13px] text-success-fg" />
         <template v-if="single"
           ><span class="hidden text-muted-foreground xl:inline">{{ single.state === 'CLOSED' ? 'Closed' : 'Closes' }}</span
           >#{{ single.number }}</template

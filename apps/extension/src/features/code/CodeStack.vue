@@ -2,11 +2,12 @@
 import { computed, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
 import { ChevronsDownUp, ChevronsUpDown } from '@lucide/vue'
 import type { PrFile } from '@pr-sift/core'
+import { PAGE_HEAD, TOOL_ICON } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { cardsExpandKey, type ExpandCommand } from '../tree/expandContext'
-import FileIcon from '../icons/FileIcon.vue'
 import CodeCard from './CodeCard.vue'
+import CodePath from './CodePath.vue'
 import type { Place } from './place'
 import type { CodeTree, RepoRef } from './source'
 
@@ -46,18 +47,17 @@ onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
-    <div class="flex h-6 items-center gap-2">
-      <FileIcon :path="path" folder />
-      <h2 class="min-w-0 truncate text-sm font-semibold" :title="path">{{ path || 'All folders' }}</h2>
+  <div>
+    <div class="sticky top-0 z-20 gap-2 bg-background" :class="PAGE_HEAD">
+      <CodePath :path="path" :root="repo.repo" @open="emit('openFolder', $event)" />
       <span class="shrink-0 text-xs text-muted-foreground tabular-nums"
         >{{ files.length.toLocaleString() }} {{ files.length === 1 ? 'file' : 'files' }}</span
       >
-      <span class="ml-auto flex shrink-0 gap-0.5">
+      <span class="ml-auto flex shrink-0">
         <Button
           variant="ghost"
           size="icon-xs"
-          class="text-muted-foreground hover:text-foreground [&_svg]:size-[13px]"
+          :class="TOOL_ICON"
           title="Expand all files"
           aria-label="Expand all files"
           @click="setAll(true)"
@@ -66,7 +66,7 @@ onBeforeUnmount(() => observer?.disconnect())
         <Button
           variant="ghost"
           size="icon-xs"
-          class="text-muted-foreground hover:text-foreground [&_svg]:size-[13px]"
+          :class="TOOL_ICON"
           title="Collapse all files"
           aria-label="Collapse all files"
           @click="setAll(false)"
@@ -74,18 +74,21 @@ onBeforeUnmount(() => observer?.disconnect())
         /></Button>
       </span>
     </div>
-    <Empty v-if="!files.length" class="border-0">
-      <EmptyHeader><EmptyTitle class="text-sm">No files match these filters</EmptyTitle></EmptyHeader>
-    </Empty>
-    <CodeCard
-      v-for="f in shown"
-      :key="f.filename"
-      :file="f"
-      :repo="repo"
-      :tree="tree"
-      @open-folder="emit('openFolder', $event)"
-      @open="emit('open', $event)"
-    />
-    <div ref="end" aria-hidden="true" />
+    <div class="flex flex-col gap-3 px-5 pb-5">
+      <Empty v-if="!files.length" class="border-0">
+        <EmptyHeader><EmptyTitle class="text-sm">No files match these filters</EmptyTitle></EmptyHeader>
+      </Empty>
+      <CodeCard
+        v-for="f in shown"
+        :key="f.filename"
+        :file="f"
+        :repo="repo"
+        :tree="tree"
+        :under="path"
+        @open-folder="emit('openFolder', $event)"
+        @open="emit('open', $event)"
+      />
+      <div ref="end" aria-hidden="true" />
+    </div>
   </div>
 </template>
