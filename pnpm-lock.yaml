@@ -5,12 +5,12 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  eslint>minimatch: ^11.0.6
+  eslint>minimatch: ^11.0.25
   js-beautify>glob: ^14.0.4
-  '@eslint/config-array>minimatch': ^11.0.6
+  '@eslint/config-array>minimatch': ^11.0.25
   vite>stylus: '-'
-  '@typescript-eslint/typescript-estree>minimatch': ^11.0.6
-  editorconfig>minimatch: ^11.0.6
+  '@typescript-eslint/typescript-estree>minimatch': ^11.0.25
+  editorconfig>minimatch: ^11.0.25
 
 importers:
 
@@ -317,9 +317,6 @@ packages:
 
   '@internationalized/number@3.6.10':
     resolution: {integrity: sha512-3O/Lxb+GVotSWoHnDdAAMk1EZGvONa7hAKr+YCCMsSjpfbCg0Z7Yx1QrQueTCfJR+unaIBQ+yJqrN53WNPwyfA==}
-
-  '@isaacs/nonrecursive-glob-match@1.1.0':
-    resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
 
   '@isaacs/nonrecursive-glob-match@1.1.13':
     resolution: {integrity: sha512-ap2HdFYRGVOtvlEWco4U6rroKG8eFIjVCZPggbCBzctGQ/b/U6AFpfYiQazEkpo7aHxf6e7rJjjuRttbcgCylQ==}
@@ -846,10 +843,6 @@ packages:
   boolbase@1.0.0:
     resolution: {integrity: sha512-JZOSA7Mo9sNGB8+UjSgzdLtokWAky1zbztM3WRLCbZ70/3cTANmQmOdR7y2g+J0e2WXywy1yS468tY+IruqEww==}
 
-  brace-expansion@5.1.4:
-    resolution: {integrity: sha512-67xbBmHsLUybwUsV3GakzDq/IcaE7bdwqj3BVasf47RkxthHS8jWUTDVydoODGiIUJbsgqDlII9SAIA83YlfHQ==}
-    engines: {node: 20 || >=22}
-
   brace-expansion@5.1.6:
     resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==}
     engines: {node: 20 || >=22}
@@ -1246,10 +1239,6 @@ packages:
 
   magicast@0.5.5:
     resolution: {integrity: sha512-UicdXN8zQ3JHlxVq+28afMXPr1z7WNY6+7EJnzTdQWkTAlMLF5fNCCKxJHBQwGaNGR11581EiQmQzx73+MvszA==}
-
-  minimatch@11.0.13:
-    resolution: {integrity: sha512-TWcAlkmh2ownNpGJH476QHAIPg4OOf/tp1RsGS6xsvdc9xmrhRvImOZamqTrcW6z22e/DAuMnGwGPS0loIE88w==}
-    engines: {node: 20 || >=22}
 
   minimatch@11.0.28:
     resolution: {integrity: sha512-jtXG/cRrI1RoEbBqbbMYLA/+rXk52vFbsbo5wW4+YnBnUwhQHbVT0/mPgdfwTlKq2m2MGRrWKELY/UomAaL0VQ==}
@@ -1727,7 +1716,7 @@ snapshots:
     dependencies:
       '@eslint/object-schema': 3.0.5
       debug: 4.4.3
-      minimatch: 11.0.13
+      minimatch: 11.0.28
     transitivePeerDependencies:
       - supports-color
 
@@ -1794,8 +1783,6 @@ snapshots:
   '@internationalized/number@3.6.10':
     dependencies:
       '@swc/helpers': 0.5.24
-
-  '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
   '@isaacs/nonrecursive-glob-match@1.1.13': {}
 
@@ -2307,10 +2294,6 @@ snapshots:
 
   boolbase@1.0.0: {}
 
-  brace-expansion@5.1.4:
-    dependencies:
-      balanced-match: 4.0.4
-
   brace-expansion@5.1.6:
     dependencies:
       balanced-match: 4.0.4
@@ -2377,7 +2360,7 @@ snapshots:
     dependencies:
       '@one-ini/wasm': 0.2.1
       commander: 14.0.3
-      minimatch: 11.0.13
+      minimatch: 11.0.28
       semver: 7.8.6
 
   enhanced-resolve@5.26.1:
@@ -2455,7 +2438,7 @@ snapshots:
       imurmurhash: 0.1.4
       is-glob: 4.0.3
       json-stable-stringify-without-jsonify: 1.0.1
-      minimatch: 11.0.13
+      minimatch: 11.0.28
       natural-compare: 1.4.0
       optionator: 0.9.4
     optionalDependencies:
@@ -2534,7 +2517,7 @@ snapshots:
 
   glob@14.0.6:
     dependencies:
-      minimatch: 11.0.13
+      minimatch: 11.0.28
       minipass: 7.1.3
       path-scurry: 3.0.0
 
@@ -2691,11 +2674,6 @@ snapshots:
       '@babel/parser': 7.29.15
       '@babel/types': 7.29.15
       source-map-js: 1.3.0
-
-  minimatch@11.0.13:
-    dependencies:
-      '@isaacs/nonrecursive-glob-match': 1.1.0
-      brace-expansion: 5.1.4
 
   minimatch@11.0.28:
     dependencies:

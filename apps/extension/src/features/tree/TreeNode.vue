@@ -8,6 +8,7 @@ import type { PrFile, TreeNode } from '../../lib/types'
 import FileIcon from '../icons/FileIcon.vue'
 import TreeFile from './TreeFile.vue'
 import { fadeOut } from './fadeOut'
+import { VIEWED_CHECK, VIEWED_NAME } from './viewedCheck'
 import { isHideGesture } from '@/lib/hideGesture'
 
 const { node, depth, selected, isViewed } = defineProps<{
@@ -72,7 +73,7 @@ function jump() {
         <ChevronRight :size="12" class="transition-transform" :class="open ? 'rotate-90' : ''" />
       </button>
       <Checkbox
-        class="size-3.5 after:inset-0"
+        :class="VIEWED_CHECK"
         :model-value="viewedState === 'all' ? true : viewedState === 'some' ? 'indeterminate' : false"
         :title="viewedState === 'all' ? 'Mark the whole folder as not viewed' : 'Mark the whole folder as viewed'"
         :aria-label="viewedState === 'all' ? 'Mark the whole folder as not viewed' : 'Mark the whole folder as viewed'"
@@ -87,7 +88,7 @@ function jump() {
         @click="(e: MouseEvent) => (isHideGesture(e) ? emit('hideFolder', node.path) : jump())"
       >
         <FileIcon :path="node.name" folder />
-        <span class="truncate font-medium" :class="viewedState === 'all' ? 'text-muted-foreground' : ''">{{ node.name }}</span>
+        <span class="truncate font-medium" :class="viewedState === 'all' ? VIEWED_NAME : ''">{{ node.name }}</span>
       </button>
       <span class="hidden shrink-0 items-center group-focus-within:flex group-hover:flex">
         <button

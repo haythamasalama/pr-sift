@@ -27,6 +27,8 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 - Settings: The gear moved to the top of PR Sift, beside the tabs, and works from the pull requests and the code as well.
 - Appearance: The PR Sift theme moved to softer greys and rounder corners, light and dark, with a quiet frame around the panel.
+- Tree: The viewed boxes are smaller and grey, and viewed files keep a readable name, so the names stand out and not the
+  boxes.
 
 ## 1.10.0 - 2026-12-30
 
