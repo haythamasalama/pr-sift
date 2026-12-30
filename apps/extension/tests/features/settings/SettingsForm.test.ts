@@ -106,7 +106,7 @@ describe('SettingsForm', () => {
     await wrapper.find('#settings-file-icons-material').trigger('click')
     await flushPromises()
     expect(saved().fileIcons).toBe('material')
-    await buttonIn(wrapper, 'appearance', 'Reset appearance')!.trigger('click')
+    await wrapper.find('[aria-label="Reset appearance"]').trigger('click')
     await flushPromises()
     expect(saved().fileIcons).toBe('soft')
   })

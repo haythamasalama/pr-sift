@@ -27,7 +27,7 @@ const model = defineModel<T>({ required: true })
       :key="o.value"
       :value="o.value"
       :title="o.hint"
-      :class="[TRACK_ITEM, 'text-[13px]']"
+      :class="[TRACK_ITEM, 'text-[13px] data-[state=on]:border-(color:--edge)']"
     >
       <slot name="icon" :value="o.value"><component :is="o.icon" v-if="o.icon" /></slot>{{ o.label }}
     </ToggleGroupItem>

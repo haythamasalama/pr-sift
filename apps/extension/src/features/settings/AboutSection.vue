@@ -12,10 +12,9 @@ import SettingsSection from './SettingsSection.vue'
 const { page = false } = defineProps<{ page?: boolean }>()
 const { version, ready, checking, status, throttled, check, restart, openExtensionsPage } = useUpdates()
 
-// The review's window has Website in its side list already.
 const LINKS = [
   { label: 'Send feedback', href: FEEDBACK_URL },
-  ...(page ? [{ label: 'Website', href: WEBSITE_URL }] : []),
+  { label: 'Website', href: WEBSITE_URL },
   { label: 'Rate PR Sift', href: REVIEWS_URL },
 ]
 </script>

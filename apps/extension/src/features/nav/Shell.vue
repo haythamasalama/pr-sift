@@ -18,7 +18,7 @@ import { usePullCount } from '../pulls/usePullCount'
 import { prefetchPulls } from '../pulls/usePulls'
 import ReviewPanel from '../review/ReviewPanel.vue'
 import { hasToken } from '../review/github'
-import SettingsSheet from '../settings/SettingsSheet.vue'
+import SettingsDialog from '../settings/SettingsDialog.vue'
 import type { SettingsSectionId } from '../settings/sections'
 import { settingsOpenerKey } from '../settings/useSettingsOpener'
 import PaneToggle from './PaneToggle.vue'
@@ -317,6 +317,6 @@ onBeforeUnmount(() => uncover())
       </div>
     </div>
 
-    <SettingsSheet v-model:open="settingsOpen" :section="settingsSection" :files="kind === 'pulls' ? undefined : files" />
+    <SettingsDialog v-model:open="settingsOpen" :section="settingsSection" :files="kind === 'pulls' ? undefined : files" />
   </div>
 </template>

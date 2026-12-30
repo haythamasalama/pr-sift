@@ -260,12 +260,14 @@ defineExpose({ scrollToSection })
         </slot>
         <Button
           variant="ghost"
-          size="sm"
+          :size="page ? 'sm' : 'icon-sm'"
           class="self-end text-muted-foreground hover:text-foreground"
+          :title="page ? undefined : 'Reset appearance'"
+          aria-label="Reset appearance"
           :disabled="appearanceIsDefault"
           @click="resetAppearance"
         >
-          <RotateCcw /> Reset appearance
+          <RotateCcw /><template v-if="page"> Reset appearance</template>
         </Button>
       </div>
     </SettingsSection>

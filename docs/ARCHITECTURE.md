@@ -107,7 +107,7 @@ updates) and `apps/extension/src/background` (network), so everything else can b
   The last five lists are kept in `chrome.storage.session`. A row opens the review in a tab of its own, and long lists
   are drawn in turns while the page is idle. `labels.ts` and `LabelPicker.vue` change labels, for one row or every
   ticked one: the row changes at once and goes back if GitHub refuses.
-- `features/settings` is the settings form. The options page shows it, and `SettingsSheet.vue` shows it in a window
+- `features/settings` is the settings form. The options page shows it, and `SettingsDialog.vue` shows it in a window
   over PR Sift. Every change is saved as it is made; text is saved after a short pause.
   `lib/backup.ts` exports and imports notes, viewed marks and settings. It picks keys by name, so a new stored key that a
   person would miss has to be added there. The token and the assistant's key are secrets and never leave.
