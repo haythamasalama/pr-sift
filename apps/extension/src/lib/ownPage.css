@@ -9,6 +9,9 @@
   --ink: #0a0a0a;
   --ink-hover: #363636;
   --on-ink: #ffffff;
+  --float: #ffffff;
+  --float-chosen: #f3f3f3;
+  --lift: 0 0 0 1px rgb(0 0 0 / 0.07), 0 6px 24px -6px rgb(0 0 0 / 0.16);
   --pink: #ffb3d9;
   --yellow: #ffd04a;
   --purple: #7c4ddb;
@@ -37,6 +40,9 @@
   --ink: #f5f5f5;
   --ink-hover: #ffffff;
   --on-ink: #0a0a0a;
+  --float: #262626;
+  --float-chosen: #383838;
+  --lift: 0 0 0 1px rgb(255 255 255 / 0.09), 0 8px 26px rgb(0 0 0 / 0.45);
   --pink: #331428;
   --yellow: #30260a;
   --purple: #241a40;
@@ -58,17 +64,6 @@
 .own-page :is(a, button):focus-visible {
   outline: 3px solid var(--word);
   outline-offset: 3px;
-}
-.own-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 17px;
-  font-weight: 600;
-}
-.own-brand svg {
-  width: 28px;
-  height: 28px;
 }
 .own-button {
   display: inline-flex;
@@ -136,22 +131,89 @@
   text-decoration-color: currentColor;
 }
 
-/* The top of every one of them. */
+/* The top of every one of them: the bar of the PR Sift website. What scrolls passes under it. */
 .own-top {
   position: sticky;
   z-index: 5;
   top: 0;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
+  justify-content: center;
+  padding: 14px 16px 8px;
+  pointer-events: none;
+}
+.own-bar {
+  display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 14px 32px;
-  background: var(--page);
+  gap: 1px;
+  height: 48px;
+  padding: 0 5px 0 9px;
+  border-radius: 14px;
+  background: var(--float);
+  box-shadow: var(--lift);
+  pointer-events: auto;
 }
-.own-top-end {
-  justify-self: end;
+.own-bar a,
+.own-bar button {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  color: var(--word);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 0.2s;
 }
-/* One choice of a few, in the shape of the tabs above. */
+.own-bar :is(a, button):hover,
+.own-bar [aria-current] {
+  background: var(--float-chosen);
+}
+.own-bar .own-bar-logo {
+  padding: 0 7px 0 3px;
+  background: none;
+}
+.own-bar-logo svg {
+  width: 27px;
+  height: 27px;
+}
+.own-bar-end {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 22px;
+}
+.own-bar-end button {
+  justify-content: center;
+  width: 36px;
+  padding: 0;
+  color: var(--soft);
+}
+.own-bar-end button:hover {
+  color: var(--word);
+}
+.own-bar-end svg {
+  width: 18px;
+  height: 18px;
+}
+.own-bar-end a {
+  gap: 8px;
+  height: 38px;
+  margin-left: 4px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.own-bar-end a:hover {
+  background: var(--ink-hover);
+}
+.own-bar-end a svg {
+  width: 16px;
+  height: 16px;
+}
+/* One choice of a few. */
 .own-switch {
   display: inline-flex;
   padding: 4px;
@@ -180,33 +242,6 @@
 .own-switch svg {
   width: 16px;
   height: 16px;
-}
-.own-tabs {
-  display: flex;
-  padding: 4px;
-  border-radius: 16px;
-  background: var(--raised);
-}
-.own-tabs a {
-  display: flex;
-  align-items: center;
-  height: 38px;
-  padding: 0 15px;
-  border-radius: 12px;
-  color: var(--soft);
-  font-size: 15px;
-  font-weight: 500;
-  white-space: nowrap;
-  text-decoration: none;
-  transition: color 0.12s;
-}
-.own-tabs a:hover {
-  color: var(--word);
-}
-.own-tabs [aria-current] {
-  background: var(--page);
-  color: var(--word);
-  font-weight: 600;
 }
 
 /* A clip on its flat color. */
@@ -308,16 +343,24 @@
 
 @media (max-width: 720px) {
   .own-top {
-    grid-template-columns: 1fr auto;
-    padding: 12px 20px;
+    padding-top: 10px;
   }
-  .own-tabs {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    justify-self: center;
+  .own-bar a {
+    padding: 0 9px;
+  }
+  .own-bar-end {
+    margin-left: 6px;
+  }
+  .own-bar-end a {
+    display: none;
   }
   .clip {
     border-radius: 20px;
+  }
+}
+@media (max-width: 440px) {
+  .own-bar [data-page='settings'] {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

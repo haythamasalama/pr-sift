@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
 import OwnPageTop from '../../components/OwnPageTop.vue'
-import { openOptions } from '../../lib/extension'
 import { installFonts } from '../../lib/fonts'
 import { useAppearance } from '../appearance/useAppearance'
 import Changelog from './Changelog.vue'
@@ -27,9 +26,7 @@ watch(news, (items) => items.length && void markSeen(), { immediate: true })
 
 <template>
   <div class="ps-root own-page" :class="{ dark }" data-style="prsift">
-    <OwnPageTop :tab="tab">
-      <button type="button" class="own-button own-button-quiet own-button-small" @click="openOptions()">Settings</button>
-    </OwnPageTop>
+    <OwnPageTop :tab="tab" />
     <Changelog v-if="tab === 'changelog'" :dark="dark" />
     <WhatsNew v-else :dark="dark" />
   </div>

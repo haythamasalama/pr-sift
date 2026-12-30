@@ -47,7 +47,7 @@ describe('Welcome', () => {
   it('keeps Back and Next in the same bar on every step', async () => {
     const { wrapper, press, title } = open()
     const back = () => wrapper.find('.welcome-foot > :first-child')
-    const next = () => wrapper.find('.welcome-foot > :last-child')
+    const next = () => wrapper.find('.welcome-foot > :last-child > :last-child')
     expect(back().attributes('disabled')).toBeDefined()
     for (let i = 0; i < STEPS.length; i++) {
       expect(back().classes()).toContain('welcome-back')

@@ -55,9 +55,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <div class="ps-root own-page welcome" :class="{ dark }" data-style="prsift">
-    <OwnPageTop tab="welcome">
-      <button v-if="index < last" type="button" class="own-button own-button-quiet own-button-small" @click="go(last)">Skip</button>
-    </OwnPageTop>
+    <OwnPageTop tab="welcome" />
 
     <main class="welcome-main" :data-step="step.id">
       <div :key="step.id" class="welcome-say">
@@ -116,8 +114,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </li>
         </ol>
       </nav>
-      <button v-if="index < last" type="button" class="own-button welcome-next" @click="go(index + 1)">Next <ArrowRight /></button>
-      <a v-else :href="PULLS_PAGE" class="own-button welcome-next"><GithubMark /> Open my pull requests</a>
+      <div class="welcome-end">
+        <template v-if="index < last">
+          <button type="button" class="own-button own-button-quiet welcome-skip" @click="go(last)">Skip</button>
+          <button type="button" class="own-button welcome-next" @click="go(index + 1)">Next <ArrowRight /></button>
+        </template>
+        <a v-else :href="PULLS_PAGE" class="own-button welcome-next"><GithubMark /> Open my pull requests</a>
+      </div>
     </footer>
   </div>
 </template>
