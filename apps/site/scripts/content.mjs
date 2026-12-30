@@ -7,180 +7,104 @@ export const storeLink = (place) => `${INSTALL_URL}?utm_source=pr-sift-site&utm_
 export const LAST_STORE_RATING = 5
 export const AUTHOR = { name: 'Haytham A. Salama', url: 'https://haythamasalama.me/', x: 'https://x.com/haythamasalama' }
 
-export const SIBLING_APPS = [
-  { logo: 'easyshoot', name: 'EasyShoot', about: 'Screenshot app for Mac', url: 'https://easyshoot.app/' },
-  {
-    logo: 'whatsapp-business-monitor',
-    name: 'WhatsApp Business Monitor',
-    about: 'Open-source WhatsApp dashboard',
-    url: 'https://wbm.haythamasalama.me/',
-  },
-]
-
 export const home = {
   title: 'PR Sift: review large GitHub pull requests without the noise',
   description:
     'Free Chrome extension for large GitHub pull requests. Hide the noise, read only what a new push changed, merge without AI co-authors and ask your own AI.',
   hero: {
-    // The newest thing in the released version, and the section that shows it.
-    news: ['New: all your pull requests in one list', '#list'],
     lead: 'AI writes more files than anyone can read. PR Sift hides the noise, so you see what matters, right on GitHub.',
     cta: 'Add to Chrome',
     install: 'Add to Chrome, it’s free',
     secondary: 'Star on GitHub',
   },
-  live: {
-    full: 'Full screen',
-  },
-  // The core of the product, in the order the home page tells it. Each one has a panel in core-visuals.mjs.
-  core: {
-    hide: {
-      title: 'Hide the noise',
-      lead: 'Tests, translations, lock files and generated code step aside. What is left is the code worth reading.',
-      points: [
-        ['mouse-pointer-click', 'Click a type', 'to see only those files.'],
-        ['eye-off', 'Shift-click a type or a folder', 'to hide it on every pull request.'],
-        ['sparkles', 'Quick filters', 'show only tests, docs, migrations or config.'],
-      ],
-    },
-    push: {
-      title: 'New commits after your review? Read only what changed.',
-      lead: 'PR Sift remembers every file you read. When a push lands, only the files that changed come back.',
-      points: [],
-    },
-    list: {
-      title: 'All your pull requests in one list',
-      lead: 'Press PR Sift on GitHub’s pull requests page. The ones waiting for your review come first.',
-      video: 'Filtering a pull request list by label, labelling and approving two at once, then opening one in PR Sift',
-      points: [
-        ['list-filter', 'Click a label, author or status', 'to see only those.'],
-        ['check-check', 'Tick a few', 'to approve, label, merge or close them together.'],
-        ['book-open', 'Open one', 'and its review is right there, with the next one a click away.'],
-      ],
-    },
-    themes: {
-      title: 'Make GitHub look like your editor',
-      lead: 'Five themes and seven code colors, in light and dark. Try them here.',
-      points: [],
-    },
-    merge: {
-      title: 'Merge without AI co-authors',
-      lead: 'Claude, ChatGPT, Gemini, Copilot and other AI tools start unchecked, so your commit credits the people you keep.',
-      points: [
-        ['git-merge', 'From the review', 'or with Merge without AI, next to GitHub’s own button.'],
-        ['circle-alert', 'Merge blocked?', 'The reason shows at the top, with GitHub’s fix beside it.'],
-      ],
-    },
-    notes: {
-      title: 'Comment on the exact line',
-      lead: 'Drag over the code and write what you doubt. It stays private until you post it to GitHub.',
-      points: [['clipboard-check', 'Or copy every open note', 'as one prompt for your AI, with the file, lines and code.']],
-    },
-  },
-  pain: {
-    title: 'Big pull requests are mostly noise',
-    lead: 'Reviewers keep asking GitHub for the same fixes. PR Sift ships them today.',
-    issues: [
-      [
-        'shuffle',
-        'Moved and renamed files',
-        'Thousands of moved files bury a handful of real changes.',
-        'https://github.com/orgs/community/discussions/159256',
-        'Hide renamed files with one chip.',
-      ],
-      [
-        'package',
-        'Lock and generated files',
-        'They count as files to review and hold your progress back.',
-        'https://github.com/orgs/community/discussions/186824',
-        'Shift-click .lock once, hidden for good.',
-      ],
-      [
-        'hourglass',
-        'Huge pull requests',
-        'The Files changed page gets slow and hard to follow.',
-        'https://github.com/orgs/community/discussions/183812',
-        'Lazy rendering stays fast at 500 files.',
-      ],
-    ],
-  },
-  featuresIntro: {
-    title: 'And the rest of the review',
-    lead: 'The small things a pull request with hundreds of files needs.',
-  },
+  // The features in the order the home page tells them. Each one is a film (see films.mjs) on its colour. The steps follow the
+  // film. Only the Markdown copy for agents prints `more`.
   features: [
     {
-      id: 'folders',
-      icon: 'folder-tree',
-      title: 'Open, close or hide whole folders',
-      text: 'One folder, its subfolders, or the whole tree. Right-click a folder to hide it. Search opens the tree to the match.',
+      id: 'list',
+      film: 'list',
+      field: 'pink',
+      title: 'All your pull requests in one list',
+      lead: 'What waits for you comes first. Tick a few, and approve or label them at once.',
+      more: [
+        'It opens from the PR Sift button on GitHub’s pull requests pages, for one repository or for all of them.',
+        'Click a label, author or status to filter by it. Group by author, status, owner or repository.',
+        'Approve, label, merge or close the ones you tick together. Needs a GitHub token.',
+      ],
     },
     {
-      id: 'review',
-      icon: 'list-checks',
-      title: 'Never read a file twice',
-      text: 'Viewed files leave the list. A new push shows what changed since you looked, ready to refresh.',
+      id: 'hide',
+      film: 'hide',
+      field: 'yellow',
+      title: 'Hide the noise',
+      lead: 'Most files in a big pull request are not worth your time.',
+      steps: ['208 files, and most are noise.', 'Shift-click what you don’t need.', '10 files left. Start here.'],
+      more: [
+        'Click a file type to see only those files. Shift-click a type or a folder to hide it on every pull request.',
+        'Quick filters show only tests, docs, migrations or config. Filter by added, modified, deleted or renamed too.',
+      ],
     },
     {
-      id: 'comments',
-      icon: 'messages-square',
-      title: 'Comments where the code is',
-      text: 'GitHub threads show under their lines. Jump from any comment to its line.',
+      id: 'push',
+      film: 'push',
+      field: 'purple',
+      title: 'Read only what changed',
+      lead: 'A new push should not send you back to the start.',
+      more: ['PR Sift remembers every file you read. When a push lands, only the files that changed come back.'],
     },
     {
-      id: 'views',
-      icon: 'columns-2',
-      title: 'Read it your way',
-      text: 'Unified or split, for every file or just one. Copy the name, path, diff or added lines.',
+      id: 'merge',
+      film: 'merge',
+      field: 'green',
+      title: 'Merge without AI co-authors',
+      lead: 'Your history credits the people who did the work.',
+      more: [
+        'Claude, ChatGPT, Gemini, Copilot and other AI tools start unchecked when you squash and merge.',
+        'Merge from the review, or with Merge without AI next to GitHub’s own button. If it is blocked, the reason shows at the top.',
+      ],
     },
     {
-      id: 'settings',
-      icon: 'sliders-horizontal',
-      title: 'Settings where you need them',
-      text: 'A side sheet inside the review. Every change applies right away.',
+      id: 'ai',
+      film: 'note',
+      field: 'coral',
+      title: 'Leave a note on the line',
+      lead: 'Keep your questions beside the code, away from GitHub.',
+      steps: ['A question about some lines?', 'Drag over them and write it.', 'Only you see it, until you post it.'],
+      more: ['Copy every open note as one prompt for your AI, with the file, lines and code.'],
     },
   ],
+  themes: {
+    title: 'Make it yours',
+    lead: 'Five themes and seven sets of code colors, in light and dark.',
+    looks: [
+      ['prsift', 'PR Sift'],
+      ['github', 'GitHub'],
+      ['minimal', 'Minimal'],
+      ['soft', 'Soft'],
+      ['mono', 'Mono'],
+    ],
+  },
+  small: {
+    title: 'And the small things',
+    items: [
+      ['Pictures, before and after', 'Both versions side by side, with their size.'],
+      ['Comments in the code', 'GitHub’s threads show under their lines.'],
+      ['Unified or split', 'For every file, or for just one.'],
+      ['Find in page', 'Ctrl+F or Cmd+F reaches every file.'],
+      ['Saved filters', 'Keep the types and folders you picked, by name.'],
+      ['Works on a slow connection', 'What fails to load is asked for again.'],
+    ],
+  },
   mcp: {
     title: 'Ask your AI about the review you have open',
     lead: 'Connect the assistant you already use. It reads the same files you see, and what it does shows up in the review right away.',
-    chat: [
-      {
-        ask: 'What is in this pull request?',
-        answer: '1,893 files. In 1,776 of them only an import path moved. That leaves 117 to read.',
-      },
-      { ask: 'Mark the ones where only the path changed as viewed.', answer: 'Done, 1,776 files. Undo puts them back.' },
-      {
-        ask: 'What should I watch out for in the rest?',
-        answer: 'A permission check was removed in Kernel.php, line 11, and one migration drops a column.',
-      },
-    ],
-    review: {
-      title: 'Move models to the domain layer',
-      viewed: 1776,
-      total: 1893,
-      reason: 'only import paths changed',
-      files: [
-        { path: 'app/Http/Kernel.php', add: 1, del: 1, tag: 'Check removed', tone: 'del' },
-        { path: 'database/migrations/drop_legacy_total.php', add: 12, del: 0, tag: 'Drops a column', tone: 'attention' },
-        { path: 'app/Billing/Invoice.php', add: 84, del: 31, tag: '1 note', tone: 'muted' },
-        { path: 'app/Billing/Tax.php', add: 40, del: 12 },
-        { path: 'resources/js/invoice.ts', add: 27, del: 9 },
-        { path: 'config/services.php', add: 6, del: 2 },
-      ],
-      diff: {
-        file: 'app/Http/Kernel.php',
-        removed: "$this->authorize('manage', $order);",
-        added: '// checked in the domain layer',
-        line: 11,
-      },
-    },
     points: [
-      ['chart-no-axes-column', 'Ask about the changes', 'Numbers, the most changed files, or any line you search for.'],
-      ['check-check', 'Clear the noise in one go', 'Describe a kind of change and every match is marked viewed.'],
-      ['eye', 'Know where to look', 'Removed checks, migrations, possible secrets and missing tests, with the line.'],
-      ['notebook-pen', 'Bring your notes along', 'It reads the private notes you wrote, and adds new ones when you ask.'],
-      ['git-merge', 'Merge without AI', 'Ask, and the merge window opens with AI co-authors left out. You press Merge.'],
-      ['shield-check', 'You stay in charge', 'Off until you turn it on. It can never comment, approve or merge.'],
+      ['Ask about the changes', 'Numbers, the most changed files, or any line you search for.'],
+      ['Clear the noise in one go', 'Describe a kind of change and every match is marked viewed.'],
+      ['Know where to look', 'Removed checks, migrations, possible secrets and missing tests, with the line.'],
+      ['Bring your notes along', 'It reads the private notes you wrote, and adds new ones when you ask.'],
+      ['Merge without AI', 'Ask, and the merge window opens with AI co-authors left out. You press Merge.'],
+      ['You stay in charge', 'Off until you turn it on. It can never comment, approve or merge.'],
     ],
     setup: 'First turn on Settings › AI › Connect an assistant.',
   },
@@ -238,7 +162,7 @@ export const guides = [
     short: 'Merge without AI co-authors',
     title: 'Squash and merge without Claude, ChatGPT or Copilot as co-authors',
     description: 'Keep AI tools out of the Co-authored-by lines of your merge commits, and keep the people who did the work.',
-    video: 'merge',
+    film: 'merge',
     sections: [
       [
         'bot',
@@ -275,7 +199,7 @@ export const guides = [
     title: 'How to review an AI-written pull request',
     description:
       'A short order of work for code an AI wrote: cut the noise, read the risky files first, note your doubts, and check only what the fixes changed.',
-    video: 'notes',
+    film: 'note',
     sections: [
       [
         'eye-off',
@@ -353,7 +277,7 @@ export const guides = [
     short: 'Review a large pull request',
     title: 'How to review a large pull request on GitHub',
     description: 'Hide the noise, review in passes, and track what you have read.',
-    video: 'tour',
+    film: 'hide',
     sections: [
       ['file-text', 'Read the description first', 'Decide what changes and where the risk is. A few files usually carry the decision.'],
       [
@@ -376,7 +300,7 @@ export const guides = [
     short: 'Hide lock and generated files',
     title: 'Hide lock files and generated files in a GitHub pull request',
     description: 'Keep lock files, minified files and generated code out of every review.',
-    video: 'filters',
+    film: 'hide',
     sections: [
       ['package', 'Why hide them', 'Nobody reads them, and they hold your viewed progress back.'],
       [
@@ -399,7 +323,7 @@ export const guides = [
     short: 'Filter by type and change',
     title: 'Filter pull request files by extension and change type',
     description: 'Show only new PHP files, deleted tests or renamed files by combining filters.',
-    video: 'filters',
+    film: 'filter',
     sections: [
       ['layers', 'Two groups', 'Types (.php, .vue, .test.ts) and changes (added, modified, deleted, renamed, with notes).'],
       ['funnel', 'Combine them', 'Inside a group chips add up. Across groups they narrow: .php and added shows new PHP files.'],
@@ -413,7 +337,7 @@ export const guides = [
     short: 'Send notes to AI',
     title: 'Send code review notes to Claude Code, Codex, Cursor or ChatGPT',
     description: 'Turn private notes into one prompt with the code attached.',
-    video: 'claude',
+    film: 'copy',
     sections: [
       ['notebook-pen', 'Write notes', 'Drag from the + next to a line to cover several lines, then write your question.'],
       ['message-square-text', 'Open Notes', 'Every open note, by file. Resolved notes stay out of the prompt.'],
@@ -444,6 +368,17 @@ export const brand = {
   colors: [
     ['Black', '#000000'],
     ['White', '#ffffff'],
-    ['Gray', '#57606a'],
+    ['Panel', '#f3f3f3'],
+    ['Dark panel', '#1a1a1a'],
+  ],
+  // The colour behind a window. Light and dark, the same names as the tokens in style.css.
+  fields: [
+    ['Pink', '#ffb3d9', '#7d315b'],
+    ['Yellow', '#ffd04a', '#755a10'],
+    ['Purple', '#7c4ddb', '#4b2d8f'],
+    ['Green', '#a6f0b5', '#205a37'],
+    ['Coral', '#ff9f8c', '#863f32'],
+    ['Blue', '#9cc8ff', '#245089'],
+    ['Sand', '#e9e6db', '#2e2e2e'],
   ],
 }

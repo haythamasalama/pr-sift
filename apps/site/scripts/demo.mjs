@@ -154,7 +154,7 @@ const NOTES = [
 
 const SEED = {
   token: 'demo',
-  settings: { autoOpen: true },
+  settings: { autoOpen: true, themeStyle: 'prsift' },
   autoOpenTipDismissed: true,
   mcpTipShown: true,
   seenNew: ['auto-open', 'co-authors', 'saved-filters', 'updates'],
@@ -244,6 +244,13 @@ function chromeShim({ seed, api, version, installUrl }) {
     store = next
     if (Object.keys(changes).length) emit(changes)
   }
+  // The light and dark button of the site around the demo.
+  addEventListener('storage', (event) => {
+    if (event.key !== 'theme' && event.key !== null) return
+    const picked = event.newValue === 'light' || event.newValue === 'dark' ? event.newValue : null
+    document.documentElement.dataset.colorMode = picked ?? 'auto'
+    write({ ...store, settings: { ...store.settings, theme: picked ?? 'system' } })
+  })
   const ago = (hours) => new Date(Date.now() - hours * 3600_000).toISOString()
   const dated = (items, field) => items.map(({ hoursAgo, ...item }) => ({ ...item, [field]: ago(hoursAgo) }))
   const local = {
