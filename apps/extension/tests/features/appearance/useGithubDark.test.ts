@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
-import { githubIsDark, isDarkColor } from '../../../src/features/appearance/useGithubDark'
+import { mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import { useAppearance } from '../../../src/features/appearance/useAppearance'
+import { githubIsDark, isDarkColor, useGithubDark } from '../../../src/features/appearance/useGithubDark'
 
 describe('githubIsDark', () => {
   it('uses the mode GitHub sets on the page', () => {
@@ -26,5 +28,22 @@ describe('isDarkColor', () => {
   it('gives no answer for a transparent or unknown colour', () => {
     expect(isDarkColor('rgba(0, 0, 0, 0)')).toBeNull()
     expect(isDarkColor('transparent')).toBeNull()
+  })
+})
+
+describe('useGithubDark', () => {
+  afterEach(() => document.body.removeAttribute('style'))
+
+  it('looks at the page again when the device turns light or dark', () => {
+    const { systemDark } = useAppearance()
+    systemDark.value = true
+    document.body.style.backgroundColor = 'rgb(13, 17, 23)'
+    const { vm } = mount({ setup: () => ({ dark: useGithubDark() }), template: '<i />' })
+    expect(vm.dark).toBe(true)
+
+    // GitHub's own colours change with the device by a media query, so only the background differs.
+    document.body.style.backgroundColor = 'rgb(255, 255, 255)'
+    systemDark.value = false
+    expect(vm.dark).toBe(false)
   })
 })
