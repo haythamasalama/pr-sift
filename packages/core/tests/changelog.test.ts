@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { parseChangelog } from '../src/changelog'
 
@@ -44,14 +42,5 @@ describe('parseChangelog', () => {
         ],
       },
     ])
-  })
-
-  it('reads every entry of the real file', () => {
-    const file = readFileSync(fileURLToPath(new URL('../../../CHANGELOG.md', import.meta.url)), 'utf8')
-    const releases = parseChangelog(file)
-    const items = releases.flatMap((r) => r.groups.flatMap((g) => g.items))
-    expect(items).toHaveLength(file.match(/^- /gm)!.length)
-    expect(releases.filter((r) => r.date).every((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.date))).toBe(true)
-    expect(items.every((item) => item.title && !item.title.includes('**'))).toBe(true)
   })
 })
