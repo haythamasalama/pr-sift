@@ -3,6 +3,21 @@
 // room; fewer are a fix or two and take one row.
 export const RELEASES = [
   {
+    version: '1.11.0',
+    title: 'Always one press away',
+    text: 'A clear start, your AI in every review, and a filter for your language.',
+    film: 'filter',
+    field: 'yellow',
+    items: [
+      ['plug', 'Ask your AI', 'MCP in the top bar opens the page that connects it.'],
+      ['panel-top', 'What’s new', 'Press the PR Sift icon in your browser: it is above the settings.'],
+      ['hand', 'A welcome', 'Six short steps with films. It opens once, and waits in About.'],
+      ['braces', 'Filters for your language', 'One-click examples for JavaScript, Python, PHP, Go and Java.'],
+      ['settings-2', 'Tidier settings', 'Five groups down the side, with nothing repeated.'],
+      ['palette', 'Our own look', 'PR Sift’s theme is the default now. One you picked stays.'],
+    ],
+  },
+  {
     version: '1.10.1',
     title: 'Calmer boxes in the tree',
     items: [['', 'Viewed boxes', 'Smaller and grey, so file names stand out and not the boxes.']],
@@ -202,6 +217,28 @@ export const RELEASES = [
 // and give the hero of the home page its three best scenes.
 export const STORIES = [
   {
+    version: '1.11.0',
+    title: 'Always one press away',
+    lead: 'Your AI in every review, and a filter for your language.',
+    scenes: [
+      {
+        film: 'ai',
+        field: 'blue',
+        assistants: true,
+        title: 'Your AI, in the review',
+        text: 'MCP is now a button in the top bar. Connect your AI once, then ask what changed or let it mark the easy files. One press undoes it. In beta, and off until you turn it on.',
+        where: 'MCP in the top bar › Connect your AI',
+      },
+      {
+        film: 'filter',
+        field: 'yellow',
+        title: 'Filters for your language',
+        text: 'JavaScript, Python, PHP, Go and Java are ready to add with one press. Yours becomes a button in the review.',
+        where: 'Settings › Filters',
+      },
+    ],
+  },
+  {
     version: '1.10.0',
     title: 'All your pull requests in one list',
     lead: 'PR Sift now opens on GitHub’s pull requests pages too.',
@@ -237,27 +274,13 @@ export const STORIES = [
       },
     ],
   },
-  {
-    version: '1.8.0',
-    title: 'Talk to your AI about the review',
-    scenes: [
-      {
-        film: 'ai',
-        field: 'blue',
-        assistants: true,
-        title: 'Your AI, in the review',
-        text: 'Connect it once, then ask what changed or let it mark the easy files. One press undoes it. In beta, and off until you turn it on.',
-        where: 'Settings › AI › Connect an assistant',
-      },
-    ],
-  },
 ]
 
 // The What's new section of the home page: a window that goes through three scenes, and three older versions with a still.
 export const HIGHLIGHTS = [
+  { film: 'ai', field: 'blue', title: 'Your AI, in the review', text: 'MCP in the top bar connects it.' },
+  { film: 'filter', field: 'sand', title: 'Filters for your language', text: 'JavaScript, Python, PHP, Go and Java, in one press.' },
   { film: 'pulls', field: 'green', url: 'pulls', title: 'One list for every pull request', text: 'What waits for you comes first.' },
-  { film: 'img', field: 'sand', title: 'Pictures, before and after', text: 'Both versions, side by side.' },
-  { film: 'ai', field: 'blue', title: 'Your AI, in the review', text: 'Ask it about the pull request you have open.' },
 ]
 export const EARLIER = [
   { version: '1.7.0', still: 'state', field: 'yellow' },
