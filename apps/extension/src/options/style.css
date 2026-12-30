@@ -1,1 +1,6 @@
 @import '../content/style.css';
+
+/* A section picked at the side stops under the bar. */
+html {
+  scroll-padding-top: 72px;
+}

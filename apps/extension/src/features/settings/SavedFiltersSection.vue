@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef, type Ref } from 'vue'
-import { Plus, Trash2 } from '@lucide/vue'
+import { computed, nextTick, shallowRef, useTemplateRef, type Ref } from 'vue'
+import { ChevronRight, Plus, Trash2, TriangleAlert } from '@lucide/vue'
 import { cleanSavedFilters, matcher, missingExamples, splitLines, type SavedFilter } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
 import { FieldLabel } from '@/components/ui/field'
@@ -9,7 +9,6 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import type { Preset, PrFile } from '../../lib/types'
 import SettingsGroup from './SettingsGroup.vue'
-import { useNewMarks } from './useNewMarks'
 import { useDraft } from './useDraft'
 
 interface FilterDraft {
@@ -39,23 +38,28 @@ const toFilter = (draft: FilterDraft): SavedFilter => ({
   includeHidden: draft.includeHidden,
 })
 
-const { isNew, markSeen } = useNewMarks()
-
 let current: Ref<FilterDraft[]> | undefined
 
 // Rows keep their keys when a stored value replaces the draft, so the field being typed in is not rebuilt and keeps focus.
 const { draft, schedule, flush, save } = useDraft({
   source: () => model.value,
-  commit: (value) => {
-    model.value = value
-    void markSeen('saved-filters')
-  },
+  commit: (value) => (model.value = value),
   toDraft: (filters) => filters.map((filter, i) => ({ ...toDraft(filter), key: current?.value[i]?.key ?? nextKey++ })),
   fromDraft: (drafts) => cleanSavedFilters(drafts.map(toFilter)),
 })
 current = draft
 
-const examples = computed(() => missingExamples(draft.value))
+const EXAMPLE_GROUPS = [
+  { id: 'part', label: 'By part' },
+  { id: 'language', label: 'By language' },
+] as const
+
+const examples = computed(() => {
+  const missing = missingExamples(draft.value)
+  return EXAMPLE_GROUPS.map((group) => ({ ...group, filters: missing.filter((example) => example.group === group.id) })).filter(
+    (group) => group.filters.length,
+  )
+})
 const root = useTemplateRef<InstanceType<typeof SettingsGroup>>('root')
 
 const problems = computed(() => {
@@ -77,9 +81,14 @@ function matches(filter: FilterDraft): string {
   return `Matches ${count} file${count === 1 ? '' : 's'} in this pull request`
 }
 
+/** The one being edited. The rest are one line each, so the whole list is in view. */
+const editing = shallowRef<number>()
+const toggle = (filter: FilterDraft) => (editing.value = editing.value === filter.key ? undefined : filter.key)
+
 async function add() {
   const filter = blank()
   draft.value.push(filter)
+  editing.value = filter.key
   await nextTick()
   const section = root.value?.$el as HTMLElement | undefined
   section?.querySelector<HTMLInputElement>(`[data-filter="${filter.key}"] input`)?.focus()
@@ -106,70 +115,97 @@ function setIncludeHidden(filter: FilterDraft, value: boolean) {
     id="filters"
     ref="root"
     title="Saved filters"
-    :is-new="isNew('saved-filters')"
     description="Buttons in the review’s top bar. One click lists only their files."
   >
-    <div v-for="(filter, index) in draft" :key="filter.key" :data-filter="filter.key" class="flex flex-col gap-2 rounded-md border p-2.5">
-      <div class="flex items-center gap-2">
-        <Input
-          v-model="filter.name"
-          :aria-label="`Name of filter ${index + 1}`"
-          placeholder="Name, such as Backend"
-          class="h-7 flex-1 font-medium"
-          @input="schedule"
-          @blur="flush"
-        />
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          :aria-label="`Delete ${filter.name.trim() || `filter ${index + 1}`}`"
-          title="Delete filter"
-          @click="remove(index)"
-        >
-          <Trash2 />
-        </Button>
-      </div>
-      <Textarea
-        v-model="filter.patterns"
-        :aria-label="`Paths for ${filter.name.trim() || `filter ${index + 1}`}`"
-        rows="3"
-        spellcheck="false"
-        placeholder="src/**"
-        class="min-h-16 font-mono text-xs md:text-xs"
-        @input="schedule"
-        @blur="flush"
-      />
-      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-        <p class="text-xs text-muted-foreground">{{ problems[index] || matches(filter) }}</p>
-        <div class="flex items-center gap-2">
-          <Switch
-            :id="`saved-filter-hidden-${filter.key}`"
-            size="sm"
-            :model-value="filter.includeHidden"
-            @update:model-value="(value) => setIncludeHidden(filter, value)"
+    <ul v-if="draft.length" class="flex flex-col divide-y overflow-hidden rounded-lg border">
+      <li v-for="(filter, index) in draft" :key="filter.key" :data-filter="filter.key">
+        <div class="relative flex h-10 items-center gap-2.5 pr-1.5 pl-3 text-[13px] hover:bg-muted">
+          <button
+            type="button"
+            class="absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+            :aria-label="`Edit ${filter.name.trim() || `filter ${index + 1}`}`"
+            :aria-expanded="editing === filter.key"
+            @click="toggle(filter)"
           />
-          <FieldLabel :for="`saved-filter-hidden-${filter.key}`" class="text-xs font-normal">Include hidden files</FieldLabel>
+          <ChevronRight
+            class="size-3.5 shrink-0 text-muted-foreground transition-transform"
+            :class="editing === filter.key ? 'rotate-90' : ''"
+          />
+          <span class="max-w-[60%] shrink-0 truncate font-medium">{{ filter.name.trim() || 'New filter' }}</span>
+          <span class="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">{{
+            editing === filter.key ? '' : splitLines(filter.patterns).join('  ')
+          }}</span>
+          <TriangleAlert
+            v-if="problems[index] && editing !== filter.key"
+            class="size-3.5 shrink-0 text-attention"
+            :aria-label="problems[index]"
+          />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            class="relative shrink-0 text-muted-foreground hover:bg-foreground/10"
+            :aria-label="`Delete ${filter.name.trim() || `filter ${index + 1}`}`"
+            title="Delete filter"
+            @click="remove(index)"
+          >
+            <Trash2 class="size-3.5" />
+          </Button>
         </div>
-      </div>
-    </div>
+        <div v-if="editing === filter.key" class="flex flex-col gap-2 px-3 pt-1 pb-3">
+          <Input
+            v-model="filter.name"
+            :aria-label="`Name of filter ${index + 1}`"
+            placeholder="Name, such as Backend"
+            class="h-8 text-[13px] md:text-[13px]"
+            @input="schedule"
+            @blur="flush"
+          />
+          <Textarea
+            v-model="filter.patterns"
+            :aria-label="`Paths for ${filter.name.trim() || `filter ${index + 1}`}`"
+            rows="3"
+            spellcheck="false"
+            placeholder="src/**"
+            class="min-h-16 font-mono text-xs md:text-xs"
+            @input="schedule"
+            @blur="flush"
+          />
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+            <p class="text-xs text-muted-foreground">{{ problems[index] || matches(filter) }}</p>
+            <div class="flex items-center gap-2">
+              <Switch
+                :id="`saved-filter-hidden-${filter.key}`"
+                size="sm"
+                :model-value="filter.includeHidden"
+                @update:model-value="(value) => setIncludeHidden(filter, value)"
+              />
+              <FieldLabel :for="`saved-filter-hidden-${filter.key}`" class="text-xs font-normal">Include hidden files</FieldLabel>
+            </div>
+          </div>
+        </div>
+      </li>
+    </ul>
     <div class="flex flex-col items-start gap-2.5">
       <p v-if="!draft.length" class="text-xs text-muted-foreground">
         No saved filters yet. Start from an example, or press Save view in the review.
       </p>
       <Button variant="outline" size="sm" @click="add"><Plus /> Add filter</Button>
-      <div v-if="examples.length" class="flex flex-wrap items-center gap-1">
-        <span class="mr-1 text-xs text-muted-foreground">Examples:</span>
-        <Button
-          v-for="example in examples"
-          :key="example.name"
-          variant="ghost"
-          size="xs"
-          :title="example.include.join('  ')"
-          :aria-label="`Add the ${example.name} example`"
-          @click="addExample(example)"
-        >
-          <Plus /> {{ example.name }}
-        </Button>
+      <div v-for="group in examples" :key="group.id" class="flex items-start">
+        <span class="w-19 shrink-0 text-xs leading-6 text-muted-foreground">{{ group.label }}</span>
+        <div class="flex flex-wrap gap-y-1">
+          <Button
+            v-for="example in group.filters"
+            :key="example.name"
+            variant="ghost"
+            size="xs"
+            class="px-1.5"
+            :title="example.include.join('  ')"
+            :aria-label="`Add the ${example.name} example`"
+            @click="addExample(example)"
+          >
+            <Plus /> {{ example.name }}
+          </Button>
+        </div>
       </div>
     </div>
   </SettingsGroup>

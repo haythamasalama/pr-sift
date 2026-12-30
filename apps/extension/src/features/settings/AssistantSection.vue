@@ -1,25 +1,22 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
-import { Check, Copy, Sparkles } from '@lucide/vue'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { LINK_COUNT, LINK_KEY } from '../../lib/assistantLink'
 import { onStorageKey, storageGet, storageRemove } from '../../lib/extension'
 import { getSettings } from '../../lib/settings'
 import { MCP_CLIENTS, type McpClient } from '../assistant/mcpClients'
+import CopyLine from './CopyLine.vue'
 import SettingsRow from './SettingsRow.vue'
 import SettingsSection from './SettingsSection.vue'
 
-const { framed = false } = defineProps<{ framed?: boolean }>()
+const { page = false } = defineProps<{ page?: boolean }>()
 const enabled = defineModel<boolean>({ required: true })
 
 const client = shallowRef<McpClient>(MCP_CLIENTS[0]!)
 const links = shallowRef(0)
-const copied = shallowRef(false)
 let stop = () => {}
-let timer: ReturnType<typeof setTimeout> | undefined
 
 onMounted(async () => {
   stop = onStorageKey<number>(LINK_COUNT, (n) => (links.value = n ?? 0))
@@ -28,10 +25,7 @@ onMounted(async () => {
   const { assistant } = await getSettings()
   choose(assistant)
 })
-onBeforeUnmount(() => {
-  stop()
-  clearTimeout(timer)
-})
+onBeforeUnmount(() => stop())
 
 function toggle(on: boolean) {
   // Off also forgets the server it trusted, so turning it on again pairs from the start.
@@ -41,27 +35,18 @@ function toggle(on: boolean) {
 
 function choose(id: string) {
   client.value = MCP_CLIENTS.find((c) => c.id === id) ?? client.value
-  copied.value = false
 }
 
-async function copy() {
-  await navigator.clipboard.writeText(client.value.setup)
-  copied.value = true
-  clearTimeout(timer)
-  timer = setTimeout(() => (copied.value = false), 2000)
-}
+const QUESTIONS = [
+  'What changed here, and which files changed most?',
+  'Which file should I read first?',
+  'Mark every file where only an import path changed as viewed.',
+]
 </script>
 
 <template>
-  <SettingsSection
-    id="ai"
-    :framed="framed"
-    :headless="!framed"
-    title="AI"
-    description="Ask an assistant about the pull request you are reviewing."
-  >
-    <template #icon><Sparkles class="size-6" /></template>
-    <SettingsRow control-id="settings-assistant-access" label="Connect an assistant">
+  <SettingsSection id="ai" :page="page" title="MCP" description="Claude, Codex, Cursor and others can read the pull request you have open.">
+    <SettingsRow control-id="settings-assistant-access" label="Connect your AI">
       <template #description>
         The code you ask about goes to that assistant. It can tick files, add private notes and open the merge window, and can never
         comment, approve or merge.
@@ -69,7 +54,7 @@ async function copy() {
       <Switch id="settings-assistant-access" :model-value="enabled" @update:model-value="toggle" />
     </SettingsRow>
     <template v-if="enabled">
-      <SettingsRow label="Your assistant" :description="client.hint" stacked>
+      <SettingsRow label="1. Add it to your AI" :description="client.hint" stacked>
         <ToggleGroup
           type="single"
           variant="outline"
@@ -87,14 +72,7 @@ async function copy() {
             {{ c.label }}
           </ToggleGroupItem>
         </ToggleGroup>
-        <div class="mt-2 flex min-w-0 items-start gap-2 rounded-md border bg-muted/40 py-1 pr-1 pl-2.5">
-          <pre class="min-w-0 flex-1 py-1.5 font-mono text-xs leading-4 break-all whitespace-pre-wrap" data-mcp-setup>{{
-            client.setup
-          }}</pre>
-          <Button variant="ghost" size="icon-sm" :aria-label="copied ? 'Copied' : 'Copy the setup'" @click="copy">
-            <Check v-if="copied" class="text-success-fg" /><Copy v-else />
-          </Button>
-        </div>
+        <CopyLine mono class="mt-1" :text="client.setup" label="Copy the setup" data-mcp-setup />
       </SettingsRow>
       <SettingsRow
         label="Status"
@@ -106,5 +84,10 @@ async function copy() {
         </Badge>
       </SettingsRow>
     </template>
+    <SettingsRow :label="enabled ? '2. Ask it about the pull request' : 'What you can ask'" stacked>
+      <div class="flex flex-col gap-1.5">
+        <CopyLine v-for="question in QUESTIONS" :key="question" :text="question" label="Copy the question" data-mcp-question />
+      </div>
+    </SettingsRow>
   </SettingsSection>
 </template>

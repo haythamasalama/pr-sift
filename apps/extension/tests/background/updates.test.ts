@@ -1,5 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { NEWS } from '../../src/features/news/news'
 import { installChrome } from '../helpers/chrome'
 
 // The worker is a script with no exports, so TypeScript refuses a static import of it.
@@ -60,21 +61,84 @@ describe('background update handling', () => {
     expect(fake.chrome.runtime.reload).toHaveBeenCalledOnce()
   })
 
-  it('remembers a downloaded update until it is installed', async () => {
+  it('remembers a downloaded update until it is installed, and the version a person came from', async () => {
     worker.updateAvailable({ version: '1.2.0' })
     expect(fake.store.updateReady).toBe('1.2.0')
 
     worker.installed({ reason: 'update', previousVersion: '1.0.1' })
     await flushPromises()
     expect('updateReady' in fake.store).toBe(false)
-    expect(fake.store.updated).toEqual({ version: '1.1.0', previous: '1.0.1' })
+    expect(fake.store.newsFrom).toBe('1.0.1')
+    expect('start' in fake.store).toBe(false)
+
+    worker.installed({ reason: 'update', previousVersion: '1.1.0' })
+    await flushPromises()
+    expect(fake.store.newsFrom).toBe('1.0.1')
   })
 
-  it('does not announce an update when the version did not change or on a fresh install', async () => {
-    worker.installed({ reason: 'update', previousVersion: '1.1.0' })
+  it('remembers a new install, with nothing marked as new', async () => {
     worker.installed({ reason: 'install' })
     await flushPromises()
-    expect('updated' in fake.store).toBe(false)
+    expect(fake.store).toMatchObject({ newsFrom: '1.1.0', start: { fresh: true, opens: 0 } })
+  })
+
+  it('opens the welcome once, on the install and never on an update', async () => {
+    worker.installed({ reason: 'update', previousVersion: '1.0.1' })
+    await flushPromises()
+    expect(fake.chrome.tabs.create).not.toHaveBeenCalled()
+    worker.installed({ reason: 'install' })
+    expect(fake.chrome.tabs.create.mock.calls).toEqual([[{ url: 'chrome-extension://test-extension/dist/welcome.html' }]])
+  })
+
+  it('opens the welcome once for someone who comes from a version without it, behind the pull request that asks', async () => {
+    const tab = { id: 7, index: 2, windowId: 3, incognito: false }
+    const ask = (from: object) => worker.message({ type: 'welcome-due' }, { ...self, tab: from }, vi.fn())
+    ask(tab)
+    worker.installed({ reason: 'update', previousVersion: '1.10.1' })
+    await flushPromises()
+    expect(fake.store.newsShown).toEqual(NEWS.map(({ id }) => id))
+    ask({ ...tab, incognito: true })
+    await flushPromises()
+    expect(fake.chrome.tabs.create).not.toHaveBeenCalled()
+
+    ask(tab)
+    ask({ ...tab, id: 8 })
+    await flushPromises()
+    worker.installed({ reason: 'update', previousVersion: '1.11.0' })
+    await flushPromises()
+    ask(tab)
+    await flushPromises()
+    expect(fake.chrome.tabs.create.mock.calls).toEqual([
+      [{ url: 'chrome-extension://test-extension/dist/welcome.html#updated', active: false, windowId: 3, index: 3, openerTabId: 7 }],
+    ])
+  })
+
+  it('leaves the settings alone on an update, so only a theme someone chose stays and everyone else gets PR Sift’s own', async () => {
+    fake.store.settings = { codeSize: 13 }
+    worker.installed({ reason: 'update', previousVersion: '1.10.1' })
+    await flushPromises()
+    expect(fake.store.settings).toEqual({ codeSize: 13 })
+  })
+
+  it('opens the settings with a press on the toolbar icon', async () => {
+    fake.chrome.action.onClicked.addListener.mock.calls[0]![0]({ id: 5, url: 'https://github.com/o/r/pull/1' })
+    await flushPromises()
+    expect(fake.chrome.runtime.openOptionsPage).toHaveBeenCalledOnce()
+    expect(fake.chrome.tabs.sendMessage).not.toHaveBeenCalled()
+  })
+
+  it('opens its own pages when asked, and no other', () => {
+    worker.message({ type: 'page', page: 'whats-new' }, self, vi.fn())
+    worker.message({ type: 'page', page: '../evil' }, self, vi.fn())
+    expect(fake.chrome.tabs.create.mock.calls).toEqual([[{ url: 'chrome-extension://test-extension/dist/whats-new.html' }]])
+  })
+
+  it('shows PR Sift right away in the GitHub tabs that were open before the install', async () => {
+    fake.chrome.tabs.query.mockResolvedValueOnce([{ id: 7 }, {}])
+    worker.installed({ reason: 'install' })
+    await flushPromises()
+    expect(fake.chrome.tabs.query).toHaveBeenCalledWith({ url: 'https://github.com/*' })
+    expect(fake.chrome.scripting.executeScript.mock.calls).toEqual([[{ target: { tabId: 7 }, files: ['dist/content.js'] }]])
   })
 })
 

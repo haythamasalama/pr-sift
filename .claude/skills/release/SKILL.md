@@ -14,6 +14,9 @@ saved settings or notes a major (`2.0.0`).
 4. In `CHANGELOG.md`, rename `## Unreleased` to `## <version> - <YYYY-MM-DD>`. Each item starts with its area. The
    site's changelog page and the GitHub release notes are built from this file. Then add the version on top of
    `apps/site/scripts/releases.mjs`, with a film when it brings something to see: the site does not build without it.
+   The extension's own changelog is `apps/extension/src/features/news/releases.ts`: give the version an entry there too, in
+   a few plain words. A test fails without it. A version worth a look also gets a story in `stories.ts`.
+   If its clips changed, `CLIPS_AT` in `lib/clips.ts` must be a commit that is on GitHub and holds them.
 5. `pnpm release:notes <version>` prints the notes the release will get. It fails if the section is missing.
 6. `pnpm package` creates `apps/extension/pr-sift-<version>.zip`. Load the unpacked build and try a real pull request.
 7. Open a pull request titled `chore(release): v<version>`, merge it, then tag the merge commit `v<version>` and push the

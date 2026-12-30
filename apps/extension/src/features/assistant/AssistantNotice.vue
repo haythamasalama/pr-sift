@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ListFilter, Sparkles, Undo2, X } from '@lucide/vue'
+import { ListFilter, Undo2, X } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
+import McpMark from '../../components/McpMark.vue'
 import type { AssistantResult } from './useAssistant'
 
 const { result, showing = false } = defineProps<{ result: AssistantResult; showing?: boolean }>()
@@ -23,7 +24,7 @@ const canUndo = computed(() => result.kind === 'viewed' || result.kind === 'unvi
 
 <template>
   <div role="status" class="flex items-center gap-3 border-b bg-muted px-3 py-2 text-xs sm:px-4">
-    <Sparkles class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+    <McpMark class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
     <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 leading-5">
       <span class="font-semibold text-foreground tabular-nums">{{ title }}</span>
       <span v-if="detail" class="truncate text-muted-foreground">{{ detail }}</span>

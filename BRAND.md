@@ -19,7 +19,9 @@ Principles:
    as one flat field behind a window of the real interface.
 3. **Feels like GitHub, is not GitHub.** The extension uses GitHub's own colours so it sits naturally on github.com.
    The site is quieter and its own. Every listing says "Not affiliated with GitHub".
-4. **Private by default, in the design too.** No remote fonts, no CDNs, no analytics. Every font and icon is bundled.
+4. **Private by default, in the design too.** No remote fonts, no CDNs, no analytics. Every font and icon is bundled. The
+   one thing the extension reads from outside is the clips of its welcome and What's new pages, from this repository on
+   GitHub, with a bundled still of each.
 5. **Show, don't tell.** Films of the real extension on a demo pull request, not illustrations. The whole window, always.
 6. **Soft and quiet.** Large round corners, neutral greys, a lot of space and few words. One thing to press at a time.
 
@@ -50,6 +52,8 @@ A rounded square tile with a funnel drawn as one stroke.
 | Site header and footer (inline)                             | Tile in `ink`, funnel in `paper`   | Follows the theme: black in light, near white in dark |
 
 - The extension PNGs are rendered from `logo.svg` by `pnpm --filter @pr-sift/capture icons`. Edit the SVG, then run it.
+- `icon-new-16/32/48.png` is the toolbar icon while an update waits or brought something new: a dot in `#ffd04a` in the
+  corner that the funnel leaves empty. Never a word over the logo.
 - On the social cards the logo flips to a white tile with a black funnel, because the card is black.
 - Keep clear space of at least a quarter of the tile around it. Smallest size 16 px.
 - Don't recolour it, add a gradient, outline it, rotate it or put it on a busy picture.
@@ -92,12 +96,15 @@ The one flat colour behind a window. The dark ones are deeper versions of the sa
 
 - Flat colour only: no gradient, pattern, glow or second colour. Never on buttons, links, icons or text.
 - Two windows next to each other never share a colour.
+- The fields are for the website, posts and films. In the extension only a film stands on one: in the welcome, What's new and
+  the changelog. Settings, cards, pictures and the review are on white, black, `#f8f8f8` or `#1a1a1a`, and a grey one always
+  has a thin line around it.
 - The press kit lists Black `#000000`, White `#ffffff`, Panel `#f3f3f3`, Dark panel `#1a1a1a` and the fields.
 
 ### Extension
 
-The extension draws inside github.com. Its default **GitHub** theme uses GitHub's Primer colours, listed below. The
-other themes are in [Themes](#themes).
+The extension draws inside github.com. Its **GitHub** theme uses GitHub's Primer colours, listed below. PR Sift's
+own, the default, and the others are in [Themes](#themes).
 
 | Token                 | Light                 | Dark                                 |
 | :-------------------- | :-------------------- | :----------------------------------- |
@@ -145,13 +152,13 @@ Settings > Appearance picks a Mode (System, Light, Dark), a Theme and Code color
 tokens in `apps/extension/src/content/themes.css`; code colours live in `codethemes.css`. New UI uses the tokens,
 so it follows every theme.
 
-| Theme            | Look                                                                             | Radius                |
-| :--------------- | :------------------------------------------------------------------------------- | :-------------------- |
-| GitHub (default) | Primer colours and GitHub blue, the system font                                  | 6 px                  |
-| PR Sift          | The site's look: black and white, IBM Plex Sans and Mono, neutral greys, no blue | 4 px on every element |
-| Minimal          | Neutral greys                                                                    | 10 px                 |
-| Soft             | Warm greys                                                                       | 16 px                 |
-| Mono             | Square corners and a monospace font                                              | 0                     |
+| Theme             | Look                                                                             | Radius                |
+| :---------------- | :------------------------------------------------------------------------------- | :-------------------- |
+| PR Sift (default) | The site's look: black and white, IBM Plex Sans and Mono, neutral greys, no blue | 4 px on every element |
+| GitHub            | Primer colours and GitHub blue, the system font                                  | 6 px                  |
+| Minimal           | Neutral greys                                                                    | 10 px                 |
+| Soft              | Warm greys                                                                       | 16 px                 |
+| Mono              | Square corners and a monospace font                                              | 0                     |
 
 PR Sift theme values: lines and inputs `#e5e5e5` / `#262626`, surfaces `#f5f5f5` / `#0a0a0a`, muted text
 `#525252` / `#a3a3a3`, emphasis is ink (`#000000` / `#f5f5f5`). Its radius steps are flat: `--radius: 4px` and
@@ -161,13 +168,21 @@ PR Sift theme values: lines and inputs `#e5e5e5` / `#262626`, surfaces `#f5f5f5`
 
 One colour per meaning, the same in every theme:
 
-| Meaning   | Token         | Where                                                                  |
-| :-------- | :------------ | :--------------------------------------------------------------------- |
-| New       | `dot`         | The dot on a new setting or feature (green in PR Sift, blue in GitHub) |
-| Needs you | `attention`   | Update ready (dot on the gear and launcher), Changed badge on a PR     |
-| Done      | `success-fg`  | The version badge right after an update                                |
-| Stopped   | `destructive` | Reload PR Sift, when the extension was reloaded under the page         |
-| State     | `foreground`  | The dot on a filter that is on                                         |
+| Meaning   | Token         | Where                                                                   |
+| :-------- | :------------ | :---------------------------------------------------------------------- |
+| New       | `attention`   | The dot beside what an update brought, in the top bar and on the button |
+| Needs you | `attention`   | Update ready (dot on the gear and the button), Changed badge on a PR    |
+| Stopped   | `destructive` | Reload PR Sift, when the extension was reloaded under the page          |
+| State     | `foreground`  | The dot on a filter that is on                                          |
+
+### The PR Sift button and the toolbar menu
+
+Both sit outside the review, on GitHub's page and in the browser, so they keep one look whatever theme is picked.
+
+- The button is a pill: the funnel without its tile, then **PR Sift**, near white on `#1b1b1a`. On GitHub's dark page it
+  turns over. The glow is a ring outside the pill. It plays three times and stops.
+- One line at most when the pointer rests on it. A dot in amber means there is something new.
+- The menu is soft cards on a quiet grey frame, 11 px corners, no lines between them. It follows the system's light or dark.
 
 ### Social cards
 

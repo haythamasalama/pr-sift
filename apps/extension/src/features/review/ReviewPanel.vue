@@ -31,6 +31,8 @@ import { useUpdateWatcher } from './useUpdateWatcher'
 import { useViewed } from './useViewed'
 import {
   buildTree,
+  folderToHide,
+  FOLDER_CHIP,
   folderChip,
   timeAgo,
   githubFileUrl,
@@ -50,7 +52,16 @@ import StatusBar from './StatusBar.vue'
 import { fileContextKey } from '../diff/fileContext'
 import { postReviewComment } from '../notes/review'
 import { DEFAULTS, getSettings, onSettingsChange, saveSetting, settingRef } from '../../lib/settings'
-import { prKey, type DiffMode, type MergeMethod, type PrFile, type PrRef, type ReviewEvent, type Settings } from '../../lib/types'
+import {
+  prKey,
+  type DiffMode,
+  type ExtChip,
+  type MergeMethod,
+  type PrFile,
+  type PrRef,
+  type ReviewEvent,
+  type Settings,
+} from '../../lib/types'
 import FileList from '../diff/FileList.vue'
 import FileTree from '../tree/FileTree.vue'
 import FilterBar from '../filters/FilterBar.vue'
@@ -61,18 +72,18 @@ import ReviewActions from './ReviewActions.vue'
 import SmartFiltersMenu from '../filters/SmartFiltersMenu.vue'
 import Toolbar from './Toolbar.vue'
 import SettingsSheet from '../settings/SettingsSheet.vue'
+import GetStarted from '../start/GetStarted.vue'
+import type { StepId } from '../start/startState'
+import { useReviewSteps } from '../start/useReviewSteps'
 import { settingsOpenerKey } from '../settings/useSettingsOpener'
 import { openOptions } from '../../lib/extension'
 import type { SettingsSectionId } from '../settings/sections'
-import UpdateNotice from '../updates/UpdateNotice.vue'
-import AutoOpenTip from './AutoOpenTip.vue'
 import NoticeBar from '../../components/NoticeBar.vue'
 import PushNotice, { type AfterRefresh, type IncomingPush } from './PushNotice.vue'
 import { freshnessKey, type Freshness } from './freshness'
 import { UPDATED_CHIP } from '../filters/useFileFilter'
 import { REVIEWS_URL } from '../../lib/updates'
 import AssistantNotice from '../assistant/AssistantNotice.vue'
-import McpTip from '../assistant/McpTip.vue'
 import { useAssistant } from '../assistant/useAssistant'
 import { coverPage } from '../../lib/coverPage'
 
@@ -334,6 +345,31 @@ async function goToThread(thread: Thread) {
 function onMerged(sha: string) {
   if (info.value) info.value = { ...info.value, state: 'merged' }
   announce(`Merged${info.value?.base ? ` into ${info.value.base}` : ''} as ${sha.slice(0, 7)}.`)
+}
+
+const isFolderChip = (chip: ExtChip) => chip.ext.startsWith(FOLDER_CHIP)
+useReviewSteps({
+  type: () => filter.chips.value.some((chip) => chip.state && !isFolderChip(chip)),
+  folder: () => filter.chips.value.some((chip) => chip.state === 'exclude' && isFolderChip(chip)),
+  note: () => notesStore.notes.value.length > 0,
+})
+
+/** A first step is tried on files, so the ones a filter or Hide viewed took away come back before it starts. */
+async function prepareStep(step: StepId): Promise<string | undefined> {
+  if (step === 'folder') {
+    if (compact.value) sidebarOpen.value = true
+    else if (collapsed.value) await showSidebar('tree')
+  }
+  const ready = () => {
+    if (step === 'folder') return filter.scopes.value.length === 0 && folderToHide(tree.value) !== undefined
+    return step === 'type' || filter.inScope.value.length > 0
+  }
+  // The mildest first. What is always hidden comes back last, and only until the page is loaded again.
+  if (!ready()) await filter.resetFilters({ keepHidden: true })
+  if (!ready()) filter.reviewMode.value = false
+  if (!ready()) await filter.resetFilters({ persist: false })
+  await nextTick()
+  return step === 'folder' ? folderToHide(tree.value) : undefined
 }
 
 const settingsOpen = shallowRef(false)
@@ -809,10 +845,6 @@ watch(
       GitHub is taking longer than usual to answer.
     </NoticeBar>
 
-    <UpdateNotice />
-    <AutoOpenTip v-if="status === 'ready'" :enabled="settings.autoOpen" />
-    <McpTip v-if="status === 'ready'" :connected="settings.assistantAccess" :auto-open="settings.autoOpen" />
-
     <ReviewSkeleton v-if="status === 'loading'" :compact="compact" :sidebar-width="sidebarWidth" />
 
     <LoadProblem
@@ -1001,6 +1033,8 @@ watch(
         </div>
       </main>
     </div>
+
+    <GetStarted v-if="status === 'ready'" :prepare="prepareStep" />
 
     <SettingsSheet v-model:open="settingsOpen" :section="settingsSection" :files="files" />
 

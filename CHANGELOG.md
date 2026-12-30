@@ -3,6 +3,41 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## Unreleased
+
+### Added
+
+- Review: **What's new** opens a page that shows the newest version in short clips and says where to find each thing. A
+  changelog beside it has every version in plain words. It is always in the review's top bar and above the
+  settings, marked while there is something new.
+- Review: After an update you can't miss what it brought. The PR Sift button says **New** and explains it in a small card,
+  once, and the top bar keeps it marked until you read it. An update that only fixes something stays silent.
+- Review: **MCP** in the top bar opens the page that connects your AI.
+- Review: A new user finds **Get started** in a corner of the first review: five things to try on their own pull request,
+  each one press away. A step brings back the files it needs, ticks itself once it is done, and leads to the next. The
+  list can be put away in the top bar.
+- Settings: One-click filter examples for JavaScript, Python, PHP, Go and Java.
+- Settings: A welcome opens once, right after PR Sift is installed. Six short steps, with clips of the real review, show
+  what it does and where to press. The last one lets you pick your look and leads to your pull requests or a sample one.
+  If you already use PR Sift, it opens once too: in a tab behind the first pull request page you open after this update, in
+  place of the card. **See the welcome again** in About opens it again.
+
+### Changed
+
+- Review: The PR Sift button has a new shape. It looks the same in every theme, and shows no text under the pointer.
+- Review: Resting the pointer on the PR Sift icon in the browser's toolbar shows its name only, without a second line.
+- Review: Smart filters has an icon of its own. The stars now always mean **What's new**.
+- Tree: The viewed boxes have the colour of the box on the file, only lighter. In PR Sift's own theme that is a soft black.
+- Appearance: PR Sift's own theme is the default now. If you picked a theme yourself, it stays.
+- Settings: The settings window in the review is narrower, so it covers less of the code.
+- Review: The PR Sift icon in the browser's toolbar shows a small dot when an update waits or brought something new, and no
+  longer the word NEW over the logo.
+- Review: PR Sift shows right after it is installed on the GitHub tabs that were already open.
+- Settings: A new look for the settings page, the same as the welcome and What's new. It shows one part at a time: General,
+  Appearance, Filters, MCP and About. Appearance keeps the sizes in a part of their own, above a sample that changes with
+  what you pick. Each saved filter is one line until you press it, and About keeps only what matters.
+- Settings: What the review itself lets you change, such as the diff view or the merge method, is no longer repeated.
+
 ## 1.10.1 - 2026-12-30
 
 ### Changed

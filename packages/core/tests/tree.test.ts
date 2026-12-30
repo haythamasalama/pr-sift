@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTree, collectFiles, compactTree } from '../src/tree'
+import { buildTree, collectFiles, compactTree, folderToHide } from '../src/tree'
 import { file } from '../src/testing'
 
 describe('buildTree', () => {
@@ -47,5 +47,24 @@ describe('compactTree', () => {
       ['Domain/Core', 'src/Domain/Core', 2],
       ['Http', 'src/Http', 1],
     ])
+  })
+})
+
+describe('folderToHide', () => {
+  const pick = (...names: string[]) => folderToHide(buildTree(names.map((name) => file(name))))
+
+  it('picks the largest folder of tests, docs and the like', () => {
+    expect(pick('src/a.ts', 'src/b.ts', 'src/c.ts', 'tests/a.ts', 'docs/a.md', 'docs/b.md')).toBe('docs')
+    expect(pick('app/a.php', 'app/tests/Unit/a.php', 'app/tests/Unit/b.php')).toBe('app/tests/Unit')
+  })
+
+  it('picks a folder that leaves most files when there is no such noise', () => {
+    expect(pick('src/a.ts', 'src/b.ts', 'src/c.ts', 'server/a.ts')).toBe('server')
+  })
+
+  it('never picks a folder that holds every file', () => {
+    expect(pick('tests/a.ts', 'tests/b.ts')).toBeUndefined()
+    expect(pick('a.ts')).toBeUndefined()
+    expect(pick('src/a/x.ts', 'src/b/x.ts', 'src/b/y.ts')).toBe('src/a')
   })
 })

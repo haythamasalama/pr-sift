@@ -178,6 +178,16 @@ describe('useFileFilter', () => {
     expect(chrome.store.settings).toMatchObject({ hiddenTypes: [] })
   })
 
+  it('can bring files back without touching what is always hidden', async () => {
+    const { filter } = setup([file('src/a.php'), file('src/b.ts'), file('docs/readme.md')])
+    await filter.toggleChip('.md', true)
+    await filter.toggleChip('.php')
+    filter.setScopes(['path:docs'])
+    expect(filter.inScope.value).toEqual([])
+    await filter.resetFilters({ keepHidden: true })
+    expect(names(filter.inScope.value)).toEqual(['src/a.php', 'src/b.ts'])
+  })
+
   it('filters by file name or by suffix when the query starts with a dot', () => {
     const { filter } = setup(files)
     filter.query.value = 'readme'

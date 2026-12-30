@@ -24,7 +24,7 @@ const line = computed(() => (guides ? '' : 'border-transparent'))
         </p>
         <div class="ml-2.5 border-l" :class="line" :style="level">
           <p class="flex h-6 min-w-0 items-center gap-1.5 rounded-md bg-accent px-1.5 font-medium text-accent-foreground">
-            <FileCode class="size-3.5 shrink-0 text-muted-foreground" /><span class="truncate">Invoice.php</span>
+            <FileCode class="size-3.5 shrink-0 text-muted-foreground" /><span class="truncate">Tax.php</span>
           </p>
         </div>
       </div>

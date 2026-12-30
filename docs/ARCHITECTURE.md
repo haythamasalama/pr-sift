@@ -24,6 +24,7 @@ updates) and `apps/extension/src/background` (network), so everything else can b
 | `attention`    | Places in a change worth a look, found by pattern                     |
 | `bridge`       | The messages the MCP server and the extension exchange                |
 | `changeKinds`  | Whether a file's whole change is import paths, whitespace, comments…  |
+| `changelog`    | Read `CHANGELOG.md` into versions, kinds, titles and text             |
 | `comments`     | Group GitHub review comments into threads; relative times             |
 | `diff`         | Parse GitHub patches into rows; build split rows; hash file content   |
 | `tree`         | Build the folder tree and collect files below a node                  |
@@ -49,11 +50,45 @@ updates) and `apps/extension/src/background` (network), so everything else can b
 - `features/diff/highlighter.ts` (highlight.js with every language) is built on its own as `dist/highlighter.js`. It is
   not part of the script that runs on every GitHub page: the first diff or quote that needs colours asks the service
   worker to inject it (`chrome.scripting`) into the extension's isolated world on that page.
-- `background/` is the service worker that talks to the GitHub API, reads cross-origin text and sets the toolbar
-  badge while an update is ready or was just installed.
-- `options/` is the settings page, a thin page around `features/settings/SettingsForm.vue`.
+- `background/` is the service worker that talks to the GitHub API, reads cross-origin text and puts a dot on
+  the toolbar icon while an update is ready or brought something new. On a new install it opens the welcome and adds PR Sift to the
+  GitHub tabs that are already open, because Chrome only does so for pages opened later. Nothing opens by itself after that.
+  `toolbar.ts` is a press on the toolbar icon, which has no menu: it always opens the settings.
+- `options/` is the settings page around `features/settings/SettingsForm.vue`, which the review shows too. The page adds its
+  own look (`settingsPage.css`) and keeps PR Sift's own colours whatever theme is picked. `welcome/` and `whats-new/` are
+  the same around `features/welcome` and `features/news/NewsPage.vue`. `vite.pages.config.ts` builds the three together.
+  They share `lib/ownPage.css`, `components/OwnPageTop.vue` and the clips, and the review asks the service worker to open them (`openPage` in `lib/extension.ts`).
 - `features/` holds one folder per feature. A feature owns its components, state (`use*.ts`) and tests:
-  `diff`, `tree`, `filters`, `notes`, `review`, `quick-merge`, `appearance`, `updates`, `settings`, `assistant`.
+  `diff`, `tree`, `filters`, `notes`, `review`, `quick-merge`, `appearance`, `updates`, `settings`, `assistant`,
+  `launcher`, `start`, `welcome`, `news`, `pulls`.
+- `features/launcher` is the PR Sift button on GitHub's page. Its colours are its own, in `launcher.css`, so a theme never
+  changes it. Only two things are said above it, each in a card: where to press after the install, and what an update brought.
+  It shows no text under the pointer.
+- `features/welcome` is what a new user sees right after the install: six steps (`steps.ts`), five with a clip whose lines
+  light up as it plays, and the last one with the themes to press. Back and Next stay in one bar at the bottom. A press saves
+  at once: the theme, the code colors, or a ready filter for a language. `lookSample.html` is the review's own markup, made by
+  `tools/capture/look-sample.mjs`; the live theme styles color it, so run that again when the review's look changes.
+- `media/clips`, at the top of the repository, holds the short films of the real review, one for light and one for dark. They
+  are not in the package: `lib/clips.ts` plays them from GitHub at one commit (`CLIPS_AT`), so an older version keeps the films
+  that match it. To change one, commit the file, then set `CLIPS_AT` to that commit. `CLIP_FIELD` has the colour each one
+  stands on, which is in the film too. `assets/stills` has one picture of each in the package, for when GitHub can't be
+  reached. `components/ClipStage.vue` plays them: only the one on screen, and none by itself for people who asked for less
+  motion.
+- `features/start` remembers whether PR Sift was ever opened, under the `start` key. Only a new install sets `fresh`. Until the
+  first press, a card beside the button says where to press or where to go (`guided`), with a picture from
+  `features/launcher/GuideArt.vue`. The first review then shows `GetStarted.vue` in a corner: the five steps of `steps.ts`. A step
+  points at the element marked `data-guide` with its id, or opens the settings that do it, and `useReviewSteps` ticks it when the
+  review sees it done. No step may leave a person stuck: `prepareStep` in `ReviewPanel.vue` first brings back the files that a
+  filter or Hide viewed took away, `folderToHide` in core picks a folder that never holds every file, a plain click on the marked
+  folder is enough, and a step with nothing to try it on says so and ticks itself. Put away, the list waits in the top bar (`StartButton.vue`) for the first few reviews.
+- `features/news` says what an update brought. Add an entry to `NEWS` in `news.ts` with the version that brings it, a name of
+  two or three words and where to try it, and a drawing in `NewsArt.vue`. The button, the top bar, the toolbar icon
+  and the What's new page read the same list, and `newsFrom` (the version a person started from) keeps it silent for a new
+  install. Its card comes up once (`newsShown`), and the mark stays until it is read (`newsSeen`). Leave fixes out.
+  Whoever comes from a version older than the welcome (`background/welcome.ts`) gets that once instead of the card: a tab behind
+  the first pull request page they look at (`welcomeDue`).
+  `NewsPage.vue` has two tabs. What's new (`stories.ts`) shows the versions with something to see, a clip for each part.
+  Changelog (`releases.ts`) has every version of `CHANGELOG.md` in a few words, and a test fails when one is missing.
 - `features/quick-merge` puts a "Merge without AI" button next to GitHub's own merge button on the Conversation page. It
   lives in a small shadow root of its own beside the merge box and is moved back when GitHub re-renders the box.
 - `features/pulls` is the pull request list on `github.com/<owner>/<repo>/pulls` and `github.com/pulls`. Nothing is asked of

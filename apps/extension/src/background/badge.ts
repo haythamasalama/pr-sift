@@ -1,33 +1,27 @@
-import type { UpdatedInfo } from '../lib/updates'
+import { NEWS_KEYS, newsFor, type NewsState } from '../features/news/news'
 
-export interface UpdateState {
+export interface BadgeState extends NewsState {
   updateReady?: string
-  updated?: UpdatedInfo
 }
 
-export interface Badge {
-  text: string
-  color: string
-  title: string
-}
+export const BADGE_KEYS = ['updateReady', ...NEWS_KEYS] as const
 
-export const BADGE_KEYS = ['updateReady', 'updated'] as const
+/** The icon beside the address bar has one sign, a dot: an update waits, or one brought something new. */
+export const isMarked = (state: BadgeState, version: string): boolean => Boolean(state.updateReady) || newsFor(state, version).length > 0
 
-// The toolbar badge is drawn by Chrome outside the page, so it takes GitHub's blue and green as plain colours.
-export function badgeFor({ updateReady, updated }: UpdateState): Badge | null {
-  if (updateReady) return { text: '↑', color: '#1f6feb', title: `PR Sift ${updateReady} is ready. Open settings to restart.` }
-  if (updated?.version) return { text: 'NEW', color: '#1f883d', title: `PR Sift was updated to ${updated.version}` }
-  return null
-}
+const SIZES = [16, 32, 48]
+const pictures = (name: string) => Object.fromEntries(SIZES.map((size) => [size, chrome.runtime.getURL(`icons/${name}-${size}.png`)]))
 
 export async function refreshBadge(): Promise<void> {
   try {
-    const state = (await chrome.storage.local.get([...BADGE_KEYS])) as UpdateState
-    const badge = badgeFor(state)
-    const title = badge?.title ?? chrome.runtime.getManifest().action?.default_title ?? 'PR Sift'
-    await chrome.action.setBadgeText({ text: badge?.text ?? '' })
-    if (badge) await chrome.action.setBadgeBackgroundColor({ color: badge.color })
-    await chrome.action.setTitle({ title })
+    const state = (await chrome.storage.local.get([...BADGE_KEYS])) as BadgeState
+    const { version, action } = chrome.runtime.getManifest()
+    // The dot is part of our own picture, because Chrome lays its badge over half of the logo.
+    await chrome.action.setIcon({ path: pictures(isMarked(state, version) ? 'icon-new' : 'icon') })
+    // Older versions wrote a badge and a title, and Chrome may have kept them. Chrome always writes the extension's name
+    // under the pointer, so a title of ours would be a second line below it.
+    await chrome.action.setBadgeText({ text: '' })
+    await chrome.action.setTitle({ title: action?.default_title ?? 'PR Sift' })
   } catch {
     return
   }

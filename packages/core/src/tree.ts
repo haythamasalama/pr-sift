@@ -43,3 +43,16 @@ export function compactTree(node: TreeNode): TreeNode {
   })
   return { ...node, dirs }
 }
+
+const NOISE = /^(tests?|__tests__|specs?|docs?|lang|locales?|translations?|snapshots?|__snapshots__|fixtures|dist|build|vendor|\.[\w-]+)$/i
+
+/** A folder a new user can hide to see the rest stay: tests, docs and the like first, and never one that holds every file. */
+export function folderToHide(tree: TreeNode): string | undefined {
+  const all = (node: TreeNode): TreeNode[] => node.dirs.flatMap((dir) => [dir, ...all(dir)])
+  const folders = all(compactTree(tree)).filter((dir) => dir.count < tree.count)
+  const noisy = folders.filter((dir) => dir.name.split('/').some((part) => NOISE.test(part)))
+  // The largest noise, or else the largest folder that leaves most files where they are.
+  const small = folders.filter((dir) => dir.count <= tree.count / 2)
+  const pick = [noisy, small, folders].find((list) => list.length) ?? []
+  return pick.reduce<TreeNode | undefined>((best, dir) => (!best || dir.count > best.count ? dir : best), undefined)?.path
+}

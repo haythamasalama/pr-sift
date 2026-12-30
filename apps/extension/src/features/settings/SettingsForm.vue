@@ -1,39 +1,33 @@
 <script setup lang="ts">
 import { computed, nextTick, type Component, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
-import { ChevronRight, CircleCheck, Eye, FolderTree, Monitor, Moon, Palette, RotateCcw, Sparkles, Sun } from '@lucide/vue'
+import { ChevronRight, CircleCheck, Monitor, Moon, RotateCcw, Sun } from '@lucide/vue'
 import { DEFAULT_REMOVED_CO_AUTHORS } from '@pr-sift/core'
 import { matcher } from '@pr-sift/core'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { FieldLabel } from '@/components/ui/field'
 import { Switch } from '@/components/ui/switch'
-import DiffSplitIcon from '@/components/DiffSplitIcon.vue'
-import DiffUnifiedIcon from '@/components/DiffUnifiedIcon.vue'
-import BrandIcon from '../../components/BrandIcon.vue'
 import GithubMark from '../../components/GithubMark.vue'
-import type { DiffMode, MergeMethod, PrFile, ThemeMode } from '../../lib/types'
-import { CODE_SIZES, UI_SCALES, useAppearance } from '../appearance/useAppearance'
-import SizeStepper from './SizeStepper.vue'
+import type { PrFile, ThemeMode } from '../../lib/types'
+import { useAppearance } from '../appearance/useAppearance'
 import { DEFAULTS } from '../../lib/settings'
 import AboutSection from './AboutSection.vue'
 import AssistantSection from './AssistantSection.vue'
 import BackupRow from './BackupRow.vue'
 import ConnectionRow from './ConnectionRow.vue'
+import LookPreview from './LookPreview.vue'
 import PatternList from './PatternList.vue'
 import SavedFiltersSection from './SavedFiltersSection.vue'
 import SettingsGroup from './SettingsGroup.vue'
 import SettingsRow from './SettingsRow.vue'
 import SettingsSection from './SettingsSection.vue'
-import AppearancePreview from './AppearancePreview.vue'
+import SizeRows from './SizeRows.vue'
 import CodeThemeSelect from './CodeThemeSelect.vue'
 import SegmentedControl from './SegmentedControl.vue'
 import ThemeSelect from './ThemeSelect.vue'
-import TreePreview from './TreePreview.vue'
-import { SHEET_TABS, TAB_OF, sectionElementId, type SettingsSectionId, type SettingsTab } from './sections'
+import { TAB_OF, sectionElementId, type SettingsSectionId, type SettingsTab } from './sections'
 import { useSettingsState } from './useSettingsState'
-import { useNewMarks } from './useNewMarks'
 
 const STATUSES = [
   { value: 'added', label: 'Added' },
@@ -48,31 +42,15 @@ const MODES: { value: ThemeMode; label: string; icon: Component }[] = [
   { value: 'dark', label: 'Dark', icon: Moon },
 ]
 
-const TREE_INDENTS = [0, 2, 4, 6, 8, 10, 12, 16, 20, 24]
-
-const DIFF_VIEWS: { value: DiffMode; label: string; hint: string; icon: Component }[] = [
-  { value: 'unified', label: 'Unified', hint: 'Removed and added lines in one column.', icon: DiffUnifiedIcon },
-  { value: 'split', label: 'Split', hint: 'Old on the left, new on the right. Small windows use Unified.', icon: DiffSplitIcon },
-]
-
-const MERGE_METHODS: { value: MergeMethod; label: string; hint: string }[] = [
-  { value: 'squash', label: 'Squash', hint: 'One commit on the base branch.' },
-  { value: 'merge', label: 'Merge commit', hint: 'Every commit, plus a merge commit.' },
-  { value: 'rebase', label: 'Rebase', hint: 'Every commit, without a merge commit.' },
-]
-
-const TAB_ICONS = { github: GithubMark, review: Eye, files: FolderTree, appearance: Palette, ai: Sparkles, about: BrandIcon }
-
-const hintOf = <T extends string>(options: { value: T; hint: string }[], value: T) => options.find((o) => o.value === value)?.hint ?? ''
-
 const { section, files, layout = 'tabs' } = defineProps<{ section?: SettingsSectionId; files?: PrFile[]; layout?: 'tabs' | 'page' }>()
-const tab = shallowRef<SettingsTab>(section ? TAB_OF[section] : SHEET_TABS[0]!.id)
-const shows = (id: SettingsTab) => layout === 'page' || tab.value === id
+const tab = defineModel<SettingsTab>('tab', { default: 'general' })
+if (section) tab.value = TAB_OF[section]
+const page = layout === 'page'
+const shows = (id: SettingsTab) => tab.value === id
 
 const { theme, setTheme, themeStyle, setThemeStyle, codeTheme, setCodeTheme, dark, uiScale, setUiScale, codeSize, setCodeSize } =
   useAppearance()
 const { settings, load, update, reset } = useSettingsState()
-const { isNew, markSeen } = useNewMarks()
 const root = useTemplateRef<HTMLElement>('root')
 const confirmReset = shallowRef(false)
 const notice = shallowRef('')
@@ -136,14 +114,9 @@ async function scrollToSection(id: SettingsSectionId) {
   await nextTick()
   const target = root.value?.querySelector<HTMLElement>(`#${sectionElementId(id)}`)
   if (!target) return
-  target.scrollIntoView({ block: 'start' })
+  // On the page a section starts right under the bar, so only what is further down in it is scrolled to.
+  if (!page || TAB_OF[id] !== id) target.scrollIntoView({ block: 'start' })
   target.querySelector<HTMLElement>('h2, h3')?.focus({ preventScroll: true })
-}
-
-function openTab(id: SettingsTab) {
-  if (tab.value === id) return
-  tab.value = id
-  void nextTick(() => root.value?.scrollIntoView({ block: 'start' }))
 }
 
 watch(
@@ -170,68 +143,31 @@ defineExpose({ scrollToSection })
 </script>
 
 <template>
-  <div ref="root" class="flex flex-col" :class="layout === 'page' ? 'gap-6' : 'gap-3'">
-    <nav
-      v-if="layout === 'tabs'"
-      aria-label="Settings"
-      role="tablist"
-      class="sticky top-0 z-10 -mx-4 -mb-2 flex gap-5 overflow-x-auto border-b bg-background px-4"
-    >
-      <button
-        v-for="t in SHEET_TABS"
-        :key="t.id"
-        type="button"
-        role="tab"
-        :aria-selected="tab === t.id"
-        class="-mb-px flex items-center gap-1.5 border-b-2 py-2.5 text-sm whitespace-nowrap outline-none focus-visible:text-foreground [&_svg]:size-4 [&_svg]:shrink-0"
-        :class="
-          tab === t.id ? 'border-foreground font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
-        "
-        @click="openTab(t.id)"
-      >
-        <component :is="TAB_ICONS[t.id]" />{{ t.label }}<Badge v-if="t.beta" variant="outline" class="h-4 px-1.5 text-[10px]">Beta</Badge>
-      </button>
-    </nav>
-
-    <AboutSection v-show="shows('about')" :framed="layout === 'page'" />
-
+  <div ref="root" class="flex flex-col">
     <SettingsSection
-      v-show="shows('github')"
-      id="github"
-      :framed="layout === 'page'"
-      :headless="layout === 'tabs'"
-      title="GitHub"
-      description="Comment, review and merge without leaving the review."
+      v-show="shows('general')"
+      id="general"
+      :page="page"
+      title="General"
+      description="Your GitHub account, and how PR Sift opens and merges."
     >
-      <template #icon><GithubMark class="size-6" /></template>
-      <SettingsGroup id="token" title="Connection">
-        <ConnectionRow :token-entry="layout === 'page'" />
+      <SettingsGroup id="token" title="GitHub">
+        <template #icon><GithubMark class="size-4" /></template>
+        <ConnectionRow :token-entry="page" />
       </SettingsGroup>
+      <SettingsRow
+        label="Open PR Sift automatically"
+        description="Pull requests and their list open straight in PR Sift. Close it to see GitHub's page."
+        control-id="settings-auto-open"
+      >
+        <Switch id="settings-auto-open" :model-value="settings.autoOpen" @update:model-value="(v) => update('autoOpen', v)" />
+      </SettingsRow>
       <SettingsGroup id="merging" title="Merging" hide-title>
-        <SettingsRow label="Merge method" description="Your last choice in the review becomes the default." class="border-b">
-          <SegmentedControl
-            :model-value="settings.mergeMethod"
-            :options="MERGE_METHODS"
-            name="settings-merge"
-            label="Merge method"
-            @update:model-value="(v) => update('mergeMethod', v)"
-          />
-        </SettingsRow>
-        <SettingsRow
-          label="Leave out AI co-authors"
-          :description="coAuthorSummary"
-          control-id="settings-leave-out"
-          :is-new="isNew('co-authors')"
-        >
+        <SettingsRow label="Leave out AI co-authors" :description="coAuthorSummary" control-id="settings-leave-out">
           <Switch
             id="settings-leave-out"
             :model-value="settings.leaveOutCoAuthors"
-            @update:model-value="
-              (v) => {
-                update('leaveOutCoAuthors', v)
-                markSeen('co-authors')
-              }
-            "
+            @update:model-value="(v) => update('leaveOutCoAuthors', v)"
           />
         </SettingsRow>
         <Collapsible v-if="settings.leaveOutCoAuthors" :default-open="section === 'merging'" class="-mt-1 pb-3">
@@ -253,57 +189,67 @@ defineExpose({ scrollToSection })
     </SettingsSection>
 
     <SettingsSection
-      v-show="shows('review')"
-      id="review"
-      :framed="layout === 'page'"
-      :headless="layout === 'tabs'"
-      title="Reviewing"
-      description="How each review starts."
-      area="files"
+      v-show="shows('appearance')"
+      id="appearance"
+      :page="page"
+      title="Appearance"
+      description="How reviews and lists look on GitHub."
     >
-      <SettingsRow
-        label="Open PR Sift automatically"
-        description="Pull requests and their list open straight in PR Sift. Close it to see GitHub's page."
-        control-id="settings-auto-open"
-        :is-new="isNew('auto-open')"
-      >
-        <Switch
-          id="settings-auto-open"
-          :model-value="settings.autoOpen"
-          @update:model-value="
-            (v) => {
-              update('autoOpen', v)
-              markSeen('auto-open')
-            }
-          "
-        />
-      </SettingsRow>
-      <SettingsRow label="Hide files once viewed" description="The list gets shorter as you go." control-id="settings-review-mode">
-        <Switch id="settings-review-mode" :model-value="settings.reviewMode" @update:model-value="(v) => update('reviewMode', v)" />
-      </SettingsRow>
-      <SettingsRow label="Diff view" :description="hintOf(DIFF_VIEWS, settings.diffView)">
+      <SettingsRow label="Mode">
         <SegmentedControl
-          :model-value="settings.diffView"
-          :options="DIFF_VIEWS"
-          name="settings-diff"
-          label="Diff view"
-          @update:model-value="(v) => update('diffView', v)"
+          :model-value="theme"
+          :options="MODES"
+          name="settings-theme"
+          label="Mode"
+          class="w-60 *:flex-1"
+          @update:model-value="setTheme"
         />
       </SettingsRow>
-      <SettingsRow label="Show resolved notes" description="They stay in the diff, dimmed." control-id="settings-show-resolved">
-        <Switch id="settings-show-resolved" :model-value="settings.showResolved" @update:model-value="(v) => update('showResolved', v)" />
+      <SettingsRow id="settings-section-style" data-section="style" label="Theme">
+        <ThemeSelect :model-value="themeStyle" :dark="dark" @update:model-value="setThemeStyle" />
       </SettingsRow>
+      <SettingsRow id="settings-section-code-colors" data-section="code-colors" label="Code colors">
+        <CodeThemeSelect :model-value="codeTheme" @update:model-value="setCodeTheme" />
+      </SettingsRow>
+      <SettingsGroup v-if="page" id="size" title="Size">
+        <SizeRows
+          :indent="settings.treeIndent"
+          :guides="settings.treeGuides"
+          @update:indent="(v) => update('treeIndent', v)"
+          @update:guides="(v) => update('treeGuides', v)"
+        />
+      </SettingsGroup>
+      <SizeRows
+        v-else
+        :indent="settings.treeIndent"
+        :guides="settings.treeGuides"
+        @update:indent="(v) => update('treeIndent', v)"
+        @update:guides="(v) => update('treeGuides', v)"
+      />
+      <div class="flex flex-col gap-2 pt-5 pb-1">
+        <slot name="look" :indent="settings.treeIndent" :guides="settings.treeGuides">
+          <LookPreview class="rounded-lg border" :indent="settings.treeIndent" :guides="settings.treeGuides" />
+        </slot>
+        <Button
+          variant="ghost"
+          size="sm"
+          class="self-end text-muted-foreground hover:text-foreground"
+          :disabled="appearanceIsDefault"
+          @click="resetAppearance"
+        >
+          <RotateCcw /> Reset appearance
+        </Button>
+      </div>
     </SettingsSection>
 
     <SettingsSection
       v-show="shows('files')"
       id="files"
-      :framed="layout === 'page'"
-      :headless="layout === 'tabs'"
-      title="Files"
-      description="What the list leaves out, and your own filters."
-      area="sidebar"
+      :page="page"
+      title="Filters"
+      description="Your own filters, and what every review leaves out."
     >
+      <SavedFiltersSection :model-value="settings.presets" :files="files" @update:model-value="(v) => update('presets', v)" />
       <SettingsGroup id="hidden" title="Always hidden" :description="hiddenSummary">
         <PatternList
           :model-value="settings.hide"
@@ -323,82 +269,17 @@ defineExpose({ scrollToSection })
           </div>
         </div>
       </SettingsGroup>
-      <SavedFiltersSection :model-value="settings.presets" :files="files" @update:model-value="(v) => update('presets', v)" />
-    </SettingsSection>
-
-    <SettingsSection
-      v-show="shows('appearance')"
-      id="appearance"
-      :framed="layout === 'page'"
-      :headless="layout === 'tabs'"
-      title="Appearance"
-      description="Applies right away, here and in the review."
-      area="all"
-    >
-      <SettingsRow label="Mode">
-        <SegmentedControl
-          :model-value="theme"
-          :options="MODES"
-          name="settings-theme"
-          label="Mode"
-          class="w-60 *:flex-1"
-          @update:model-value="setTheme"
-        />
-      </SettingsRow>
-      <SettingsRow id="settings-section-style" data-section="style" label="Theme">
-        <ThemeSelect :model-value="themeStyle" :dark="dark" @update:model-value="setThemeStyle" />
-      </SettingsRow>
-      <SettingsRow id="settings-section-code-colors" data-section="code-colors" label="Code colors">
-        <CodeThemeSelect :model-value="codeTheme" :dark="dark" @update:model-value="setCodeTheme" />
-      </SettingsRow>
-      <SettingsRow id="settings-section-ui-size" data-section="ui-size" label="Interface size">
-        <SizeStepper :model-value="uiScale" :stops="UI_SCALES" unit="%" label="Interface size" @update:model-value="setUiScale" />
-      </SettingsRow>
-      <SettingsRow id="settings-section-code-size" data-section="code-size" label="Code size">
-        <SizeStepper :model-value="codeSize" :stops="CODE_SIZES" unit=" px" label="Code size" @update:model-value="setCodeSize" />
-      </SettingsRow>
-      <SettingsRow id="settings-section-tree" data-section="tree" label="Folder indent">
-        <SizeStepper
-          :model-value="settings.treeIndent"
-          :stops="TREE_INDENTS"
-          unit=" px"
-          label="Folder indent"
-          @update:model-value="(v) => update('treeIndent', v)"
-        />
-      </SettingsRow>
-      <SettingsRow label="Guide lines" control-id="settings-tree-guides">
-        <Switch id="settings-tree-guides" :model-value="settings.treeGuides" @update:model-value="(v) => update('treeGuides', v)" />
-      </SettingsRow>
-      <div class="flex flex-col gap-2 pt-5 pb-1">
-        <div class="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)] overflow-hidden rounded-lg border">
-          <div class="border-r bg-muted/40"><TreePreview bare :indent="settings.treeIndent" :guides="settings.treeGuides" /></div>
-          <AppearancePreview bare />
-        </div>
-        <div class="flex justify-end">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            class="text-muted-foreground hover:text-foreground"
-            title="Reset appearance"
-            aria-label="Reset appearance"
-            :disabled="appearanceIsDefault"
-            @click="resetAppearance"
-          >
-            <RotateCcw />
-          </Button>
-        </div>
-      </div>
     </SettingsSection>
 
     <AssistantSection
       v-show="shows('ai')"
-      :framed="layout === 'page'"
+      :page="page"
       :model-value="settings.assistantAccess"
       @update:model-value="(v) => update('assistantAccess', v)"
     />
 
-    <div v-show="shows('about')" data-reset :class="layout === 'page' ? 'rounded-lg border px-4' : 'border-t'">
-      <BackupRow class="border-b" />
+    <AboutSection v-show="shows('about')" :page="page">
+      <BackupRow />
       <SettingsRow label="Reset settings">
         <template #description>
           <span aria-live="polite" class="inline-flex items-center gap-1.5">
@@ -410,6 +291,6 @@ defineExpose({ scrollToSection })
           <RotateCcw /> {{ confirmReset ? 'Click again to reset' : 'Reset' }}
         </Button>
       </SettingsRow>
-    </div>
+    </AboutSection>
   </div>
 </template>

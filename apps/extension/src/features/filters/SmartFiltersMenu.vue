@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Sparkles } from '@lucide/vue'
+import { SlidersHorizontal } from '@lucide/vue'
 import type { SmartScopes } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -20,7 +20,7 @@ const emit = defineEmits<{ toggle: [key: string]; clear: [] }>()
         :title="selected.length ? `Smart filters: ${selected.length} on` : 'Smart filters'"
         :aria-label="selected.length ? `Smart filters, ${selected.length} on` : 'Smart filters'"
       >
-        <Sparkles />
+        <SlidersHorizontal />
         <span v-if="selected.length" class="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-foreground ring-2 ring-sidebar" />
       </Button>
     </PopoverTrigger>

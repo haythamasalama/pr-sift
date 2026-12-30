@@ -76,16 +76,4 @@ describe('useUpdates', () => {
     expect(sent).toEqual([{ type: 'apply-update' }])
     stop()
   })
-
-  it('forgets the installed update once dismissed', async () => {
-    const { store } = installChrome()
-    store.updated = { version: '1.2.0', previous: '1.1.0' }
-    const { updates, stop } = withUpdates()
-    await flushPromises()
-    expect(updates.updated.value).toEqual({ version: '1.2.0', previous: '1.1.0' })
-    await updates.dismiss()
-    expect(updates.updated.value).toBeNull()
-    expect('updated' in store).toBe(false)
-    stop()
-  })
 })

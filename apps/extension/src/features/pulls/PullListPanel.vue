@@ -44,13 +44,13 @@ import { openOptions } from '../../lib/extension'
 import { whenIdle } from '../../lib/idle'
 import { DEFAULTS, getSettings, onSettingsChange, saveSetting } from '../../lib/settings'
 import { prKey, type PullListRef, type Settings } from '../../lib/types'
-import AutoOpenTip from '../review/AutoOpenTip.vue'
 import LoadProblem from '../review/LoadProblem.vue'
 import ReviewPanel from '../review/ReviewPanel.vue'
 import { watchToken } from '../review/github'
 import { clock as clockOf } from '../review/problem'
 import { prefetchPr } from '../review/pull'
 import { useConnection } from '../review/useConnection'
+import NewsButton from '../news/NewsButton.vue'
 import SettingsSheet from '../settings/SettingsSheet.vue'
 import type { SettingsSectionId } from '../settings/sections'
 import { settingsOpenerKey } from '../settings/useSettingsOpener'
@@ -326,6 +326,7 @@ watch(at, () => (now.value = Date.now()))
           <Skeleton v-if="!page && status === 'loading' && connected !== false" class="h-2.5 w-12" />
         </p>
       </div>
+      <NewsButton />
       <Button
         variant="ghost"
         size="icon"
@@ -403,7 +404,6 @@ watch(at, () => (now.value = Date.now()))
       />
     </div>
 
-    <AutoOpenTip v-if="connected && page" :enabled="settings.autoOpen" />
     <NoticeBar v-if="page && notice" :title="notice.title">
       <template #icon><component :is="notice.icon" :class="notice.tone" /></template>
       {{ notice.text }}
