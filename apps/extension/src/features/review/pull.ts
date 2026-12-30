@@ -250,7 +250,7 @@ export async function fetchProbe(pr: PrRef, via: Via): Promise<Probe> {
 
 const decodeBase64 = (content: string) => Uint8Array.from(atob(content.replace(/\n/g, '')), (ch) => ch.charCodeAt(0))
 
-const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/')
+export const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/')
 
 export async function fetchFileLines(pr: PrRef, sha: string, path: string): Promise<string[]> {
   const encoded = encodePath(path)
@@ -265,8 +265,8 @@ export async function fetchFileLines(pr: PrRef, sha: string, path: string): Prom
   return (text.endsWith('\n') ? text.slice(0, -1) : text).split('\n')
 }
 
-/** The file itself at a commit or a branch, for pictures. */
-export async function fetchFileBytes(pr: PrRef, ref: string, path: string): Promise<Uint8Array<ArrayBuffer>[]> {
+/** The file itself at a commit or a branch. */
+export async function fetchFileBytes(pr: Pick<PrRef, 'owner' | 'repo'>, ref: string, path: string): Promise<Uint8Array<ArrayBuffer>[]> {
   const encoded = encodePath(path)
   const repo = `/repos/${pr.owner}/${pr.repo}`
   const res = await readBytes(`/${pr.owner}/${pr.repo}/raw/${encodePath(ref)}/${encoded}`, { credentials: 'same-origin' }).catch(() => null)

@@ -59,6 +59,8 @@ const {
   activePreset?: string
   hiddenPresets?: string[]
   splitDisabled?: boolean
+  /** The files of a repository, not of a change: nothing to mark viewed, and the code pane has its own expand buttons. */
+  browsing?: boolean
   listedCount: number
   viewedInView: PrFile[]
   hiddenCount: number
@@ -373,7 +375,7 @@ const chipClass = (chip: ExtChip) => [
       </div>
 
       <div class="ml-auto flex flex-wrap items-center justify-end gap-x-2.5 gap-y-2 text-xs">
-        <div class="flex items-center gap-0.5">
+        <div v-if="!browsing" class="flex items-center gap-0.5">
           <Button
             variant="ghost"
             size="icon-xs"
@@ -430,6 +432,7 @@ const chipClass = (chip: ExtChip) => [
             {{ showHidden ? `Showing ${hiddenCount} hidden` : `${hiddenCount} hidden` }}
           </Button>
           <Toggle
+            v-if="!browsing"
             v-model="reviewMode"
             size="sm"
             class="h-6 min-w-0 gap-1.5 rounded-sm bg-muted px-2 text-xs font-normal text-foreground hover:bg-accent hover:text-foreground data-[state=on]:bg-accent data-[state=on]:[&_svg]:text-success-fg [&_svg]:size-[13px]"

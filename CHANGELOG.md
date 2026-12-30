@@ -1,7 +1,15 @@
 # Changelog
 
-Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
+Each entry starts with the area it touches: Filters, Tree, Review, Code, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
+
+## Unreleased
+
+### Added
+
+- Code: The PR Sift button now shows on a repository's code too, and opens it in the same view as a review: the file tree,
+  the file type, quick and saved filters, and hidden files. Click a file to read it alone, or a folder to read its files
+  one under the other. Search by file name or inside the files, and switch branches. Pictures show as pictures.
 
 ## 1.10.0 - 2026-12-30
 

@@ -41,6 +41,21 @@ token.
 | Change labels          | The tag icon beside the title. Type a new name to create a label                        |
 | Review one             | Click its title. The arrows at the top go to the next one, and Back returns to the list |
 
+## A repository's code
+
+Press **PR Sift** on a repository's front page, or on one of its folders or files, to read its code in the same view as a
+review.
+
+| Action                  | How                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| Read a file             | Click it in the tree                                                                             |
+| Read a whole folder     | Click the folder: its files come one under the other. **All folders** shows the whole repository |
+| Go up to a folder       | Click its name in the path above the file                                                        |
+| Find a file             | Type its name above the tree and press Enter for the first one                                   |
+| Find words in the files | **Inside files**, then click a line. Needs a token, and GitHub searches the default branch only  |
+| Filter                  | The same types, quick and saved filters and hidden files as in a review                          |
+| Switch branch           | The branch name under the repository's name                                                      |
+
 ## Settings
 
 Open the extension options from the toolbar icon. Theme changes apply at once; other changes reach open reviews when

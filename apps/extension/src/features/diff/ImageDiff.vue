@@ -7,7 +7,16 @@ import type { PrFile } from '../../lib/types'
 import { useFileContext } from './fileContext'
 import { imageType } from './imageType'
 
-const { file, githubUrl } = defineProps<{ file: PrFile; githubUrl: string }>()
+const {
+  file,
+  githubUrl,
+  plain = false,
+} = defineProps<{
+  file: PrFile
+  githubUrl: string
+  /** The picture as it is, with nothing to compare. */
+  plain?: boolean
+}>()
 
 type Side = 'before' | 'after'
 interface Picture {
@@ -18,7 +27,9 @@ interface Picture {
 }
 
 const context = useFileContext()
-const sides = computed<Side[]>(() => (file.status === 'added' ? ['after'] : file.status === 'removed' ? ['before'] : ['before', 'after']))
+const sides = computed<Side[]>(() =>
+  plain || file.status === 'added' ? ['after'] : file.status === 'removed' ? ['before'] : ['before', 'after'],
+)
 const LABEL: Record<Side, string> = { before: 'Before', after: 'After' }
 
 const empty = (): Picture => ({ url: '', bytes: 0, size: '', failed: false })
@@ -112,9 +123,9 @@ function weight(bytes: number) {
         <!-- As on GitHub: squares only behind the picture, light in both modes so an icon drawn in black still shows. -->
         <img
           :src="pictures[side].url"
-          :alt="`${file.filename}, ${LABEL[side].toLowerCase()}`"
+          :alt="plain ? file.filename : `${file.filename}, ${LABEL[side].toLowerCase()}`"
           class="max-h-96 max-w-full border bg-[conic-gradient(#e5e5e5_25%,#fff_0_50%,#e5e5e5_0_75%,#fff_0)] bg-size-[10px_10px] object-contain"
-          :class="side === 'before' ? 'border-del-fg' : 'border-add-fg'"
+          :class="plain ? '' : side === 'before' ? 'border-del-fg' : 'border-add-fg'"
           @load="measured(side, $event)"
           @error="pictures[side].failed = true"
         />

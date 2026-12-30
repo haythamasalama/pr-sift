@@ -11,12 +11,14 @@ import { useGithubDark } from '../features/appearance/useGithubDark'
 import { useUpdates } from '../features/updates/useUpdates'
 import { portalTargetKey } from '../lib/portal'
 import { getSettings, onSettingsChange } from '../lib/settings'
-import type { PullItem } from '@pr-sift/core'
+import { codeFromPath, type CodePage, type PullItem } from '@pr-sift/core'
 import { prKey, pullListKey, type PrRef, type PullListRef, type Settings } from '../lib/types'
 import { asksForClosed, prFromPath, pullListFromPath } from '../lib/prPath'
 import { prefetchPr } from '../features/review/pull'
 import { prefetchPulls } from '../features/pulls/usePulls'
 import PullListPanel from '../features/pulls/PullListPanel.vue'
+import CodePanel from '../features/code/CodePanel.vue'
+import { prefetchTree, repoKey } from '../features/code/source'
 import { hasToken } from '../features/review/github'
 import ReviewPanel from '../features/review/ReviewPanel.vue'
 import QuickMerge from '../features/quick-merge/QuickMerge.vue'
@@ -27,6 +29,8 @@ const list = shallowRef<PullListRef | null>(null)
 // A pull request opened from the list, on top of it.
 const reviewing = shallowRef<PullItem | null>(null)
 const pageKey = computed(() => (pr.value ? prKey(pr.value) : list.value ? `list:${pullListKey(list.value)}` : ''))
+/** The repository code GitHub shows. PR Sift never opens over it by itself. */
+const code = shallowRef<CodePage | null>(null)
 const open = shallowRef(false)
 const dead = shallowRef(false)
 const { dark, rootAttrs, zoomStyle } = useAppearance()
@@ -89,7 +93,11 @@ function sync() {
   }
   // Back from a pull request opened from the list.
   if (reviewing.value) reviewing.value = null
-  if (!next && !nextList) open.value = false
+  const nextCode = next || nextList ? null : codeFromPath(location.pathname)
+  if (repoKey(nextCode) !== repoKey(code.value)) open.value = false
+  // The page an open panel was opened on stays, so moving in GitHub's history behind it does not reload it.
+  if (!open.value) code.value = nextCode
+  if (!next && !nextList && !nextCode) open.value = false
   maybeAutoOpen()
 }
 
@@ -131,6 +139,7 @@ const navigation = (window as { navigation?: EventTarget }).navigation
 async function prefetch() {
   if (dead.value) return
   if (pr.value) prefetchPr(pr.value)
+  else if (code.value) prefetchTree(code.value)
   else if (list.value && (await hasToken()) && list.value) prefetchPulls(list.value)
 }
 
@@ -155,7 +164,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="ps-root" :class="{ dark }" v-bind="rootAttrs" :style="zoomStyle">
-    <div v-if="(pr || list) && (dead || !open)" class="ps-root" :class="{ dark: githubDark }">
+    <div v-if="(pr || list || code) && (dead || !open)" class="ps-root" :class="{ dark: githubDark }">
       <Button
         variant="outline"
         :class="[
@@ -207,6 +216,7 @@ onBeforeUnmount(() => {
       @close="close"
     />
     <PullListPanel v-if="list && open && !dead" :key="pullListKey(list)" v-model:reviewing="reviewing" :list="list" @close="close" />
+    <CodePanel v-if="code && open && !dead" :key="repoKey(code)" :page="code" @close="close" />
     <div ref="portal" />
   </div>
 </template>

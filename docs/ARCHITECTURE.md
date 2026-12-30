@@ -24,6 +24,7 @@ updates) and `apps/extension/src/background` (network), so everything else can b
 | `attention`    | Places in a change worth a look, found by pattern                     |
 | `bridge`       | The messages the MCP server and the extension exchange                |
 | `changeKinds`  | Whether a file's whole change is import paths, whitespace, comments…  |
+| `codeBrowse`   | A repository's code: page addresses, the tree as rows, matching lines |
 | `comments`     | Group GitHub review comments into threads; relative times             |
 | `diff`         | Parse GitHub patches into rows; build split rows; hash file content   |
 | `tree`         | Build the folder tree and collect files below a node                  |
@@ -43,7 +44,8 @@ updates) and `apps/extension/src/background` (network), so everything else can b
 
 ## apps/extension
 
-- `content/` mounts the app inside a shadow root on `github.com` pull request pages (`main.ts`, `App.vue`).
+- `content/` mounts the app inside a shadow root on `github.com` (`main.ts`, `App.vue`). Its button opens the review on a
+  pull request, and the code on a repository's front page, folders and files.
   `early.ts` is a tiny script that runs at `document_start` on pull request pages: when the review opens by itself, it
   starts the `.diff` download while GitHub's page is still loading.
 - `features/diff/highlighter.ts` (highlight.js with every language) is built on its own as `dist/highlighter.js`. It is
@@ -53,7 +55,9 @@ updates) and `apps/extension/src/background` (network), so everything else can b
   badge while an update is ready or was just installed.
 - `options/` is the settings page, a thin page around `features/settings/SettingsForm.vue`.
 - `features/` holds one folder per feature. A feature owns its components, state (`use*.ts`) and tests:
-  `diff`, `tree`, `filters`, `notes`, `review`, `quick-merge`, `appearance`, `updates`, `settings`, `assistant`.
+  `diff`, `tree`, `filters`, `notes`, `review`, `code`, `quick-merge`, `appearance`, `updates`, `settings`, `assistant`.
+- `features/code` reads a repository in the review's own view: the same filters and search over every file, one file or a
+  whole folder at a time. See "Browsing code" below.
 - `features/quick-merge` puts a "Merge without AI" button next to GitHub's own merge button on the Conversation page. It
   lives in a small shadow root of its own beside the merge box and is moved back when GitHub re-renders the box.
 - `features/pulls` is the pull request list on `github.com/<owner>/<repo>/pulls` and `github.com/pulls`. Nothing is asked of
@@ -106,6 +110,20 @@ Build it with `pnpm --filter pr-sift-mcp build` and try it with
 2. `useFileFilter` derives the visible files from filters, search, hidden rules and viewed marks.
 3. `FileList` renders cards progressively; `DiffTable` renders rows and notes.
 4. Settings, viewed marks and notes are stored in `chrome.storage.local`. Open reviews listen for storage changes.
+
+## Browsing code
+
+1. `source.ts` lists every file with the git trees API, in three requests side by side. GitHub cuts the list at 100,000
+   entries or 7 MB; then each folder is asked for by itself. A branch name can hold slashes, so the address is split by the
+   branches that exist. Without a token, or for a repository the token can't see, the list comes from the page's own
+   session, as GitHub's "Go to file" does.
+2. The files become `PrFile`s with the status `unchanged`, so `useFileFilter`, `FilterBar` and `buildTree` work as they are.
+3. `RepoTree` draws only the rows on screen, and `CodeStack` adds and reads cards as they come near, so 50,000 files stay
+   quick. Contents are read at the branch's commit and kept while the tab is open.
+4. `useCodeSearch` asks GitHub's code search which files hold the words, then finds the lines in the files. GitHub searches
+   the default branch only, files under 384 KB, ten times a minute.
+
+It opens from the button only, never by itself, and nothing is read before the pointer is on the button.
 
 ## Why a shadow root
 

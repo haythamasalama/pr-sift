@@ -44,6 +44,15 @@ describe('FilterBar', () => {
     expect(wrapper.emitted('expandFiles')).toEqual([[false], [true]])
   })
 
+  it('leaves out what only a change needs while browsing a repository', async () => {
+    const wrapper = mountBar()
+    await wrapper.setProps({ browsing: true, splitDisabled: true, reviewMode: false })
+    expect(wrapper.text()).not.toContain('Hide viewed')
+    expect(wrapper.find('[aria-label="Collapse all files"]').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Diff display"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('1 hidden')
+  })
+
   it('emits the chip key when a chip is clicked', async () => {
     const wrapper = mountBar()
     await button(wrapper, '.php').trigger('click')

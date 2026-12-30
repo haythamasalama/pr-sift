@@ -30,6 +30,20 @@ describe('LoadProblem', () => {
     expect(actions(wrapper)).toEqual(expected)
   })
 
+  it('speaks about the repository when its code could not open', () => {
+    const wrapper = mount(LoadProblem, {
+      props: {
+        problem: { kind: 'missing', detail: '' },
+        what: 'code',
+        owner: 'acme',
+        repo: 'shop',
+        url: 'https://github.com/acme/shop',
+      },
+    })
+    expect(wrapper.text()).toContain('This repository can’t be opened')
+    expect(wrapper.text()).not.toContain('pull request')
+  })
+
   it("shows GitHub's own words for anything else, and tries again on a click", async () => {
     const wrapper = show('unknown', { status: 422, detail: 'Validation Failed' })
     expect(wrapper.text()).toContain('GitHub said: “Validation Failed”')
