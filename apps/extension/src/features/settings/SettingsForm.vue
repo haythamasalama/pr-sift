@@ -10,8 +10,9 @@ import { FieldLabel } from '@/components/ui/field'
 import { Switch } from '@/components/ui/switch'
 import GithubMark from '../../components/GithubMark.vue'
 import type { PrFile, ThemeMode } from '../../lib/types'
-import { CODE_SIZES, UI_SCALES, useAppearance } from '../appearance/useAppearance'
-import SizeStepper from './SizeStepper.vue'
+import CodeThemeDots from '../appearance/CodeThemeDots.vue'
+import ThemeSwatch from '../appearance/ThemeSwatch.vue'
+import { CODE_THEMES, THEME_STYLES, useAppearance } from '../appearance/useAppearance'
 import { DEFAULTS } from '../../lib/settings'
 import AboutSection from './AboutSection.vue'
 import AssistantSection from './AssistantSection.vue'
@@ -23,6 +24,8 @@ import SavedFiltersSection from './SavedFiltersSection.vue'
 import SettingsGroup from './SettingsGroup.vue'
 import SettingsRow from './SettingsRow.vue'
 import SettingsSection from './SettingsSection.vue'
+import SizeRows from './SizeRows.vue'
+import ChoiceGrid from './ChoiceGrid.vue'
 import CodeThemeSelect from './CodeThemeSelect.vue'
 import SegmentedControl from './SegmentedControl.vue'
 import ThemeSelect from './ThemeSelect.vue'
@@ -41,8 +44,6 @@ const MODES: { value: ThemeMode; label: string; icon: Component }[] = [
   { value: 'light', label: 'Light', icon: Sun },
   { value: 'dark', label: 'Dark', icon: Moon },
 ]
-
-const TREE_INDENTS = [0, 2, 4, 6, 8, 10, 12, 16, 20, 24]
 
 const { section, files, layout = 'tabs' } = defineProps<{ section?: SettingsSectionId; files?: PrFile[]; layout?: 'tabs' | 'page' }>()
 const tab = defineModel<SettingsTab>('tab', { default: 'general' })
@@ -207,30 +208,41 @@ defineExpose({ scrollToSection })
           @update:model-value="setTheme"
         />
       </SettingsRow>
-      <SettingsRow id="settings-section-style" data-section="style" label="Theme">
-        <ThemeSelect :model-value="themeStyle" :dark="dark" @update:model-value="setThemeStyle" />
-      </SettingsRow>
-      <SettingsRow id="settings-section-code-colors" data-section="code-colors" label="Code colors">
-        <CodeThemeSelect :model-value="codeTheme" :dark="dark" @update:model-value="setCodeTheme" />
-      </SettingsRow>
-      <SettingsRow id="settings-section-ui-size" data-section="ui-size" label="Interface size">
-        <SizeStepper :model-value="uiScale" :stops="UI_SCALES" unit="%" label="Interface size" @update:model-value="setUiScale" />
-      </SettingsRow>
-      <SettingsRow id="settings-section-code-size" data-section="code-size" label="Code size">
-        <SizeStepper :model-value="codeSize" :stops="CODE_SIZES" unit=" px" label="Code size" @update:model-value="setCodeSize" />
-      </SettingsRow>
-      <SettingsRow id="settings-section-tree" data-section="tree" label="Folder indent">
-        <SizeStepper
-          :model-value="settings.treeIndent"
-          :stops="TREE_INDENTS"
-          unit=" px"
-          label="Folder indent"
-          @update:model-value="(v) => update('treeIndent', v)"
+      <!-- The page has the room to show every theme and colour at once. In the review they are menus. -->
+      <template v-if="page">
+        <SettingsGroup id="style" title="Theme">
+          <ChoiceGrid :model-value="themeStyle" :options="THEME_STYLES" label="Theme" @update:model-value="setThemeStyle">
+            <template #sample="{ value }"><ThemeSwatch :name="value" :dark="dark" /></template>
+          </ChoiceGrid>
+        </SettingsGroup>
+        <SettingsGroup id="code-colors" title="Code colors">
+          <ChoiceGrid :model-value="codeTheme" :options="CODE_THEMES" label="Code colors" @update:model-value="setCodeTheme">
+            <template #sample="{ value }"><CodeThemeDots :name="value" /></template>
+          </ChoiceGrid>
+        </SettingsGroup>
+        <SettingsGroup id="size" title="Size">
+          <SizeRows
+            :indent="settings.treeIndent"
+            :guides="settings.treeGuides"
+            @update:indent="(v) => update('treeIndent', v)"
+            @update:guides="(v) => update('treeGuides', v)"
+          />
+        </SettingsGroup>
+      </template>
+      <template v-else>
+        <SettingsRow id="settings-section-style" data-section="style" label="Theme">
+          <ThemeSelect :model-value="themeStyle" :dark="dark" @update:model-value="setThemeStyle" />
+        </SettingsRow>
+        <SettingsRow id="settings-section-code-colors" data-section="code-colors" label="Code colors">
+          <CodeThemeSelect :model-value="codeTheme" :dark="dark" @update:model-value="setCodeTheme" />
+        </SettingsRow>
+        <SizeRows
+          :indent="settings.treeIndent"
+          :guides="settings.treeGuides"
+          @update:indent="(v) => update('treeIndent', v)"
+          @update:guides="(v) => update('treeGuides', v)"
         />
-      </SettingsRow>
-      <SettingsRow label="Guide lines" control-id="settings-tree-guides">
-        <Switch id="settings-tree-guides" :model-value="settings.treeGuides" @update:model-value="(v) => update('treeGuides', v)" />
-      </SettingsRow>
+      </template>
       <div class="flex flex-col gap-2 pt-5 pb-1">
         <slot name="look" :indent="settings.treeIndent" :guides="settings.treeGuides">
           <LookPreview class="rounded-lg border" :indent="settings.treeIndent" :guides="settings.treeGuides" />

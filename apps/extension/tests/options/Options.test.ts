@@ -1,6 +1,6 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import SettingsForm from '../../src/features/settings/SettingsForm.vue'
+import { CODE_THEMES, THEME_STYLES } from '../../src/features/appearance/useAppearance'
 import Options from '../../src/options/Options.vue'
 import { FEEDBACK_URL, WEBSITE_URL } from '../../src/lib/links'
 import { REVIEWS_URL } from '../../src/lib/updates'
@@ -69,37 +69,47 @@ describe('Options page', () => {
     installChrome()
     const wrapper = mount(Options, { attachTo: document.body })
     await flushPromises()
-    await wrapper.find('button[aria-label="Theme"]').trigger('keydown', { key: 'Enter' })
-    await flushPromises()
-    const mono = [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')].find((i) => i.textContent?.includes('Mono'))!
-    mono.click()
-    await flushPromises()
+    await wrapper
+      .find('[role="radiogroup"][aria-label="Theme"]')
+      .findAll('[role="radio"]')
+      .find((choice) => choice.text().includes('Mono'))!
+      .trigger('click')
     expect(wrapper.attributes('data-style')).toBe('prsift')
     expect(wrapper.find('.settings-window .ps-root').attributes('data-style')).toBe('mono')
     expect(wrapper.find('.settings-window').attributes('aria-label')).toBe('A review in the mono theme')
   })
 
-  it('shows Appearance with the same rows, in the same order, as the settings in the review', async () => {
-    installChrome()
-    const rows = (wrapper: Wrapper) =>
-      wrapper.findAll('[data-section="appearance"] :is([data-slot="field-label"], [data-slot="field-title"])').map((r) => r.text())
-    const page = mount(Options, { attachTo: document.body })
-    const review = mount(SettingsForm, { attachTo: document.body, props: { tab: 'appearance' } })
-    await flushPromises()
-    expect(rows(page)).toEqual(['Mode', 'Theme', 'Code colors', 'Interface size', 'Code size', 'Folder indent', 'Guide lines'])
-    expect(rows(page)).toEqual(rows(review))
-  })
-
-  it('opens the Code colors menu inside the themed page, so its choices are visible', async () => {
-    installChrome()
+  it('shows every theme and code colour at once, then the sizes in a part of their own', async () => {
+    const { store } = installChrome()
     const wrapper = mount(Options, { attachTo: document.body })
     await flushPromises()
-    await wrapper.find('[aria-label="Code colors"]').trigger('keydown', { key: 'Enter' })
-    await flushPromises()
+    const appearance = wrapper.find('[data-section="appearance"]')
+    expect(appearance.findAll('h3').map((h) => h.text())).toEqual(['Theme', 'Code colors', 'Size'])
+    const choices = (label: string) => appearance.find(`[role="radiogroup"][aria-label="${label}"]`)
+    expect(
+      choices('Theme')
+        .findAll('[role="radio"] > :last-child')
+        .map((t) => t.text()),
+    ).toEqual(THEME_STYLES.map((t) => t.label))
+    expect(choices('Code colors').findAll('[role="radio"]')).toHaveLength(CODE_THEMES.length)
+    const size = appearance.find('[data-section="size"]')
+    expect(size.findAll(':is([data-slot="field-label"], [data-slot="field-title"])').map((r) => r.text())).toEqual([
+      'Interface size',
+      'Code size',
+      'Folder indent',
+      'Guide lines',
+    ])
 
-    const menu = document.querySelector('[role="menu"]')
-    expect(menu?.closest('.ps-root')).toBe(wrapper.element)
-    expect([...menu!.querySelectorAll('[role="menuitemradio"]')].map((i) => i.textContent?.trim())).toContain('Gruvbox')
+    // The arrow keys move the choice, as in any group of radios.
+    await choices('Code colors').trigger('keydown', { key: 'ArrowDown' })
+    await flushPromises()
+    expect(store.settings).toMatchObject({ codeTheme: CODE_THEMES[1]!.value })
+    expect(document.activeElement?.textContent).toContain(CODE_THEMES[1]!.label)
+
+    await size.find('[aria-label="Larger folder indent"]').trigger('click')
+    await size.find('[role="switch"]').trigger('click')
+    await flushPromises()
+    expect(store.settings).toMatchObject({ treeIndent: 8, treeGuides: false })
   })
 
   it('keeps a few quiet links in About, and what is new in the bar at the top', async () => {

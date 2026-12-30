@@ -169,11 +169,10 @@
   background: none;
 }
 /* The chosen one stands out by its line, not by a darker grey around it. */
-.settings-panel [data-slot='toggle-group'][data-spacing='1'] {
+.settings-panel [data-slot='toggle-group'][data-size] {
   border-radius: 10px;
-  box-shadow: var(--rim);
 }
-.settings-panel [data-spacing='1'] > * {
+.settings-panel [data-slot='toggle-group'] > [data-slot='toggle-group-item'][data-spacing] {
   border-radius: 8px;
 }
 .settings-panel [data-spacing='1'] > [data-state='on'] {
@@ -184,6 +183,63 @@
 }
 .dark .settings-panel :is([data-slot='button'], [aria-haspopup='menu'])[data-variant='outline']:hover {
   background-color: var(--muted);
+}
+
+/* Themes and code colours: all in view, two columns. The chosen one is marked as in the Mode switch, by its line. */
+.settings-choices {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template: repeat(var(--rows), auto) / repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+  margin: 10px -10px 0;
+}
+.settings-choices button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--word);
+  font-size: 15px;
+  text-align: left;
+  transition: background-color 0.12s;
+}
+#settings-section-style .settings-choices button {
+  min-height: 48px;
+}
+.settings-choices button:hover {
+  background: var(--muted);
+}
+.settings-choices [aria-checked='true'],
+.settings-choices [aria-checked='true']:hover {
+  background: var(--page);
+  box-shadow: 0 0 0 1px var(--input);
+  font-weight: 500;
+}
+/* The sizes stand side by side too, so the sample under them stays near. */
+#settings-section-size > :last-child {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 32px;
+  margin-top: 12px;
+}
+#settings-section-size [data-slot='field'] {
+  flex-wrap: nowrap;
+  align-items: center;
+  min-height: 36px;
+  padding-block: 0;
+}
+#settings-section-size [data-slot='field-content'] {
+  min-width: 0;
+}
+#settings-section-size :is([data-slot='field-title'], [data-slot='field-label']) {
+  font-size: 15px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+#settings-section-size [role='group'].h-8 {
+  width: 150px;
 }
 
 /* The sample at the end of Appearance: a piece of a review in the theme that is picked. */
@@ -210,6 +266,11 @@
   }
   .settings-side h1 {
     padding-left: 0;
+  }
+  .settings-choices,
+  #settings-section-size > :last-child {
+    grid-auto-flow: row;
+    grid-template: none / minmax(0, 1fr);
   }
   .settings-side nav {
     display: flex;
