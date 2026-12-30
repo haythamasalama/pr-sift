@@ -17,7 +17,7 @@ export const STEPS: readonly Step[] = [
     lines: [
       { at: 0, text: 'Open a pull request on GitHub.' },
       { at: 2.6, text: 'Press PR Sift, bottom right.' },
-      { at: 6, text: 'Or press its icon in your toolbar.' },
+      { at: 4.5, text: 'Read, filter and approve there.' },
     ],
   },
   {

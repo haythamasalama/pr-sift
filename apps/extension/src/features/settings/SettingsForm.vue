@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, type Component, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
-import { ChevronRight, CircleCheck, Monitor, Moon, RotateCcw, Settings2, Sun } from '@lucide/vue'
+import { ChevronRight, CircleCheck, Monitor, Moon, RotateCcw, Sun } from '@lucide/vue'
 import { DEFAULT_REMOVED_CO_AUTHORS } from '@pr-sift/core'
 import { matcher } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
@@ -17,16 +17,15 @@ import AboutSection from './AboutSection.vue'
 import AssistantSection from './AssistantSection.vue'
 import BackupRow from './BackupRow.vue'
 import ConnectionRow from './ConnectionRow.vue'
+import LookPreview from './LookPreview.vue'
 import PatternList from './PatternList.vue'
 import SavedFiltersSection from './SavedFiltersSection.vue'
 import SettingsGroup from './SettingsGroup.vue'
 import SettingsRow from './SettingsRow.vue'
 import SettingsSection from './SettingsSection.vue'
-import AppearancePreview from './AppearancePreview.vue'
 import CodeThemeSelect from './CodeThemeSelect.vue'
 import SegmentedControl from './SegmentedControl.vue'
 import ThemeSelect from './ThemeSelect.vue'
-import TreePreview from './TreePreview.vue'
 import { TAB_OF, sectionElementId, type SettingsSectionId, type SettingsTab } from './sections'
 import { useSettingsState } from './useSettingsState'
 
@@ -48,7 +47,8 @@ const TREE_INDENTS = [0, 2, 4, 6, 8, 10, 12, 16, 20, 24]
 const { section, files, layout = 'tabs' } = defineProps<{ section?: SettingsSectionId; files?: PrFile[]; layout?: 'tabs' | 'page' }>()
 const tab = defineModel<SettingsTab>('tab', { default: 'general' })
 if (section) tab.value = TAB_OF[section]
-const shows = (id: SettingsTab) => layout === 'page' || tab.value === id
+const page = layout === 'page'
+const shows = (id: SettingsTab) => tab.value === id
 
 const { theme, setTheme, themeStyle, setThemeStyle, codeTheme, setCodeTheme, dark, uiScale, setUiScale, codeSize, setCodeSize } =
   useAppearance()
@@ -116,7 +116,8 @@ async function scrollToSection(id: SettingsSectionId) {
   await nextTick()
   const target = root.value?.querySelector<HTMLElement>(`#${sectionElementId(id)}`)
   if (!target) return
-  target.scrollIntoView({ block: 'start' })
+  // On the page a section starts right under the bar, so only what is further down in it is scrolled to.
+  if (!page || TAB_OF[id] !== id) target.scrollIntoView({ block: 'start' })
   target.querySelector<HTMLElement>('h2, h3')?.focus({ preventScroll: true })
 }
 
@@ -144,19 +145,17 @@ defineExpose({ scrollToSection })
 </script>
 
 <template>
-  <div ref="root" class="flex flex-col" :class="layout === 'page' ? 'gap-6' : 'gap-3'">
+  <div ref="root" class="flex flex-col">
     <SettingsSection
       v-show="shows('general')"
       id="general"
-      :framed="layout === 'page'"
-      :headless="layout === 'tabs'"
+      :page="page"
       title="General"
       description="Your GitHub account, and how PR Sift opens and merges."
     >
-      <template #icon><Settings2 class="size-6" /></template>
       <SettingsGroup id="token" title="GitHub">
         <template #icon><GithubMark class="size-4" /></template>
-        <ConnectionRow :token-entry="layout === 'page'" />
+        <ConnectionRow :token-entry="page" />
       </SettingsGroup>
       <SettingsRow
         label="Open PR Sift automatically"
@@ -192,45 +191,13 @@ defineExpose({ scrollToSection })
     </SettingsSection>
 
     <SettingsSection
-      v-show="shows('files')"
-      id="files"
-      :framed="layout === 'page'"
-      :headless="layout === 'tabs'"
-      title="Filters"
-      description="Your own filters, and what every review leaves out."
-      area="sidebar"
-    >
-      <SavedFiltersSection :model-value="settings.presets" :files="files" @update:model-value="(v) => update('presets', v)" />
-      <SettingsGroup id="hidden" title="Always hidden" :description="hiddenSummary">
-        <PatternList
-          :model-value="settings.hide"
-          label="hidden paths"
-          placeholder="Add a path, like **/*.snap"
-          @update:model-value="(v) => update('hide', v)"
-        />
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <span class="text-xs text-muted-foreground">Also hide</span>
-          <div v-for="s in STATUSES" :key="s.value" class="flex items-center gap-1.5">
-            <Checkbox
-              :id="`settings-status-${s.value}`"
-              :model-value="settings.hideStatuses.includes(s.value)"
-              @update:model-value="(v) => toggleStatus(s.value, v === true)"
-            />
-            <FieldLabel :for="`settings-status-${s.value}`" class="text-xs font-normal">{{ s.label }}</FieldLabel>
-          </div>
-        </div>
-      </SettingsGroup>
-    </SettingsSection>
-
-    <SettingsSection
       v-show="shows('appearance')"
       id="appearance"
-      :framed="layout === 'page'"
-      :headless="layout === 'tabs'"
+      :page="page"
       title="Appearance"
-      description="Applies right away, here and in the review."
-      area="all"
+      description="How reviews and lists look on GitHub."
     >
+      <template #lead><slot name="look" :indent="settings.treeIndent" :guides="settings.treeGuides" /></template>
       <SettingsRow label="Mode">
         <SegmentedControl
           :model-value="theme"
@@ -241,7 +208,7 @@ defineExpose({ scrollToSection })
           @update:model-value="setTheme"
         />
       </SettingsRow>
-      <SettingsRow id="settings-section-style" data-section="style" label="Theme">
+      <SettingsRow v-if="!page" id="settings-section-style" data-section="style" label="Theme">
         <ThemeSelect :model-value="themeStyle" :dark="dark" @update:model-value="setThemeStyle" />
       </SettingsRow>
       <SettingsRow id="settings-section-code-colors" data-section="code-colors" label="Code colors">
@@ -265,35 +232,57 @@ defineExpose({ scrollToSection })
       <SettingsRow label="Guide lines" control-id="settings-tree-guides">
         <Switch id="settings-tree-guides" :model-value="settings.treeGuides" @update:model-value="(v) => update('treeGuides', v)" />
       </SettingsRow>
-      <div class="flex flex-col gap-2 pt-5 pb-1">
-        <div class="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)] overflow-hidden rounded-lg border">
-          <div class="border-r bg-muted/40"><TreePreview bare :indent="settings.treeIndent" :guides="settings.treeGuides" /></div>
-          <AppearancePreview bare />
-        </div>
-        <div class="flex justify-end">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            class="text-muted-foreground hover:text-foreground"
-            title="Reset appearance"
-            aria-label="Reset appearance"
-            :disabled="appearanceIsDefault"
-            @click="resetAppearance"
-          >
-            <RotateCcw />
-          </Button>
-        </div>
+      <div class="flex flex-col gap-2" :class="page ? 'py-3' : 'pt-5 pb-1'">
+        <LookPreview v-if="!page" class="rounded-lg border" :indent="settings.treeIndent" :guides="settings.treeGuides" />
+        <Button
+          variant="ghost"
+          size="sm"
+          class="self-end text-muted-foreground hover:text-foreground"
+          :disabled="appearanceIsDefault"
+          @click="resetAppearance"
+        >
+          <RotateCcw /> Reset appearance
+        </Button>
       </div>
+    </SettingsSection>
+
+    <SettingsSection
+      v-show="shows('files')"
+      id="files"
+      :page="page"
+      title="Filters"
+      description="Your own filters, and what every review leaves out."
+    >
+      <SavedFiltersSection :model-value="settings.presets" :files="files" @update:model-value="(v) => update('presets', v)" />
+      <SettingsGroup id="hidden" title="Always hidden" :description="hiddenSummary">
+        <PatternList
+          :model-value="settings.hide"
+          label="hidden paths"
+          placeholder="Add a path, like **/*.snap"
+          @update:model-value="(v) => update('hide', v)"
+        />
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span class="text-xs text-muted-foreground">Also hide</span>
+          <div v-for="s in STATUSES" :key="s.value" class="flex items-center gap-1.5">
+            <Checkbox
+              :id="`settings-status-${s.value}`"
+              :model-value="settings.hideStatuses.includes(s.value)"
+              @update:model-value="(v) => toggleStatus(s.value, v === true)"
+            />
+            <FieldLabel :for="`settings-status-${s.value}`" class="text-xs font-normal">{{ s.label }}</FieldLabel>
+          </div>
+        </div>
+      </SettingsGroup>
     </SettingsSection>
 
     <AssistantSection
       v-show="shows('ai')"
-      :framed="layout === 'page'"
+      :page="page"
       :model-value="settings.assistantAccess"
       @update:model-value="(v) => update('assistantAccess', v)"
     />
 
-    <AboutSection v-show="shows('about')" :framed="layout === 'page'">
+    <AboutSection v-show="shows('about')" :page="page">
       <BackupRow />
       <SettingsRow label="Reset settings">
         <template #description>

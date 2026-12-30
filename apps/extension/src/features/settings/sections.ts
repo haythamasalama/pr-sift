@@ -14,16 +14,14 @@ export type SettingsSectionId =
   | 'ai'
   | 'about'
 
-export type PreviewArea = 'toolbar' | 'filters' | 'sidebar' | 'files' | 'actions' | 'all' | 'none'
-
 export const sectionElementId = (id: SettingsSectionId) => `settings-section-${id}`
 
 export type SettingsTab = 'general' | 'files' | 'appearance' | 'ai' | 'about'
 
 export const SETTINGS_TABS: { id: SettingsTab; label: string; beta?: boolean }[] = [
   { id: 'general', label: 'General' },
-  { id: 'files', label: 'Filters' },
   { id: 'appearance', label: 'Appearance' },
+  { id: 'files', label: 'Filters' },
   { id: 'ai', label: 'MCP', beta: true },
   { id: 'about', label: 'About' },
 ]

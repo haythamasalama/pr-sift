@@ -4,10 +4,10 @@ import { useGithubRefreshSignal } from '../features/review/useGithubRefreshSigna
 import { useAppearance } from '../features/appearance/useAppearance'
 import { useGithubDark } from '../features/appearance/useGithubDark'
 import LauncherButton from '../features/launcher/LauncherButton.vue'
-import { useOpenRequests } from '../features/launcher/useOpenRequests'
 import { countOpen } from '../features/start/startState'
 import { useStart } from '../features/start/useStart'
 import { useUpdates } from '../features/updates/useUpdates'
+import { OPEN_HASH } from '../lib/links'
 import { portalTargetKey } from '../lib/portal'
 import { getSettings, onSettingsChange } from '../lib/settings'
 import type { PullItem } from '@pr-sift/core'
@@ -50,13 +50,16 @@ const place = computed(() => {
 })
 
 function openByHand() {
-  if (dead.value || (!pr.value && !list.value)) return null
-  if (open.value) return 'open'
-  open.value = true
-  return 'opened'
+  if (!dead.value && (pr.value || list.value)) open.value = true
 }
 watch(open, (shown) => shown && void countOpen())
-const { takeHash } = useOpenRequests(openByHand)
+
+/** A link from PR Sift's own pages asks for it with a hash. */
+function takeHash() {
+  if (location.hash !== OPEN_HASH || (!pr.value && !list.value)) return
+  openByHand()
+  history.replaceState(history.state, '', location.pathname + location.search)
+}
 
 // The address of each pull request opened from the list, so it can be copied, shared and reloaded, and Back returns to the
 // list. GitHub's own page stays on the list behind it.

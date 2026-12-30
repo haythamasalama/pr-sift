@@ -151,7 +151,7 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, send) => {
 
 startBridge()
 
-chrome.action.onClicked.addListener((tab) => void pressIcon(tab))
+chrome.action.onClicked.addListener(() => void pressIcon())
 
 chrome.runtime.onUpdateAvailable.addListener((details) => {
   void chrome.storage.local.set({ updateReady: details.version })

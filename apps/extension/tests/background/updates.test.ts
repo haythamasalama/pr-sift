@@ -101,11 +101,11 @@ describe('background update handling', () => {
     expect(fake.store.settings).toEqual(kept)
   })
 
-  it('opens the review with a press on the toolbar icon', async () => {
-    fake.chrome.tabs.sendMessage.mockResolvedValueOnce('opened')
+  it('opens the settings with a press on the toolbar icon', async () => {
     fake.chrome.action.onClicked.addListener.mock.calls[0]![0]({ id: 5, url: 'https://github.com/o/r/pull/1' })
     await flushPromises()
-    expect(fake.chrome.tabs.sendMessage).toHaveBeenCalledWith(5, { type: 'open' })
+    expect(fake.chrome.runtime.openOptionsPage).toHaveBeenCalledOnce()
+    expect(fake.chrome.tabs.sendMessage).not.toHaveBeenCalled()
   })
 
   it('opens its own pages when asked, and no other', () => {

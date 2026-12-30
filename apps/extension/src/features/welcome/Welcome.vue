@@ -55,7 +55,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <div class="ps-root own-page welcome" :class="{ dark }" data-style="prsift">
-    <OwnPageTop tab="welcome" />
+    <OwnPageTop />
 
     <main class="welcome-main" :data-step="step.id">
       <div :key="step.id" class="welcome-say">

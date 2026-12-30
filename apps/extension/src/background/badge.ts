@@ -7,17 +7,14 @@ export interface BadgeState extends NewsState {
 export interface Badge {
   text: string
   color: string
-  title: string
 }
 
 export const BADGE_KEYS = ['updateReady', ...NEWS_KEYS] as const
 
 // The toolbar badge is drawn by Chrome outside the page, so it takes GitHub's blue and PR Sift's amber as plain colours.
 export function badgeFor(state: BadgeState, version: string): Badge | null {
-  if (state.updateReady) return { text: '↑', color: '#1f6feb', title: `PR Sift ${state.updateReady} is ready` }
-  const news = newsFor(state, version)
-  if (news.length) return { text: 'NEW', color: '#e5a000', title: `New in PR Sift: ${news.map((item) => item.name).join(', ')}` }
-  return null
+  if (state.updateReady) return { text: '↑', color: '#1f6feb' }
+  return newsFor(state, version).length ? { text: 'NEW', color: '#e5a000' } : null
 }
 
 export async function refreshBadge(): Promise<void> {
@@ -27,7 +24,9 @@ export async function refreshBadge(): Promise<void> {
     const badge = badgeFor(state, version)
     await chrome.action.setBadgeText({ text: badge?.text ?? '' })
     if (badge) await chrome.action.setBadgeBackgroundColor({ color: badge.color })
-    await chrome.action.setTitle({ title: badge?.title ?? action?.default_title ?? 'PR Sift' })
+    // Chrome always writes the extension's name under the pointer, and a title of ours would be a second line below it.
+    // Older versions set one, and Chrome may have kept it.
+    await chrome.action.setTitle({ title: action?.default_title ?? 'PR Sift' })
   } catch {
     return
   }

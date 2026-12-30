@@ -1,62 +1,71 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef } from 'vue'
+import { Info, ListFilter, Palette, Settings2 } from '@lucide/vue'
+import McpMark from '../components/McpMark.vue'
 import OwnPageTop from '../components/OwnPageTop.vue'
+import ThemeTiles from '../features/appearance/ThemeTiles.vue'
 import { useAppearance } from '../features/appearance/useAppearance'
 import { portalTargetKey } from '../lib/portal'
+import LookPreview from '../features/settings/LookPreview.vue'
 import SettingsForm from '../features/settings/SettingsForm.vue'
-import SettingsNav from '../features/settings/SettingsNav.vue'
-import { TAB_OF, type SettingsSectionId, type SettingsTab } from '../features/settings/sections'
+import { SETTINGS_TABS, TAB_OF, type SettingsSectionId, type SettingsTab } from '../features/settings/sections'
 
-const { dark, rootAttrs, zoomStyle } = useAppearance()
-const section = (location.hash.slice(1) || undefined) as SettingsSectionId | undefined
-const form = useTemplateRef<InstanceType<typeof SettingsForm>>('form')
-const current = shallowRef<SettingsTab>(section ? TAB_OF[section] : 'general')
-// Menus and tooltips open here, inside .ps-root, so they get the theme's colours and styles.
+const ICONS = { general: Settings2, appearance: Palette, files: ListFilter, ai: McpMark, about: Info }
+
+// The page keeps PR Sift's own look, like the ones beside it in the bar. The theme picked on it changes only the preview.
+const { dark, themeStyle, rootAttrs, zoomStyle } = useAppearance()
+
+const asked = () => {
+  const id = location.hash.slice(1)
+  return id in TAB_OF ? (id as SettingsSectionId) : undefined
+}
+const section = shallowRef(asked())
+const tab = shallowRef<SettingsTab>(section.value ? TAB_OF[section.value] : 'general')
+// Menus and tooltips open here, inside .ps-root, so they get the page's colours and styles.
 const portalEl = useTemplateRef<HTMLElement>('portal')
 provide(portalTargetKey, portalEl)
 
-let pickedAt = 0
-
 function go(id: SettingsTab) {
-  pickedAt = Date.now()
-  current.value = id
-  void form.value?.scrollToSection(id)
+  tab.value = id
   history.replaceState(null, '', `#${id}`)
+  void nextTick(() => window.scrollTo?.({ top: 0 }))
 }
 
-function track() {
-  // Scrolling to a short section near the end lands on the page bottom, which would mark the last section instead.
-  if (Date.now() - pickedAt < 800) return
-  const sections = [...document.querySelectorAll<HTMLElement>('section[data-section]')]
-  const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
-  const passed = sections.filter((s) => s.getBoundingClientRect().top <= window.innerHeight / 3)
-  const active = atBottom ? sections.at(-1) : passed.at(-1)
-  if (active) current.value = active.dataset.section as SettingsTab
+function onHash() {
+  section.value = asked()
+  if (section.value) tab.value = TAB_OF[section.value]
 }
-
-onMounted(() => window.addEventListener('scroll', track, { passive: true }))
-onBeforeUnmount(() => window.removeEventListener('scroll', track))
+onMounted(() => window.addEventListener('hashchange', onHash))
+onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
 </script>
 
 <template>
-  <div class="ps-root min-h-screen bg-background text-foreground" :class="{ dark }" v-bind="rootAttrs">
+  <div class="ps-root own-page settings-page" :class="{ dark }" data-style="prsift">
     <OwnPageTop tab="settings" />
-    <!-- The interface size changes the settings, not the bar, which is the same on every page. -->
-    <div :style="zoomStyle">
-      <div class="mx-auto flex max-w-5xl flex-col gap-8 px-6 pt-8 pb-10">
-        <header>
-          <h1 class="text-lg leading-6 font-semibold">Settings</h1>
-          <p class="text-sm text-muted-foreground">Changes apply right away, here and in open reviews.</p>
-        </header>
-
-        <div class="grid items-start gap-8 md:grid-cols-[11rem_minmax(0,1fr)]">
-          <SettingsNav page :current="current" class="md:sticky md:top-24" @pick="go" />
-          <main class="min-w-0">
-            <SettingsForm ref="form" layout="page" :section="section" />
-          </main>
-        </div>
+    <div class="settings-body">
+      <div class="settings-side">
+        <h1>Settings</h1>
+        <nav aria-label="Settings">
+          <button v-for="t in SETTINGS_TABS" :key="t.id" type="button" :aria-current="tab === t.id ? 'true' : undefined" @click="go(t.id)">
+            <component :is="ICONS[t.id]" aria-hidden="true" />{{ t.label }}<small v-if="t.beta">Beta</small>
+          </button>
+        </nav>
       </div>
-      <div ref="portal" />
+      <main>
+        <SettingsForm v-model:tab="tab" layout="page" :section="section">
+          <template #look="{ indent, guides }">
+            <div class="settings-look" data-field="pink">
+              <ThemeTiles />
+              <div class="settings-window" role="img" :aria-label="`A review in the ${themeStyle} theme`">
+                <div class="ps-root" :class="{ dark }" v-bind="rootAttrs" aria-hidden="true">
+                  <LookPreview :style="zoomStyle" :indent="indent" :guides="guides" />
+                </div>
+              </div>
+            </div>
+          </template>
+        </SettingsForm>
+      </main>
     </div>
+    <div ref="portal" />
   </div>
 </template>

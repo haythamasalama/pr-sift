@@ -7,12 +7,11 @@ import { LINK_COUNT, LINK_KEY } from '../../lib/assistantLink'
 import { onStorageKey, storageGet, storageRemove } from '../../lib/extension'
 import { getSettings } from '../../lib/settings'
 import { MCP_CLIENTS, type McpClient } from '../assistant/mcpClients'
-import McpMark from '../../components/McpMark.vue'
 import CopyLine from './CopyLine.vue'
 import SettingsRow from './SettingsRow.vue'
 import SettingsSection from './SettingsSection.vue'
 
-const { framed = false } = defineProps<{ framed?: boolean }>()
+const { page = false } = defineProps<{ page?: boolean }>()
 const enabled = defineModel<boolean>({ required: true })
 
 const client = shallowRef<McpClient>(MCP_CLIENTS[0]!)
@@ -46,14 +45,7 @@ const QUESTIONS = [
 </script>
 
 <template>
-  <SettingsSection
-    id="ai"
-    :framed="framed"
-    :headless="!framed"
-    title="PR Sift MCP"
-    description="Claude, Codex, Cursor and others can read the pull request you have open."
-  >
-    <template #icon><McpMark class="size-6" /></template>
+  <SettingsSection id="ai" :page="page" title="MCP" description="Claude, Codex, Cursor and others can read the pull request you have open.">
     <SettingsRow control-id="settings-assistant-access" label="Connect your AI">
       <template #description>
         The code you ask about goes to that assistant. It can tick files, add private notes and open the merge window, and can never

@@ -21,7 +21,7 @@ export const STORIES: readonly Story[] = [
   {
     version: '1.11',
     title: 'Always one press away',
-    text: 'Your AI in the top bar, one press on the toolbar icon, and reviews that open by themselves.',
+    text: 'Your AI in the top bar, and reviews that open by themselves.',
     features: [
       {
         clip: 'ai',
@@ -33,16 +33,6 @@ export const STORIES: readonly Story[] = [
         ],
         where: 'MCP in the top bar',
         action: { label: 'Set it up', settings: 'ai' },
-      },
-      {
-        clip: 'open',
-        field: 'pink',
-        title: 'One press on the toolbar icon',
-        text: [
-          'On a pull request, the PR Sift icon beside the address bar opens the review. Anywhere else it opens your settings.',
-          'Can’t see the icon? Open the puzzle and pin it.',
-        ],
-        where: 'The PR Sift icon in your browser',
       },
       {
         clip: 'auto',

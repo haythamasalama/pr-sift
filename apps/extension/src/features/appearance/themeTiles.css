@@ -1,0 +1,149 @@
+/* The five themes as small windows, on one of the brand's flat colors. */
+.look-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(8px, 1.1vw, 14px);
+}
+.look-tile {
+  display: grid;
+  gap: 8px;
+  border-radius: 12px;
+  transition: translate 0.18s cubic-bezier(0.2, 0, 0, 1);
+}
+.look-tile:hover {
+  translate: 0 -3px;
+}
+.look-tile .look-mini {
+  /* What is in it shrinks with it, so no word is ever cut. */
+  container-type: inline-size;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 11;
+  border-radius: 10px;
+  background: var(--background);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.12),
+    0 6px 16px -8px rgb(0 0 0 / 0.35);
+  color: var(--foreground);
+  font-size: 9px;
+  line-height: 1;
+  transition: box-shadow 0.18s;
+}
+.own-page.dark .look-mini {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+.look-tile[aria-checked='true'] .look-mini {
+  box-shadow:
+    0 0 0 3px var(--field),
+    0 0 0 6px var(--word);
+}
+/* The ring is drawn outside the theme, so it is the page's ink and not the theme's. */
+.look-tile:focus-visible .look-mini {
+  box-shadow:
+    0 0 0 3px var(--field),
+    0 0 0 6px var(--word);
+}
+.look-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.look-tile[aria-checked='true'] .look-name {
+  font-weight: 600;
+}
+.look-name svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 3;
+}
+.look-mini-bar,
+.look-mini-body {
+  font-size: min(9px, 8.8cqi);
+}
+.look-mini-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 30%;
+  padding: 0 7%;
+  border-bottom: 1px solid var(--border);
+  background: var(--sidebar);
+}
+.look-mini-bar b {
+  font-weight: 600;
+}
+.look-mini-bar i {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.33em;
+  padding: 0.44em 0.78em;
+  border-radius: calc(var(--radius) * 0.72);
+  background: var(--success);
+  color: var(--success-foreground);
+  font-style: normal;
+  font-weight: 500;
+}
+.look-mini-bar svg {
+  width: 0.9em;
+  height: 0.9em;
+  stroke-width: 3;
+}
+.look-mini-body {
+  display: grid;
+  grid-template-columns: 24% minmax(0, 1fr);
+  height: 70%;
+}
+.look-mini-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 0.66em;
+  padding: 1em 0.66em;
+  border-right: 1px solid var(--border);
+  background: var(--sidebar);
+}
+.look-mini-tree i {
+  height: 0.44em;
+  border-radius: min(2px, var(--radius));
+  background: color-mix(in srgb, var(--foreground) 26%, transparent);
+}
+.look-mini-tree i:nth-child(even) {
+  width: 66%;
+  margin-left: 0.55em;
+}
+.look-mini-code {
+  align-self: center;
+  margin: 0 1em;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 0.6);
+  font-family: var(--app-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.833em;
+}
+.look-mini-code > span {
+  display: block;
+  padding: 0.46em 0.66em;
+  white-space: pre;
+}
+.look-mini-code [data-line='del'] {
+  background: var(--del-bg);
+}
+.look-mini-code [data-line='add'] {
+  background: var(--add-bg);
+}
+.look-mini-code em {
+  color: var(--hl-keyword);
+  font-style: normal;
+}
+.look-mini-code u {
+  color: var(--hl-entity);
+  text-decoration: none;
+}
+.look-mini-code s {
+  color: var(--hl-string);
+  text-decoration: none;
+}

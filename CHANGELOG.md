@@ -8,8 +8,8 @@ goes under `## Unreleased` until the next release moves it under its version and
 ### Added
 
 - Review: **What's new** opens a page that shows the newest version in short clips and says where to find each thing. A
-  changelog beside it has every version in plain words. It is always in the review's top bar and in settings, and the
-  toolbar icon leads to it while there is something new.
+  changelog beside it has every version in plain words. It is always in the review's top bar and above the
+  settings, marked while there is something new.
 - Review: After an update you can't miss what it brought. The PR Sift button says **New** and explains it in a small card,
   once, and the top bar keeps it marked until you read it. An update that only fixes something stays silent.
 - Review: **MCP** in the top bar opens the page that connects your AI.
@@ -19,17 +19,19 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Settings: One-click filter examples for JavaScript, Python, PHP, Go and Java.
 - Settings: A welcome opens once, right after PR Sift is installed. Six short steps, with clips of the real review, show
   what it does and where to press. The last one lets you pick your look and leads to your pull requests or a sample one.
-  **How PR Sift works** in About opens it again.
+  **See the welcome again** in About opens it again.
 
 ### Changed
 
 - Review: The PR Sift button has a new shape. It looks the same in every theme.
-- Review: The PR Sift icon in the browser's toolbar opens the review of the pull request, or the list, you are on. Anywhere
-  else it opens settings, as before.
+- Review: Resting the pointer on the PR Sift icon in the browser's toolbar shows its name only, without a second line.
+- Review: Smart filters has an icon of its own. The stars now always mean **What's new**.
 - Appearance: PR Sift's own theme is the default for new installs. If you already use PR Sift, your theme stays as it is.
 - Review: PR Sift shows right after it is installed on the GitHub tabs that were already open.
-- Settings: Five groups down the side: General, Filters, Appearance, MCP and About, with the website and what's new always
-  beside them. What the review itself lets you change, such as the diff view or the merge method, is no longer repeated.
+- Settings: A new look for the settings page, the same as the welcome and What's new. It shows one part at a time: General,
+  Appearance, Filters, MCP and About. Themes are tiles above a sample that changes with them, each saved filter is one
+  line until you press it, and About keeps only what matters.
+- Settings: What the review itself lets you change, such as the diff view or the merge method, is no longer repeated.
 
 ## 1.10.1 - 2026-12-30
 

@@ -29,15 +29,13 @@ describe('badgeFor', () => {
     expect(badgeFor({ updateReady: '1.2.0', newsFrom: '1.0.0' }, '1.11.0')).toEqual({
       text: '↑',
       color: '#1f6feb',
-      title: 'PR Sift 1.2.0 is ready',
     })
   })
 
-  it('names what an update brought, until it is seen', () => {
+  it('says that an update brought something, until it is seen', () => {
     expect(badgeFor({ newsFrom: '1.10.0', newsSeen: seenAllBut('ai') }, '1.11.0')).toEqual({
       text: 'NEW',
       color: '#e5a000',
-      title: 'New in PR Sift: Talk to your AI',
     })
     expect(badgeFor({ newsFrom: '1.10.0', newsSeen: seenAllBut() }, '1.11.0')).toBeNull()
   })
@@ -54,7 +52,8 @@ describe('background badge', () => {
     const worker = await startWorker({ updateReady: '1.2.0' })
     expect(worker.lastText()).toBe('↑')
     expect(worker.lastColor()).toBe('#1f6feb')
-    expect(worker.lastTitle()).toBe('PR Sift 1.2.0 is ready')
+    // Only Chrome's own line under the pointer, with nothing of ours below it.
+    expect(worker.lastTitle()).toBe('PR Sift')
   })
 
   it('clears the badge and restores the default title when there is no update', async () => {
