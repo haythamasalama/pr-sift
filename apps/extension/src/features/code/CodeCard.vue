@@ -121,7 +121,7 @@ async function copy(text: string) {
   <section ref="el" :data-file="file.filename" :class="alone ? '' : 'overflow-clip rounded-xl border bg-background'">
     <div
       class="sticky z-10 gap-1"
-      :class="alone ? [PAGE_HEAD, 'top-0 bg-background'] : 'top-[52px] flex h-[42px] items-center bg-muted px-2'"
+      :class="alone ? [PAGE_HEAD, 'top-0 bg-background'] : 'top-[52px] flex h-[42px] items-center border-b border-(--edge) bg-muted px-2'"
     >
       <Button
         v-if="!alone"

@@ -23,6 +23,9 @@
   --raised: var(--background);
   --chosen: var(--accent);
   --field: var(--muted);
+  /* The line round something grey, and the one round the chosen tab. PR Sift draws them, the others leave grey plain. */
+  --edge: transparent;
+  --tab-line: var(--border);
   --muted-foreground: #59636e;
   --accent: #eaeef2;
   --accent-foreground: #1f2328;
@@ -232,23 +235,33 @@
   --attention-emphasis-foreground: #ffffff;
 }
 
-/* PR Sift: our own brand. Ink on white paper, with a light, plain grey behind the tabs, and IBM Plex. */
+/* PR Sift: our own brand. Black ink on white paper, and IBM Plex. Its greys are pale and never stand alone: a line runs
+   round each, and what is chosen is white inside a line. */
 .ps-root[data-style='prsift'] {
   --app-font: 'PR Sift Plex Sans', 'IBM Plex Sans', ui-sans-serif, -apple-system, 'Segoe UI', sans-serif;
   --app-mono: 'PR Sift Plex Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --radius: 10px;
-  --toolbar: #f4f4f4;
-  --border: #e5e5e5;
+  --toolbar: #f8f8f8;
+  --muted: #f8f8f8;
+  --secondary: #f8f8f8;
+  --accent: #f4f4f4;
+  --well: #f8f8f8;
+  --chosen: #efefef;
+  --field: #ffffff;
+  --border: #e2e2e2;
+  --input: #d4d4d4;
+  --edge: #d4d4d4;
+  --tab-line: #d4d4d4;
   /* Dots that mark something new or active. Green from the brand's diff headline, since PR Sift has no blue. */
   --dot: #1a7f37;
-  --foreground: #111111;
+  --foreground: #000000;
   --muted-foreground: #4a4a4a;
-  --tooltip: #2a2a2a;
+  --tooltip: #1c1c1c;
   --tooltip-foreground: #ffffff;
-  --primary: #1c1c1c;
+  --primary: #000000;
   --primary-foreground: #ffffff;
   --ring: #8f8f8f;
-  --emphasis: #1c1c1c;
+  --emphasis: #000000;
   --emphasis-foreground: #ffffff;
   --destructive: #c8252f;
   --success: #1a7f37;
@@ -264,6 +277,8 @@
 .ps-root.dark[data-style='prsift'] {
   --dot: #4ade80;
   --toolbar: #101113;
+  --edge: rgb(255 255 255 / 0.13);
+  --tab-line: rgb(255 255 255 / 0.15);
   --background: #1a1b1d;
   --popover: #222326;
   --muted: #252628;

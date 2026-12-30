@@ -13,6 +13,7 @@ import {
   MessageSquare,
 } from '@lucide/vue'
 import type { PrStatus, StatusTone } from '@pr-sift/core'
+import CountBadge from '@/components/CountBadge.vue'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { PrInfo, PrRef } from '../../lib/types'
@@ -135,7 +136,7 @@ const commentsTitle = computed(() =>
       :aria-label="commentsTitle"
       @click="toggle('conversation')"
     >
-      <MessageSquare class="size-[13px]" />{{ comments }}
+      <MessageSquare class="size-[13px]" /><CountBadge :count="comments" />
     </button>
     <button
       type="button"

@@ -61,7 +61,7 @@ function jump() {
   <div :data-leave="node.path">
     <div
       class="group relative flex h-[30px] cursor-pointer items-center gap-1.5 rounded-md px-1.5"
-      :class="selected === node.path ? 'bg-chosen' : 'hover:bg-accent'"
+      :class="selected === node.path ? 'ps-chosen' : 'hover:bg-accent'"
       @contextmenu.prevent="emit('hideFolder', node.path)"
     >
       <button

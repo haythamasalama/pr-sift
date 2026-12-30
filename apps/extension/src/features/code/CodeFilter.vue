@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { ListFilter } from '@lucide/vue'
 import { FOLDER_CHIP, type ScopeItem } from '@pr-sift/core'
+import CountBadge from '@/components/CountBadge.vue'
 import { CHIP, TOOL } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -84,7 +85,7 @@ const purposes = computed(() => {
             v-for="p in presets"
             :key="p.name"
             size="xs"
-            :variant="p.name === activePreset ? 'default' : 'secondary'"
+            :variant="p.name === activePreset ? 'default' : 'outline'"
             :aria-pressed="p.name === activePreset"
             :class="[CHIP, hiddenPresets.includes(p.name) ? 'text-destructive line-through' : '']"
             :title="presetTitle(hiddenPresets.includes(p.name))"
@@ -96,13 +97,13 @@ const purposes = computed(() => {
             v-for="q in purposes"
             :key="q.key"
             size="xs"
-            :variant="quickSelected.includes(q.key) ? 'default' : 'secondary'"
+            :variant="quickSelected.includes(q.key) ? 'default' : 'outline'"
             :aria-pressed="quickSelected.includes(q.key)"
             :class="CHIP"
             :title="quickSelected.includes(q.key) ? 'Showing only these files. Click to undo' : `Show only ${q.label} files`"
             @click="emit('toggleQuick', q.key)"
           >
-            {{ q.label }} <span class="tabular-nums opacity-80">{{ q.count }}</span>
+            {{ q.label }} <CountBadge :count="q.count" :filled="quickSelected.includes(q.key)" />
           </Button>
         </div>
       </section>

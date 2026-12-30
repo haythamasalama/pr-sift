@@ -94,6 +94,12 @@ describe('themes', () => {
     expect(new Set(styles.map((style) => looks(style, dark)('toolbar'))).size).toBe(styles.length)
   })
 
+  // A pale grey with nothing round it is hard to tell from the page, so in PR Sift a line has to carry it.
+  it('PR Sift draws a line round its greys', () => {
+    const hex = looks('prsift', false)
+    for (const line of ['edge', 'tab-line', 'input']) expect(contrast(hex(line), hex('background')), line).toBeGreaterThanOrEqual(1.4)
+  })
+
   it.each(THEME_STYLES.map((t) => t.value))('%s has a plain white page in light', (style) => {
     expect(looks(style, false)('background')).toBe('#ffffff')
   })

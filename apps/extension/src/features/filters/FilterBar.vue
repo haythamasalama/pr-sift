@@ -15,6 +15,7 @@ import {
 } from '@lucide/vue'
 import { FOLDER_CHIP, type ScopeItem } from '@pr-sift/core'
 import { CHIP, TOOL, TOOL_ICON, TRACK, TRACK_ITEM } from '@/components/controls'
+import CountBadge from '@/components/CountBadge.vue'
 import DiffSplitIcon from '@/components/DiffSplitIcon.vue'
 import DiffUnifiedIcon from '@/components/DiffUnifiedIcon.vue'
 import { Button } from '@/components/ui/button'
@@ -151,17 +152,12 @@ function clearAll(e: Event) {
         :class="CHIP"
         @click="emit('toggleQuick', q.key)"
       >
-        {{ q.label }} <span class="tabular-nums opacity-80">{{ q.count }}</span>
+        {{ q.label }} <CountBadge :count="q.count" filled />
       </Button>
       <Popover v-if="folded">
         <PopoverTrigger as-child>
-          <Button
-            variant="secondary"
-            size="xs"
-            :class="[CHIP, 'gap-1 [&_svg:not([class*=size-])]:size-3.5']"
-            title="More types and filters"
-          >
-            +{{ folded }} more <ChevronDown />
+          <Button variant="outline" size="xs" :class="[CHIP, 'gap-1 [&_svg:not([class*=size-])]:size-3.5']" title="More types and filters">
+            More <CountBadge :count="folded" /> <ChevronDown />
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" class="max-h-[min(28rem,70vh)] w-80 gap-4 overflow-y-auto p-4">
@@ -177,14 +173,14 @@ function clearAll(e: Event) {
               <Button
                 v-for="q in foldedExtra"
                 :key="q.key"
-                variant="secondary"
+                variant="outline"
                 size="xs"
                 aria-pressed="false"
                 :title="`Show only ${q.label} files`"
                 :class="CHIP"
                 @click="emit('toggleQuick', q.key)"
               >
-                {{ q.label }} <span class="tabular-nums opacity-80">{{ q.count }}</span>
+                {{ q.label }} <CountBadge :count="q.count" />
               </Button>
             </div>
           </section>
@@ -209,7 +205,7 @@ function clearAll(e: Event) {
             title="Show every file"
             @click="activePreset && emit('selectPreset', activePreset)"
           >
-            All <span v-if="presetCounts" class="tabular-nums opacity-80">{{ presetCounts.get('') }}</span>
+            All <CountBadge v-if="presetCounts" :count="presetCounts.get('') ?? 0" :on="!activePreset" />
           </Button>
           <Button
             v-for="p in presets"
@@ -222,7 +218,7 @@ function clearAll(e: Event) {
             @click="(e: MouseEvent) => (isHideGesture(e) ? emit('hidePreset', p.name) : emit('selectPreset', p.name))"
             @contextmenu.prevent="emit('hidePreset', p.name)"
           >
-            {{ p.name }} <span v-if="presetCounts" class="tabular-nums opacity-80">{{ presetCounts.get(p.name) }}</span>
+            {{ p.name }} <CountBadge v-if="presetCounts" :count="presetCounts.get(p.name) ?? 0" :on="p.name === activePreset" />
           </Button>
         </div>
         <Button
@@ -301,8 +297,8 @@ function clearAll(e: Event) {
           "
           @click="showHidden = !showHidden"
         >
-          <Eye v-if="showHidden" /><EyeOff v-else />
-          {{ showHidden ? `Showing ${hiddenCount} hidden` : `${hiddenCount} hidden` }}
+          <Eye v-if="showHidden" /><EyeOff v-else /> {{ showHidden ? 'Showing hidden' : 'Hidden' }}
+          <CountBadge :count="hiddenCount" :on="showHidden" />
         </Button>
         <Toggle
           v-model="reviewMode"
@@ -324,14 +320,14 @@ function clearAll(e: Event) {
               :class="[TOOL, 'text-foreground']"
               title="Viewed files: mark all, restore one, restore all, or clear"
             >
-              <History /> Viewed <span class="tabular-nums text-muted-foreground">{{ viewedInView.length }}</span><ChevronDown />
+              <History /> Viewed <CountBadge :count="viewedInView.length" /><ChevronDown />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" class="w-80">
             <DropdownMenuGroup>
               <DropdownMenuItem :disabled="!listedCount" @select="emit('markListed')">
                 <CheckCheck /> Mark all in view as viewed
-                <DropdownMenuShortcut class="tracking-normal">{{ listedCount }}</DropdownMenuShortcut>
+                <CountBadge :count="listedCount" class="ml-auto" />
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
@@ -354,7 +350,7 @@ function clearAll(e: Event) {
                 @select="emit('unmarkViewed')"
               >
                 <Undo2 /> Restore all in view
-                <DropdownMenuShortcut class="tracking-normal">{{ viewedInView.length }}</DropdownMenuShortcut>
+                <CountBadge :count="viewedInView.length" class="ml-auto" />
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />

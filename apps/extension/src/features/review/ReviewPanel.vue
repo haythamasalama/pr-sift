@@ -913,7 +913,11 @@ watch(
           <Button variant="outline" @click="filter.resetFilters">Reset filters</Button>
         </Empty>
         <div v-else>
-          <div v-if="commitBanner" class="mb-3 flex items-center gap-2 rounded-lg bg-muted px-3 py-1.5 text-xs" role="status">
+          <div
+            v-if="commitBanner"
+            class="mb-3 flex items-center gap-2 rounded-lg border border-(--edge) bg-muted px-3 py-1.5 text-xs"
+            role="status"
+          >
             <GitCommitHorizontal class="size-3.5 shrink-0 text-muted-foreground" />
             <span class="shrink-0"
               >Showing <span class="font-mono font-medium">{{ commitBanner.what }}</span></span

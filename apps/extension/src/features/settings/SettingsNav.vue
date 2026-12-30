@@ -20,7 +20,7 @@ const emit = defineEmits<{ pick: [id: SettingsTab] }>()
       :class="[
         ROW,
         'h-[34px] shrink-0 gap-2.5 px-2.5 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset max-sm:w-auto',
-        current === t.id ? 'bg-chosen font-medium hover:bg-chosen' : '',
+        current === t.id ? 'ps-chosen font-medium hover:bg-chosen' : '',
       ]"
       :aria-current="current === t.id ? 'true' : undefined"
       @click="emit('pick', t.id)"

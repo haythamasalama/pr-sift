@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, shallowRef } from 'vue'
 import { Check, ChevronDown, CircleCheck, ClipboardCopy, FileText, Pencil, RotateCcw, Trash2 } from '@lucide/vue'
+import CountBadge from '@/components/CountBadge.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -128,7 +129,7 @@ function clear() {
               ><span class="font-medium">{{ splitPath(file).name }}</span></span
             >
           </button>
-          <Badge variant="secondary" class="tabular-nums">{{ list.length }}</Badge>
+          <CountBadge :count="list.length" />
         </div>
 
         <article

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
 import { ChevronRight, Search, X } from '@lucide/vue'
+import CountBadge from '@/components/CountBadge.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -112,7 +113,7 @@ const prefix = (path: string) => (path.includes('/') ? path.slice(0, path.lastIn
             </template>
             <span v-else class="font-semibold">Top level</span>
           </button>
-          <span class="shrink-0 pr-1 text-muted-foreground tabular-nums">{{ g.total }}</span>
+          <CountBadge :count="g.total" class="mr-0.5" />
         </div>
         <CollapsibleContent class="flex flex-col gap-0.5 border-t p-1">
           <ScopeRow

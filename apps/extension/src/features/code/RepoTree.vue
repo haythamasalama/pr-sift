@@ -109,7 +109,7 @@ onMounted(() => {
           :key="row.path"
           :data-row="row.path"
           class="group relative flex h-[30px] items-center rounded-md pr-1.5"
-          :class="isHere(row.path) ? 'bg-chosen' : 'hover:bg-accent'"
+          :class="isHere(row.path) ? 'ps-chosen' : 'hover:bg-accent'"
           :style="{ paddingLeft: `${(row.kind === 'folder' ? 4 : 24) + row.depth * step}px` }"
           @contextmenu="
             (e) => {

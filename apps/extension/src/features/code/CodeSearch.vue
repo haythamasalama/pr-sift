@@ -2,6 +2,7 @@
 import { computed, shallowRef, watch } from 'vue'
 import { KeyRound, RefreshCw } from '@lucide/vue'
 import { excerpt, type PrFile } from '@pr-sift/core'
+import CountBadge from '@/components/CountBadge.vue'
 import { ROW } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -88,14 +89,14 @@ const trouble = computed(() => {
   <div class="-mx-1 h-full overflow-auto px-1 pb-3 text-[13px]" data-results>
     <section v-if="named.length" aria-label="Files">
       <h2 class="flex h-9 items-center gap-1.5 px-2.5 pt-1 text-xs font-medium text-muted-foreground">
-        Files <span class="font-normal tabular-nums">{{ named.length.toLocaleString() }}</span>
+        Files <CountBadge :count="named.length.toLocaleString()" />
       </h2>
       <button
         v-for="name in names"
         :key="name.path"
         type="button"
         data-name
-        :class="[ROW, 'gap-2 px-2.5', place.path === name.path ? 'bg-chosen hover:bg-chosen' : '']"
+        :class="[ROW, 'gap-2 px-2.5', place.path === name.path ? 'ps-chosen hover:bg-chosen' : '']"
         :title="name.path"
         @click="emit('open', { kind: 'file', path: name.path })"
       >
@@ -120,9 +121,9 @@ const trouble = computed(() => {
       <h2 class="flex h-9 items-center gap-1.5 px-2.5 pt-1 text-xs font-medium text-muted-foreground">
         In the code
         <Skeleton v-if="status === 'loading' || (status === 'ready' && reading)" class="h-2.5 w-20" />
-        <span v-else-if="status === 'ready' && hits.length" class="font-normal tabular-nums"
-          >{{ results.toLocaleString() }} in {{ plural(hits.length, 'file') }}</span
-        >
+        <template v-else-if="status === 'ready' && hits.length">
+          <CountBadge :count="results.toLocaleString()" /> <span class="font-normal">in {{ plural(hits.length, 'file') }}</span>
+        </template>
       </h2>
 
       <p v-if="status === 'idle'" class="px-2.5 text-xs text-muted-foreground">Type one more letter to look inside the files.</p>
@@ -158,7 +159,7 @@ const trouble = computed(() => {
             <FileIcon :path="hit.path" />
             <span class="max-w-[75%] shrink-0 truncate font-medium">{{ nameOf(hit.path) }}</span>
             <span class="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">{{ folderOf(hit.path) }}</span>
-            <span v-if="hit.matches?.length" class="text-[11px] text-muted-foreground tabular-nums">{{ hit.matches.length }}</span>
+            <CountBadge v-if="hit.matches?.length" :count="hit.matches.length" />
           </button>
           <Skeleton v-if="!hit.matches" class="my-2 ml-6 h-2.5 w-3/5" />
           <button
@@ -166,7 +167,7 @@ const trouble = computed(() => {
             :key="l.line"
             type="button"
             class="flex h-6 w-full items-center gap-2.5 overflow-hidden rounded-md pr-2 pl-7 text-left font-mono text-[11px] whitespace-pre"
-            :class="place.path === hit.path && place.line === l.line ? 'bg-chosen' : 'hover:bg-accent'"
+            :class="place.path === hit.path && place.line === l.line ? 'ps-chosen' : 'hover:bg-accent'"
             @click="emit('openHit', { kind: 'file', path: hit.path, line: l.line })"
           >
             <span class="min-w-[3ch] shrink-0 text-right text-muted-foreground">{{ l.line }}</span>

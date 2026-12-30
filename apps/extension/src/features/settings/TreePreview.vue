@@ -22,7 +22,7 @@ const line = computed(() => (guides ? '' : 'border-transparent'))
           <ChevronDown class="size-3 text-muted-foreground" /><FileIcon path="Billing" folder />Billing
         </p>
         <div class="ml-2.5 border-l" :class="line" :style="level">
-          <p class="flex h-6 min-w-0 items-center gap-1.5 rounded-md bg-chosen px-1.5 font-medium">
+          <p class="flex h-6 min-w-0 items-center gap-1.5 rounded-md ps-chosen px-1.5 font-medium">
             <FileIcon path="Invoice.php" /><span class="truncate">Invoice.php</span>
           </p>
         </div>

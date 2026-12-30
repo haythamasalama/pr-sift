@@ -133,7 +133,7 @@ describe('FilterBar', () => {
 
   it('shows the include state with the primary variant', () => {
     expect(button(mountBar(), '.ts').attributes('data-variant')).toBe('default')
-    expect(button(mountBar(), '.php').attributes('data-variant')).toBe('secondary')
+    expect(button(mountBar(), '.php').attributes('data-variant')).toBe('outline')
   })
 
   it('lets custom types be removed', async () => {
@@ -189,9 +189,9 @@ describe('FilterBar', () => {
   it('shows the hidden count only when files are hidden', async () => {
     const none = mountBar()
     await none.setProps({ hiddenCount: 0 })
-    expect(none.text()).not.toContain('hidden')
+    expect(none.text()).not.toContain('Hidden')
     await none.setProps({ hiddenCount: 2 })
-    const button = none.findAll('button').find((b) => b.text().includes('2 hidden'))!
+    const button = none.findAll('button').find((b) => b.text().replace(/\s+/g, ' ') === 'Hidden 2')!
     await button.trigger('click')
     expect(none.emitted('update:showHidden')).toEqual([[true]])
   })
@@ -252,7 +252,7 @@ describe('FilterBar', () => {
     })
     expect(wrapper.text()).not.toContain('.f')
     expect(wrapper.text()).toContain('.h')
-    await button(wrapper, '+2 more').trigger('click')
+    await button(wrapper, 'More 2').trigger('click')
     const menu = document.querySelector('[role="dialog"]')!
     expect([...menu.querySelectorAll('button')].map((b) => b.textContent!.replace(/\s+/g, ''))).toEqual(['.f5', '.g4'])
     menu.querySelector('button')!.click()

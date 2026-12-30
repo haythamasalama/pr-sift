@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { NotepadText, PanelLeft } from '@lucide/vue'
+import CountBadge from '@/components/CountBadge.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -57,7 +58,7 @@ const emit = defineEmits<{ openNotes: []; toggleSidebar: [] }>()
         :title="`${done} of ${total} files viewed · ${total - done} left${overall && overall.total !== total ? ` · ${overall.done} of ${overall.total} in the whole pull request` : ''}`"
       >
         <ProgressRing :done="done" :total="total" />
-        <span>{{ done }}/{{ total }}</span>
+        <CountBadge :count="`${done}/${total}`" />
       </div>
 
       <div class="order-3 flex-1 @min-[640px]:hidden" />

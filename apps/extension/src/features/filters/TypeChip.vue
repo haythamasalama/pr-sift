@@ -4,6 +4,7 @@ import { Folder, MessageSquareText, X } from '@lucide/vue'
 import { FOLDER_CHIP, NOTES_CHIP } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
 import { CHIP } from '@/components/controls'
+import CountBadge from '@/components/CountBadge.vue'
 import { isHideGesture } from '@/lib/hideGesture'
 import type { ExtChip } from '../../lib/types'
 import FileStatusIcon from '../diff/FileStatusIcon.vue'
@@ -29,7 +30,7 @@ const title = computed(() => {
   <span class="inline-flex items-center">
     <Button
       size="xs"
-      :variant="chip.state === 'include' ? 'default' : 'secondary'"
+      :variant="chip.state === 'include' ? 'default' : 'outline'"
       :aria-pressed="chip.state === 'include'"
       :title="title"
       :class="[CHIP, isType ? 'font-mono' : '', chip.state === 'exclude' ? 'text-destructive line-through' : '']"
@@ -42,7 +43,7 @@ const title = computed(() => {
         <Folder v-else-if="chip.ext.startsWith(FOLDER_CHIP)" class="size-3.5 text-muted-foreground" />
         <FileStatusIcon v-else :status="chip.ext.slice(7)" decorative class="size-3.5" />
       </template>
-      {{ chip.label }} <span class="font-sans tabular-nums opacity-80">{{ chip.count }}</span>
+      {{ chip.label }} <CountBadge :count="chip.count" :filled="chip.state === 'include'" />
     </Button>
     <Button v-if="chip.custom" variant="ghost" size="icon-xs" class="size-5" aria-label="Remove custom type" @click="emit('remove')">
       <X />

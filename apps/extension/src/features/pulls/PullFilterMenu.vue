@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { ListFilter } from '@lucide/vue'
 import { NO_PULL_FILTERS, pullFilterCount, type PullFilters, type PullItem } from '@pr-sift/core'
+import CountBadge from '@/components/CountBadge.vue'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -51,7 +52,7 @@ const count = computed(() => pullFilterCount(model.value))
             >
             <span v-if="c.color" class="size-2 shrink-0 rounded-full" :style="{ backgroundColor: `#${c.color}` }" />
             <span class="flex-1 truncate">{{ c.label }}</span>
-            <span v-if="c.count" class="text-xs text-muted-foreground tabular-nums">{{ c.count }}</span>
+            <CountBadge v-if="c.count" :count="c.count" />
           </DropdownMenuCheckboxItem>
         </DropdownMenuSubContent>
       </DropdownMenuSub>

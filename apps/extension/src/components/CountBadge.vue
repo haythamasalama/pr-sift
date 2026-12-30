@@ -1,12 +1,22 @@
 <script setup lang="ts">
-/** How many there are, beside a name. `on` is for the name that is chosen. */
-const { count, on = false } = defineProps<{ count: number; on?: boolean }>()
+/** How many there are, beside a name. Every bare number in PR Sift is one of these, so numbers stand apart from words. */
+const {
+  count,
+  on = false,
+  filled = false,
+} = defineProps<{
+  count: number | string
+  /** The name is the chosen one of a group. */
+  on?: boolean
+  /** It sits on a button that is itself filled with ink or a colour. */
+  filled?: boolean
+}>()
 </script>
 
 <template>
   <span
-    class="relative flex h-[18px] min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums"
-    :class="on ? 'bg-primary text-primary-foreground' : 'bg-foreground/10 text-foreground'"
+    class="relative inline-flex h-[18px] min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 font-sans text-[11px] font-semibold tracking-normal tabular-nums no-underline"
+    :class="filled ? 'bg-background text-foreground' : on ? 'bg-primary text-primary-foreground' : 'bg-foreground/10 text-foreground'"
     >{{ count }}</span
   >
 </template>

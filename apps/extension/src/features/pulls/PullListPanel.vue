@@ -282,7 +282,7 @@ watch(at, () => (now.value = Date.now()))
             v-for="o in shows"
             :key="o.value"
             type="button"
-            :class="[ROW, 'h-[34px] shrink-0 px-2.5', show === o.value ? 'bg-chosen font-medium hover:bg-chosen' : '']"
+            :class="[ROW, 'h-[34px] shrink-0 px-2.5', show === o.value ? 'ps-chosen font-medium hover:bg-chosen' : '']"
             :aria-pressed="show === o.value"
             @click="show = o.value"
           >

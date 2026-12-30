@@ -159,8 +159,9 @@ Build it with `pnpm --filter pr-sift-mcp build` and try it with
    tabs on top each page draws it beside itself (`SidePane`). With the tabs on the side, `SideBar` gives it a place in its own
    column, and `SidePane` and the pull request list teleport into it.
 
-The greys are the same in every theme and stand once at the top of `content/themes.css`. A theme adds its ink, status colours,
-corners and fonts. `components/controls.ts` holds the shapes that the review, the code and the list share.
+The greys that themes start from stand once at the top of `content/themes.css`. A theme adds its own tones, ink, status colours,
+corners and fonts, and `--edge`, the line round a grey thing, which only PR Sift draws. `components/controls.ts` holds the shapes
+that the review, the code and the list share.
 
 ## Browsing code
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CountBadge from '@/components/CountBadge.vue'
 import CodeMark from '@/components/CodeMark.vue'
 import DiffSplitIcon from '@/components/DiffSplitIcon.vue'
 import DiffUnifiedIcon from '@/components/DiffUnifiedIcon.vue'
@@ -134,7 +135,10 @@ defineExpose({ reveal, flash, el })
     class="mb-3 scroll-mt-3 overflow-clip rounded-xl border bg-background transition-shadow"
     :class="flashing ? 'border-primary ring-2 ring-primary' : 'border-border'"
   >
-    <div class="sticky top-3 z-10 flex min-h-[42px] items-center gap-2 bg-muted px-2 py-1">
+    <div
+      class="sticky top-3 z-10 flex min-h-[42px] items-center gap-2 border-(--edge) bg-muted px-2 py-1"
+      :class="collapsed ? '' : 'border-b'"
+    >
       <Button variant="ghost" size="icon-sm" :aria-label="collapsed ? 'Expand file' : 'Collapse file'" @click="collapsed = !collapsed">
         <ChevronDown class="transition-transform" :class="collapsed ? '-rotate-90' : ''" />
       </Button>
@@ -180,7 +184,7 @@ defineExpose({ reveal, flash, el })
         :title="`${commentCount} comment${commentCount === 1 ? '' : 's'} on GitHub. Show them.`"
         @click="showComments"
       >
-        <MessageSquare class="size-3.5" />{{ commentCount }}
+        <MessageSquare class="size-3.5" /><CountBadge :count="commentCount" />
       </button>
       <span class="text-xs text-add-fg">+{{ file.additions }}</span>
       <span class="mr-1 text-xs text-del-fg">−{{ file.deletions }}</span>

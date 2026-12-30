@@ -150,12 +150,13 @@ so it follows every theme.
 | Theme            | Behind the tabs, light / dark        | Look                                                     | Radius |
 | :--------------- | :----------------------------------- | :------------------------------------------------------- | :----- |
 | GitHub (default) | Cool blue `#edf2f8` / `#060a0f`      | Primer's ink and GitHub blue, the system font            | 8 px   |
-| PR Sift          | White `#ffffff` / `#121315`          | The site's look: black and white, IBM Plex Sans and Mono | 10 px  |
+| PR Sift          | Pale grey `#f8f8f8` / `#101113`      | Black ink, a thin line round every grey, IBM Plex        | 10 px  |
 | Minimal          | The page's own `#ffffff` / `#181818` | One surface with thin lines; only what is chosen is grey | 10 px  |
 | Soft             | Lavender `#f0edf9` / `#17141f`       | Violet ink and round corners                             | 13 px  |
 | Mono             | Firm grey `#e9e9e9` / `#000000`      | Black ink, square corners and a monospace font           | 0      |
 
-The page is plain white in light in every theme. Quiet text keeps at least 7:1 on every ground.
+The page is plain white in light in every theme. Quiet text keeps at least 7:1 on every ground. In PR Sift a grey never stands
+alone: a line (`--edge`) runs round it, and what is chosen is white inside a line. Every bare number is a `CountBadge`.
 
 The file icons come in two sets, Catppuccin's (Soft) and the Material Icon Theme's (Material). Soft icons are drawn with the
 theme's own hues, so they need no version per theme. Plain keeps lucide's grey file and folder.

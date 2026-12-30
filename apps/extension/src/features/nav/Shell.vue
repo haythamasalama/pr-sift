@@ -236,7 +236,7 @@ onBeforeUnmount(() => uncover())
       <div
         ref="panel"
         class="relative min-w-0 flex-1 overflow-clip bg-background"
-        :class="beside ? 'rounded-l-(--tab-radius) border-l' : ''"
+        :class="beside ? 'rounded-l-(--tab-radius) border-l border-(--tab-line)' : ''"
       >
         <CodePanel
           v-if="visited.code && nav.spot.value"

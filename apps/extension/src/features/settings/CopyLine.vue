@@ -18,7 +18,7 @@ async function copy() {
 </script>
 
 <template>
-  <div class="flex min-w-0 items-start gap-2 rounded-md bg-muted py-1 pr-1 pl-3">
+  <div class="flex min-w-0 items-start gap-2 rounded-md border border-(--edge) bg-muted py-1 pr-1 pl-3">
     <pre v-if="mono" class="min-w-0 flex-1 py-1.5 font-mono text-xs leading-4 break-all whitespace-pre-wrap" data-copy-text>{{ text }}</pre>
     <p v-else class="min-w-0 flex-1 py-1.5 text-xs leading-4" data-copy-text>{{ text }}</p>
     <Button variant="ghost" size="icon-sm" :aria-label="copied ? 'Copied' : label" @click="copy">

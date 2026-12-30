@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, provide, shallowRef, watch } from 'vue'
 import { ChevronsDownUp, ChevronsUpDown } from '@lucide/vue'
+import CountBadge from '@/components/CountBadge.vue'
 import { TOOL, TOOL_ICON } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { treeExpandKey, treeLayoutKey, treeOpenFileKey, type ExpandCommand } from './expandContext'
@@ -80,7 +81,7 @@ const viewedCount = computed(() => collectFiles(tree).filter(isViewed).length)
         :title="selected === '' ? `${viewedCount} of ${tree.count} files viewed` : 'Show all folders'"
         @click="showAll"
       >
-        All folders <span class="tabular-nums">{{ viewedCount }}/{{ tree.count }}</span>
+        All folders <CountBadge :count="`${viewedCount}/${tree.count}`" />
       </Button>
       <span class="flex-1" />
       <slot name="tools" />

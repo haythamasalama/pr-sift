@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount } from 'vue'
 import { MessageSquare, Tag } from '@lucide/vue'
 import { canActOnPull, isMine, reviewPick, reviewPill, timeAgo, type PullItem } from '@pr-sift/core'
+import CountBadge from '@/components/CountBadge.vue'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -148,7 +149,9 @@ onBeforeUnmount(leave)
             ><span class="text-success-fg">+{{ pull.additions }}</span> <span class="text-destructive">−{{ pull.deletions }}</span></span
           >
           <span v-if="shown.comments && pull.comments" class="flex shrink-0 items-center gap-1"
-            ><MessageSquare class="size-3.5" />{{ pull.comments }}<span class="sr-only"> comments</span></span
+            ><MessageSquare class="size-3.5" /><CountBadge :count="pull.comments" class="-my-0.5" /><span class="sr-only">
+              comments</span
+            ></span
           >
         </div>
       </div>

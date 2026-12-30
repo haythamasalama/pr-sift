@@ -25,7 +25,7 @@ function select() {
   <div
     :data-leave="file.filename"
     class="group flex h-[30px] items-center gap-1.5 rounded-md pr-1.5 pl-6"
-    :class="[viewed ? VIEWED_NAME : '', openFile === file.filename ? 'bg-chosen font-medium' : 'hover:bg-accent']"
+    :class="[viewed ? VIEWED_NAME : '', openFile === file.filename ? 'ps-chosen font-medium' : 'hover:bg-accent']"
   >
     <Checkbox
       :class="VIEWED_CHECK"

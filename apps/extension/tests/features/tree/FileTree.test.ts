@@ -49,7 +49,7 @@ describe('FileTree', () => {
     const wrapper = mountTree()
     const row = wrapper.find('[title="package.json"]')
     await row.trigger('click')
-    expect(row.element.parentElement!.className).toContain('bg-chosen')
+    expect(row.element.parentElement!.className).toContain('ps-chosen')
   })
 
   it('expands and collapses a single folder with everything inside it', async () => {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { ExternalLink, FileText, MessageSquare, X } from '@lucide/vue'
+import CountBadge from '@/components/CountBadge.vue'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -34,7 +35,7 @@ const preview = (thread: Thread) => plainText(thread.comments[0]?.bodyHtml ?? ''
         <ToggleGroupItem value="description"><FileText /> Description</ToggleGroupItem>
         <ToggleGroupItem value="conversation">
           <MessageSquare /> Conversation
-          <span v-if="total" class="text-muted-foreground tabular-nums">{{ total }}</span>
+          <CountBadge v-if="total" :count="total" />
         </ToggleGroupItem>
       </ToggleGroup>
       <span class="flex-1" />

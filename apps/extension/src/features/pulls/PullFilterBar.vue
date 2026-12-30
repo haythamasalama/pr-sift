@@ -15,7 +15,7 @@ const active = computed(() =>
     filters.value[kind].map((value) => ({ kind, name, ...(choices.find((c) => c.value === value) ?? { value, label: value }) })),
   ),
 )
-const CHIP = 'inline-flex h-7 max-w-64 items-center gap-1.5 rounded-md bg-secondary pr-1 pl-2.5'
+const CHIP = 'inline-flex h-7 max-w-64 items-center gap-1.5 rounded-md border border-(--edge) bg-secondary pr-1 pl-2.5'
 </script>
 
 <template>

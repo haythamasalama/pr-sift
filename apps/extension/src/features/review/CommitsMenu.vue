@@ -37,7 +37,7 @@ function pick(index: number, event: Event) {
       <button
         type="button"
         class="inline-flex shrink-0 items-center gap-1.5 rounded-sm hover:text-foreground"
-        :class="range ? 'bg-chosen px-1.5 font-mono text-foreground' : ''"
+        :class="range ? 'ps-chosen px-1.5 font-mono text-foreground' : ''"
         :title="range ? 'Showing only some commits. Pick another or go back to all changes' : 'See the changes of one commit or a range'"
       >
         <GitCommitHorizontal class="size-3.5" />{{ label }}<ChevronDown class="size-3" />
@@ -55,7 +55,7 @@ function pick(index: number, event: Event) {
         <DropdownMenuItem
           v-for="(c, i) in commits"
           :key="c.sha"
-          :class="inRange(i) ? 'bg-chosen' : ''"
+          :class="inRange(i) ? 'ps-chosen' : ''"
           :title="c.message"
           @select="(e: Event) => pick(i, e)"
         >
