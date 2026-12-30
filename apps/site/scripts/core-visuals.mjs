@@ -1,7 +1,7 @@
 // The large panels of the core features on the home page. They draw the extension's own dark UI in HTML, so they stay
 // sharp at any width and their text can be read, searched and translated. src/main.js runs the clicks.
 
-const windowBox = (cls, inner) =>
+export const windowBox = (cls, inner) =>
   `<div class="dark w-full overflow-hidden rounded-xl border border-line bg-paper text-ink shadow-[0_24px_60px_-24px_rgb(0_0_0/0.55)] ${cls}">${inner}</div>`
 
 const box = (cls = '') =>

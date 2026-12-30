@@ -79,6 +79,7 @@ A rounded square tile with a funnel drawn as one stroke.
 | :----------------- | :-------- | :-------- |
 | Hide the noise     | `#a6f0b5` | `#10291a` |
 | New pushes         | `#ffd04a` | `#30260a` |
+| Pull request list  | `#ffb3d9` | `#331428` |
 | Themes             | `#f3f1ea` | `#1b1a17` |
 | Merge (white text) | `#7c4ddb` | `#241a40` |
 | Ask your AI        | `#9cc8ff` | `#11233d` |
@@ -210,7 +211,7 @@ The signature move of the brand: a headline written as a two-line diff.
 ## Imagery
 
 All media is generated from a demo pull request by `tools/capture` (`pnpm --filter @pr-sift/capture capture`),
-except the README images, which are made for the Product Hunt page.
+except the README images, which are made for the Product Hunt page. `pull-list.mjs` there films the pull request list.
 
 | Asset                                            | Size                                                                                                                              | Where                  |
 | :----------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- | :--------------------- |
@@ -225,7 +226,9 @@ except the README images, which are made for the Product Hunt page.
   `-dark` file (dark ones sit on the Tahoe Dark wallpaper). The site shows the one that matches its theme and only
   loads that one. The README uses the Product Hunt images, the same in both themes. Store images
   alternate dark and light in the PR Sift theme.
-- Posters come from the middle of each video, so the still frame shows the feature, not an empty start.
+- Posters come from the middle of each video, so the still frame shows the feature, not an empty start. The pull request
+  list opens on the full list, so its poster is the first frame.
+- `pull-list` is dark in both themes, like the panels it sits with. Its `.gif` is the README's copy, on the pink field.
 - Browser logos on the site are monochrome (Simple Icons), so no brand colour competes with the diff.
 
 ## Motion
@@ -237,7 +240,7 @@ except the README images, which are made for the Product Hunt page.
 
 ## Home page
 
-- Order: hero with the live demo, the six core features, the problem, the smaller features, source code, compare, questions.
+- Order: hero with the live demo, the seven core features, the problem, the smaller features, source code, compare, questions.
 - Each fact appears once. A core feature gets one headline, one or two lines and one panel you can click.
 - The badge above the headline names the newest thing in the current version. Update it with every release.
 

@@ -22,7 +22,8 @@ export const home = {
   description:
     'Free Chrome extension for large GitHub pull requests. Hide the noise, read only what a new push changed, merge without AI co-authors and ask your own AI.',
   hero: {
-    news: 'New: ask your AI about the open review',
+    // The newest thing in the released version, and the section that shows it.
+    news: ['New: all your pull requests in one list', '#list'],
     lead: 'AI writes more files than anyone can read. PR Sift hides the noise, so you see what matters, right on GitHub.',
     cta: 'Add to Chrome',
     install: 'Add to Chrome, it’s free',
@@ -46,6 +47,16 @@ export const home = {
       title: 'New commits after your review? Read only what changed.',
       lead: 'PR Sift remembers every file you read. When a push lands, only the files that changed come back.',
       points: [],
+    },
+    list: {
+      title: 'All your pull requests in one list',
+      lead: 'Press PR Sift on GitHub’s pull requests page. The ones waiting for your review come first.',
+      video: 'Filtering a pull request list by label, labelling and approving two at once, then opening one in PR Sift',
+      points: [
+        ['list-filter', 'Click a label, author or status', 'to see only those.'],
+        ['check-check', 'Tick a few', 'to approve, label, merge or close them together.'],
+        ['book-open', 'Open one', 'and its review is right there, with the next one a click away.'],
+      ],
     },
     themes: {
       title: 'Make GitHub look like your editor',
@@ -205,7 +216,11 @@ export const home = {
     ],
     [
       'Do I need a GitHub token?',
-      'Not for filters, viewed files, notes or your assistant. A token lets you read comments, post notes, approve and merge from the review.',
+      'Not for filters, viewed files, notes or your assistant. A token lets you see your pull request list, read comments, post notes, approve and merge.',
+    ],
+    [
+      'Can I approve or merge several pull requests at once?',
+      'Yes. Open PR Sift on GitHub’s pull requests page, tick the ones you want, then approve, label, merge or close them together. It needs a GitHub token.',
     ],
     [
       'How is it different from the GitHub file filter?',

@@ -29,6 +29,7 @@
   --color-code-fn: var(--code-fn);
   --color-field-hide: var(--field-hide);
   --color-field-push: var(--field-push);
+  --color-field-list: var(--field-list);
   --color-field-themes: var(--field-themes);
   --color-field-merge: var(--field-merge);
   --color-field-mcp: var(--field-mcp);
@@ -41,6 +42,7 @@
 html {
   --field-hide: #a6f0b5;
   --field-push: #ffd04a;
+  --field-list: #ffb3d9;
   --field-themes: #f3f1ea;
   --field-merge: #7c4ddb;
   --field-mcp: #9cc8ff;
@@ -52,6 +54,7 @@ html {
 html.dark {
   --field-hide: #10291a;
   --field-push: #30260a;
+  --field-list: #331428;
   --field-themes: #1b1a17;
   --field-merge: #241a40;
   --field-mcp: #11233d;
