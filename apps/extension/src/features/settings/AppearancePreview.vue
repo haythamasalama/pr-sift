@@ -3,17 +3,11 @@ const { bare = false } = defineProps<{ bare?: boolean }>()
 
 type Token = [text: string, tone?: string]
 const LINES: { sign: string; tone: string; tokens: Token[] }[] = [
-  { sign: ' ', tone: '', tokens: [['// Approve when every check passes', 'text-(--hl-comment)']] },
+  { sign: ' ', tone: '', tokens: [['// Approve when all pass', 'text-(--hl-comment)']] },
   {
     sign: ' ',
     tone: '',
-    tokens: [
-      ['function ', 'text-(--hl-keyword)'],
-      ['approve', 'text-(--hl-entity)'],
-      ['(pr: '],
-      ['PullRequest', 'text-(--hl-entity)'],
-      [') {'],
-    ],
+    tokens: [['function ', 'text-(--hl-keyword)'], ['approve', 'text-(--hl-entity)'], ['(checks) {']],
   },
   {
     sign: ' ',
@@ -26,7 +20,7 @@ const LINES: { sign: string; tone: string; tokens: Token[] }[] = [
     tokens: [
       ['  '],
       ['return ', 'text-(--hl-keyword)'],
-      ['pr.checks.'],
+      ['checks.'],
       ['length', 'text-(--hl-constant)'],
       [' > '],
       ['0', 'text-(--hl-constant)'],
@@ -38,10 +32,10 @@ const LINES: { sign: string; tone: string; tokens: Token[] }[] = [
     tokens: [
       ['  '],
       ['return ', 'text-(--hl-keyword)'],
-      ['pr.checks.'],
+      ['checks.'],
       ['every', 'text-(--hl-entity)'],
-      ['(c => c.'],
-      ['ok', 'text-(--hl-variable)'],
+      ['('],
+      ['isOk', 'text-(--hl-variable)'],
       [')'],
     ],
   },

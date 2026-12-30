@@ -34,7 +34,7 @@ const stayOpen = (event: Event) => event.preventDefault()
   <Sheet v-model:open="open">
     <SheetContent
       side="right"
-      class="gap-0 overflow-hidden border bg-background shadow-xl data-[side=right]:top-2 data-[side=right]:right-2 data-[side=right]:bottom-2 data-[side=right]:h-auto data-[side=right]:w-[calc(100%-1rem)] data-[side=right]:rounded-xl data-[side=right]:border data-[side=right]:sm:max-w-[680px]"
+      class="gap-0 overflow-hidden border bg-background shadow-xl data-[side=right]:top-2 data-[side=right]:right-2 data-[side=right]:bottom-2 data-[side=right]:h-auto data-[side=right]:w-[calc(100%-1rem)] data-[side=right]:rounded-xl data-[side=right]:border data-[side=right]:sm:max-w-[580px]"
       @open-auto-focus="keepFocusForSection"
       @focus-outside="stayOpen"
     >
@@ -43,8 +43,8 @@ const stayOpen = (event: Event) => event.preventDefault()
         <SheetDescription class="text-xs">Changes apply right away.</SheetDescription>
       </SheetHeader>
       <div class="flex min-h-0 flex-1 flex-col sm:flex-row">
-        <SettingsNav :current="tab" class="shrink-0 bg-sidebar p-2 sm:w-44 sm:p-3" @pick="pick" />
-        <div ref="scroller" class="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-8">
+        <SettingsNav :current="tab" class="shrink-0 bg-sidebar p-2 sm:w-37 sm:py-3" @pick="pick" />
+        <div ref="scroller" class="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-8">
           <SettingsForm v-model:tab="tab" :section="section" :files="files" />
         </div>
       </div>

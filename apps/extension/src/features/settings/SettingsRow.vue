@@ -23,7 +23,7 @@ const {
       !stacked && !description && !$slots.description ? 'has-[>[data-slot=field-content]]:items-center' : '',
     ]"
   >
-    <FieldContent class="min-w-40">
+    <FieldContent :class="description || $slots.description ? 'min-w-40' : 'min-w-28'">
       <FieldLabel v-if="controlId" :for="controlId" class="text-[13px]">{{ label }}</FieldLabel>
       <FieldTitle v-else class="text-[13px]">{{ label }}</FieldTitle>
       <FieldDescription v-if="description || $slots.description" class="text-xs">
