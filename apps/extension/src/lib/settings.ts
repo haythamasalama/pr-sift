@@ -15,7 +15,7 @@ export const DEFAULTS: Settings = {
   sidebarWidth: 320,
   theme: 'system',
   themeStyle: 'github',
-  codeTheme: 'theme',
+  codeTheme: 'github',
   fileIcons: 'soft',
   uiScale: 100,
   codeSize: 12,

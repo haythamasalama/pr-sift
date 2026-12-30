@@ -7,8 +7,6 @@ interface ThemeOption {
   value: ThemeStyle
   label: string
   hint: string
-  /** A colour theme: a whole palette with its own code colours. The others keep GitHub's. */
-  palette?: true
 }
 
 export const THEME_STYLES: ThemeOption[] = [
@@ -17,13 +15,6 @@ export const THEME_STYLES: ThemeOption[] = [
   { value: 'minimal', label: 'Minimal', hint: 'Neutral greys and soft corners' },
   { value: 'soft', label: 'Soft', hint: 'Warm greys and round corners' },
   { value: 'mono', label: 'Mono', hint: 'Square corners and a monospace font' },
-  { value: 'catppuccin', label: 'Catppuccin', hint: 'Soft purple with pastel code', palette: true },
-  { value: 'gruvbox', label: 'Gruvbox', hint: 'Warm brown and yellow', palette: true },
-  { value: 'nord', label: 'Nord', hint: 'Quiet blue greys', palette: true },
-  { value: 'pierre', label: 'Pierre', hint: 'Plain greys with bright code', palette: true },
-  { value: 'rose-pine', label: 'Rosé Pine', hint: 'Muted violet and rose', palette: true },
-  { value: 'tokyo-night', label: 'Tokyo Night', hint: 'Deep blue with clear code', palette: true },
-  { value: 'vitesse', label: 'Vitesse', hint: 'Near black or white with green', palette: true },
 ]
 
 // Names used by earlier test builds, mapped to the theme that replaced them.
@@ -35,22 +26,25 @@ const RENAMED: Record<string, ThemeStyle> = {
   maia: 'soft',
   lyra: 'mono',
 }
+// A test build had whole themes in these colours. What was picked there keeps its code colours.
+const WAS_THEME = ['catppuccin', 'gruvbox', 'nord', 'pierre', 'rose-pine', 'tokyo-night', 'vitesse']
 
-export const hasPalette = (style: ThemeStyle) => !!THEME_STYLES.find((t) => t.value === style)?.palette
-const usesPlex = (style: ThemeStyle) => style === 'prsift' || hasPalette(style)
-
-/** The code colours that come with the theme. */
-export const SAME_AS_THEME = 'theme'
-
+// Only code colours change with these. The interface around the code keeps the theme's own quiet greys.
 export const CODE_THEMES = [
-  { value: SAME_AS_THEME, label: 'Same as theme' },
   { value: 'github', label: 'GitHub' },
-  { value: 'one', label: 'One' },
+  { value: 'ayu', label: 'Ayu' },
   { value: 'catppuccin', label: 'Catppuccin' },
   { value: 'gruvbox', label: 'Gruvbox' },
+  { value: 'material', label: 'Material' },
+  { value: 'night-owl', label: 'Night Owl' },
+  { value: 'nord', label: 'Nord' },
+  { value: 'one', label: 'One' },
+  { value: 'pierre', label: 'Pierre' },
+  { value: 'rose-pine', label: 'Rosé Pine' },
   { value: 'solarized', label: 'Solarized' },
   { value: 'tokyo-night', label: 'Tokyo Night' },
-  { value: 'night-owl', label: 'Night Owl' },
+  { value: 'vitesse', label: 'Vitesse' },
+  { value: 'vscode', label: 'VS Code' },
 ]
 
 export const FILE_ICONS: { value: FileIcons; label: string }[] = [
@@ -70,8 +64,7 @@ const nearest = (list: number[], value: unknown, fallback: number) =>
 export const stepStop = (list: number[], value: number, by: -1 | 1) =>
   list[Math.min(list.length - 1, Math.max(0, list.indexOf(nearest(list, value, value)) + by))]!
 
-// "Same as theme" sets nothing, so the code colours in the theme's own block stay.
-export const codeFor = (theme: string, dark: boolean) => (theme === SAME_AS_THEME ? '' : `${theme}-${dark ? 'dark' : 'light'}`)
+export const codeFor = (theme: string, dark: boolean) => `${theme}-${dark ? 'dark' : 'light'}`
 
 const theme = shallowRef<ThemeMode>(DEFAULTS.theme)
 const themeStyle = shallowRef<ThemeStyle>(DEFAULTS.themeStyle)
@@ -87,13 +80,15 @@ const pick = <T extends string>(value: string | undefined, options: { value: T }
 
 function apply(settings: Partial<Settings>) {
   theme.value = settings.theme ?? DEFAULTS.theme
-  themeStyle.value = pick(RENAMED[settings.themeStyle ?? ''] ?? settings.themeStyle, THEME_STYLES, DEFAULTS.themeStyle)
-  codeTheme.value = pick(settings.codeTheme, CODE_THEMES, DEFAULTS.codeTheme)
+  const style = settings.themeStyle ?? ''
+  const wasTheme = WAS_THEME.includes(style)
+  themeStyle.value = wasTheme ? 'prsift' : pick(RENAMED[style] ?? settings.themeStyle, THEME_STYLES, DEFAULTS.themeStyle)
+  codeTheme.value = pick(wasTheme && settings.codeTheme === 'theme' ? style : settings.codeTheme, CODE_THEMES, DEFAULTS.codeTheme)
   fileIcons.value = pick(settings.fileIcons, FILE_ICONS, DEFAULTS.fileIcons)
   uiScale.value = nearest(UI_SCALES, settings.uiScale, DEFAULTS.uiScale)
   codeSize.value = nearest(CODE_SIZES, settings.codeSize, DEFAULTS.codeSize)
-  // The bundled IBM Plex fonts are decoded only for the themes that use them.
-  if (usesPlex(themeStyle.value)) installFonts()
+  // The bundled IBM Plex fonts are decoded only for the theme that uses them.
+  if (themeStyle.value === 'prsift') installFonts()
 }
 
 function start() {
@@ -127,7 +122,7 @@ export function useAppearance() {
     rootAttrs: computed(() => themeAttrs(themeStyle.value, codeFor(codeTheme.value, dark.value), codeSize.value)),
     uiScale,
     codeSize,
-    // In the browser the interface size scales PR Sift's own panels; the desktop app zooms its window instead.
+    // The interface size scales PR Sift's own panels, not GitHub's page.
     zoomStyle: computed(() => (uiScale.value === 100 ? undefined : { zoom: uiScale.value / 100 })),
     setUiScale: (value: number) => {
       uiScale.value = nearest(UI_SCALES, value, DEFAULTS.uiScale)
@@ -143,12 +138,7 @@ export function useAppearance() {
     },
     setThemeStyle: (value: ThemeStyle) => {
       themeStyle.value = value
-      if (usesPlex(value)) installFonts()
-      // A colour theme arrives with its code colours, as in an editor. Another set can still be picked after.
-      if (hasPalette(value) && codeTheme.value !== SAME_AS_THEME) {
-        codeTheme.value = SAME_AS_THEME
-        void saveSetting('codeTheme', SAME_AS_THEME)
-      }
+      if (value === 'prsift') installFonts()
       return saveSetting('themeStyle', value)
     },
     setCodeTheme: (value: string) => {

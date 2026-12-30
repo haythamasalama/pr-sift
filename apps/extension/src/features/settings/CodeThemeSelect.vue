@@ -12,7 +12,6 @@ import {
 import type { ThemeStyle } from '../../lib/types'
 import { CODE_THEMES, codeFor, themeAttrs } from '../appearance/useAppearance'
 
-// "Same as theme" shows its colours with the theme they come from.
 const { dark, themeStyle } = defineProps<{ dark: boolean; themeStyle: ThemeStyle }>()
 const model = defineModel<string>({ required: true })
 const open = shallowRef(false)

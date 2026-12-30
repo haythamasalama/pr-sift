@@ -42,6 +42,9 @@
   --color-add-fg: var(--add-fg);
   --color-del-fg: var(--del-fg);
   --color-hunk: var(--hunk);
+  --color-frame: var(--frame);
+  --color-toolbar: var(--toolbar);
+  --color-well: var(--well);
   --color-dot: var(--dot, var(--emphasis));
   --color-logo-tile: var(--logo-tile);
   --color-logo-mark: var(--logo-mark);

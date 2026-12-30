@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { flushPromises } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { CODE_THEMES, THEME_STYLES, codeFor, hasPalette } from '../../../src/features/appearance/useAppearance'
+import { describe, expect, it, vi } from 'vitest'
+import { CODE_THEMES, THEME_STYLES, codeFor } from '../../../src/features/appearance/useAppearance'
 import { installChrome } from '../../helpers/chrome'
 
-const css = readFileSync('src/content/themes.css', 'utf8')
-const palettes = THEME_STYLES.filter((t) => hasPalette(t.value)).map((t) => t.value)
+const themes = readFileSync('src/content/themes.css', 'utf8')
+const codes = readFileSync('src/content/codethemes.css', 'utf8')
 
-/** The colours one block of a theme sets by hand. */
-function colours(selector: string) {
+/** The colours one block sets by hand. */
+function colours(css: string, selector: string) {
   const start = css.indexOf(`\n${selector} {`)
   const block = css.slice(start, css.indexOf('}', start))
   return start < 0 ? {} : Object.fromEntries([...block.matchAll(/--([\w-]+): (#[0-9a-f]{6});/g)].map((m) => [m[1]!, m[2]!]))
@@ -25,38 +25,48 @@ const contrast = (a: string, b: string) => {
   return (hi! + 0.05) / (lo! + 0.05)
 }
 
-describe('the colour themes', () => {
-  it.each(palettes.flatMap((name) => [`.ps-root[data-style='${name}']`, `.ps-root.dark[data-style='${name}']`]))(
-    '%s reads well',
-    (selector) => {
-      const { 'c-paper': paper, ...rest } = colours(selector)
-      expect(paper).toBeDefined()
-      for (const name of ['c-ink', 'c-quiet', 'c-red', 'c-green', 'c-blue', 'c-purple', 'hl-comment'])
-        expect(contrast(rest[name] ?? '#888888', paper!), name).toBeGreaterThanOrEqual(4.5)
-    },
-  )
+describe('code colours', () => {
+  const sets = CODE_THEMES.filter((set) => set.value !== 'github').flatMap((set) => [codeFor(set.value, false), codeFor(set.value, true)])
+
+  it.each(sets)('%s reads well', (name) => {
+    const set = Object.entries(colours(codes, `.ps-root.ps-root[data-code='${name}']`)).filter(([key]) => key.startsWith('hl-'))
+    expect(set.length).toBeGreaterThan(6)
+    // The ground that leaves each set the least contrast.
+    for (const [key, value] of set) expect(contrast(value, name.endsWith('-dark') ? '#1b1b1a' : '#ffffff'), key).toBeGreaterThanOrEqual(4.5)
+  })
 })
 
-describe('code colours', () => {
-  beforeEach(() => vi.resetModules())
-
-  it('follow the theme unless a set is picked', () => {
-    expect(CODE_THEMES[0]).toMatchObject({ value: 'theme', label: 'Same as theme' })
-    expect(codeFor('theme', true)).toBe('')
-    expect(codeFor('one', true)).toBe('one-dark')
+describe('the PR Sift theme', () => {
+  it.each([".ps-root[data-style='prsift']", ".ps-root.dark[data-style='prsift']"])('%s reads well', (selector) => {
+    const c = colours(themes, selector)
+    for (const ground of ['background', 'toolbar', 'sidebar', 'popover'])
+      for (const ink of ['foreground', 'muted-foreground', 'success-fg', 'attention', 'destructive'])
+        expect(contrast(c[ink]!, c[ground]!), `${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(c['muted-foreground']!, c.frame!), 'a tab that is not open').toBeGreaterThanOrEqual(4.5)
   })
+})
 
-  it('come with a colour theme when it is picked, and can be changed after', async () => {
+describe('saved looks', () => {
+  const load = async (settings: Record<string, string>) => {
+    vi.resetModules()
     const { store } = installChrome()
-    store.settings = { themeStyle: 'github', codeTheme: 'one' }
+    store.settings = settings
     const { useAppearance } = await import('../../../src/features/appearance/useAppearance')
     const appearance = useAppearance()
     await flushPromises()
+    return { store, theme: appearance.themeStyle.value, code: appearance.codeTheme.value, appearance }
+  }
+
+  it('offers five themes, and code colours apart from them', async () => {
+    expect(THEME_STYLES.map((t) => t.value)).toEqual(['prsift', 'github', 'minimal', 'soft', 'mono'])
+    const { store, appearance } = await load({ themeStyle: 'github', codeTheme: 'one' })
     await appearance.setThemeStyle('mono')
     expect(store.settings).toMatchObject({ themeStyle: 'mono', codeTheme: 'one' })
-    await appearance.setThemeStyle('nord')
-    expect(store.settings).toMatchObject({ themeStyle: 'nord', codeTheme: 'theme' })
-    await appearance.setCodeTheme('one')
-    expect(store.settings).toMatchObject({ themeStyle: 'nord', codeTheme: 'one' })
+  })
+
+  it('keeps the code colours of a colour theme that is gone', async () => {
+    expect(await load({ themeStyle: 'nord', codeTheme: 'theme' })).toMatchObject({ theme: 'prsift', code: 'nord' })
+    expect(await load({ themeStyle: 'nord', codeTheme: 'one' })).toMatchObject({ theme: 'prsift', code: 'one' })
+    expect(await load({ themeStyle: 'github', codeTheme: 'theme' })).toMatchObject({ theme: 'github', code: 'github' })
   })
 })

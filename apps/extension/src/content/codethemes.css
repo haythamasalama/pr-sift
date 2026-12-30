@@ -1,35 +1,36 @@
-/* Code colours. Each theme has a light and a dark version; the app sets data-code to the one for the current
+/* Code colours. Each set has a light and a dark version; the app sets data-code to the one for the current
    mode. GitHub's are the --hl-* defaults in themes.css, so it needs no block. Only syntax colours change;
-   backgrounds and diff colours stay with the style. */
+   backgrounds and diff colours stay with the theme. The colours are each palette's own, moved only as far as it
+   takes to keep 4.5:1 on the code background. */
 
-.ps-root.ps-root[data-code='one-light'] {
-  --hl-keyword: #a626a4;
-  --hl-entity: #4078f2;
-  --hl-constant: #986801;
-  --hl-string: #50a14f;
-  --hl-comment: #a0a1a7;
-  --hl-tag: #e45649;
-  --hl-variable: #e45649;
+.ps-root.ps-root[data-code='ayu-light'] {
+  --hl-keyword: #c15305;
+  --hl-entity: #986a00;
+  --hl-constant: #8f5dc1;
+  --hl-string: #5c7a00;
+  --hl-comment: #70737a;
+  --hl-tag: #287d9c;
+  --hl-variable: #e02828;
 }
 
-.ps-root.ps-root[data-code='one-dark'] {
-  --hl-keyword: #c678dd;
-  --hl-entity: #61afef;
-  --hl-constant: #d19a66;
-  --hl-string: #98c379;
-  --hl-comment: #7f848e;
-  --hl-tag: #e06c75;
-  --hl-variable: #e06c75;
+.ps-root.ps-root[data-code='ayu-dark'] {
+  --hl-keyword: #ff8f40;
+  --hl-entity: #ffb454;
+  --hl-constant: #d2a6ff;
+  --hl-string: #aad94c;
+  --hl-comment: #7d8a99;
+  --hl-tag: #39bae6;
+  --hl-variable: #f07178;
 }
 
 .ps-root.ps-root[data-code='catppuccin-light'] {
   --hl-keyword: #8839ef;
   --hl-entity: #1e66f5;
-  --hl-constant: #fe640b;
-  --hl-string: #40a02b;
-  --hl-comment: #7c7f93;
+  --hl-constant: #cb4b01;
+  --hl-string: #358423;
+  --hl-comment: #717489;
   --hl-tag: #d20f39;
-  --hl-variable: #e64553;
+  --hl-variable: #e22636;
 }
 
 .ps-root.ps-root[data-code='catppuccin-dark'] {
@@ -47,7 +48,7 @@
   --hl-entity: #427b58;
   --hl-constant: #8f3f71;
   --hl-string: #79740e;
-  --hl-comment: #928374;
+  --hl-comment: #7f7163;
   --hl-tag: #076678;
   --hl-variable: #af3a03;
 }
@@ -62,33 +63,153 @@
   --hl-variable: #fe8019;
 }
 
+.ps-root.ps-root[data-code='material-light'] {
+  --hl-keyword: #9c3eda;
+  --hl-entity: #4f74b0;
+  --hl-constant: #d93609;
+  --hl-string: #5e7b35;
+  --hl-comment: #5f7783;
+  --hl-tag: #e2231e;
+  --hl-variable: #297d83;
+}
+
+.ps-root.ps-root[data-code='material-dark'] {
+  --hl-keyword: #c792ea;
+  --hl-entity: #82aaff;
+  --hl-constant: #f78c6c;
+  --hl-string: #c3e88d;
+  --hl-comment: #7c8b92;
+  --hl-tag: #f07178;
+  --hl-variable: #89ddff;
+}
+
+.ps-root.ps-root[data-code='night-owl-light'] {
+  --hl-keyword: #994cc3;
+  --hl-entity: #4070d4;
+  --hl-constant: #aa0982;
+  --hl-string: #c1514e;
+  --hl-comment: #6b748d;
+  --hl-tag: #994cc3;
+  --hl-variable: #0a7f83;
+}
+
+.ps-root.ps-root[data-code='night-owl-dark'] {
+  --hl-keyword: #c792ea;
+  --hl-entity: #82aaff;
+  --hl-constant: #f78c6c;
+  --hl-string: #ecc48d;
+  --hl-comment: #738a8a;
+  --hl-tag: #7fdbca;
+  --hl-variable: #addb67;
+}
+
+.ps-root.ps-root[data-code='nord-light'] {
+  --hl-keyword: #44699a;
+  --hl-entity: #2f7374;
+  --hl-constant: #8a5a84;
+  --hl-string: #4f7038;
+  --hl-comment: #647085;
+  --hl-tag: #44699a;
+  --hl-variable: #a34f33;
+}
+
+.ps-root.ps-root[data-code='nord-dark'] {
+  --hl-keyword: #8fb3d9;
+  --hl-entity: #8fbcbb;
+  --hl-constant: #c49dbf;
+  --hl-string: #a3be8c;
+  --hl-comment: #94a0b5;
+  --hl-tag: #8fb3d9;
+  --hl-variable: #dc9a80;
+}
+
+.ps-root.ps-root[data-code='one-light'] {
+  --hl-keyword: #a626a4;
+  --hl-entity: #2d6af1;
+  --hl-constant: #986801;
+  --hl-string: #418240;
+  --hl-comment: #71727a;
+  --hl-tag: #da3020;
+  --hl-variable: #da3020;
+}
+
+.ps-root.ps-root[data-code='one-dark'] {
+  --hl-keyword: #c678dd;
+  --hl-entity: #61afef;
+  --hl-constant: #d19a66;
+  --hl-string: #98c379;
+  --hl-comment: #828790;
+  --hl-tag: #e06c75;
+  --hl-variable: #e06c75;
+}
+
+.ps-root.ps-root[data-code='pierre-light'] {
+  --hl-keyword: #d32a61;
+  --hl-entity: #a631be;
+  --hl-constant: #0f7391;
+  --hl-string: #177a34;
+  --hl-comment: #6e6e6e;
+  --hl-tag: #693acf;
+  --hl-variable: #ab5a17;
+}
+
+.ps-root.ps-root[data-code='pierre-dark'] {
+  --hl-keyword: #ff91a8;
+  --hl-entity: #e290f0;
+  --hl-constant: #96d9f6;
+  --hl-string: #8cda94;
+  --hl-comment: #8a8a8a;
+  --hl-tag: #ba8ffd;
+  --hl-variable: #ffba82;
+}
+
+.ps-root.ps-root[data-code='rose-pine-light'] {
+  --hl-keyword: #286983;
+  --hl-entity: #a9554c;
+  --hl-constant: #7a63a0;
+  --hl-string: #94600f;
+  --hl-comment: #6e6a85;
+  --hl-tag: #3f7680;
+  --hl-variable: #a84a70;
+}
+
+.ps-root.ps-root[data-code='rose-pine-dark'] {
+  --hl-keyword: #65a9c7;
+  --hl-entity: #ea9a97;
+  --hl-constant: #c4a7e7;
+  --hl-string: #f6c177;
+  --hl-comment: #918db0;
+  --hl-tag: #9ccfd8;
+  --hl-variable: #eb6f92;
+}
+
 .ps-root.ps-root[data-code='solarized-light'] {
-  --hl-keyword: #859900;
-  --hl-entity: #268bd2;
-  --hl-constant: #d33682;
-  --hl-string: #2aa198;
-  --hl-comment: #93a1a1;
-  --hl-tag: #268bd2;
-  --hl-variable: #b58900;
+  --hl-keyword: #6a7a00;
+  --hl-entity: #217ab8;
+  --hl-constant: #d2327f;
+  --hl-string: #228179;
+  --hl-comment: #677676;
+  --hl-tag: #217ab8;
+  --hl-variable: #916e00;
 }
 
 .ps-root.ps-root[data-code='solarized-dark'] {
   --hl-keyword: #859900;
   --hl-entity: #268bd2;
-  --hl-constant: #d33682;
+  --hl-constant: #d95394;
   --hl-string: #2aa198;
-  --hl-comment: #586e75;
+  --hl-comment: #6e8992;
   --hl-tag: #268bd2;
   --hl-variable: #b58900;
 }
 
 .ps-root.ps-root[data-code='tokyo-night-light'] {
-  --hl-keyword: #9854f1;
-  --hl-entity: #2e7de9;
+  --hl-keyword: #924bf0;
+  --hl-entity: #186fe5;
   --hl-constant: #b15c00;
   --hl-string: #587539;
-  --hl-comment: #848cb5;
-  --hl-tag: #f52a65;
+  --hl-comment: #6771a4;
+  --hl-tag: #e60b4b;
   --hl-variable: #8c6c3e;
 }
 
@@ -97,27 +218,47 @@
   --hl-entity: #7aa2f7;
   --hl-constant: #ff9e64;
   --hl-string: #9ece6a;
-  --hl-comment: #565f89;
+  --hl-comment: #7b83ac;
   --hl-tag: #f7768e;
   --hl-variable: #e0af68;
 }
 
-.ps-root.ps-root[data-code='night-owl-light'] {
-  --hl-keyword: #994cc3;
-  --hl-entity: #4876d6;
-  --hl-constant: #aa0982;
-  --hl-string: #c96765;
-  --hl-comment: #989fb1;
-  --hl-tag: #994cc3;
-  --hl-variable: #0c969b;
+.ps-root.ps-root[data-code='vitesse-light'] {
+  --hl-keyword: #1c6b48;
+  --hl-entity: #227268;
+  --hl-constant: #8f6414;
+  --hl-string: #a1503f;
+  --hl-comment: #6a776a;
+  --hl-tag: #4b7730;
+  --hl-variable: #99591f;
 }
 
-.ps-root.ps-root[data-code='night-owl-dark'] {
-  --hl-keyword: #c792ea;
-  --hl-entity: #82aaff;
-  --hl-constant: #f78c6c;
-  --hl-string: #ecc48d;
-  --hl-comment: #637777;
-  --hl-tag: #7fdbca;
-  --hl-variable: #addb67;
+.ps-root.ps-root[data-code='vitesse-dark'] {
+  --hl-keyword: #5da586;
+  --hl-entity: #5da994;
+  --hl-constant: #e6cc77;
+  --hl-string: #c98a7d;
+  --hl-comment: #7f8f7f;
+  --hl-tag: #80a665;
+  --hl-variable: #d4976c;
+}
+
+.ps-root.ps-root[data-code='vscode-light'] {
+  --hl-keyword: #0000ff;
+  --hl-entity: #795e26;
+  --hl-constant: #098658;
+  --hl-string: #a31515;
+  --hl-comment: #008000;
+  --hl-tag: #800000;
+  --hl-variable: #001080;
+}
+
+.ps-root.ps-root[data-code='vscode-dark'] {
+  --hl-keyword: #569cd6;
+  --hl-entity: #dcdcaa;
+  --hl-constant: #b5cea8;
+  --hl-string: #ce9178;
+  --hl-comment: #6a9955;
+  --hl-tag: #569cd6;
+  --hl-variable: #9cdcfe;
 }
