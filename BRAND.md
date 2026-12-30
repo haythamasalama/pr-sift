@@ -101,8 +101,8 @@ The one flat colour behind a window. The dark ones are deeper versions of the sa
 
 ### Extension
 
-The extension draws inside github.com. Its default **GitHub** theme uses GitHub's Primer colours, listed below. The
-other themes are in [Themes](#themes).
+The extension draws inside github.com. Its **GitHub** theme uses GitHub's Primer colours, listed below. PR Sift's
+own, the default, and the others are in [Themes](#themes).
 
 | Token                 | Light                 | Dark                                 |
 | :-------------------- | :-------------------- | :----------------------------------- |
@@ -150,13 +150,13 @@ Settings > Appearance picks a Mode (System, Light, Dark), a Theme and Code color
 tokens in `apps/extension/src/content/themes.css`; code colours live in `codethemes.css`. New UI uses the tokens,
 so it follows every theme.
 
-| Theme            | Look                                                                             | Radius                |
-| :--------------- | :------------------------------------------------------------------------------- | :-------------------- |
-| GitHub (default) | Primer colours and GitHub blue, the system font                                  | 6 px                  |
-| PR Sift          | The site's look: black and white, IBM Plex Sans and Mono, neutral greys, no blue | 4 px on every element |
-| Minimal          | Neutral greys                                                                    | 10 px                 |
-| Soft             | Warm greys                                                                       | 16 px                 |
-| Mono             | Square corners and a monospace font                                              | 0                     |
+| Theme             | Look                                                                             | Radius                |
+| :---------------- | :------------------------------------------------------------------------------- | :-------------------- |
+| PR Sift (default) | The site's look: black and white, IBM Plex Sans and Mono, neutral greys, no blue | 4 px on every element |
+| GitHub            | Primer colours and GitHub blue, the system font                                  | 6 px                  |
+| Minimal           | Neutral greys                                                                    | 10 px                 |
+| Soft              | Warm greys                                                                       | 16 px                 |
+| Mono              | Square corners and a monospace font                                              | 0                     |
 
 PR Sift theme values: lines and inputs `#e5e5e5` / `#262626`, surfaces `#f5f5f5` / `#0a0a0a`, muted text
 `#525252` / `#a3a3a3`, emphasis is ink (`#000000` / `#f5f5f5`). Its radius steps are flat: `--radius: 4px` and

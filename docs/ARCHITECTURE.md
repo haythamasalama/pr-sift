@@ -85,6 +85,8 @@ updates) and `apps/extension/src/background` (network), so everything else can b
   two or three words and where to try it, and a drawing in `NewsArt.vue`. The button, the top bar, the toolbar badge
   and the What's new page read the same list, and `newsFrom` (the version a person started from) keeps it silent for a new
   install. Its card comes up once (`newsShown`), and the mark stays until it is read (`newsSeen`). Leave fixes out.
+  Whoever comes from a version older than the welcome (`background/welcome.ts`) gets that once instead of the card: a tab behind
+  the first pull request page they look at (`welcomeDue`).
   `NewsPage.vue` has two tabs. What's new (`stories.ts`) shows the versions with something to see, a clip for each part.
   Changelog (`releases.ts`) has every version of `CHANGELOG.md` in a few words, and a test fails when one is missing.
 - `features/quick-merge` puts a "Merge without AI" button next to GitHub's own merge button on the Conversation page. It

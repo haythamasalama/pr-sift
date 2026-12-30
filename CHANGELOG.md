@@ -19,14 +19,16 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Settings: One-click filter examples for JavaScript, Python, PHP, Go and Java.
 - Settings: A welcome opens once, right after PR Sift is installed. Six short steps, with clips of the real review, show
   what it does and where to press. The last one lets you pick your look and leads to your pull requests or a sample one.
-  **See the welcome again** in About opens it again.
+  If you already use PR Sift, it opens once too: in a tab behind the first pull request page you open after this update, in
+  place of the card. **See the welcome again** in About opens it again.
 
 ### Changed
 
 - Review: The PR Sift button has a new shape. It looks the same in every theme, and shows no text under the pointer.
 - Review: Resting the pointer on the PR Sift icon in the browser's toolbar shows its name only, without a second line.
 - Review: Smart filters has an icon of its own. The stars now always mean **What's new**.
-- Appearance: PR Sift's own theme is the default for new installs. If you already use PR Sift, your theme stays as it is.
+- Appearance: PR Sift's own theme is the default now. If you picked a theme yourself, it stays.
+- Settings: The settings window in the review is as tall as what it shows.
 - Review: PR Sift shows right after it is installed on the GitHub tabs that were already open.
 - Settings: A new look for the settings page, the same as the welcome and What's new. It shows one part at a time: General,
   Appearance, Filters, MCP and About. Appearance keeps the sizes in a part of their own, above a sample that changes with

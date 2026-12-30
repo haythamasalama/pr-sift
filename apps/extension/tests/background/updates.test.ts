@@ -1,5 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { NEWS } from '../../src/features/news/news'
 import { installChrome } from '../helpers/chrome'
 
 // The worker is a script with no exports, so TypeScript refuses a static import of it.
@@ -89,16 +90,34 @@ describe('background update handling', () => {
     expect(fake.chrome.tabs.create.mock.calls).toEqual([[{ url: 'chrome-extension://test-extension/dist/welcome.html' }]])
   })
 
-  it.each([
-    ['never chose a theme', { codeSize: 13 }, '1.10.1', { codeSize: 13, themeStyle: 'github' }],
-    ['never saved a setting', undefined, '1.9.0', { themeStyle: 'github' }],
-    ['chose a theme', { themeStyle: 'mono' }, '1.10.1', { themeStyle: 'mono' }],
-    ['started with PR Sift’s own', {}, '1.11.0', {}],
-  ])('keeps the look of someone who %s before the default changed', async (_who, settings, previousVersion, kept) => {
-    if (settings) fake.store.settings = settings
-    worker.installed({ reason: 'update', previousVersion })
+  it('opens the welcome once for someone who comes from a version without it, behind the pull request that asks', async () => {
+    const tab = { id: 7, index: 2, windowId: 3, incognito: false }
+    const ask = (from: object) => worker.message({ type: 'welcome-due' }, { ...self, tab: from }, vi.fn())
+    ask(tab)
+    worker.installed({ reason: 'update', previousVersion: '1.10.1' })
     await flushPromises()
-    expect(fake.store.settings).toEqual(kept)
+    expect(fake.store.newsShown).toEqual(NEWS.map(({ id }) => id))
+    ask({ ...tab, incognito: true })
+    await flushPromises()
+    expect(fake.chrome.tabs.create).not.toHaveBeenCalled()
+
+    ask(tab)
+    ask({ ...tab, id: 8 })
+    await flushPromises()
+    worker.installed({ reason: 'update', previousVersion: '1.11.0' })
+    await flushPromises()
+    ask(tab)
+    await flushPromises()
+    expect(fake.chrome.tabs.create.mock.calls).toEqual([
+      [{ url: 'chrome-extension://test-extension/dist/welcome.html#updated', active: false, windowId: 3, index: 3, openerTabId: 7 }],
+    ])
+  })
+
+  it('leaves the settings alone on an update, so only a theme someone chose stays and everyone else gets PR Sift’s own', async () => {
+    fake.store.settings = { codeSize: 13 }
+    worker.installed({ reason: 'update', previousVersion: '1.10.1' })
+    await flushPromises()
+    expect(fake.store.settings).toEqual({ codeSize: 13 })
   })
 
   it('opens the settings with a press on the toolbar icon', async () => {

@@ -1,11 +1,10 @@
-import { compareVersions } from '@pr-sift/core'
 import type { OwnPage } from '../lib/extension'
 import { ConnectionError, readText } from '../lib/net'
-import type { Settings } from '../lib/types'
 import { FRESH_START, START_KEY } from '../features/start/startState'
 import { BADGE_KEYS, refreshBadge } from './badge'
 import { startBridge } from './bridge'
 import { pressIcon } from './toolbar'
+import { showDueWelcome, welcomeAfter } from './welcome'
 
 interface ApiMessage {
   type: 'gh'
@@ -27,6 +26,7 @@ type Message =
   | TextMessage
   | { type: 'options'; section?: string }
   | { type: 'page'; page: OwnPage }
+  | { type: 'welcome-due' }
   | { type: 'update-check' }
   | { type: 'apply-update' }
   | { type: 'extensions-page' }
@@ -127,6 +127,10 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, send) => {
     if (OWN_PAGES.includes(msg.page)) void showPage(msg.page)
     return
   }
+  if (msg.type === 'welcome-due') {
+    showDueWelcome(sender.tab)
+    return
+  }
   if (msg.type === 'apply-update') {
     chrome.runtime.reload()
     return
@@ -173,19 +177,9 @@ async function showInOpenTabs() {
   )
 }
 
-// PR Sift's own theme became the default in this version. Whoever used PR Sift before it and never chose a theme keeps the
-// one they know.
-const OWN_THEME_SINCE = '1.11.0'
-
-async function keepTheme(previousVersion: string | undefined) {
-  if (!previousVersion || compareVersions(previousVersion, OWN_THEME_SINCE) >= 0) return
-  const { settings = {} } = (await chrome.storage.local.get('settings')) as { settings?: Partial<Settings> }
-  if (!settings.themeStyle) await chrome.storage.local.set({ settings: { ...settings, themeStyle: 'github' } })
-}
-
 async function onUpdated(previousVersion: string | undefined) {
-  await keepTheme(previousVersion)
   await chrome.storage.local.remove(['updateReady', 'updated'])
+  await chrome.storage.local.set(welcomeAfter(previousVersion))
   const { newsFrom } = await chrome.storage.local.get('newsFrom')
   if (!newsFrom && previousVersion) await chrome.storage.local.set({ newsFrom: previousVersion })
 }
@@ -194,7 +188,8 @@ chrome.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
   if (reason === 'install') {
     void chrome.storage.local.set({ newsFrom: chrome.runtime.getManifest().version, [START_KEY]: FRESH_START })
     void showInOpenTabs()
-    // The only page PR Sift ever opens by itself: right after the install, when nothing else says what it is or where.
+    // The only page PR Sift ever opens by itself, and once: here, or beside the first pull request after an update from a
+    // version that did not have it yet.
     void showPage('welcome')
   }
   if (reason === 'update') void onUpdated(previousVersion)

@@ -6,6 +6,7 @@ import { useGithubDark } from '../features/appearance/useGithubDark'
 import LauncherButton from '../features/launcher/LauncherButton.vue'
 import { countOpen } from '../features/start/startState'
 import { useStart } from '../features/start/useStart'
+import { askForDueWelcome } from '../features/welcome/dueWelcome'
 import { useUpdates } from '../features/updates/useUpdates'
 import { OPEN_HASH } from '../lib/links'
 import { portalTargetKey } from '../lib/portal'
@@ -53,6 +54,7 @@ function openByHand() {
   if (!dead.value && (pr.value || list.value)) open.value = true
 }
 watch(open, (shown) => shown && void countOpen())
+watch(pageKey, (key) => key && void askForDueWelcome())
 
 /** A link from PR Sift's own pages asks for it with a hash. */
 function takeHash() {
