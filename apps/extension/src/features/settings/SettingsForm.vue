@@ -197,7 +197,6 @@ defineExpose({ scrollToSection })
       title="Appearance"
       description="How reviews and lists look on GitHub."
     >
-      <template #lead><slot name="look" :indent="settings.treeIndent" :guides="settings.treeGuides" /></template>
       <SettingsRow label="Mode">
         <SegmentedControl
           :model-value="theme"
@@ -208,7 +207,7 @@ defineExpose({ scrollToSection })
           @update:model-value="setTheme"
         />
       </SettingsRow>
-      <SettingsRow v-if="!page" id="settings-section-style" data-section="style" label="Theme">
+      <SettingsRow id="settings-section-style" data-section="style" label="Theme">
         <ThemeSelect :model-value="themeStyle" :dark="dark" @update:model-value="setThemeStyle" />
       </SettingsRow>
       <SettingsRow id="settings-section-code-colors" data-section="code-colors" label="Code colors">
@@ -232,8 +231,10 @@ defineExpose({ scrollToSection })
       <SettingsRow label="Guide lines" control-id="settings-tree-guides">
         <Switch id="settings-tree-guides" :model-value="settings.treeGuides" @update:model-value="(v) => update('treeGuides', v)" />
       </SettingsRow>
-      <div class="flex flex-col gap-2" :class="page ? 'py-3' : 'pt-5 pb-1'">
-        <LookPreview v-if="!page" class="rounded-lg border" :indent="settings.treeIndent" :guides="settings.treeGuides" />
+      <div class="flex flex-col gap-2 pt-5 pb-1">
+        <slot name="look" :indent="settings.treeIndent" :guides="settings.treeGuides">
+          <LookPreview class="rounded-lg border" :indent="settings.treeIndent" :guides="settings.treeGuides" />
+        </slot>
         <Button
           variant="ghost"
           size="sm"

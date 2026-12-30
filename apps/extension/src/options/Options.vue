@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef } from 'vue'
+import { Badge } from '@/components/ui/badge'
 import OwnPageTop from '../components/OwnPageTop.vue'
-import ThemeTiles from '../features/appearance/ThemeTiles.vue'
 import { useAppearance } from '../features/appearance/useAppearance'
 import { useStart } from '../features/start/useStart'
 import { SAMPLE_PR_URL } from '../lib/links'
@@ -47,7 +47,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
         <h1>Settings</h1>
         <nav aria-label="Settings">
           <button v-for="t in SETTINGS_TABS" :key="t.id" type="button" :aria-current="tab === t.id ? 'true' : undefined" @click="go(t.id)">
-            <component :is="SECTION_ICONS[t.id]" aria-hidden="true" />{{ t.label }}<small v-if="t.beta">Beta</small>
+            <component :is="SECTION_ICONS[t.id]" aria-hidden="true" />{{ t.label }}<Badge v-if="t.beta" variant="outline">Beta</Badge>
           </button>
         </nav>
       </div>
@@ -62,12 +62,9 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
         </section>
         <SettingsForm v-model:tab="tab" layout="page" :section="section">
           <template #look="{ indent, guides }">
-            <div class="settings-look">
-              <ThemeTiles />
-              <div class="settings-window" role="img" :aria-label="`A review in the ${themeStyle} theme`">
-                <div class="ps-root" :class="{ dark }" v-bind="rootAttrs" aria-hidden="true">
-                  <LookPreview :style="zoomStyle" :indent="indent" :guides="guides" />
-                </div>
+            <div class="settings-window" role="img" :aria-label="`A review in the ${themeStyle} theme`">
+              <div class="ps-root" :class="{ dark }" v-bind="rootAttrs" aria-hidden="true">
+                <LookPreview :style="zoomStyle" :indent="indent" :guides="guides" />
               </div>
             </div>
           </template>

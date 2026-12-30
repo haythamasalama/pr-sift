@@ -11,7 +11,7 @@ describe('the bar on PR Sift’s own pages', () => {
     installChrome()
     const wrapper = mount(OwnPageTop, { props: { tab: 'changelog' } })
     await flushPromises()
-    expect(linksOf(wrapper)).toEqual(['PR Sift website', 'What’s new', 'Changelog', 'Settings'])
+    expect(linksOf(wrapper)).toEqual(['PR Sift', 'What’s new', 'Changelog', 'Settings'])
     expect(wrapper.find('a').attributes('href')).toBe(WEBSITE_URL)
     expect(wrapper.findAll('[aria-current]').map((a) => a.text())).toEqual(['Changelog'])
     expect(wrapper.find('button').exists()).toBe(false)

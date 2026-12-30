@@ -1,5 +1,6 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import SettingsForm from '../../src/features/settings/SettingsForm.vue'
 import Options from '../../src/options/Options.vue'
 import { FEEDBACK_URL, WEBSITE_URL } from '../../src/lib/links'
 import { REVIEWS_URL } from '../../src/lib/updates'
@@ -68,14 +69,25 @@ describe('Options page', () => {
     installChrome()
     const wrapper = mount(Options, { attachTo: document.body })
     await flushPromises()
-    await wrapper
-      .find('[role="radiogroup"][aria-label="Theme"]')
-      .findAll('[role="radio"]')
-      .find((tile) => tile.text().includes('Mono'))!
-      .trigger('click')
+    await wrapper.find('button[aria-label="Theme"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const mono = [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')].find((i) => i.textContent?.includes('Mono'))!
+    mono.click()
+    await flushPromises()
     expect(wrapper.attributes('data-style')).toBe('prsift')
     expect(wrapper.find('.settings-window .ps-root').attributes('data-style')).toBe('mono')
     expect(wrapper.find('.settings-window').attributes('aria-label')).toBe('A review in the mono theme')
+  })
+
+  it('shows Appearance with the same rows, in the same order, as the settings in the review', async () => {
+    installChrome()
+    const rows = (wrapper: Wrapper) =>
+      wrapper.findAll('[data-section="appearance"] :is([data-slot="field-label"], [data-slot="field-title"])').map((r) => r.text())
+    const page = mount(Options, { attachTo: document.body })
+    const review = mount(SettingsForm, { attachTo: document.body, props: { tab: 'appearance' } })
+    await flushPromises()
+    expect(rows(page)).toEqual(['Mode', 'Theme', 'Code colors', 'Interface size', 'Code size', 'Folder indent', 'Guide lines'])
+    expect(rows(page)).toEqual(rows(review))
   })
 
   it('opens the Code colors menu inside the themed page, so its choices are visible', async () => {

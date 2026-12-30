@@ -24,7 +24,6 @@ const elementId = computed(() => sectionElementId(id))
       <h2 :id="`${elementId}-title`" tabindex="-1" class="outline-none">{{ title }}</h2>
       <p>{{ description }}</p>
     </header>
-    <slot name="lead" />
     <div class="flex flex-col divide-y divide-border" :class="page ? 'settings-panel' : ''">
       <slot />
     </div>
