@@ -62,11 +62,11 @@ const logoFile = (bg, fg) =>
 
 const BUTTON = {
   primary: 'bg-ink text-paper hover:opacity-85',
-  secondary: 'border border-line bg-paper text-ink hover:bg-raised',
+  secondary: 'bg-well text-ink hover:bg-well-hover',
 }
 
 const button = (href, text, variant = 'primary', size = 'md') =>
-  `<a href="${href}" class="inline-flex items-center gap-2 rounded-md font-medium transition-colors ${size === 'lg' ? 'h-12 px-6 text-base' : 'px-4 py-2.5 text-[15px]'} ${BUTTON[variant]}">${text}</a>`
+  `<a href="${href}" class="inline-flex items-center gap-2 font-medium transition-colors ${size === 'lg' ? 'h-12 rounded-lg px-6 text-base' : 'rounded-md px-4 py-2.5 text-[15px]'} ${BUTTON[variant]}">${text}</a>`
 
 async function readStoreRating() {
   const page = await fetch(`${INSTALL_URL}?hl=en`, { signal: AbortSignal.timeout(8000) })
@@ -163,7 +163,7 @@ const header = () => `<header class="sticky top-0 z-30 border-b border-line bg-p
       <a href="${storeLink('header')}" class="inline-flex h-8 shrink-0 items-center gap-2 rounded-md bg-ink px-3 text-sm font-medium text-paper hover:opacity-85">${brandIcon('googlechrome', 'size-4')}<span class="hidden sm:inline">${esc(home.hero.cta)}</span><span class="sm:hidden">Install</span></a>
       <details data-menu class="relative md:hidden">
         <summary aria-label="Menu" class="flex size-8 cursor-pointer list-none items-center justify-center rounded-md border border-line text-muted hover:text-ink [&::-webkit-details-marker]:hidden">${icon('menu', 'size-4')}</summary>
-        <div class="absolute right-0 top-full mt-2 flex w-48 flex-col rounded-lg border border-line bg-paper p-1.5 shadow-lg">
+        <div class="absolute right-0 top-full mt-2 flex w-48 flex-col rounded-lg border border-line bg-paper p-1.5 shadow-[0_1px_2px_rgb(0_0_0/0.05),0_12px_32px_-8px_rgb(0_0_0/0.18)]">
           ${NAV.map(([label, href]) => `<a href="${navHref(href)}" class="rounded-md px-3 py-2 text-sm hover:bg-raised">${label}</a>`).join('')}
         </div>
       </details>
@@ -269,7 +269,7 @@ function layout({ path, title, description, body, jsonLd = [], type = 'website',
     ${path.endsWith('.html') || path === 'brand/' ? '' : `<link rel="alternate" type="text/markdown" title="This page as Markdown" href="${SITE_URL}${path ? path.replace(/\/$/, '.md') : 'index.md'}" />`}
     ${alternates.map(([type, href, label]) => `<link rel="alternate" type="${type}" title="${esc(label)}" href="${href}" />`).join('\n    ')}
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#171716" media="(prefers-color-scheme: dark)" />
     <meta name="author" content="${AUTHOR.name}" />
     <meta property="og:type" content="${type}" />
     <meta property="og:site_name" content="PR Sift" />
@@ -300,7 +300,7 @@ const bands = (sections) =>
   sections
     .map(
       ([id, inner], i) =>
-        `<section ${id ? `id="${id}"` : ''} class="${i % 2 ? 'border-y border-line bg-raised' : ''}"><div class="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">${inner}</div></section>`,
+        `<section ${id ? `id="${id}"` : ''} class="${i % 2 ? 'bg-raised' : ''}"><div class="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">${inner}</div></section>`,
     )
     .join('\n')
 
@@ -508,8 +508,8 @@ function homePage() {
   )
   const FEATURE_SPAN = { views: 'md:col-span-2' }
   const featureCard = (f) => `
-        <article class="row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid gap-0 overflow-hidden rounded-xl border border-line bg-paper ${FEATURE_SPAN[f.id] ?? ''}">
-          <div class="flex min-h-[260px] items-center justify-center border-b border-line bg-raised p-6 sm:p-8">${featureVisual(f.id, icon)}</div>
+        <article class="row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid gap-0 overflow-hidden rounded-xl bg-paper shadow-[0_1px_2px_rgb(0_0_0/0.05),0_12px_32px_-20px_rgb(0_0_0/0.18)] ${FEATURE_SPAN[f.id] ?? ''}">
+          <div class="flex min-h-[260px] items-center justify-center p-6 pb-2 sm:p-8 sm:pb-2">${featureVisual(f.id, icon)}</div>
           <div class="p-5 sm:px-6 sm:pb-6">
             <h3 class="flex items-center gap-2.5 text-[17px] font-semibold">${icon(f.icon, 'size-[18px] shrink-0')}${esc(f.title)}</h3>
             <p class="mt-1.5 leading-relaxed text-muted">${esc(f.text)}</p>
@@ -550,7 +550,7 @@ function homePage() {
       <ul class="mt-10 grid gap-4 md:grid-cols-3">
         ${h.pain.issues
           .map(
-            ([ic, title, text, url, fix]) => `<li class="flex flex-col rounded-lg border border-line p-6">
+            ([ic, title, text, url, fix]) => `<li class="flex flex-col rounded-xl bg-raised p-6">
           ${icon(ic, 'size-5')}
           <h3 class="mt-4 font-medium">${esc(title)}</h3>
           <p class="mt-1.5 text-muted">${esc(text)}</p>

@@ -17,6 +17,16 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-well: var(--well);
+  --color-well-hover: var(--well-hover);
+  /* The same corners as the extension's PR Sift theme: a part inside a rounded one gets the smaller step. */
+  --radius-sm: 5px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 20px;
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   --color-add: var(--add);
   --color-add-bg: var(--add-bg);
   --color-del: var(--del);
@@ -47,33 +57,35 @@ html {
   --field-merge: #7c4ddb;
   --field-mcp: #9cc8ff;
   --field-notes: #ff9f8c;
-  --on-field: #000000;
-  --on-field-soft: rgb(0 0 0 / 0.75);
+  --on-field: #1b1b1a;
+  --on-field-soft: rgb(27 27 26 / 0.8);
 }
 
 html.dark {
-  --field-hide: #10291a;
-  --field-push: #30260a;
-  --field-list: #331428;
-  --field-themes: #1b1a17;
-  --field-merge: #241a40;
-  --field-mcp: #11233d;
-  --field-notes: #351d18;
-  --on-field: #f5f5f5;
+  --field-hide: #132e1e;
+  --field-push: #362b0e;
+  --field-list: #38192d;
+  --field-themes: #262521;
+  --field-merge: #2a1f49;
+  --field-mcp: #152943;
+  --field-notes: #3b221c;
+  --on-field: #ececea;
   --on-field-soft: rgb(255 255 255 / 0.72);
 }
 
 :root,
 .light {
   --paper: #ffffff;
-  --raised: #f6f8fa;
-  --ink: #000000;
-  --muted: #57606a;
-  --line: #d0d7de;
+  --raised: #f6f6f5;
+  --well: #ececeb;
+  --well-hover: #e2e2e1;
+  --ink: #1b1b1a;
+  --muted: #5c5c59;
+  --line: #e2e2e1;
   --add: #1a7f37;
-  --add-bg: #dafbe1;
+  --add-bg: #e4f6e8;
   --del: #cf222e;
-  --del-bg: #ffebe9;
+  --del-bg: #fdeceb;
   --accent: #0969da;
   --attention: #9a6700;
   --attention-bg: #fff8c5;
@@ -83,15 +95,17 @@ html.dark {
 }
 
 .dark {
-  --paper: #000000;
-  --raised: #0a0a0a;
-  --ink: #f5f5f5;
-  --muted: #a3a3a3;
-  --line: #262626;
+  --paper: #171716;
+  --raised: #1f1f1e;
+  --well: #292928;
+  --well-hover: #333331;
+  --ink: #ececea;
+  --muted: #a5a5a1;
+  --line: #2f2f2d;
   --add: #4ade80;
-  --add-bg: rgb(74 222 128 / 0.18);
-  --del: #ff6b6b;
-  --del-bg: rgb(255 107 107 / 0.2);
+  --add-bg: rgb(74 222 128 / 0.13);
+  --del: #ff7b72;
+  --del-bg: rgb(255 107 107 / 0.14);
   --accent: #4493f8;
   --attention: #d29922;
   --attention-bg: rgb(187 128 9 / 0.15);
