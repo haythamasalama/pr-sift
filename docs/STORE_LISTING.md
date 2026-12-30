@@ -68,7 +68,7 @@ What's new in 1.11
 Every version, in plain words: https://pr-sift.haythamasalama.me/changelog/
 
 Private by design
-Free and open source (MIT). No account, no server, no analytics. PR Sift talks only to GitHub, and to the AI on your own computer if you connect one. A GitHub token is optional and only needed to approve, comment and merge from the review.
+Free and open source (MIT). No account, no server, no analytics. PR Sift talks only to GitHub. If you connect your own AI, it also talks to that assistant on your computer, and only after you turn it on. A GitHub token is optional: it is for the pull request list, and to approve, comment and merge.
 
 Not affiliated with GitHub.
 ```
@@ -95,13 +95,13 @@ Helps people review large GitHub pull requests: filter changed files, track view
 
 **Permission justifications**
 
-| Permission                                   | Justification                                                                                   |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `storage`                                    | Saves settings, viewed files and private notes locally in the browser.                          |
-| `scripting`                                  | Loads the packaged code highlighter into a GitHub tab only when a review opens there.           |
-| `https://github.com/*`                       | Shows the review on pull request pages and reads the pull request diff with the user's login.   |
-| `https://patch-diff.githubusercontent.com/*` | GitHub redirects some diff downloads to this host.                                              |
-| `https://api.github.com/*`                   | Only with a user-added token: reads large diffs and comments, approves, merges and posts notes. |
+| Permission                                   | Justification                                                                                                        |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `storage`                                    | Saves settings, viewed files and private notes locally in the browser.                                               |
+| `scripting`                                  | Loads the packaged code highlighter into a GitHub tab only when a review opens there.                                |
+| `https://github.com/*`                       | Shows the review on pull request pages and reads the pull request diff with the user's login.                        |
+| `https://patch-diff.githubusercontent.com/*` | GitHub redirects some diff downloads to this host.                                                                   |
+| `https://api.github.com/*`                   | Only with a user-added token: lists pull requests, reads large diffs and comments, approves, merges and posts notes. |
 
 **Remote code:** No, all code is in the package.
 
