@@ -37,10 +37,6 @@
   --del: #cf222e;
   --del-bg: #fdeceb;
   --attention: #9a6700;
-  /* The menu floats over the page. */
-  --float: #ffffff;
-  --float-well: #f3f3f3;
-  --lift: 0 0 0 1px rgb(0 0 0 / 0.07), 0 6px 24px -6px rgb(0 0 0 / 0.16);
   --window-bar: #ececec;
   --window-field: #ffffff;
   --window-edge: 0 0 0 1px rgb(0 0 0 / 0.13), 0 26px 60px -18px rgb(0 0 0 / 0.4);
@@ -66,9 +62,6 @@ html.dark {
   --del: #ff7b72;
   --del-bg: rgb(255 123 114 / 0.14);
   --attention: #d29922;
-  --float: #262626;
-  --float-well: #383838;
-  --lift: 0 0 0 1px rgb(255 255 255 / 0.09), 0 8px 26px rgb(0 0 0 / 0.45);
   --window-bar: #262626;
   --window-field: #383838;
   --window-edge: 0 0 0 1px rgb(255 255 255 / 0.14), 0 26px 60px -18px #000000;
@@ -177,113 +170,113 @@ body {
   background: var(--well-hover);
 }
 
-/* Menu */
+/* Menu: a line across the page. The page you are on, or point at, reads as an added line. */
 .top-bar {
   position: fixed;
   inset: 0 0 auto;
   z-index: 40;
-  height: 0;
+  background: var(--paper);
+  box-shadow: 0 1px 0 var(--line);
 }
 .menu {
-  position: absolute;
-  top: 14px;
-  left: 50%;
-  translate: -50% 0;
   display: flex;
   align-items: center;
-  gap: 1px;
-  height: 48px;
-  padding: 0 5px 0 9px;
-  border-radius: 14px;
-  background: var(--float);
-  box-shadow: var(--lift);
-}
-.menu > a {
-  display: flex;
-  align-items: center;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 9px;
+  max-width: 1248px;
+  height: 60px;
+  margin-inline: auto;
+  padding-inline: 24px;
   font-size: 15px;
   font-weight: 500;
   white-space: nowrap;
-  transition: background 0.2s;
 }
-.menu > a:first-child {
-  padding: 0 7px 0 3px;
-}
-.menu > a svg {
-  width: 27px;
-  height: 27px;
-}
-.menu > a:not(:first-child):hover,
-.menu > [aria-current] {
-  background: var(--float-well);
-}
-.menu-actions {
+.menu-home {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-left: 22px;
+  gap: 9px;
+  font-size: 17px;
 }
-.menu-actions button {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
-  color: var(--muted);
-  cursor: pointer;
+.menu-home b {
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
-.menu-actions button:hover {
-  background: var(--float-well);
-  color: var(--ink);
+.menu-home svg {
+  width: 28px;
+  height: 28px;
 }
-.menu-actions button svg {
-  width: 18px;
-  height: 18px;
+.menu-links {
+  display: flex;
+  gap: 6px;
+  margin-inline: auto 18px;
 }
-.menu-actions a {
+.menu-links a {
+  position: relative;
+  padding: 5px 10px 5px 24px;
+  border-radius: 6px;
+  transition: background 0.16s;
+}
+.menu-links a::before {
+  content: '+';
+  position: absolute;
+  left: 9px;
+  color: var(--add);
+  font-family: var(--font-mono);
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+.menu-links a:hover,
+.menu-links [aria-current] {
+  background: var(--add-bg);
+}
+.menu-links a:hover::before,
+.menu-links [aria-current]::before {
+  opacity: 1;
+}
+.menu-add {
   display: flex;
   align-items: center;
   gap: 8px;
   height: 38px;
-  padding: 0 14px;
+  padding: 0 15px;
   border-radius: 10px;
   background: var(--ink);
   color: var(--paper);
-  font-size: 15px;
-  font-weight: 500;
-  white-space: nowrap;
+  transition: opacity 0.16s;
 }
-.menu-actions a:hover {
+.menu-add:hover {
   opacity: 0.86;
 }
-.menu-actions a svg {
+.menu-add svg {
   width: 16px;
   height: 16px;
 }
-@media (max-width: 700px) {
-  .menu > a {
-    padding: 0 9px;
-  }
-  .menu-actions button {
-    width: 34px;
-  }
+.foot-theme {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.foot-theme:hover {
+  background: var(--well-hover);
+  color: var(--ink);
 }
 @media (max-width: 640px) {
   .menu {
-    top: 10px;
+    height: 54px;
+    padding-inline: 16px;
   }
-  .menu-actions {
-    margin-left: 6px;
+  .menu-links {
+    gap: 0;
+    margin-right: -10px;
   }
-  .menu-actions a {
+  .menu-add {
     display: none;
   }
 }
-@media (max-width: 380px) {
-  .menu .menu-features {
+@media (max-width: 460px) {
+  .menu-features {
     display: none;
   }
 }
