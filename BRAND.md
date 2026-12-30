@@ -296,6 +296,9 @@ A short, flat bar (760 px wide, 52 px high) that stays while the page scrolls, w
 Chrome as the only black button. Nothing else goes in it. The page you are on, or the link you point at, reads as an added line:
 `add-bg` behind it and a `+` in front. On phones Add to Chrome leaves the bar and stays in the hero.
 
+The extension's own pages use the same bar with What's new, Changelog and settings as an icon. There the added line is grey with a
+thin line around it, never green.
+
 The light and dark button is in the footer. A first visit follows the device. Picking the device's own mode again goes back to
 following it. The live demo and other open tabs follow the choice.
 

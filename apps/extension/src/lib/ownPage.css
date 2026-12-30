@@ -116,69 +116,71 @@
   text-decoration-color: currentColor;
 }
 
-/* The top of every one of them, settings too: the bar of the PR Sift website. What scrolls passes under it. */
+/* The top of every one of them, settings too: the bar of the PR Sift website, without its green. What scrolls passes under it. */
 .own-top {
-  --bar: #ffffff;
-  --bar-word: #0a0a0a;
-  --bar-chosen: #f3f3f3;
-  --bar-edge: 0 0 0 1px rgb(0 0 0 / 0.07), 0 6px 24px -6px rgb(0 0 0 / 0.16);
   position: sticky;
   z-index: 5;
   top: 0;
-  display: flex;
-  justify-content: center;
-  padding: 14px 16px 8px;
-  pointer-events: none;
+  background: var(--page);
+  transition: box-shadow 0.16s;
 }
-.dark .own-top {
-  --bar: #262626;
-  --bar-word: #f5f5f5;
-  --bar-chosen: #383838;
-  --bar-edge: 0 0 0 1px rgb(255 255 255 / 0.09), 0 8px 26px rgb(0 0 0 / 0.45);
+.own-top[data-moved='true'] {
+  box-shadow: 0 1px 0 var(--line);
 }
 .own-bar {
   display: flex;
   align-items: center;
-  gap: 1px;
-  height: 48px;
-  padding: 0 6px 0 9px;
-  border-radius: 14px;
-  background: var(--bar);
-  box-shadow: var(--bar-edge);
-  pointer-events: auto;
+  gap: 6px;
+  max-width: 808px;
+  height: 52px;
+  margin-inline: auto;
+  padding-inline: 24px;
+  white-space: nowrap;
 }
 .own-bar a {
+  position: relative;
   display: flex;
   align-items: center;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 9px;
-  color: var(--bar-word);
+  height: 32px;
+  padding: 0 10px 0 24px;
+  border-radius: 8px;
+  color: var(--word);
   font:
     500 15px/1.5 'PR Sift Plex Sans',
     -apple-system,
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  white-space: nowrap;
   text-decoration: none;
-  transition: background-color 0.2s;
+  transition: background-color 0.16s;
 }
-.own-bar a:hover,
-.own-bar [aria-current] {
-  background: var(--bar-chosen);
+/* The page that is open, and the link under the pointer, read as an added line of a diff. */
+.own-bar a:not(.own-bar-logo, .own-bar-icon)::before {
+  content: '+';
+  position: absolute;
+  left: 9px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  opacity: 0;
+  transition: opacity 0.16s;
 }
-.own-bar a:focus-visible {
-  outline: 3px solid var(--bar-word);
-  outline-offset: 2px;
+.own-bar a:not(.own-bar-logo):is(:hover, [aria-current]) {
+  background: var(--raised);
+  box-shadow: var(--rim);
+}
+.own-bar a:is(:hover, [aria-current])::before {
+  opacity: 1;
 }
 .own-bar .own-bar-logo {
-  padding: 0 7px 0 3px;
-  background: none;
+  gap: 9px;
+  margin: 0 auto 0 -4px;
+  padding: 0 4px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .own-bar-logo svg {
-  width: 27px;
-  height: 27px;
+  width: 26px;
+  height: 26px;
 }
 .own-bar-new {
   margin-left: 7px;
@@ -191,7 +193,7 @@
 }
 .own-bar .own-bar-icon {
   justify-content: center;
-  width: 36px;
+  width: 34px;
   padding: 0;
 }
 .own-bar-icon svg {
