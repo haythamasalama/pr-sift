@@ -152,15 +152,14 @@ Settings > Appearance picks a Mode (System, Light, Dark), a Theme and Code color
 tokens in `apps/extension/src/content/themes.css`; code colours live in `codethemes.css`. New UI uses the tokens,
 so it follows every theme.
 
-| Theme             | Behind the tabs, light / dark        | Look                                                     | Radius |
-| :---------------- | :----------------------------------- | :------------------------------------------------------- | :----- |
-| PR Sift (default) | Pale grey `#f9f9f9` / `#131416`      | Black ink, thin lines and thin icons, Inter              | 10 px  |
-| GitHub            | Cool blue `#edf2f8` / `#060a0f`      | Primer's ink and GitHub blue, the system font            | 8 px   |
-| Minimal           | The page's own `#ffffff` / `#181818` | One surface with thin lines; only what is chosen is grey | 10 px  |
-| Soft              | Lavender `#f0edf9` / `#17141f`       | Violet ink and round corners                             | 13 px  |
-| Mono              | Firm grey `#e9e9e9` / `#000000`      | Black ink, square corners and a monospace font           | 0      |
+| Theme             | Behind the tabs, light / dark   | Look                                           | Radius |
+| :---------------- | :------------------------------ | :--------------------------------------------- | :----- |
+| PR Sift (default) | Pale grey `#f9f9f9` / `#131416` | Black ink, thin lines and thin icons, Inter    | 10 px  |
+| GitHub            | Cool blue `#edf2f8` / `#060a0f` | Primer's ink and GitHub blue, the system font  | 8 px   |
+| Soft              | Lavender `#f0edf9` / `#17141f`  | Violet ink and round corners                   | 13 px  |
+| Mono              | Firm grey `#e9e9e9` / `#000000` | Black ink, square corners and a monospace font | 0      |
 
-Soft has seven siblings: the same shape, font and lightness, turned to another hue. In light they are Soft's own values with
+Soft has five siblings: the same shape, font and lightness, turned to another hue. In light they are Soft's own values with
 their hue changed, so contrast stays the same. In dark each stands on its palette's own ground, a shade deeper where the code
 colours need it.
 
@@ -168,17 +167,15 @@ colours need it.
 | :---------- | :------------------------------- | :--------------------------------- |
 | Catppuccin  | Lilac `#f5ebf7` / `#11111b`      | Mauve `#7a2fd6` / `#cba6f7`        |
 | Rosé Pine   | Rose cream `#f9ece7` / `#13111d` | Rose `#96405b` / `#ebbcba`         |
-| Tokyo Night | Blue `#e8effe` / `#16161e`       | Night blue `#2f4f9e` / `#7aa2f7`   |
-| Nord        | Ice `#e2f2f8` / `#181c23`        | Frost `#2c5f78` / `#88c0d0`        |
+| Tokyo Night | Indigo `#dfe5fc` / `#13141d`     | Cyan `#006a8e` / `#7dcfff`         |
 | Everforest  | Moss `#e8f3e4` / `#171b1d`       | Green `#3c6636` / `#a7c080`        |
 | Gruvbox     | Paper `#f9eed6` / `#141617`      | Burnt orange `#944010` / `#fe8019` |
-| Solarized   | Cream `#f4efe1` / `#001820`      | Blue `#12658f`, teal `#35b5aa`     |
 
 The page is plain white in light in every theme. Quiet text keeps at least 7:1 on every ground. In PR Sift a grey never stands
 alone: a line (`--edge`) runs round everything that is pressed, a softer one (`--chip`) round the small filters, and what is
 chosen is white inside a line, or the palest grey where the ground is white (`ps-chosen`, for every list and menu). The tab of
 the open review has the only shade: a faint one round it (`--tab-shade`) and where the bar ends (`--bar-shade`), the same in
-every theme except Minimal, whose bar is the page. Cards, buttons and chips have none.
+every theme. Cards, buttons and chips have none.
 Every bare number is a `CountBadge`; PR Sift keeps the ones that are not chosen pale (`--count`). A viewed box in the tree is
 the primary colour at 65 percent, one step lighter than the box on the file.
 

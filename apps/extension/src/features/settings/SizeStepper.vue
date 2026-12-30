@@ -20,7 +20,7 @@ const step = (by: number) => {
 </script>
 
 <template>
-  <div role="group" :aria-label="label" class="flex w-60 items-center tabular-nums" :class="TRACK">
+  <div role="group" data-slot="size-stepper" :aria-label="label" class="flex w-60 items-center tabular-nums" :class="TRACK">
     <Button
       variant="ghost"
       class="h-[26px] w-9 rounded-md px-0 text-muted-foreground hover:bg-raised"

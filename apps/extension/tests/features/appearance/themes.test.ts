@@ -191,21 +191,47 @@ describe('saved looks', () => {
   it('offers PR Sift first, then Soft and its colours, and code colours apart from them', async () => {
     const names = THEME_STYLES.map((t) => t.value)
     expect(names[0]).toBe('prsift')
-    expect(names.slice(names.indexOf('soft'))).toHaveLength(8)
+    expect(names.slice(names.indexOf('soft'))).toEqual(['soft', 'catppuccin', 'rose-pine', 'tokyo-night', 'everforest', 'gruvbox'])
+    expect([THEME_STYLES.length, CODE_THEMES.length]).toEqual([9, 9])
     // A colour that is both a theme and a set of code colours has one name in the two lists.
     for (const t of THEME_STYLES) {
       const code = CODE_THEMES.find((c) => c.value === t.value)
       if (code) expect(code.label).toBe(t.label)
     }
-    const { store, appearance } = await load({ themeStyle: 'github', codeTheme: 'one' })
+    const { store, appearance } = await load({ themeStyle: 'github', codeTheme: 'nord' })
     await appearance.setThemeStyle('mono')
-    expect(store.settings).toMatchObject({ themeStyle: 'mono', codeTheme: 'one' })
+    expect(store.settings).toMatchObject({ themeStyle: 'mono', codeTheme: 'nord' })
   })
 
   it('keeps the code colours of a colour theme that is gone', async () => {
     expect(await load({ themeStyle: 'vitesse', codeTheme: 'theme' })).toMatchObject({ theme: 'prsift', code: 'vitesse' })
-    expect(await load({ themeStyle: 'vitesse', codeTheme: 'one' })).toMatchObject({ theme: 'prsift', code: 'one' })
-    expect(await load({ themeStyle: 'nord', codeTheme: 'theme' })).toMatchObject({ theme: 'nord', code: 'nord' })
+    expect(await load({ themeStyle: 'vitesse', codeTheme: 'nord' })).toMatchObject({ theme: 'prsift', code: 'nord' })
+    expect(await load({ themeStyle: 'nord', codeTheme: 'theme' })).toMatchObject({ theme: 'tokyo-night', code: 'nord' })
     expect(await load({ themeStyle: 'github', codeTheme: 'theme' })).toMatchObject({ theme: 'github', code: 'github' })
+  })
+
+  it.each([
+    [
+      { themeStyle: 'minimal', codeTheme: 'one' },
+      { theme: 'prsift', code: 'catppuccin' },
+    ],
+    [
+      { themeStyle: 'solarized', codeTheme: 'night-owl' },
+      { theme: 'tokyo-night', code: 'tokyo-night' },
+    ],
+    [
+      { themeStyle: 'gruvbox', codeTheme: 'ayu' },
+      { theme: 'gruvbox', code: 'gruvbox' },
+    ],
+    [
+      { themeStyle: 'mono', codeTheme: 'pierre' },
+      { theme: 'mono', code: 'github' },
+    ],
+    [
+      { themeStyle: 'gruvbox', codeTheme: 'solarized' },
+      { theme: 'gruvbox', code: 'solarized' },
+    ],
+  ])('moves a look that is gone to its neighbour and keeps the rest: %o', async (saved, look) => {
+    expect(await load(saved)).toMatchObject(look)
   })
 })

@@ -14,18 +14,12 @@ Both are under the MIT License below.
 
 ## Code colours
 
-The code colours of Ayu, Catppuccin, Gruvbox, Material, Night Owl, Nord, One, Rosé Pine, Solarized, Tokyo Night, Vitesse and VS Code
+The code colours of Catppuccin, Gruvbox, Nord, Rosé Pine, Solarized, Tokyo Night, Vitesse and VS Code
 follow the versions in [Shiki](https://github.com/shikijs/textmate-grammars-themes), under the MIT License below. Some colours were
 changed to read better.
 
 Copyright (c) 2021 Pine Wu\
 Copyright (c) 2023 Anthony Fu
-
-The code colours of Pierre follow [`@pierre/theme`](https://www.npmjs.com/package/@pierre/theme), under the
-[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), with some colours changed. That theme was built on GitHub's
-Visual Studio Code theme, under the MIT License below.
-
-Copyright (c) 2020 Primer
 
 ## Tab icons
 

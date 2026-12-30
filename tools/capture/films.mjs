@@ -495,7 +495,7 @@ async function film(name, theme) {
 }
 
 // Each look with the code colours it is shown with, large and as the small button that picks it.
-const LOOKS = { prsift: 'github', github: 'github', minimal: 'catppuccin', soft: 'gruvbox', mono: 'solarized' }
+const LOOKS = { prsift: 'github', github: 'github', catppuccin: 'catppuccin', soft: 'gruvbox', mono: 'solarized' }
 
 async function stills(theme) {
   const browser = await launch()

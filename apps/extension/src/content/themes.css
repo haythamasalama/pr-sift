@@ -37,7 +37,7 @@
   --count: color-mix(in srgb, var(--foreground) 10%, transparent);
   --count-ink: var(--foreground);
   --count-weight: 600;
-  /* The branch that is being merged, beside the one it goes into. */
+  /* The names of branches: blue in every theme, so they are never taken for the main colour or for a state. */
   --branch: var(--c-blue);
   --tab-line: var(--border);
   --muted-foreground: #59636e;
@@ -211,11 +211,6 @@
   --chosen: #ffffff;
   --field: #ffffff;
 }
-/* Minimal's bar is white already, so there it is grey that stands out. */
-.ps-root:not(.dark)[data-style='minimal'] .ps-bar {
-  --chosen: #eeeeee;
-  --field: #f2f2f2;
-}
 
 /* GitHub: Primer's ink and blue on its cool grey, with its system font. */
 .ps-root[data-style='github'] {
@@ -342,12 +337,7 @@
   --del-fg: #ff7b72;
 }
 
-/* A theme that has a colour of its own names the branch in it, where black, white and GitHub's take blue. */
-.ps-root[data-style]:not([data-style='prsift'], [data-style='github'], [data-style='minimal'], [data-style='mono']) {
-  --branch: var(--primary);
-}
-
-/* Minimal, Soft and Mono: shared status colours first, then each theme's ink, corners and font. */
+/* Soft, its siblings and Mono: shared status colours first, then each theme's ink, corners and font. */
 .ps-root[data-style]:where(:not([data-style='prsift'], [data-style='github'])) {
   --emphasis: oklch(0.546 0.245 262.881);
   --emphasis-foreground: oklch(0.985 0 0);
@@ -375,37 +365,6 @@
   --add-fg: oklch(0.792 0.209 151.711);
   --del-fg: oklch(0.72 0.183 22.216);
   --selected-edge: oklch(0.828 0.189 84.429);
-}
-
-/* Minimal: one surface. The bar is the page's own white behind a thin line, and only what is chosen is grey. */
-.ps-root[data-style='minimal'] {
-  --radius: 0.625rem;
-  --app-font: var(--font-sans);
-  --toolbar: #ffffff;
-  --slab: #eeeeee;
-  --tab-ear: 0px;
-  --foreground: #111111;
-  --muted-foreground: #4d4d4d;
-  --tooltip: #262626;
-  --tooltip-foreground: #ffffff;
-  --primary: #171717;
-  --primary-foreground: #ffffff;
-  --ring: #8f8f8f;
-}
-
-.ps-root.dark[data-style='minimal'] {
-  --toolbar: #181818;
-  --slab: rgb(255 255 255 / 0.11);
-  --background: #181818;
-  --popover: #212121;
-  --muted: #242424;
-  --foreground: #f5f5f5;
-  --muted-foreground: #bababa;
-  --tooltip: #f5f5f5;
-  --tooltip-foreground: #171717;
-  --primary: #ededed;
-  --primary-foreground: #171717;
-  --ring: #7a7a7a;
 }
 
 /* Soft: violet ink on lavender, and round corners. */
@@ -452,10 +411,8 @@
   [data-style='catppuccin'],
   [data-style='rose-pine'],
   [data-style='tokyo-night'],
-  [data-style='nord'],
   [data-style='everforest'],
-  [data-style='gruvbox'],
-  [data-style='solarized']
+  [data-style='gruvbox']
 ) {
   --radius: 13px;
   --app-font: var(--font-sans);
@@ -528,73 +485,41 @@
   --primary-foreground: #26182a;
   --ring: #6e6a86;
 }
-/* Night blue. In dark, the storm under the city lights. */
+/* The city's indigo sky with a cyan sign. */
 .ps-root[data-style='tokyo-night'] {
-  --toolbar: #e8effe;
-  --muted: #edf3fe;
-  --secondary: #e3ecfc;
-  --accent: #f2f6fe;
-  --well: #e3ecfc;
-  --chosen: #e3ecfc;
-  --field: #edf3fe;
-  --border: #dce6f9;
-  --input: #c7d5f2;
-  --popover-ring: #dce6f9;
-  --foreground: #0f192d;
-  --muted-foreground: #344364;
-  --tooltip: #203052;
-  --ring: #768dbc;
+  --toolbar: #dfe5fc;
+  --muted: #eef1fd;
+  --secondary: #e6ebfd;
+  --accent: #eef1fd;
+  --well: #e4e9fd;
+  --chosen: #dfe5fc;
+  --field: #eef1fd;
+  --border: #d5ddf8;
+  --input: #b9c5ef;
+  --popover-ring: #d5ddf8;
+  --foreground: #151a35;
+  --muted-foreground: #3b4572;
+  --tooltip: #1f2547;
   --tooltip-foreground: #ffffff;
-  --primary: #2f4f9e;
+  --ring: #5a78c9;
+  --primary: #006a8e;
   --primary-foreground: #ffffff;
 }
 .ps-root.dark[data-style='tokyo-night'] {
-  --toolbar: #16161e;
+  --toolbar: #13141d;
   --background: #1a1b26;
   --popover: #24283b;
-  --muted: #25293c;
-  --chosen: rgb(188 196 232 / 0.14);
+  --muted: #232740;
+  --chosen: rgb(122 162 247 / 0.2);
+  --border: rgb(122 162 247 / 0.16);
+  --input: rgb(122 162 247 / 0.34);
   --foreground: #d5dcfa;
-  --muted-foreground: #bcc4e8;
+  --muted-foreground: #bec8ef;
   --tooltip: #d5dcfa;
   --tooltip-foreground: #16161e;
-  --primary: #7aa2f7;
-  --primary-foreground: #16161e;
-  --ring: #565f89;
-}
-/* Ice blue. In dark, the polar greys a shade deeper. */
-.ps-root[data-style='nord'] {
-  --toolbar: #e2f2f8;
-  --muted: #e9f5f9;
-  --secondary: #ddeff4;
-  --accent: #f0f8fa;
-  --well: #ddeff4;
-  --chosen: #ddeff4;
-  --field: #e9f5f9;
-  --border: #d5eaf0;
-  --input: #bbdbe5;
-  --popover-ring: #d5eaf0;
-  --foreground: #001e26;
-  --muted-foreground: #194b58;
-  --tooltip: #003844;
-  --ring: #5798aa;
-  --tooltip-foreground: #ffffff;
-  --primary: #2c5f78;
-  --primary-foreground: #ffffff;
-}
-.ps-root.dark[data-style='nord'] {
-  --toolbar: #181c23;
-  --background: #1f242c;
-  --popover: #2e3440;
-  --muted: #2b313c;
-  --chosen: rgb(201 210 224 / 0.14);
-  --foreground: #eceff4;
-  --muted-foreground: #c9d2e0;
-  --tooltip: #eceff4;
-  --tooltip-foreground: #181c23;
-  --primary: #88c0d0;
-  --primary-foreground: #1f242c;
-  --ring: #7b88a1;
+  --primary: #7dcfff;
+  --primary-foreground: #0d1626;
+  --ring: #7dcfff;
 }
 /* Moss green, and a forest at night in dark. */
 .ps-root[data-style='everforest'] {
@@ -663,40 +588,6 @@
   --primary: #fe8019;
   --primary-foreground: #1d2021;
   --ring: #928374;
-}
-/* Blue on cream paper. In dark, Solarized's deep teal. */
-.ps-root[data-style='solarized'] {
-  --toolbar: #f4efe1;
-  --muted: #f6f2e8;
-  --secondary: #f1ebdc;
-  --accent: #f8f6ef;
-  --well: #f1ebdc;
-  --chosen: #f1ebdc;
-  --field: #f6f2e8;
-  --border: #ece5d4;
-  --input: #dfd4ba;
-  --popover-ring: #ece5d4;
-  --foreground: #211802;
-  --muted-foreground: #51421e;
-  --tooltip: #3e2f03;
-  --ring: #9f8b59;
-  --tooltip-foreground: #ffffff;
-  --primary: #12658f;
-  --primary-foreground: #ffffff;
-}
-.ps-root.dark[data-style='solarized'] {
-  --toolbar: #001820;
-  --background: #00202a;
-  --popover: #073642;
-  --muted: #06303b;
-  --chosen: rgb(182 198 198 / 0.14);
-  --foreground: #eee8d5;
-  --muted-foreground: #b6c6c6;
-  --tooltip: #eee8d5;
-  --tooltip-foreground: #001820;
-  --primary: #35b5aa;
-  --primary-foreground: #00202a;
-  --ring: #586e75;
 }
 .ps-root[data-style='mono'] {
   --radius: 0px;

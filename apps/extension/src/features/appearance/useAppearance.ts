@@ -12,25 +12,25 @@ interface ThemeOption {
 export const THEME_STYLES: ThemeOption[] = [
   { value: 'prsift', label: 'PR Sift', hint: 'Black and white, with thin lines and thin icons' },
   { value: 'github', label: 'GitHub', hint: 'Like github.com: GitHub blue and the system font' },
-  { value: 'minimal', label: 'Minimal', hint: 'Neutral ink and soft corners' },
   { value: 'mono', label: 'Mono', hint: 'Square corners and a monospace font' },
   { value: 'soft', label: 'Soft', hint: 'Lavender, violet ink and round corners' },
   // Soft in other colours, named after the editor themes they come from.
   { value: 'catppuccin', label: 'Catppuccin', hint: 'Soft, in lilac and mauve' },
   { value: 'rose-pine', label: 'Rosé Pine', hint: 'Soft, in rose and warm cream' },
-  { value: 'tokyo-night', label: 'Tokyo Night', hint: 'Soft, in night blue' },
-  { value: 'nord', label: 'Nord', hint: 'Soft, in ice blue' },
+  { value: 'tokyo-night', label: 'Tokyo Night', hint: 'Soft, in indigo with a cyan sign' },
   { value: 'everforest', label: 'Everforest', hint: 'Soft, in moss green' },
   { value: 'gruvbox', label: 'Gruvbox', hint: 'Soft, in burnt orange and yellowed paper' },
-  { value: 'solarized', label: 'Solarized', hint: 'Soft, in blue and cream' },
 ]
 
-// Names used by earlier test builds, mapped to the theme that replaced them.
+// Themes that are gone, each with the one that looks most like it.
 const RENAMED: Record<string, ThemeStyle> = {
-  shadcn: 'minimal',
-  vega: 'minimal',
-  nova: 'minimal',
-  mira: 'minimal',
+  minimal: 'prsift',
+  nord: 'tokyo-night',
+  solarized: 'tokyo-night',
+  shadcn: 'prsift',
+  vega: 'prsift',
+  nova: 'prsift',
+  mira: 'prsift',
   maia: 'soft',
   lyra: 'mono',
 }
@@ -40,20 +40,23 @@ const WAS_THEME = ['pierre', 'vitesse']
 // Only code colours change with these. The interface around the code keeps the theme's own quiet greys.
 export const CODE_THEMES = [
   { value: 'github', label: 'GitHub' },
-  { value: 'ayu', label: 'Ayu' },
   { value: 'catppuccin', label: 'Catppuccin' },
   { value: 'gruvbox', label: 'Gruvbox' },
-  { value: 'material', label: 'Material' },
-  { value: 'night-owl', label: 'Night Owl' },
   { value: 'nord', label: 'Nord' },
-  { value: 'one', label: 'One' },
-  { value: 'pierre', label: 'Pierre' },
   { value: 'rose-pine', label: 'Rosé Pine' },
   { value: 'solarized', label: 'Solarized' },
   { value: 'tokyo-night', label: 'Tokyo Night' },
   { value: 'vitesse', label: 'Vitesse' },
   { value: 'vscode', label: 'VS Code' },
 ]
+
+const RENAMED_CODE: Record<string, string> = {
+  ayu: 'gruvbox',
+  material: 'tokyo-night',
+  'night-owl': 'tokyo-night',
+  one: 'catppuccin',
+  pierre: 'github',
+}
 
 export const FILE_ICONS: { value: FileIcons; label: string }[] = [
   { value: 'soft', label: 'Soft' },
@@ -95,7 +98,8 @@ function apply(settings: Partial<Settings>) {
   const wasTheme = WAS_THEME.includes(style)
   themeStyle.value = wasTheme ? 'prsift' : pick(RENAMED[style] ?? settings.themeStyle, THEME_STYLES, DEFAULTS.themeStyle)
   // 'theme' is from that build as well: the code colours that go with the theme.
-  codeTheme.value = pick(settings.codeTheme === 'theme' ? style : settings.codeTheme, CODE_THEMES, DEFAULTS.codeTheme)
+  const code = (settings.codeTheme === 'theme' ? style : settings.codeTheme) ?? ''
+  codeTheme.value = pick(RENAMED_CODE[code] ?? code, CODE_THEMES, DEFAULTS.codeTheme)
   fileIcons.value = pick(settings.fileIcons, FILE_ICONS, DEFAULTS.fileIcons)
   tabPlace.value = settings.tabPlace === 'side' ? 'side' : 'top'
   uiScale.value = nearest(UI_SCALES, settings.uiScale, DEFAULTS.uiScale)

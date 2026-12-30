@@ -3,7 +3,7 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Code, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
-## 1.11.0 - 2026-12-30
+## Unreleased
 
 ### Added
 
@@ -11,25 +11,67 @@ goes under `## Unreleased` until the next release moves it under its version and
   top or on the side, and each stays where you left it. A review's tab shows its number and how much of it you have viewed,
   and the Pull requests tab how many are open. Rest the pointer on a review for its title, branch and state. The corner names
   the repository you are in. Back and Forward work between them, and the address is always GitHub's own.
-- Review: Open in Code, on every file of a review, shows the whole file in the Code tab, on the pull request's branch.
-- Appearance: Pick the theme, the file icons, the code colors and the place of the tabs from one menu at the top of PR Sift.
-  Each choice shows a sample beside its name, and moving through the code colors shows each set on the code behind it.
-- Appearance: Seven more themes in the shape of Soft, in the colors of well-known editor themes: Catppuccin, Rosé Pine, Tokyo
-  Night, Nord, Everforest, Gruvbox and Solarized. Each has a light and a dark version, and its own name among the code colors
-  too, except Everforest.
 - Code: The PR Sift button now shows on a repository's code too, and opens it in the same view as a review: the file tree
   and the file types and saved filters, behind one Filter button. Click a file to read it alone, or a folder to read its
   files one under the other. One search box finds files by name and words inside the code. Switch branches, and see pictures as
   pictures.
 - Code: A README or any Markdown file opens as GitHub shows it, with Preview and Code to switch. Links to other files of the
   repository open in PR Sift.
-- Appearance: Code colors has seven more sets: Ayu, Material, Nord, Pierre, Rosé Pine, Vitesse and VS Code. Every set, old and
-  new, was tuned to read well in light and dark.
+- Review: Open in Code, on every file of a review, shows the whole file in the Code tab, on the pull request's branch.
+- Review: Every state of a pull request has its name under the title: also Needs your review, Needs review, Approved and In
+  merge queue. When two things hold it back, such as a conflict and a missing approval, both show.
+- Appearance: Pick the theme, the file icons, the code colors and the place of the tabs from one menu at the foot of the sidebar,
+  or at the top of PR Sift. Each choice shows a sample beside its name, and moving through the code colors shows each set on the
+  code behind it.
+- Appearance: Five more themes in the shape of Soft, in the colors of well-known editor themes: Catppuccin, Rosé Pine, Tokyo
+  Night, Everforest and Gruvbox. Each has a light and a dark version.
+- Appearance: Code colors has four more sets: Nord, Rosé Pine, Vitesse and VS Code. Every set, old and new, was tuned to read
+  well in light and dark.
 - Tree: Files and folders have icons for what they are, in the review and in the code. Settings > Appearance > File icons
   picks Soft, in the theme's colours, Material, as in VS Code, or Plain, the grey icons from before.
+
+### Changed
+
+- Review: The top of a review is one calm line under the title: who opened it, its state with what you can do about it, the two
+  branches, then the commits, the linked issues, the comments and the description. Comments and the description open under it.
+  Two rows are gone, so the code starts higher.
+- Filters: The filters over a review stand on one line while there is room, and the less common file types wait behind "More".
+  Every number is a badge, so counts are easy to compare.
+- Filters: The folders you always hide are one button, Hidden folders, and only when one has files in the pull request. Press
+  it to see them and bring one back.
+- Filters: A chip you choose keeps its own color: green for added, amber for modified, red for deleted. One you always hide is
+  crossed out in red with a closed eye, so it never looks switched off.
+- Review: New commits show as one Refresh button beside Approve, so the code below never moves. Rest the pointer on it for who
+  pushed and what changed. A failing check or a conflict is a link to where GitHub settles it.
+- Appearance: A calmer look, and themes that differ at a glance. The page is plain white in all of them. Behind the tabs,
+  PR Sift is a pale grey, GitHub a cool blue, Soft a lavender and Mono a firm grey. The open review lies on the bar with a faint
+  shade round its tab. Buttons and lines are quieter, and corners are rounder. Text is darker, or lighter in dark mode, so names,
+  numbers and labels are easy to read in every theme.
+- Appearance: The PR Sift theme has a new look of its own: Inter for the letters, thin icons in full ink, pale badges, and a thin
+  line round everything you press.
+- Appearance: Rest the pointer on an icon and its name shows right away, in PR Sift's own look, and at once on the next one.
+- Settings: The gear moved to the foot of the sidebar, or to the top of PR Sift when the tabs are there, and works from the pull
+  requests and the code as well. **What's new** is beside it by name.
+- Settings: Saved filters come first in Filters, one line each until you press one to edit it. About is down to the version, your
+  data and a few links.
+- Views: The pull request list is easier to scan. Each repository is a band of its own, with clear lines between the pull
+  requests, badges for every number and a clear mark on the ones you ticked. Press a repository to open its code beside the
+  list, or the arrow to fold it. Filter, Group and View are at the right. Row height moved into View.
+- Tree: The sidebar hides and comes back with one button, which stays in the same place on every page.
+- Tree: Smart filters has the filter icon. The stars now always mean **What's new**.
+
+### Removed
+
+- Appearance: The Minimal theme, and the code colors One and Night Owl, so the lists stay short. If you used one, PR Sift moves
+  you to the closest: PR Sift for Minimal, Catppuccin for One and Tokyo Night for Night Owl.
+
+## 1.11.0 - 2026-12-30
+
+### Added
+
 - Review: **What's new** opens a page that shows the newest version in short clips and says where to find each thing. A
-  changelog beside it has every version in plain words. It is always at the top of PR Sift and above the settings, marked
-  while there is something new.
+  changelog beside it has every version in plain words. It is always in the review's top bar and above the
+  settings, marked while there is something new.
 - Review: After an update you can't miss what it brought. The PR Sift button says **New** and explains it in a small card,
   once, and the top bar keeps it marked until you read it. An update that only fixes something stays silent.
 - Review: **MCP** in the top bar opens the page that connects your AI.
@@ -44,38 +86,12 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 ### Changed
 
-- Settings: The gear moved to the top of PR Sift, beside the tabs, and works from the pull requests and the code as well.
-- Appearance: A calmer look, and themes that differ at a glance. The page is plain white in all of them. Behind the tabs,
-  PR Sift is a pale grey, Minimal white, GitHub a cool blue, Soft a lavender and Mono a firm grey. The open review lies on the
-  bar with a faint shade round its tab, in every theme but Minimal. Dark has five grounds of its own, down to black in Mono.
-  Buttons and lines are quieter, and corners are rounder. Text is darker, or lighter in dark mode, so names, numbers and labels
-  are easy to read in every theme.
-- Appearance: The PR Sift theme has a new look of its own: Inter for the letters, thin icons in full ink, pale badges, and a thin
-  line round everything you press.
-- Appearance: Rest the pointer on an icon and its name shows right away, in PR Sift's own look, and at once on the next one.
-- Settings: The settings window over a review is narrower, so it covers less of the code, with its parts in the order you need
-  them: General, Appearance, Filters, MCP and About. Saved filters come first in Filters, one line each until you press one to
-  edit it. About is down to the version, your data and a few links.
-- Filters: The filters over a review stand in two tidy rows. File types and changes come first, with the less common ones
-  behind "More". Your saved filters are one switch below them, with the tools on the same row. Every number is a badge, so counts
-  are easy to compare.
-- Filters: The folders you always hide are one button, Hidden folders, and only when one has files in the pull request. Press
-  it to see them and bring one back.
-- Review: New commits show as one Refresh button beside Approve, so the code below never moves. Rest the pointer on it for who
-  pushed and what changed. A failing check or a conflict beside the title is a link to where GitHub settles it.
-- Tree: A viewed box has the color of the box on the file, only lighter, so the two read as one.
-- Filters: A chip you choose keeps its own color: green for added, amber for modified, red for deleted. One you always hide is
-  crossed out in red with a closed eye, so it never looks switched off.
-- Review: A draft stands out in amber, and the branch being merged has a color of its own. The line that says what a pull request
-  waits for carries the icon of its state: draft, merged, closed, out of date or blocked.
-- Views: The pull request list is easier to scan. Each repository is a band of its own, with clear lines between the pull
-  requests, badges for every number and a clear mark on the ones you ticked. Press a repository to open its code beside the
-  list, or the arrow to fold it. Filter, Group and View are at the right. Row height moved into View.
-- Tree: The sidebar hides and comes back with one button, which stays in the same place on every page.
-- Tree: Smart filters has the filter icon. The stars now always mean **What's new**.
 - Review: The PR Sift button has a new shape. It looks the same in every theme, and shows no text under the pointer.
 - Review: Resting the pointer on the PR Sift icon in the browser's toolbar shows its name only, without a second line.
+- Review: Smart filters has an icon of its own. The stars now always mean **What's new**.
+- Tree: The viewed boxes have the colour of the box on the file, only lighter. In PR Sift's own theme that is a soft black.
 - Appearance: PR Sift's own theme is the default now. If you picked a theme yourself, it stays.
+- Settings: The settings window in the review is narrower, so it covers less of the code.
 - Review: The PR Sift icon in the browser's toolbar shows a small dot when an update waits or brought something new, and no
   longer the word NEW over the logo.
 - Review: PR Sift shows right after it is installed on the GitHub tabs that were already open.

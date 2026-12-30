@@ -4,6 +4,9 @@
   --radius-step: 2px;
   --background: #ffffff;
   --muted: #f0f0f0;
+  --secondary: #ffffff;
+  --well: #f0f0f0;
+  --edge: #dedede;
   --muted-foreground: #4a4a4a;
   --accent: #ececec;
   --border: #e0e0e0;
@@ -13,6 +16,9 @@
 .ps-root.settings-page.dark[data-style] {
   --background: #000000;
   --muted: #262626;
+  --secondary: #000000;
+  --well: #262626;
+  --edge: #333333;
   --muted-foreground: #bdbdbd;
   --accent: #262626;
   --popover: #1a1a1a;
@@ -61,7 +67,7 @@
   color: var(--word);
 }
 .settings-side [aria-current] {
-  background: var(--raised);
+  background: var(--panel);
   box-shadow: var(--rim);
   color: var(--word);
 }
@@ -85,7 +91,7 @@
   margin-bottom: 44px;
   padding: 18px 22px;
   border-radius: 22px;
-  background: var(--raised);
+  background: var(--panel);
   box-shadow: var(--rim);
 }
 .settings-start h2 {
@@ -109,7 +115,7 @@
 .settings-panel {
   padding: 4px 22px;
   border-radius: 22px;
-  background: var(--raised);
+  background: var(--panel);
   box-shadow: var(--rim);
 }
 
@@ -138,14 +144,19 @@
 .settings-panel [data-slot='switch']:not([data-size='sm']) {
   zoom: 1.2;
 }
-.settings-panel [role='group'].h-8 {
-  height: 36px;
-}
 .settings-panel :is([data-slot='button'], [aria-haspopup='menu']):is([data-size='sm'], [data-size='default'], :not([data-size])) {
   height: 36px;
   padding-inline: 14px;
   border-radius: 10px;
   font-size: 14px;
+}
+.settings-panel [data-slot='size-stepper'] {
+  background: var(--page);
+}
+.settings-panel [data-slot='size-stepper'] > [data-slot='button']:not([data-size='xs']) {
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
 }
 /* A button that opens a menu is one too, under the menu's own name. */
 .settings-panel :is([data-slot='button'], [aria-haspopup='menu'])[data-variant='outline'],
@@ -206,7 +217,7 @@
   font-weight: 400;
   white-space: nowrap;
 }
-#settings-section-size [role='group'].h-8 {
+#settings-section-size [data-slot='size-stepper'] {
   width: 150px;
 }
 

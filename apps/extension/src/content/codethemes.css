@@ -3,26 +3,6 @@
    backgrounds and diff colours stay with the theme. The colours are each palette's own, moved only as far as it
    takes to keep 4.5:1 on the code background. */
 
-.ps-root.ps-root[data-code='ayu-light'] {
-  --hl-keyword: #c15305;
-  --hl-entity: #986a00;
-  --hl-constant: #8f5dc1;
-  --hl-string: #5c7a00;
-  --hl-comment: #70737a;
-  --hl-tag: #287d9c;
-  --hl-variable: #e02828;
-}
-
-.ps-root.ps-root[data-code='ayu-dark'] {
-  --hl-keyword: #ff8f40;
-  --hl-entity: #ffb454;
-  --hl-constant: #d2a6ff;
-  --hl-string: #aad94c;
-  --hl-comment: #7d8a99;
-  --hl-tag: #39bae6;
-  --hl-variable: #f07178;
-}
-
 .ps-root.ps-root[data-code='catppuccin-light'] {
   --hl-keyword: #8839ef;
   --hl-entity: #1e66f5;
@@ -63,46 +43,6 @@
   --hl-variable: #fe8019;
 }
 
-.ps-root.ps-root[data-code='material-light'] {
-  --hl-keyword: #9c3eda;
-  --hl-entity: #4f74b0;
-  --hl-constant: #d93609;
-  --hl-string: #5e7b35;
-  --hl-comment: #5f7783;
-  --hl-tag: #e2231e;
-  --hl-variable: #297d83;
-}
-
-.ps-root.ps-root[data-code='material-dark'] {
-  --hl-keyword: #c792ea;
-  --hl-entity: #82aaff;
-  --hl-constant: #f78c6c;
-  --hl-string: #c3e88d;
-  --hl-comment: #7c8b92;
-  --hl-tag: #f07178;
-  --hl-variable: #89ddff;
-}
-
-.ps-root.ps-root[data-code='night-owl-light'] {
-  --hl-keyword: #994cc3;
-  --hl-entity: #4070d4;
-  --hl-constant: #aa0982;
-  --hl-string: #c1514e;
-  --hl-comment: #6b748d;
-  --hl-tag: #994cc3;
-  --hl-variable: #0a7f83;
-}
-
-.ps-root.ps-root[data-code='night-owl-dark'] {
-  --hl-keyword: #c792ea;
-  --hl-entity: #82aaff;
-  --hl-constant: #f78c6c;
-  --hl-string: #ecc48d;
-  --hl-comment: #738a8a;
-  --hl-tag: #7fdbca;
-  --hl-variable: #addb67;
-}
-
 .ps-root.ps-root[data-code='nord-light'] {
   --hl-keyword: #44699a;
   --hl-entity: #2f7374;
@@ -121,46 +61,6 @@
   --hl-comment: #94a0b5;
   --hl-tag: #8fb3d9;
   --hl-variable: #dc9a80;
-}
-
-.ps-root.ps-root[data-code='one-light'] {
-  --hl-keyword: #a626a4;
-  --hl-entity: #2d6af1;
-  --hl-constant: #986801;
-  --hl-string: #418240;
-  --hl-comment: #71727a;
-  --hl-tag: #da3020;
-  --hl-variable: #da3020;
-}
-
-.ps-root.ps-root[data-code='one-dark'] {
-  --hl-keyword: #c678dd;
-  --hl-entity: #61afef;
-  --hl-constant: #d19a66;
-  --hl-string: #98c379;
-  --hl-comment: #828790;
-  --hl-tag: #e06c75;
-  --hl-variable: #e06c75;
-}
-
-.ps-root.ps-root[data-code='pierre-light'] {
-  --hl-keyword: #d32a61;
-  --hl-entity: #a631be;
-  --hl-constant: #0f7391;
-  --hl-string: #177a34;
-  --hl-comment: #6e6e6e;
-  --hl-tag: #693acf;
-  --hl-variable: #ab5a17;
-}
-
-.ps-root.ps-root[data-code='pierre-dark'] {
-  --hl-keyword: #ff91a8;
-  --hl-entity: #e290f0;
-  --hl-constant: #96d9f6;
-  --hl-string: #8cda94;
-  --hl-comment: #8a8a8a;
-  --hl-tag: #ba8ffd;
-  --hl-variable: #ffba82;
 }
 
 .ps-root.ps-root[data-code='rose-pine-light'] {

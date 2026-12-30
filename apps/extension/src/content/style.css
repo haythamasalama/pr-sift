@@ -132,6 +132,10 @@
   .ps-root[data-style='prsift'] svg.lucide.text-muted-foreground {
     color: var(--foreground);
   }
+  /* The line under a title is read after it, so its icons are as quiet as its words. A state's icon has the state's colour. */
+  .ps-root[data-style='prsift'] .ps-quiet svg.lucide {
+    color: inherit;
+  }
 }
 
 /* The chosen one in a list: a quiet ground, inside the theme's line. */
@@ -201,34 +205,21 @@
   right: 0;
 }
 /* The open review lies on the bar like a sheet of paper: a faint shade round its tab, cut off where it meets the page, and
-   the same shade where the bar ends. Nothing else has one. Minimal has no such sheet. */
-.ps-root[data-style]:not([data-style='minimal']) .ps-bar-top {
+   the same shade where the bar ends. Nothing else has one. */
+.ps-root[data-style] .ps-bar-top {
   background-image: linear-gradient(to top, var(--bar-shade), transparent 3px);
 }
-.ps-root[data-style]:not([data-style='minimal']) .ps-slab-top {
+.ps-root[data-style] .ps-slab-top {
   filter: drop-shadow(0 0 2.2px var(--tab-shade));
   clip-path: inset(-8px calc(-8px - var(--tab-ear)) 0);
 }
-.ps-root[data-style]:not([data-style='minimal']) .ps-slab-side {
+.ps-root[data-style] .ps-slab-side {
   filter: drop-shadow(0 0 2.2px var(--tab-shade));
   clip-path: inset(calc(-8px - var(--tab-ear)) 0 calc(-8px - var(--tab-ear)) -8px);
 }
 /* PR Sift draws a line round what is chosen in the box, as in its other switches. */
 .ps-root[data-style='prsift'] .ps-slab:not(.ps-slab-top, .ps-slab-side) {
   border: 1px solid var(--edge);
-}
-/* Minimal has one surface: a line under the bar, and an open review that stands free in it, as tall as the box
-   beside it. */
-.ps-root[data-style='minimal'] .ps-bar-top {
-  box-shadow: inset 0 -1px var(--border);
-}
-.ps-root[data-style='minimal'] .ps-slab-top {
-  inset: 1px 0 5px;
-  border-radius: var(--tab-radius);
-}
-.ps-root[data-style='minimal'] .ps-slab-side {
-  right: 13px;
-  border-radius: var(--tab-radius);
 }
 
 .ps-root {

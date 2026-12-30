@@ -78,7 +78,7 @@ they stay out of your history unless you keep them.
 
 ### Make it look like your editor
 
-Twelve themes, from GitHub's own look to Catppuccin, Gruvbox, Nord, Rosé Pine and Tokyo Night, in light, dark or your system's
+Nine themes, from GitHub's own look to Catppuccin, Gruvbox, Rosé Pine and Tokyo Night, in light, dark or your system's
 mode. Pick other code colors if you like, and the file icons you know from your editor.
 
 <img src="media/product-hunt/5-themes.jpg" alt="The same file in the five themes, light and dark, each with a different code color scheme" />

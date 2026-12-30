@@ -79,7 +79,7 @@ const hasComments = computed(() => !!conversation || reading || !canAct)
 
 <template>
   <!-- When there is no room for everything, words go before icons, and a long branch name is cut before anything is lost. -->
-  <div class="@container/meta">
+  <div class="ps-quiet @container/meta">
     <div class="flex min-h-[22px] flex-wrap items-center gap-x-2 gap-y-1 text-[11px] whitespace-nowrap @min-[720px]/meta:flex-nowrap">
       <span v-if="info?.author" class="inline-flex shrink-0 items-center gap-[5px] text-muted-foreground" :title="info.author">
         <Avatar class="size-[15px]">
@@ -91,10 +91,13 @@ const hasComments = computed(() => !!conversation || reading || !canAct)
 
       <StatePill v-for="pill in pills" :key="pill.kind" :pill="pill" :pr="pr" :can-act="canAct" @act="act" />
 
-      <span v-if="info?.base && info.head" class="inline-flex min-w-[150px] items-center gap-1.5 font-mono text-[10.5px] leading-[14px]">
-        <GitBranch class="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <span
+        v-if="info?.base && info.head"
+        class="inline-flex min-w-[150px] items-center gap-1.5 text-muted-foreground font-mono text-[10.5px] leading-[14px]"
+      >
+        <GitBranch class="size-3 shrink-0" aria-hidden="true" />
         <template v-for="(branch, i) in [info.head, info.base]" :key="i">
-          <ArrowRight v-if="i" class="size-3 shrink-0 text-muted-foreground" aria-label="into" />
+          <ArrowRight v-if="i" class="size-3 shrink-0" aria-label="into" />
           <button
             type="button"
             class="inline-flex items-center gap-1 rounded-[min(var(--radius),6px)] bg-[color-mix(in_srgb,var(--branch)_9%,var(--background))] px-1.5 py-0.5 font-medium text-branch underline-offset-[3px] hover:underline"
@@ -103,7 +106,7 @@ const hasComments = computed(() => !!conversation || reading || !canAct)
             :aria-label="`Copy ${branch}`"
             @click="copyBranch(branch)"
           >
-            <span class="truncate">{{ branch }}</span><Check v-if="copied === branch" class="size-3 shrink-0 text-success-fg" />
+            <span class="truncate">{{ branch }}</span><Check v-if="copied === branch" class="size-3 shrink-0" />
           </button>
         </template>
       </span>

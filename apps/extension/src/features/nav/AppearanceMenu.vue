@@ -92,7 +92,7 @@ const PLAIN = '[&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden'
       >
         <DropdownMenuLabel :class="HEADING">Theme</DropdownMenuLabel>
         <!-- Columns, each read from top to bottom, as the arrow keys go: three where there is room, so the menu stays short. -->
-        <div class="grid grid-flow-col grid-cols-2 grid-rows-6 gap-x-1 gap-y-0.5 min-[600px]:grid-cols-3 min-[600px]:grid-rows-4">
+        <div class="grid grid-flow-col grid-cols-2 grid-rows-5 gap-x-1 gap-y-0.5 min-[600px]:grid-cols-3 min-[600px]:grid-rows-3">
           <DropdownMenuRadioItem
             v-for="t in THEME_STYLES"
             :key="t.value"
@@ -129,7 +129,7 @@ const PLAIN = '[&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden'
       </DropdownMenuRadioGroup>
       <DropdownMenuRadioGroup class="flex flex-col gap-1.5" :model-value="codeTheme" @update:model-value="(v) => setCodeTheme(v as string)">
         <DropdownMenuLabel :class="HEADING">Code colors</DropdownMenuLabel>
-        <div class="grid grid-flow-col grid-cols-2 grid-rows-7 gap-x-1 min-[600px]:grid-cols-3 min-[600px]:grid-rows-5">
+        <div class="grid grid-flow-col grid-cols-2 grid-rows-5 gap-x-1 min-[600px]:grid-cols-3 min-[600px]:grid-rows-3">
           <DropdownMenuRadioItem
             v-for="o in CODE_THEMES"
             :key="o.value"
