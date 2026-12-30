@@ -1,7 +1,7 @@
 import { createApp } from 'vue'
 import '../content/style.css'
 import '../lib/ownPage.css'
-import '../features/news/changelog.css'
-import ChangelogPage from '../features/news/ChangelogPage.vue'
+import '../features/news/newsPage.css'
+import NewsPage from '../features/news/NewsPage.vue'
 
-createApp(ChangelogPage).mount('#app')
+createApp(NewsPage).mount('#app')

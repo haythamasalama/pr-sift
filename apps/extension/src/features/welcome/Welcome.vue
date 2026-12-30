@@ -1,73 +1,38 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, shallowRef, type Component } from 'vue'
+import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
 import { ArrowLeft, ArrowRight } from '@lucide/vue'
-import BrandLogo from '../../components/BrandLogo.vue'
+import ClipStage from '../../components/ClipStage.vue'
 import GithubMark from '../../components/GithubMark.vue'
+import OwnPageTop from '../../components/OwnPageTop.vue'
 import { installFonts } from '../../lib/fonts'
 import { PULLS_PAGE, SAMPLE_PR_PAGE } from '../../lib/links'
 import { useAppearance } from '../appearance/useAppearance'
-import FilterDemo from './FilterDemo.vue'
-import LookDemo from './LookDemo.vue'
-import NotesDemo from './NotesDemo.vue'
-import PlacesDemo from './PlacesDemo.vue'
-import SiftDemo from './SiftDemo.vue'
-
-interface Slide {
-  id: string
-  name: string
-  title: string
-  text: string
-  demo: Component
-}
-
-// One idea, one line and one thing to press on each. Nothing moves on by itself.
-const SLIDES: readonly Slide[] = [
-  {
-    id: 'sift',
-    name: 'PR Sift',
-    title: 'This is PR Sift',
-    text: 'It takes a big pull request down to the files worth reading. Press the button.',
-    demo: SiftDemo,
-  },
-  {
-    id: 'filter',
-    name: 'Files',
-    title: 'Hide what you don’t read',
-    text: 'Click a type to see only its files. Shift-click a type or a folder to hide it.',
-    demo: FilterDemo,
-  },
-  {
-    id: 'notes',
-    name: 'Notes and AI',
-    title: 'Leave notes only you see',
-    text: 'Write on any line. Your own AI can read the note and answer beside it.',
-    demo: NotesDemo,
-  },
-  {
-    id: 'look',
-    name: 'Colors',
-    title: 'Make it look like yours',
-    text: 'Pick a theme and your code colors. They are saved as you press.',
-    demo: LookDemo,
-  },
-  {
-    id: 'places',
-    name: 'Where it is',
-    title: 'Find it in two places',
-    text: 'On every pull request on GitHub, and in your browser’s toolbar.',
-    demo: PlacesDemo,
-  },
-]
+import { AI_LOGOS } from './aiLogos'
+import LanguageFilters from './LanguageFilters.vue'
+import LookOptions from './LookOptions.vue'
+import LookStage from './LookStage.vue'
+import { lineAt, STEPS } from './steps'
 
 // The page keeps PR Sift's own look, whatever theme is picked on it.
 installFonts()
 const { dark } = useAppearance()
+
 const index = shallowRef(0)
-const slide = computed(() => SLIDES[index.value]!)
-const last = computed(() => index.value === SLIDES.length - 1)
+const line = shallowRef(0)
+const progress = shallowRef(0)
+const step = computed(() => STEPS[index.value]!)
+const last = STEPS.length - 1
+const clip = useTemplateRef<{ seek: (seconds: number) => void }>('clip')
 
 function go(next: number) {
-  index.value = Math.min(SLIDES.length - 1, Math.max(0, next))
+  index.value = Math.min(last, Math.max(0, next))
+  line.value = 0
+  progress.value = index.value === last ? 1 : 0
+}
+
+function onTime(seconds: number, duration: number) {
+  line.value = lineAt(step.value, seconds)
+  progress.value = duration ? seconds / duration : 0
 }
 
 function onKey(e: KeyboardEvent) {
@@ -81,38 +46,68 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <div class="ps-root own-page welcome" :class="{ dark }" data-style="prsift">
-    <header class="welcome-top">
-      <span class="own-brand"><BrandLogo /> PR Sift</span>
+    <OwnPageTop tab="welcome">
+      <button v-if="index < last" type="button" class="own-button own-button-quiet own-button-small" @click="go(last)">Skip</button>
+    </OwnPageTop>
+
+    <main class="welcome-main" :data-step="step.id">
+      <div :key="step.id" class="welcome-say">
+        <h1>{{ step.name }}</h1>
+        <ol class="welcome-lines">
+          <li v-for="(l, i) in step.lines" :key="l.at">
+            <button type="button" :aria-current="i === line ? 'true' : undefined" @click="clip?.seek(l.at)">{{ l.text }}</button>
+          </li>
+        </ol>
+
+        <div v-if="step.id === 'hide'" class="welcome-extra"><LanguageFilters /></div>
+        <div v-else-if="step.id === 'ai'" class="welcome-extra">
+          <p>Works with</p>
+          <div class="welcome-chips">
+            <span v-for="ai in AI_LOGOS" :key="ai.name"
+              ><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path :d="ai.path" /></svg>{{ ai.name }}</span
+            >
+          </div>
+        </div>
+        <div v-else-if="step.id === 'looks'" class="welcome-extra">
+          <LookOptions />
+          <a :href="SAMPLE_PR_PAGE" class="own-link">Try it on a sample pull request</a>
+        </div>
+      </div>
+
+      <section class="welcome-show" :aria-label="step.name">
+        <span class="welcome-number" aria-hidden="true">{{ index + 1 }}</span>
+        <LookStage v-if="step.id === 'looks'" />
+        <ClipStage
+          v-else
+          :id="step.id"
+          ref="clip"
+          :key="step.id"
+          :field="step.field"
+          :dark="dark"
+          :label="step.lines.map((l) => l.text).join(' ')"
+          @time="onTime"
+        />
+      </section>
+    </main>
+
+    <!-- Always in the same place, whatever the step holds. -->
+    <footer class="welcome-foot">
+      <button type="button" class="own-button own-button-soft welcome-back" :disabled="!index" @click="go(index - 1)">
+        <ArrowLeft /> Back
+      </button>
       <nav aria-label="Steps">
         <ol>
-          <li v-for="(s, i) in SLIDES" :key="s.id">
-            <button type="button" :aria-current="i === index ? 'step' : undefined" :data-passed="i < index" @click="go(i)">
-              <i>{{ i + 1 }}</i> <span>{{ s.name }}</span>
+          <li v-for="(s, i) in STEPS" :key="s.id">
+            <button type="button" :aria-current="i === index ? 'step' : undefined" @click="go(i)">
+              <i :style="{ '--p': i < index ? 1 : i === index ? progress : 0 }" /><span
+                ><b>{{ i + 1 }}</b> {{ s.name }}</span
+              >
             </button>
           </li>
         </ol>
       </nav>
-      <button v-if="!last" type="button" class="welcome-skip" @click="go(SLIDES.length - 1)">Skip</button>
-    </header>
-
-    <main class="welcome-main">
-      <div class="welcome-side">
-        <div :key="slide.id" class="welcome-words" aria-live="polite">
-          <h1>{{ slide.title }}</h1>
-          <p>{{ slide.text }}</p>
-        </div>
-        <div v-if="last" class="welcome-actions" data-end>
-          <a :href="PULLS_PAGE" class="own-button"><GithubMark /> Open my pull requests</a>
-          <a :href="SAMPLE_PR_PAGE" class="own-button own-button-quiet">Try a sample one</a>
-        </div>
-        <div v-else class="welcome-actions">
-          <button type="button" class="own-button" @click="go(index + 1)">Continue <ArrowRight /></button>
-          <button v-if="index" type="button" class="own-button own-button-quiet" @click="go(index - 1)"><ArrowLeft /> Back</button>
-        </div>
-      </div>
-      <section class="welcome-stage" aria-label="Try it">
-        <component :is="slide.demo" :key="slide.id" class="welcome-demo" />
-      </section>
-    </main>
+      <button v-if="index < last" type="button" class="own-button welcome-next" @click="go(index + 1)">Next <ArrowRight /></button>
+      <a v-else :href="PULLS_PAGE" class="own-button welcome-next"><GithubMark /> Open my pull requests</a>
+    </footer>
   </div>
 </template>
