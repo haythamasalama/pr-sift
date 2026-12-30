@@ -25,7 +25,7 @@ const emit = defineEmits<{ pick: [id: SettingsTab] }>()
       <component :is="SECTION_ICONS[t.id]" class="size-4" />{{ t.label
       }}<Badge v-if="t.beta" variant="outline" class="h-4 px-1.5 text-[10px]">Beta</Badge>
     </Button>
-    <div class="flex shrink-0 gap-1 sm:mt-auto sm:flex-col sm:pt-6">
+    <div class="flex shrink-0 gap-1 sm:flex-col sm:pt-14">
       <Button variant="ghost" class="justify-start gap-2.5 px-2.5 text-muted-foreground" @click="openPage('whats-new')">
         <Sparkles class="size-4" /> What’s new
       </Button>

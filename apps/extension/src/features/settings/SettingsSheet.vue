@@ -30,11 +30,12 @@ const keepFocusForSection = (event: Event) => {
 const stayOpen = (event: Event) => event.preventDefault()
 </script>
 
+<!-- As tall as the part that is open, so no part is half empty, and never taller than the screen. The list beside it does not move. -->
 <template>
   <Sheet v-model:open="open">
     <SheetContent
       side="right"
-      class="gap-0 overflow-hidden border bg-background shadow-xl data-[side=right]:top-2 data-[side=right]:right-2 data-[side=right]:bottom-2 data-[side=right]:h-auto data-[side=right]:w-[calc(100%-1rem)] data-[side=right]:rounded-xl data-[side=right]:border data-[side=right]:sm:max-w-[820px]"
+      class="gap-0 overflow-hidden border bg-background shadow-xl data-[side=right]:top-2 data-[side=right]:right-2 data-[side=right]:bottom-auto data-[side=right]:h-auto data-[side=right]:max-h-[calc(100%-1rem)] data-[side=right]:sm:min-h-[26rem] data-[side=right]:w-[calc(100%-1rem)] data-[side=right]:rounded-xl data-[side=right]:border data-[side=right]:sm:max-w-[820px]"
       @open-auto-focus="keepFocusForSection"
       @focus-outside="stayOpen"
     >
