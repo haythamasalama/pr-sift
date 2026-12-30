@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, shallowRef, watch } from 'vue'
-import { Check, Palette } from '@lucide/vue'
+import { Palette } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -67,25 +67,21 @@ const PLAIN = '[&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden'
     >
       <DropdownMenuRadioGroup
         v-if="places"
-        class="flex flex-col gap-2.5"
+        class="flex flex-col gap-1.5"
         :model-value="tabPlace"
         @update:model-value="(v) => moveTabs(v as TabPlace)"
       >
         <DropdownMenuLabel :class="HEADING">Tabs</DropdownMenuLabel>
-        <div class="grid grid-cols-2 gap-3.5 px-2">
+        <div class="grid grid-cols-2 gap-x-1 min-[600px]:grid-cols-3">
           <DropdownMenuRadioItem
             v-for="p in PLACES"
             :key="p.value"
             :value="p.value"
-            :class="[PLAIN, 'group/place flex-col gap-2 p-0 text-[13px] focus:bg-transparent data-[state=checked]:font-medium']"
+            :class="[PLAIN, CHOSEN, 'h-14 gap-3 rounded-lg px-2 py-0 text-[13px]']"
             @focus="stopTrying"
             @select.prevent
           >
-            <PlacePicture
-              :place="p.value"
-              class="group-focus-visible/place:ring-2 group-focus-visible/place:ring-ring/50 group-data-[state=checked]/place:inset-ring-foreground/45"
-            />
-            <span class="flex h-5 items-center gap-1.5"><Check v-if="tabPlace === p.value" class="size-3.5" />{{ p.label }}</span>
+            <PlacePicture :place="p.value" /> <span class="truncate">{{ p.label }}</span>
           </DropdownMenuRadioItem>
         </div>
       </DropdownMenuRadioGroup>
