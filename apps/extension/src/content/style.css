@@ -118,6 +118,21 @@
   }
 }
 
+/* PR Sift's icons are thin and in full ink, also beside quiet words. An icon with a colour or a weight of its own keeps it. */
+@layer base {
+  .ps-root[data-style='prsift'] svg.lucide {
+    stroke-width: 1.6;
+  }
+  .ps-root[data-style='prsift'] [class*='text-muted-foreground'] > svg.lucide {
+    color: var(--foreground);
+  }
+}
+@layer utilities {
+  .ps-root[data-style='prsift'] svg.lucide.text-muted-foreground {
+    color: var(--foreground);
+  }
+}
+
 /* The chosen one in a list: a quiet ground, inside the theme's line. */
 @utility ps-chosen {
   @apply bg-chosen inset-ring inset-ring-(--edge);
@@ -184,33 +199,22 @@
   top: 100%;
   right: 0;
 }
-/* PR Sift draws the shape of the chosen tab, and the line under the bar runs into it. The open review has a touch of
-   shade along that line, cut off where it meets the page. */
-.ps-root[data-style='prsift'] .ps-bar-top {
-  box-shadow: inset 0 -1px var(--tab-line);
+/* The open review lies on the bar like a sheet of paper: a faint shade round its tab, cut off where it meets the page, and
+   the same shade where the bar ends. Nothing else has one. Minimal has no such sheet. */
+.ps-root[data-style]:not([data-style='minimal']) .ps-bar-top {
+  background-image: linear-gradient(to top, var(--bar-shade), transparent 3px);
 }
-.ps-root[data-style='prsift'] .ps-slab {
-  border: 1px solid var(--tab-line);
+.ps-root[data-style]:not([data-style='minimal']) .ps-slab-top {
+  filter: drop-shadow(0 0 2.2px var(--tab-shade));
+  clip-path: inset(-8px calc(-8px - var(--tab-ear)) 0);
 }
-.ps-root[data-style='prsift'] .ps-slab-top {
-  border-bottom: 0;
-  filter: drop-shadow(0 -1px 2px var(--tab-shade));
-  clip-path: inset(-6px calc(-6px - var(--tab-ear)) 0);
+.ps-root[data-style]:not([data-style='minimal']) .ps-slab-side {
+  filter: drop-shadow(0 0 2.2px var(--tab-shade));
+  clip-path: inset(calc(-8px - var(--tab-ear)) 0 calc(-8px - var(--tab-ear)) -8px);
 }
-.ps-root[data-style='prsift'] .ps-slab-side {
-  border-right: 0;
-  filter: drop-shadow(-1px 0 2px var(--tab-shade));
-  clip-path: inset(calc(-6px - var(--tab-ear)) 0 calc(-6px - var(--tab-ear)) -6px);
-}
-.ps-root[data-style='prsift'] :is(.ps-slab-top, .ps-slab-side)::before,
-.ps-root[data-style='prsift'] :is(.ps-slab-top, .ps-slab-side)::after {
-  background: radial-gradient(
-    circle at var(--at),
-    transparent calc(var(--tab-ear) - 1.5px),
-    var(--tab-line) calc(var(--tab-ear) - 1px),
-    var(--tab-line) calc(var(--tab-ear) - 0.5px),
-    var(--slab) var(--tab-ear)
-  );
+/* PR Sift draws a line round what is chosen in the box, as in its other switches. */
+.ps-root[data-style='prsift'] .ps-slab:not(.ps-slab-top, .ps-slab-side) {
+  border: 1px solid var(--edge);
 }
 /* Minimal has one surface: a line under the bar, and an open review that stands free in it, as tall as the box
    beside it. */

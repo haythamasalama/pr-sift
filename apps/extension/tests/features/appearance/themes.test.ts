@@ -108,10 +108,26 @@ describe('themes', () => {
     },
   )
 
-  // A pale grey with nothing round it is hard to tell from the page, so in PR Sift a line has to carry it.
+  // A pale grey with nothing round it is hard to tell from the page, so in PR Sift a line has to carry it: firm round a box
+  // to tick, thin round a button, softer round a small filter and between the parts of a page.
   it('PR Sift draws a line round its greys', () => {
     const hex = looks('prsift', false)
-    for (const line of ['edge', 'tab-line', 'input']) expect(contrast(hex(line), hex('background')), line).toBeGreaterThanOrEqual(1.4)
+    const line = (name: string) => contrast(hex(name), hex('background'))
+    expect(line('input')).toBeGreaterThanOrEqual(1.4)
+    for (const [firmer, softer] of [
+      ['input', 'edge'],
+      ['edge', 'chip'],
+      ['chip', 'toolbar'],
+      ['border', 'toolbar'],
+    ] as const)
+      expect(line(firmer), `${firmer} beside ${softer}`).toBeGreaterThan(line(softer) + 0.03)
+  })
+
+  it('PR Sift keeps the number in a badge easy to read, on the page and in a switch', () => {
+    for (const dark of [false, true]) {
+      const hex = looks('prsift', dark)
+      expect(contrast(hex('count-ink'), hex('count')), `dark: ${dark}`).toBeGreaterThanOrEqual(7)
+    }
   })
 
   it.each(THEME_STYLES.map((t) => t.value))('%s has a plain white page in light', (style) => {

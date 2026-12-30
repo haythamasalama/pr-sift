@@ -23,8 +23,16 @@
   --raised: var(--background);
   --chosen: var(--accent);
   --field: var(--muted);
-  /* The line round something grey, and the one round the chosen tab. PR Sift draws them, the others leave grey plain. */
+  /* The line round something grey, which PR Sift draws and the others leave out, and the one between a sidebar and the page. */
   --edge: transparent;
+  /* The lines round a button with a white ground, a small filter chip, and the box that holds Code and Pull requests. */
+  --outline: var(--input);
+  --chip: var(--outline);
+  --box: color-mix(in srgb, var(--foreground) 13%, transparent);
+  /* A count beside a name that is not chosen. */
+  --count: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --count-ink: var(--foreground);
+  --count-weight: 600;
   /* A viewed box: the theme's own colour, and the green of the progress where that colour is black. */
   --viewed: var(--primary);
   --tab-line: var(--border);
@@ -149,6 +157,9 @@
   --secondary-foreground: var(--foreground);
   --accent-foreground: var(--foreground);
   --popover-ring: #eaeaea;
+  /* The open review's tab lies on the bar like a sheet: a faint shade round it, and a fainter one where the bar ends. */
+  --tab-shade: rgb(61 61 61 / 0.09);
+  --bar-shade: rgb(61 61 61 / 0.05);
   --overlay-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 14px 40px -10px rgb(0 0 0 / 0.22);
   --sidebar: #ffffff;
   --muted: #f3f3f3;
@@ -166,6 +177,8 @@
 /* And in dark: each theme has its own ground, and everything on it is a veil of white. */
 .ps-root.dark[data-style] {
   --popover-ring: rgb(255 255 255 / 0.1);
+  --tab-shade: rgb(0 0 0 / 0.25);
+  --bar-shade: rgb(0 0 0 / 0.13);
   --overlay-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 16px 44px -8px rgb(0 0 0 / 0.7);
   --sidebar: var(--background);
   --card: var(--background);
@@ -237,24 +250,28 @@
   --attention-emphasis-foreground: #ffffff;
 }
 
-/* PR Sift: our own brand. Black ink on white paper, and IBM Plex. Its greys are pale and never stand alone: a line runs
-   round each, and what is chosen is white inside a line. */
+/* PR Sift: our own brand. Black ink on white paper, and Inter. Its greys are pale and never stand alone: a thin line runs
+   round everything that is pressed, a softer one round the small filters, and what is chosen is white inside a line. */
 .ps-root[data-style='prsift'] {
-  --app-font: 'PR Sift Plex Sans', 'IBM Plex Sans', ui-sans-serif, -apple-system, 'Segoe UI', sans-serif;
-  --app-mono: 'PR Sift Plex Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --app-font: 'PR Sift Inter', Inter, ui-sans-serif, -apple-system, 'Segoe UI', sans-serif;
   --radius: 10px;
-  --toolbar: #f7f7f7;
-  --muted: #fbfbfb;
-  --secondary: #fbfbfb;
-  --accent: #f5f5f5;
-  --well: #fafafa;
-  --chosen: #f2f2f2;
+  --toolbar: #f9f9f9;
+  --muted: #fcfcfc;
+  --secondary: #fcfcfc;
+  --accent: #f6f6f6;
+  --well: #fbfbfb;
+  --chosen: #f4f4f4;
   --field: #ffffff;
-  --border: #e6e6e6;
+  --border: #ebebeb;
+  /* Boxes to tick or to write in are drawn a little firmer than buttons. */
   --input: #d8d8d8;
-  --edge: #d8d8d8;
-  --tab-line: #d4d4d4;
-  --tab-shade: rgb(0 0 0 / 0.1);
+  --edge: #e6e6e6;
+  --outline: var(--edge);
+  --chip: #ebebeb;
+  --box: var(--edge);
+  --count: rgb(0 0 0 / 0.05);
+  --count-ink: var(--muted-foreground);
+  --count-weight: 500;
   /* Dots that mark something new or active. Green from the brand's diff headline, since PR Sift has no blue. */
   --dot: #1a7f37;
   --foreground: #000000;
@@ -279,13 +296,17 @@
 
 .ps-root.dark[data-style='prsift'] {
   --dot: #4ade80;
-  --toolbar: #101113;
-  --edge: rgb(255 255 255 / 0.13);
-  --tab-line: rgb(255 255 255 / 0.15);
-  --tab-shade: rgb(0 0 0 / 0.4);
+  --toolbar: #131416;
+  --edge: rgb(255 255 255 / 0.083);
+  --chip: rgb(255 255 255 / 0.066);
+  --count: rgb(255 255 255 / 0.05);
+  --border: rgb(255 255 255 / 0.064);
   --background: #1a1b1d;
   --popover: #222326;
-  --muted: #252628;
+  --muted: #222325;
+  --secondary: rgb(255 255 255 / 0.064);
+  --well: rgb(255 255 255 / 0.049);
+  --field: rgb(255 255 255 / 0.045);
   --foreground: #f5f5f5;
   --muted-foreground: #bdbdbd;
   --tooltip: #f0f0f0;

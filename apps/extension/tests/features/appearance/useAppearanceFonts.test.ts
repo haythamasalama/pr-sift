@@ -2,13 +2,13 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { installChrome } from '../../helpers/chrome'
 
-const installFonts = vi.fn()
-vi.mock('../../../src/lib/fonts', () => ({ installFonts }))
+const installThemeFont = vi.fn()
+vi.mock('../../../src/lib/fonts', () => ({ installThemeFont }))
 
 describe('useAppearance fonts', () => {
   beforeEach(() => {
     vi.resetModules()
-    installFonts.mockClear()
+    installThemeFont.mockClear()
   })
 
   const load = async (themeStyle: string) => {
@@ -20,18 +20,18 @@ describe('useAppearance fonts', () => {
     return appearance
   }
 
-  it('skips the IBM Plex fonts for themes that do not use them', async () => {
+  it('skips the bundled font for themes that do not use it', async () => {
     await load('github')
-    expect(installFonts).not.toHaveBeenCalled()
+    expect(installThemeFont).not.toHaveBeenCalled()
   })
 
-  it('adds the fonts for the PR Sift theme, saved or picked', async () => {
+  it('adds the font for the PR Sift theme, saved or picked', async () => {
     await load('prsift')
-    expect(installFonts).toHaveBeenCalled()
-    installFonts.mockClear()
+    expect(installThemeFont).toHaveBeenCalled()
+    installThemeFont.mockClear()
     const appearance = await load('mono')
-    expect(installFonts).not.toHaveBeenCalled()
+    expect(installThemeFont).not.toHaveBeenCalled()
     await appearance.setThemeStyle('prsift')
-    expect(installFonts).toHaveBeenCalled()
+    expect(installThemeFont).toHaveBeenCalled()
   })
 })

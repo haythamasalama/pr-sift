@@ -105,7 +105,7 @@ const commentsTitle = computed(() =>
         <ArrowRight v-if="i" class="size-3.5 shrink-0 text-foreground" aria-label="into" />
         <button
           type="button"
-          class="inline-flex h-[18px] min-w-0 items-center gap-1 rounded-[min(var(--radius),5px)] border border-input bg-background px-1.5 font-mono text-[11px] font-medium text-foreground hover:bg-accent"
+          class="inline-flex h-[18px] min-w-0 items-center gap-1 rounded-[min(var(--radius),5px)] border border-(--chip) bg-background px-1.5 font-mono text-[11px] font-medium text-foreground hover:bg-accent"
           :class="i ? 'shrink-0' : ''"
           :title="copied === branch ? 'Copied' : `${branch} · click to copy the name`"
           :aria-label="`Copy ${branch}`"

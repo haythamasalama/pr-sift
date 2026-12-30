@@ -28,6 +28,10 @@
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
+/* The PR Sift theme is set in Inter. These pages keep the website's font. */
+.ps-root.own-page[data-style] {
+  --app-font: 'PR Sift Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
 .own-page.dark {
   --page: #000000;
   --word: #f5f5f5;

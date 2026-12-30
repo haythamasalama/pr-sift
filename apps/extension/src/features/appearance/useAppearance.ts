@@ -1,6 +1,6 @@
 import { computed, shallowRef } from 'vue'
 import { DEFAULTS, getSettings, onSettingsChange, saveSetting } from '../../lib/settings'
-import { installFonts } from '../../lib/fonts'
+import { installThemeFont } from '../../lib/fonts'
 import type { FileIcons, Settings, TabPlace, ThemeMode, ThemeStyle } from '../../lib/types'
 
 interface ThemeOption {
@@ -10,7 +10,7 @@ interface ThemeOption {
 }
 
 export const THEME_STYLES: ThemeOption[] = [
-  { value: 'prsift', label: 'PR Sift', hint: 'Like the PR Sift website: black and white, IBM Plex and thin lines' },
+  { value: 'prsift', label: 'PR Sift', hint: 'Black and white, with thin lines and thin icons' },
   { value: 'github', label: 'GitHub', hint: 'Like github.com: GitHub blue and the system font' },
   { value: 'minimal', label: 'Minimal', hint: 'Neutral ink and soft corners' },
   { value: 'mono', label: 'Mono', hint: 'Square corners and a monospace font' },
@@ -100,8 +100,8 @@ function apply(settings: Partial<Settings>) {
   tabPlace.value = settings.tabPlace === 'side' ? 'side' : 'top'
   uiScale.value = nearest(UI_SCALES, settings.uiScale, DEFAULTS.uiScale)
   codeSize.value = nearest(CODE_SIZES, settings.codeSize, DEFAULTS.codeSize)
-  // The bundled IBM Plex fonts are decoded only for the theme that uses them.
-  if (themeStyle.value === 'prsift') installFonts()
+  // The bundled font is decoded only for the theme that uses it.
+  if (themeStyle.value === 'prsift') installThemeFont()
 }
 
 function start() {
@@ -152,7 +152,7 @@ export function useAppearance() {
     },
     setThemeStyle: (value: ThemeStyle) => {
       themeStyle.value = value
-      if (value === 'prsift') installFonts()
+      if (value === 'prsift') installThemeFont()
       return saveSetting('themeStyle', value)
     },
     setCodeTheme: (value: string) => {

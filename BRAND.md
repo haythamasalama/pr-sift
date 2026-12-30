@@ -150,7 +150,7 @@ so it follows every theme.
 | Theme            | Behind the tabs, light / dark        | Look                                                     | Radius |
 | :--------------- | :----------------------------------- | :------------------------------------------------------- | :----- |
 | GitHub (default) | Cool blue `#edf2f8` / `#060a0f`      | Primer's ink and GitHub blue, the system font            | 8 px   |
-| PR Sift          | Pale grey `#f7f7f7` / `#101113`      | Black ink, a thin line round every grey, IBM Plex        | 10 px  |
+| PR Sift          | Pale grey `#f9f9f9` / `#131416`      | Black ink, thin lines and thin icons, Inter              | 10 px  |
 | Minimal          | The page's own `#ffffff` / `#181818` | One surface with thin lines; only what is chosen is grey | 10 px  |
 | Soft             | Lavender `#f0edf9` / `#17141f`       | Violet ink and round corners                             | 13 px  |
 | Mono             | Firm grey `#e9e9e9` / `#000000`      | Black ink, square corners and a monospace font           | 0      |
@@ -170,15 +170,18 @@ colours need it.
 | Solarized   | Cream `#f4efe1` / `#001820`      | Blue `#12658f`, teal `#35b5aa`     |
 
 The page is plain white in light in every theme. Quiet text keeps at least 7:1 on every ground. In PR Sift a grey never stands
-alone: a line (`--edge`) runs round it, and what is chosen is white inside a line. The tab of the open review has the only shade,
-a faint one along that line (`--tab-shade`). Every bare number is a `CountBadge`. A viewed box is `--viewed`: `success` where the
-theme is black and white, the theme's own colour elsewhere.
+alone: a line (`--edge`) runs round everything that is pressed, a softer one (`--chip`) round the small filters, and what is
+chosen is white inside a line. The tab of the open review has the only shade: a faint one round it (`--tab-shade`) and where the
+bar ends (`--bar-shade`), the same in every theme except Minimal, whose bar is the page. Cards, buttons and chips have none.
+Every bare number is a `CountBadge`; PR Sift keeps the ones that are not chosen pale (`--count`). A viewed box is `--viewed`:
+`success` where the theme is black and white, the theme's own colour elsewhere.
 
 The file icons come in two sets, Catppuccin's (Soft) and the Material Icon Theme's (Material). Soft icons are drawn with the
 theme's own hues, so they need no version per theme. Plain keeps lucide's grey file and folder.
 
-PR Sift theme values: lines `#e6e6e6`, edges `#d8d8d8`, surfaces `#fbfbfb`, text `#000000` / `#f5f5f5`, muted text
-`#4a4a4a` / `#bdbdbd`, emphasis is ink (`#1c1c1c` / `#f0f0f0`).
+PR Sift theme values: page lines and small filters `#ebebeb`, buttons, switches and search `#e6e6e6`, boxes to tick `#d8d8d8`,
+badges that are not chosen `#f2f2f2`, surfaces `#fcfcfc`, text `#000000` / `#f5f5f5`, muted text `#4a4a4a` / `#bdbdbd`,
+emphasis is ink (`#1c1c1c` / `#f0f0f0`). Its icons have a 1.6 px stroke in full ink; the other themes keep 2 px.
 
 ### Status colours
 
@@ -207,16 +210,17 @@ Black background, white text, GitHub's dark diff colours: removed `#f85149` on `
 
 ## Type
 
-| Where                                         | Family                                                                         | Weights       |
-| :-------------------------------------------- | :----------------------------------------------------------------------------- | :------------ |
-| Site                                          | IBM Plex Sans                                                                  | 400, 500, 600 |
-| Site code, the hero diff, numbers in the demo | IBM Plex Mono                                                                  | 400, 500      |
-| Social and store cards                        | IBM Plex Sans 500/600 and IBM Plex Mono 500, embedded in the image             |               |
-| Extension                                     | The system UI font; IBM Plex Sans in PR Sift and the colour themes             | 400, 500, 600 |
-| Extension code                                | `ui-monospace`, SF Mono, Menlo; IBM Plex Mono in PR Sift and the colour themes | 400, 500      |
+| Where                                         | Family                                                                     | Weights       |
+| :-------------------------------------------- | :------------------------------------------------------------------------- | :------------ |
+| Site                                          | IBM Plex Sans                                                              | 400, 500, 600 |
+| Site code, the hero diff, numbers in the demo | IBM Plex Mono                                                              | 400, 500      |
+| Social and store cards                        | IBM Plex Sans 500/600 and IBM Plex Mono 500, embedded in the image         |               |
+| Extension                                     | The system UI font; Inter in PR Sift; IBM Plex Sans on PR Sift's own pages | 400, 500, 600 |
+| Extension code                                | `ui-monospace`, SF Mono, Menlo                                             | 400, 500      |
 
 - Fonts are self-hosted from `@fontsource`. Nothing loads from Google Fonts or any other host. The extension bundles
-  its IBM Plex files and adds them with the FontFace API only when a theme that uses them is on.
+  Inter and IBM Plex Sans and adds each with the FontFace API only where it is used: Inter for the PR Sift theme, Plex for its
+  own pages and cards.
 - Headings are semibold (600) with tight tracking. Nothing heavier than 600.
 - The extension UI is 13 px, like GitHub.
 

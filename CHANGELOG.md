@@ -45,9 +45,12 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 - Settings: The gear moved to the top of PR Sift, beside the tabs, and works from the pull requests and the code as well.
 - Appearance: A calmer look, and themes that differ at a glance. The page is plain white in all of them. Behind the tabs,
-  PR Sift is a pale grey, with a thin line and a touch of shade round the open review, Minimal white, GitHub a cool blue, Soft a lavender and Mono a firm grey. Dark has five grounds of its
-  own, down to black in Mono. Buttons and lines are quieter, and corners are rounder. Text is darker, or lighter in dark mode, so
-  names, numbers and labels are easy to read in every theme.
+  PR Sift is a pale grey, Minimal white, GitHub a cool blue, Soft a lavender and Mono a firm grey. The open review lies on the
+  bar with a faint shade round its tab, in every theme but Minimal. Dark has five grounds of its own, down to black in Mono.
+  Buttons and lines are quieter, and corners are rounder. Text is darker, or lighter in dark mode, so names, numbers and labels
+  are easy to read in every theme.
+- Appearance: The PR Sift theme has a new look of its own: Inter for the letters, thin icons in full ink, pale badges, and a thin
+  line round everything you press.
 - Appearance: Rest the pointer on an icon and its name shows right away, in PR Sift's own look, and at once on the next one.
 - Settings: Settings open in a smaller window over the page, in the order you need them: General, Appearance, Filters, MCP and
   About. Saved filters come first in Filters, one line each until you press one to edit it. About is down to the version, your

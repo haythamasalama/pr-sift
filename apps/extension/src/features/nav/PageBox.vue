@@ -22,7 +22,7 @@ const emit = defineEmits<{ pick: [tab: FixedTab]; near: [tab: FixedTab] }>()
 <template>
   <!-- On the side the box is as wide as what it holds, and measures the column to know when the icons no longer fit. -->
   <div class="shrink-0" :class="side ? '@container' : ''">
-    <div class="flex w-fit max-w-full gap-0.5 rounded-(--tab-radius) p-[3px] ring-1 ring-foreground/13 ring-inset">
+    <div class="flex w-fit max-w-full gap-0.5 rounded-(--tab-radius) p-[3px] inset-ring inset-ring-(--box)">
       <a
         v-for="tab in tabs"
         :key="tab.key"

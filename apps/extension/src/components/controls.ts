@@ -4,8 +4,8 @@
 export const TRACK = 'gap-0.5 rounded-lg bg-well p-[3px] inset-ring inset-ring-(--edge) data-[size=sm]:rounded-lg'
 export const TRACK_ITEM =
   'h-[26px] min-w-0 rounded-md px-[11px] text-xs font-normal text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground aria-pressed:border-(--edge) aria-pressed:bg-raised aria-pressed:font-medium aria-pressed:text-foreground data-[state=on]:border-(--edge) data-[state=on]:bg-raised data-[state=on]:font-medium data-[state=on]:text-foreground [&_svg:not([class*=size-])]:size-3.5'
-/** Something that filters when clicked. */
-export const CHIP = 'h-6 gap-1.5 rounded-md px-2 text-[11px] font-normal shadow-none has-data-count:pr-1'
+/** Something that filters when clicked. Its line is softer than the one round a button. */
+export const CHIP = '[--outline:var(--chip)] h-6 gap-1.5 rounded-md px-2 text-[11px] font-normal shadow-none has-data-count:pr-1'
 /** A quiet button in a bar of filters. */
 export const TOOL =
   'h-7 gap-1.5 rounded-md px-[9px] text-xs font-normal text-muted-foreground shadow-none hover:text-foreground [&_svg:not([class*=size-])]:size-3.5'
