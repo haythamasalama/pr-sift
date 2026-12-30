@@ -27,7 +27,7 @@ useTabInView(row, () => [current, open.length, crowded.value])
 </script>
 
 <template>
-  <header ref="bar" class="ps-bar relative flex h-[46px] shrink-0 items-end bg-toolbar pr-2.5 pl-3 sm:pl-4">
+  <header ref="bar" class="ps-bar ps-bar-top relative flex h-[46px] shrink-0 items-end bg-toolbar pr-2.5 pl-3 sm:pl-4">
     <RepoName :repo="repo" :short="narrow" class="h-[46px] max-w-64 shrink-0 pt-0.5" :class="narrow ? 'mr-3' : 'mr-5'" />
     <nav class="flex min-w-0 flex-1 items-end" aria-label="PR Sift">
       <PageBox

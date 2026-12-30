@@ -140,25 +140,21 @@ Settings > Appearance picks a Mode (System, Light, Dark), a Theme and Code color
 tokens in `apps/extension/src/content/themes.css`; code colours live in `codethemes.css`. New UI uses the tokens,
 so it follows every theme.
 
-| Theme            | Look                                                                             | Radius                |
-| :--------------- | :------------------------------------------------------------------------------- | :-------------------- |
-| GitHub (default) | Primer colours and GitHub blue, the system font                                  | 6 px                  |
-| PR Sift          | The site's look: black and white, IBM Plex Sans and Mono, neutral greys, no blue | 4 px on every element |
-| Minimal          | Neutral greys                                                                    | 10 px                 |
-| Soft             | Warm greys                                                                       | 16 px                 |
-| Mono             | Square corners and a monospace font                                              | 0                     |
-| Colour themes    | Catppuccin, Gruvbox, Nord, Pierre, Rosé Pine, Tokyo Night, Vitesse; IBM Plex     | 6 px                  |
+| Theme            | Behind the tabs, light / dark        | Look                                                     | Radius |
+| :--------------- | :----------------------------------- | :------------------------------------------------------- | :----- |
+| GitHub (default) | Cool blue `#edf2f8` / `#060a0f`      | Primer's ink and GitHub blue, the system font            | 8 px   |
+| PR Sift          | Neutral grey `#f3f3f3` / `#121315`   | The site's look: black and white, IBM Plex Sans and Mono | 10 px  |
+| Minimal          | The page's own `#ffffff` / `#181818` | One surface with thin lines; only what is chosen is grey | 10 px  |
+| Soft             | Lavender `#f0edf9` / `#17141f`       | Violet ink and round corners                             | 13 px  |
+| Mono             | Firm grey `#e9e9e9` / `#000000`      | Black ink, square corners and a monospace font           | 0      |
 
-A colour theme only names its palette (`--c-paper`, `--c-ink`, `--c-main`, `--c-red` and so on, light and dark) and its code
-colours. One shared block turns the palette into the tokens. Text and code keep at least 4.5:1 on the page, so some of the
-original colours are a little darker or lighter here.
+The page is plain white in light in every theme. Quiet text keeps at least 7:1 on every ground.
 
 The file icons come in two sets, Catppuccin's (Soft) and the Material Icon Theme's (Material). Soft icons are drawn with the
 theme's own hues, so they need no version per theme. Plain keeps lucide's grey file and folder.
 
-PR Sift theme values: lines and inputs `#e5e5e5` / `#262626`, surfaces `#f5f5f5` / `#0a0a0a`, muted text
-`#525252` / `#a3a3a3`, emphasis is ink (`#000000` / `#f5f5f5`). Its radius steps are flat: `--radius: 4px` and
-`--radius-step: 0px`, so buttons, inputs, menus, cards and sheets all get 4 px.
+PR Sift theme values: lines `#eaeaea`, inputs `#dbdbdb`, surfaces `#eeeeee`, text `#111111` / `#f5f5f5`, muted text
+`#4a4a4a` / `#bdbdbd`, emphasis is ink (`#1c1c1c` / `#f0f0f0`).
 
 ### Status colours
 

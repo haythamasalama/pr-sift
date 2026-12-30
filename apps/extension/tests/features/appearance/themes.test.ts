@@ -16,13 +16,11 @@ function looks(style: string, dark: boolean) {
       [...themes.slice(start, themes.indexOf('}', start)).matchAll(/--([\w-]+): ([^;]+);/g)].map((m) => [m[1]!, m[2]!]),
     )
   }
-  const roots = dark ? ['.ps-root', '.ps-root.dark'] : ['.ps-root']
-  const tokens: Record<string, string> = Object.assign(
-    {},
-    ...roots.map((root) => own(root)),
-    ...roots.map((root) => own(`${root}[data-style]`)),
-    ...roots.map((root) => own(`${root}[data-style='${style}']`)),
-  )
+  const shared = '[data-style]'
+  const theme = `[data-style='${style}']`
+  // In the order CSS weighs them: what all themes share in dark wins over a theme's own light.
+  const blocks = ['', ...(dark ? ['.dark'] : []), shared, theme, ...(dark ? [`.dark${shared}`, `.dark${theme}`] : [])]
+  const tokens: Record<string, string> = Object.assign({}, ...blocks.map((block) => own(`.ps-root${block}`)))
   const hex = (name: string): string => {
     const value = tokens[name]!
     const named = /^var\(--([\w-]+)\)$/.exec(value)
@@ -91,9 +89,13 @@ describe('themes', () => {
     },
   )
 
-  it.each(THEME_STYLES.map((t) => t.value))('%s has the one grey for the bar in light, and a plain white page', (style) => {
-    const hex = looks(style, false)
-    expect([hex('background'), hex('toolbar')]).toEqual(['#ffffff', '#f3f3f3'])
+  it.each([false, true])('gives every theme its own tone behind the tabs (dark: %s)', (dark) => {
+    const bars = THEME_STYLES.map((t) => looks(t.value, dark)('toolbar'))
+    expect(new Set(bars).size).toBe(THEME_STYLES.length)
+  })
+
+  it.each(THEME_STYLES.map((t) => t.value))('%s has a plain white page in light', (style) => {
+    expect(looks(style, false)('background')).toBe('#ffffff')
   })
 })
 

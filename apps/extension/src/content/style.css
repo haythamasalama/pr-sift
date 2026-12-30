@@ -142,7 +142,7 @@
   position: absolute;
   inset: 0;
   border-radius: var(--radius);
-  background: var(--background);
+  background: var(--slab);
 }
 .ps-root .ps-slab-top {
   border-radius: var(--tab-radius) var(--tab-radius) 0 0;
@@ -156,7 +156,7 @@
   width: var(--tab-ear);
   height: var(--tab-ear);
   content: '';
-  background: radial-gradient(circle at var(--at), transparent calc(var(--tab-ear) - 0.5px), var(--background) var(--tab-ear));
+  background: radial-gradient(circle at var(--at), transparent calc(var(--tab-ear) - 0.5px), var(--slab) var(--tab-ear));
 }
 .ps-root .ps-slab-top::before {
   --at: 0 0;
@@ -177,6 +177,18 @@
   --at: 0 100%;
   top: 100%;
   right: 0;
+}
+/* Minimal has one surface: a line under the bar, and an open review that stands free in it, as tall as the box beside it. */
+.ps-root[data-style='minimal'] .ps-bar-top {
+  box-shadow: inset 0 -1px var(--border);
+}
+.ps-root[data-style='minimal'] .ps-slab-top {
+  inset: 1px 0 5px;
+  border-radius: var(--tab-radius);
+}
+.ps-root[data-style='minimal'] .ps-slab-side {
+  right: 13px;
+  border-radius: var(--tab-radius);
 }
 
 .ps-root {

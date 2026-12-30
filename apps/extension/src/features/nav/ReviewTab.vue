@@ -46,9 +46,8 @@ const TONE: Record<StatusTone, string> = {
 <template>
   <HoverCard :open="peeking && !on && !away" :open-delay="200" :close-delay="120" @update:open="peeking = $event">
     <div
-      class="ps-tab group/tab relative flex min-w-0 items-center"
+      class="ps-tab group/tab relative flex min-w-0 items-center text-foreground"
       :class="[
-        on ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
         side ? 'h-9 shrink-0' : on ? 'h-10 max-w-[420px] min-w-36 shrink pb-1' : 'h-10 shrink-0 pb-1',
         side && !on ? 'mr-[13px]' : '',
       ]"
@@ -60,7 +59,7 @@ const TONE: Record<StatusTone, string> = {
           :href="tab.href"
           :aria-label="`${tab.number} ${tab.title}`"
           :aria-current="on ? 'page' : undefined"
-          class="relative flex h-full min-w-0 flex-1 items-center gap-2 rounded-lg pl-3 text-[13px] font-medium text-inherit no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+          class="relative flex h-full min-w-0 flex-1 items-center gap-2 rounded-lg pl-3 text-(length:--tab-text) font-medium text-inherit no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
           :class="on || side ? '' : 'pr-3'"
           @click="plainClick($event, pick)"
           @auxclick.middle.prevent="emit('close')"
