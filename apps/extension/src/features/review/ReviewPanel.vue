@@ -31,6 +31,7 @@ import { useUpdateWatcher } from './useUpdateWatcher'
 import { useViewed } from './useViewed'
 import {
   buildTree,
+  FOLDER_CHIP,
   folderChip,
   timeAgo,
   githubFileUrl,
@@ -50,7 +51,16 @@ import StatusBar from './StatusBar.vue'
 import { fileContextKey } from '../diff/fileContext'
 import { postReviewComment } from '../notes/review'
 import { DEFAULTS, getSettings, onSettingsChange, saveSetting, settingRef } from '../../lib/settings'
-import { prKey, type DiffMode, type MergeMethod, type PrFile, type PrRef, type ReviewEvent, type Settings } from '../../lib/types'
+import {
+  prKey,
+  type DiffMode,
+  type ExtChip,
+  type MergeMethod,
+  type PrFile,
+  type PrRef,
+  type ReviewEvent,
+  type Settings,
+} from '../../lib/types'
 import FileList from '../diff/FileList.vue'
 import FileTree from '../tree/FileTree.vue'
 import FilterBar from '../filters/FilterBar.vue'
@@ -61,6 +71,8 @@ import ReviewActions from './ReviewActions.vue'
 import SmartFiltersMenu from '../filters/SmartFiltersMenu.vue'
 import Toolbar from './Toolbar.vue'
 import SettingsSheet from '../settings/SettingsSheet.vue'
+import GetStarted from '../start/GetStarted.vue'
+import { useReviewSteps } from '../start/useReviewSteps'
 import { settingsOpenerKey } from '../settings/useSettingsOpener'
 import { openOptions } from '../../lib/extension'
 import type { SettingsSectionId } from '../settings/sections'
@@ -332,6 +344,13 @@ function onMerged(sha: string) {
   if (info.value) info.value = { ...info.value, state: 'merged' }
   announce(`Merged${info.value?.base ? ` into ${info.value.base}` : ''} as ${sha.slice(0, 7)}.`)
 }
+
+const isFolderChip = (chip: ExtChip) => chip.ext.startsWith(FOLDER_CHIP)
+useReviewSteps({
+  type: () => filter.chips.value.some((chip) => chip.state && !isFolderChip(chip)),
+  folder: () => filter.chips.value.some((chip) => chip.state === 'exclude' && isFolderChip(chip)),
+  note: () => notesStore.notes.value.length > 0,
+})
 
 const settingsOpen = shallowRef(false)
 const settingsSection = shallowRef<SettingsSectionId | undefined>()
@@ -994,6 +1013,8 @@ watch(
         </div>
       </main>
     </div>
+
+    <GetStarted v-if="status === 'ready'" />
 
     <SettingsSheet v-model:open="settingsOpen" :section="settingsSection" :files="files" />
 

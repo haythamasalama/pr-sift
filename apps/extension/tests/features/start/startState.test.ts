@@ -1,7 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { effectScope } from 'vue'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { countOpen, FRESH_START, hideStart } from '../../../src/features/start/startState'
+import { countOpen, FRESH_START, hideStart, tickSteps } from '../../../src/features/start/startState'
 import { useStart } from '../../../src/features/start/useStart'
 import { installChrome } from '../../helpers/chrome'
 
@@ -16,6 +16,16 @@ describe('the first press', () => {
     store.start = FRESH_START
     await Promise.all([countOpen(), hideStart(), countOpen()])
     expect(store.start).toEqual({ fresh: true, opens: 2, hidden: true })
+  })
+
+  it('ticks a step once, and writes nothing when it was ticked before', async () => {
+    store.start = { ...FRESH_START, opens: 1 }
+    await tickSteps(['type'])
+    await tickSteps(['type', 'note'])
+    expect(store.start).toMatchObject({ opens: 1, done: ['type', 'note'] })
+    const before = store.start
+    await tickSteps(['note'])
+    expect(store.start).toBe(before)
   })
 
   it.each([

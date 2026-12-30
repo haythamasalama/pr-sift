@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import McpMark from '../../components/McpMark.vue'
 import NewsButton from '../news/NewsButton.vue'
 import { useSettingsOpener } from '../settings/useSettingsOpener'
+import StartButton from '../start/StartButton.vue'
 import { useUpdates } from '../updates/useUpdates'
 import ProgressRing from './ProgressRing.vue'
 
@@ -83,6 +84,7 @@ const openSettings = useSettingsOpener()
 
         <Separator orientation="vertical" class="mx-0.5 hidden h-5 @min-[480px]:block data-[orientation=vertical]:self-center" />
 
+        <StartButton />
         <NewsButton />
 
         <Button
