@@ -30,7 +30,7 @@ useTabInView(useTemplateRef<HTMLElement>('row'), () => [current, open.length])
   <header
     v-show="!pane.hidden.value"
     ref="bar"
-    class="ps-bar relative flex shrink-0 flex-col gap-3 border-r bg-toolbar px-3 pb-2"
+    class="ps-bar relative z-1 flex shrink-0 flex-col gap-3 bg-toolbar px-3 pb-2"
     :style="{ width: `${pane.width.value}px` }"
   >
     <PaneResizer :pane="pane" />

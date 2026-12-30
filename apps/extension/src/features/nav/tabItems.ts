@@ -7,6 +7,8 @@ export interface FixedTab {
   icon: Component
   href: string
   count?: number
+  /** The code of another repository than the one GitHub's page is about, so the tab has its name. */
+  elsewhere?: boolean
 }
 
 export interface OpenTab extends ReviewTab {

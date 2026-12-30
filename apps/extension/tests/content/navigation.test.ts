@@ -35,6 +35,14 @@ async function openLooks(wrapper: VueWrapper) {
       .find((i) => i.text().endsWith(name))!
 }
 
+/** Moves the tabs. Their menu's button goes with them, so the menu closes by itself. */
+async function moveTabs(wrapper: VueWrapper, place: string) {
+  const looks = await openLooks(wrapper)
+  await looks(place, 'Tabs').trigger('click')
+  await flushPromises()
+  expect(wrapper.find('[role="menu"]').exists()).toBe(false)
+}
+
 /** Opens PR Sift from its button on a page of acme/shop, which has two pull requests. */
 async function openOn(path: string, settings = {}) {
   const pulls = githubPulls([pullItem(1, { title: 'Cart drawer' }), pullItem(2, { title: 'Coupons' })])
@@ -176,12 +184,8 @@ describe('Moving between tabs', () => {
   it('puts the tabs on the side with the files under them, and hides the whole column with one button', async () => {
     const { wrapper, store } = await openOn('/acme/shop')
     await vi.waitFor(() => expect(file(wrapper)).toBe('README.md'))
-    const looks = await openLooks(wrapper)
-    await looks('Sidebar', 'Tabs').trigger('click')
-    await flushPromises()
+    await moveTabs(wrapper, 'Sidebar')
     expect((store.settings as { tabPlace: string }).tabPlace).toBe('side')
-    // The menu stays, so both places can be looked at.
-    expect(wrapper.find('[role="menu"]').exists()).toBe(true)
     expect(tabs(wrapper).map((a) => a.text())).toEqual(['Code', 'Pull requests'])
     const column = wrapper.get('header')
     expect(column.find('[placeholder="Search files and code"]').exists()).toBe(true)
@@ -194,8 +198,7 @@ describe('Moving between tabs', () => {
     await wrapper.get('[aria-label="Show sidebar"]').trigger('click')
     expect(column.isVisible()).toBe(true)
 
-    await looks('Top bar', 'Tabs').trigger('click')
-    await flushPromises()
+    await moveTabs(wrapper, 'Top bar')
     expect(wrapper.get('header').find('[placeholder="Search files and code"]').exists()).toBe(false)
     expect(shown(wrapper, '[placeholder="Search files and code"]')).toBe(true)
   })

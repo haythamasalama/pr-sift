@@ -144,7 +144,7 @@ so it follows every theme.
 | Theme            | Behind the tabs, light / dark        | Look                                                     | Radius |
 | :--------------- | :----------------------------------- | :------------------------------------------------------- | :----- |
 | GitHub (default) | Cool blue `#edf2f8` / `#060a0f`      | Primer's ink and GitHub blue, the system font            | 8 px   |
-| PR Sift          | Neutral grey `#f3f3f3` / `#121315`   | The site's look: black and white, IBM Plex Sans and Mono | 10 px  |
+| PR Sift          | White `#ffffff` / `#121315`          | The site's look: black and white, IBM Plex Sans and Mono | 10 px  |
 | Minimal          | The page's own `#ffffff` / `#181818` | One surface with thin lines; only what is chosen is grey | 10 px  |
 | Soft             | Lavender `#f0edf9` / `#17141f`       | Violet ink and round corners                             | 13 px  |
 | Mono             | Firm grey `#e9e9e9` / `#000000`      | Black ink, square corners and a monospace font           | 0      |

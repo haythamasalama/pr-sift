@@ -17,6 +17,7 @@ import { prefetchPr } from '../features/review/pull'
 import { prefetchPulls } from '../features/pulls/usePulls'
 import { prefetchTree, repoKey } from '../features/code/source'
 import { hasToken } from '../features/review/github'
+import Hints from '../components/Hints.vue'
 import Shell from '../features/nav/Shell.vue'
 import { useNavigation } from '../features/nav/useNavigation'
 import { listOf } from '../features/nav/views'
@@ -152,6 +153,7 @@ onBeforeUnmount(() => {
       :external-update="externalUpdate"
       @refreshed="acknowledged = githubRefresh"
     />
+    <Hints v-if="base && open && !dead" :root="rootEl" />
     <div ref="portal" />
   </div>
 </template>

@@ -174,15 +174,16 @@
   top: 100%;
   right: 0;
 }
-/* Minimal has one surface: a line under the bar, and an open review that stands free in it, as tall as the box beside it. */
-.ps-root[data-style='minimal'] .ps-bar-top {
+/* PR Sift and Minimal have one surface: a line under the bar, and an open review that stands free in it, as tall as the box
+   beside it. */
+.ps-root:is([data-style='prsift'], [data-style='minimal']) .ps-bar-top {
   box-shadow: inset 0 -1px var(--border);
 }
-.ps-root[data-style='minimal'] .ps-slab-top {
+.ps-root:is([data-style='prsift'], [data-style='minimal']) .ps-slab-top {
   inset: 1px 0 5px;
   border-radius: var(--tab-radius);
 }
-.ps-root[data-style='minimal'] .ps-slab-side {
+.ps-root:is([data-style='prsift'], [data-style='minimal']) .ps-slab-side {
   right: 13px;
   border-radius: var(--tab-radius);
 }

@@ -18,7 +18,7 @@ import { readCachedPulls } from '../pulls/pullCache'
 import { prefetchPulls } from '../pulls/usePulls'
 import ReviewPanel from '../review/ReviewPanel.vue'
 import { hasToken } from '../review/github'
-import SettingsSheet from '../settings/SettingsSheet.vue'
+import SettingsDialog from '../settings/SettingsDialog.vue'
 import type { SettingsSectionId } from '../settings/sections'
 import { settingsOpenerKey } from '../settings/useSettingsOpener'
 import PaneToggle from './PaneToggle.vue'
@@ -58,8 +58,19 @@ const pane = createPane()
 provide(paneKey, pane)
 /** The tabs are on the side and put away, so the page starts at the edge and leaves room for the buttons over it. */
 const away = computed(() => side.value && pane.hidden.value)
-// Open through a change of place, so both can be looked at before the menu closes.
-const looks = shallowRef(false)
+const beside = computed(() => side.value && !pane.hidden.value)
+
+// The bar on screen is another one now, and whatever was open in the old one went with it. Everything fades in at its new
+// place, and the keys keep working.
+watch(
+  side,
+  () => {
+    root.value?.focus({ preventScroll: true })
+    for (const el of root.value?.children ?? [])
+      if (canAnimate(el)) el.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: FADE, easing: EASE })
+  },
+  { flush: 'post' },
+)
 
 const files = shallowRef<PrFile[]>()
 provide(shellKey, { files, openCode: nav.openCode })
@@ -79,8 +90,9 @@ const fixed = computed<FixedTab[]>(() => {
   }
   const repo = codeRepo.value
   if (!repo) return [pulls]
-  const label = sameRepo(repo, base.repo) ? 'Code' : `Code · ${repo.repo}`
-  return [{ key: 'code', label, icon: CodeMark, href: `/${repo.owner}/${repo.repo}` }, pulls]
+  const elsewhere = !sameRepo(repo, base.repo)
+  const label = elsewhere ? repo.repo : 'Code'
+  return [{ key: 'code', label, elsewhere, icon: CodeMark, href: `/${repo.owner}/${repo.repo}` }, pulls]
 })
 const openTabs = computed<OpenTab[]>(() =>
   nav.shown.value.map((tab) => {
@@ -188,7 +200,7 @@ onBeforeUnmount(() => uncover())
       @near="near"
     >
       <template #tools>
-        <ShellTools v-model:looks="looks" :narrow="narrow" :side="side" />
+        <ShellTools :narrow="narrow" :side="side" />
         <Button
           v-if="!side"
           variant="ghost"
@@ -214,8 +226,13 @@ onBeforeUnmount(() => uncover())
     </component>
     <PaneToggle v-if="side" :shown="!away" class="absolute top-[11px] left-3 z-40" @click="pane.toggle()" />
 
-    <div class="flex min-h-0 min-w-0 flex-1">
-      <div ref="panel" class="relative min-w-0 flex-1 overflow-clip bg-background">
+    <!-- Beside the sidebar the page has the round corners of the tabs, and the sidebar's tone shows behind them. -->
+    <div class="flex min-h-0 min-w-0 flex-1" :class="beside ? 'bg-toolbar' : ''">
+      <div
+        ref="panel"
+        class="relative min-w-0 flex-1 overflow-clip bg-background"
+        :class="beside ? 'rounded-l-(--tab-radius) border-l' : ''"
+      >
         <CodePanel
           v-if="visited.code && nav.spot.value"
           v-show="kind === 'code'"
@@ -285,6 +302,6 @@ onBeforeUnmount(() => uncover())
       </div>
     </div>
 
-    <SettingsSheet v-model:open="settingsOpen" :section="settingsSection" :files="kind === 'pulls' ? undefined : files" />
+    <SettingsDialog v-model:open="settingsOpen" :section="settingsSection" :files="kind === 'pulls' ? undefined : files" />
   </div>
 </template>

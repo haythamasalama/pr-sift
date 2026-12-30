@@ -13,7 +13,6 @@ const { narrow = false, side = false } = defineProps<{
   /** At the foot of the tabs on the side. */
   side?: boolean
 }>()
-const looks = defineModel<boolean>('looks', { default: false })
 
 const { ready: updateReady } = useUpdates()
 const openSettings = useSettingsOpener()
@@ -31,7 +30,7 @@ const openSettings = useSettingsOpener()
   >
     <McpMark /><span v-if="!narrow && !side">MCP</span>
   </Button>
-  <AppearanceMenu v-model:open="looks" :places="!narrow" :side="side ? 'top' : 'bottom'" />
+  <AppearanceMenu :places="!narrow" :side="side ? 'top' : 'bottom'" />
   <Button
     variant="ghost"
     size="icon"

@@ -134,7 +134,7 @@
   --c-pink: #ff9bce;
 }
 
-/* What the themes start from in light: a plain white page, and PR Sift's neutral grey for the bar and the sidebar. */
+/* What the themes start from in light: a plain white page, and neutral greys for the small things on it. */
 .ps-root[data-style] {
   --background: #ffffff;
   --card: #ffffff;
@@ -146,7 +146,6 @@
   --popover-ring: #eaeaea;
   --overlay-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 14px 40px -10px rgb(0 0 0 / 0.22);
   --sidebar: #ffffff;
-  --toolbar: #f3f3f3;
   --muted: #f3f3f3;
   --secondary: #eeeeee;
   --accent: #f5f5f5;
@@ -176,19 +175,19 @@
   --hunk: var(--background);
 }
 
-/* On the tone of the bar and the sidebar it is white that stands out, and words need more ink than on the page. */
+/* On the tone of a bar or a sidebar it is white that stands out, and words need more ink than on the page. */
 .ps-root .ps-bar {
   --sidebar: var(--toolbar);
   --muted-foreground: color-mix(in srgb, var(--foreground) 82%, var(--toolbar));
 }
 .ps-root:not(.dark) .ps-bar {
-  --accent: rgb(0 0 0 / 0.045);
+  --accent: rgb(0 0 0 / 0.06);
   --well: rgb(0 0 0 / 0.055);
   --chosen: #ffffff;
   --field: #ffffff;
 }
-/* Minimal's bar is white already, so there it is grey that stands out. */
-.ps-root:not(.dark)[data-style='minimal'] .ps-bar {
+/* PR Sift's bar and Minimal's are white already, so there it is grey that stands out. */
+.ps-root:not(.dark):is([data-style='prsift'], [data-style='minimal']) .ps-bar {
   --chosen: #eeeeee;
   --field: #f2f2f2;
 }
@@ -233,11 +232,14 @@
   --attention-emphasis-foreground: #ffffff;
 }
 
-/* PR Sift: our own brand. Ink on paper, with IBM Plex. */
+/* PR Sift: our own brand. Ink on white paper, bar and all, with IBM Plex. */
 .ps-root[data-style='prsift'] {
   --app-font: 'PR Sift Plex Sans', 'IBM Plex Sans', ui-sans-serif, -apple-system, 'Segoe UI', sans-serif;
   --app-mono: 'PR Sift Plex Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --radius: 10px;
+  --toolbar: #ffffff;
+  --slab: #eeeeee;
+  --tab-ear: 0px;
   /* Dots that mark something new or active. Green from the brand's diff headline, since PR Sift has no blue. */
   --dot: #1a7f37;
   --foreground: #111111;
@@ -263,6 +265,7 @@
 .ps-root.dark[data-style='prsift'] {
   --dot: #4ade80;
   --toolbar: #121315;
+  --slab: rgb(255 255 255 / 0.11);
   --background: #1a1b1d;
   --popover: #222326;
   --muted: #252628;
