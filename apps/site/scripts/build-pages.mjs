@@ -5,7 +5,7 @@ import { CHECKED, FEATURES, compare, prSift } from './compare.mjs'
 import { hideVisual, mergeVisual, notesVisual, pushVisual, themesVisual, windowBox } from './core-visuals.mjs'
 import { DEMO_URL, buildDemo } from './demo.mjs'
 import { featureVisual } from './feature-cards.mjs'
-import { AUTHOR, INSTALL_URL, LAST_STORE_RATING, REPO_URL, SITE_URL, SIBLING_APPS, brand, guides, home, storeLink } from './content.mjs'
+import { AUTHOR, INSTALL_URL, LAST_STORE_RATING, REPO_URL, SITE_URL, brand, guides, home, storeLink } from './content.mjs'
 
 const here = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url))
 const BASE = process.env.SITE_BASE ?? '/'
@@ -62,11 +62,11 @@ const logoFile = (bg, fg) =>
 
 const BUTTON = {
   primary: 'bg-ink text-paper hover:opacity-85',
-  secondary: 'border border-line bg-paper text-ink hover:bg-raised',
+  secondary: 'bg-well text-ink hover:bg-well-hover',
 }
 
 const button = (href, text, variant = 'primary', size = 'md') =>
-  `<a href="${href}" class="inline-flex items-center gap-2 rounded-md font-medium transition-colors ${size === 'lg' ? 'h-12 px-6 text-base' : 'px-4 py-2.5 text-[15px]'} ${BUTTON[variant]}">${text}</a>`
+  `<a href="${href}" class="inline-flex items-center gap-2 font-medium transition-colors ${size === 'lg' ? 'h-12 rounded-lg px-6 text-base' : 'rounded-md px-4 py-2.5 text-[15px]'} ${BUTTON[variant]}">${text}</a>`
 
 async function readStoreRating() {
   const page = await fetch(`${INSTALL_URL}?hl=en`, { signal: AbortSignal.timeout(8000) })
@@ -147,26 +147,28 @@ const NAV = [
   ['Guides', 'guides/'],
   ['Compare', 'compare/'],
   ['Changelog', 'changelog/'],
+  ['GitHub', REPO_URL],
 ]
 
-const navHref = (href) => (href.startsWith('#') ? link() + href : link(href))
+const navHref = (href) => (href.startsWith('https:') ? href : href.startsWith('#') ? link() + href : link(href))
 
 const header = () => `<header class="sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur-xl">
-    <nav class="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6" aria-label="Main">
+    <nav class="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6 lg:gap-6" aria-label="Main">
       <a href="${link()}" class="flex shrink-0 items-center gap-2 font-semibold tracking-tight whitespace-nowrap">${logo()}PR Sift</a>
-      <div class="hidden items-center gap-6 text-sm text-muted md:flex">
+      <div class="hidden items-center gap-6 text-sm text-muted lg:flex">
         ${NAV.map(([label, href]) => `<a href="${navHref(href)}" class="whitespace-nowrap hover:text-ink">${label}</a>`).join('')}
       </div>
       <span class="flex-1"></span>
-      <a href="${REPO_URL}" aria-label="PR Sift on GitHub" title="PR Sift on GitHub" class="hidden size-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-raised hover:text-ink sm:inline-flex">${icon('github', 'size-4')}</a>
-      <button type="button" data-theme-toggle aria-label="Switch between light and dark" title="Switch between light and dark" class="-ms-4 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-raised hover:text-ink">${icon('moon', 'size-4 dark:hidden')}${icon('sun', 'hidden size-4 dark:block')}</button>
-      <a href="${storeLink('header')}" class="inline-flex h-8 shrink-0 items-center gap-2 rounded-md bg-ink px-3 text-sm font-medium text-paper hover:opacity-85">${brandIcon('googlechrome', 'size-4')}<span class="hidden sm:inline">${esc(home.hero.cta)}</span><span class="sm:hidden">Install</span></a>
-      <details data-menu class="relative md:hidden">
-        <summary aria-label="Menu" class="flex size-8 cursor-pointer list-none items-center justify-center rounded-md border border-line text-muted hover:text-ink [&::-webkit-details-marker]:hidden">${icon('menu', 'size-4')}</summary>
-        <div class="absolute right-0 top-full mt-2 flex w-48 flex-col rounded-lg border border-line bg-paper p-1.5 shadow-lg">
+      <div class="flex shrink-0 items-center gap-2">
+        <button type="button" data-theme-toggle aria-label="Switch between light and dark" title="Switch between light and dark" class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-well hover:text-ink">${icon('moon', 'size-[18px] dark:hidden')}${icon('sun', 'hidden size-[18px] dark:block')}</button>
+        <a href="${storeLink('header')}" class="inline-flex h-9 shrink-0 items-center gap-2 rounded-md bg-ink px-3 sm:px-4 text-sm font-medium text-paper hover:opacity-85">${brandIcon('googlechrome', 'size-4')}<span class="hidden sm:inline">${esc(home.hero.cta)}</span><span class="sm:hidden">Install</span></a>
+      <details data-menu class="relative lg:hidden">
+        <summary aria-label="Menu" class="flex size-9 cursor-pointer list-none items-center justify-center rounded-md text-muted hover:bg-well hover:text-ink [&::-webkit-details-marker]:hidden">${icon('menu', 'size-[18px]')}</summary>
+        <div class="absolute right-0 top-full mt-2 flex w-48 flex-col rounded-lg border border-line bg-paper p-1.5 shadow-[0_1px_2px_rgb(0_0_0/0.05),0_12px_32px_-8px_rgb(0_0_0/0.18)]">
           ${NAV.map(([label, href]) => `<a href="${navHref(href)}" class="rounded-md px-3 py-2 text-sm hover:bg-raised">${label}</a>`).join('')}
         </div>
       </details>
+      </div>
     </nav>
   </header>`
 
@@ -182,11 +184,6 @@ const themePicker = () => `<div role="group" aria-label="Theme" class="inline-fl
             )
             .join('')}
         </div>`
-
-const appLogo = (slug) =>
-  readFileSync(here(`assets/apps/${slug}.svg`), 'utf8').replace('<svg ', '<svg class="size-9 shrink-0" aria-hidden="true" ')
-
-const appName = (app) => (app.logo === 'easyshoot' ? 'Easy<span class="text-[#1a63d6] dark:text-[#8cc4ff]">Shoot</span>' : esc(app.name))
 
 const SIGNATURE = readFileSync(here('assets/haythamasalama-signature.svg'), 'utf8').replace('<svg ', '<svg class="h-[22px] w-11" ')
 
@@ -228,12 +225,6 @@ function footer() {
       )}
     </div>
     <div class="mx-auto max-w-6xl px-4 sm:px-6">
-      <div class="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line py-6">
-        <p class="w-full text-sm text-muted sm:w-auto">Sibling apps</p>
-        <ul class="flex flex-wrap items-center gap-x-8 gap-y-2">
-          ${SIBLING_APPS.map((app) => `<li><a href="${app.url}" class="group flex items-center gap-3 py-2">${appLogo(app.logo)}<span class="flex flex-col"><span class="leading-tight font-semibold tracking-tight underline-offset-4 group-hover:underline">${appName(app)}</span><span class="text-xs text-muted">${esc(app.about)}</span></span></a></li>`).join('')}
-        </ul>
-      </div>
       <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-line py-6 text-sm">
         <p class="text-muted">Copyright © ${YEAR} ${AUTHOR.name}. MIT license.</p>
         <nav aria-label="Legal" class="-ml-3 flex items-center">
@@ -268,8 +259,8 @@ function layout({ path, title, description, body, jsonLd = [], type = 'website',
     <link rel="alternate" type="application/atom+xml" title="PR Sift changelog" href="${SITE_URL}changelog/feed.xml" />
     ${path.endsWith('.html') || path === 'brand/' ? '' : `<link rel="alternate" type="text/markdown" title="This page as Markdown" href="${SITE_URL}${path ? path.replace(/\/$/, '.md') : 'index.md'}" />`}
     ${alternates.map(([type, href, label]) => `<link rel="alternate" type="${type}" title="${esc(label)}" href="${href}" />`).join('\n    ')}
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" data-light="#ffffff" data-dark="#171716" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#171716" data-light="#ffffff" data-dark="#171716" media="(prefers-color-scheme: dark)" />
     <meta name="author" content="${AUTHOR.name}" />
     <meta property="og:type" content="${type}" />
     <meta property="og:site_name" content="PR Sift" />
@@ -300,7 +291,7 @@ const bands = (sections) =>
   sections
     .map(
       ([id, inner], i) =>
-        `<section ${id ? `id="${id}"` : ''} class="${i % 2 ? 'border-y border-line bg-raised' : ''}"><div class="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">${inner}</div></section>`,
+        `<section ${id ? `id="${id}"` : ''} class="${i % 2 ? 'bg-raised' : ''}"><div class="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">${inner}</div></section>`,
     )
     .join('\n')
 
@@ -508,8 +499,8 @@ function homePage() {
   )
   const FEATURE_SPAN = { views: 'md:col-span-2' }
   const featureCard = (f) => `
-        <article class="row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid gap-0 overflow-hidden rounded-xl border border-line bg-paper ${FEATURE_SPAN[f.id] ?? ''}">
-          <div class="flex min-h-[260px] items-center justify-center border-b border-line bg-raised p-6 sm:p-8">${featureVisual(f.id, icon)}</div>
+        <article class="row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid gap-0 overflow-hidden rounded-xl bg-paper shadow-[0_1px_2px_rgb(0_0_0/0.05),0_12px_32px_-20px_rgb(0_0_0/0.18)] ${FEATURE_SPAN[f.id] ?? ''}">
+          <div class="flex min-h-[260px] items-center justify-center p-6 pb-2 sm:p-8 sm:pb-2">${featureVisual(f.id, icon)}</div>
           <div class="p-5 sm:px-6 sm:pb-6">
             <h3 class="flex items-center gap-2.5 text-[17px] font-semibold">${icon(f.icon, 'size-[18px] shrink-0')}${esc(f.title)}</h3>
             <p class="mt-1.5 leading-relaxed text-muted">${esc(f.text)}</p>
@@ -550,7 +541,7 @@ function homePage() {
       <ul class="mt-10 grid gap-4 md:grid-cols-3">
         ${h.pain.issues
           .map(
-            ([ic, title, text, url, fix]) => `<li class="flex flex-col rounded-lg border border-line p-6">
+            ([ic, title, text, url, fix]) => `<li class="flex flex-col rounded-xl bg-raised p-6">
           ${icon(ic, 'size-5')}
           <h3 class="mt-4 font-medium">${esc(title)}</h3>
           <p class="mt-1.5 text-muted">${esc(text)}</p>
