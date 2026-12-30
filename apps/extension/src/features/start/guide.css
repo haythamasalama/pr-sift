@@ -7,3 +7,7 @@
 .ps-root button[data-guided] {
   visibility: visible;
 }
+/* Brought into view with room around it, never against an edge. */
+[data-guide] {
+  scroll-margin-block: 96px;
+}
