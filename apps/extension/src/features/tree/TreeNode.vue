@@ -84,6 +84,7 @@ function jump() {
       <button
         type="button"
         class="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+        data-guide="folder"
         @click="(e: MouseEvent) => (isHideGesture(e) ? emit('hideFolder', node.path) : jump())"
       >
         <Folder :size="14" class="shrink-0 text-muted-foreground" />

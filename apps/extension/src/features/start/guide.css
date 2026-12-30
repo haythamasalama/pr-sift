@@ -1,0 +1,9 @@
+/* Around the one thing to press next. The attribute is set on it only while its card is open. */
+.ps-root [data-guided] {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.ps-root button[data-guided] {
+  visibility: visible;
+}

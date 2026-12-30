@@ -25,23 +25,26 @@ async function startWorker(stored: Record<string, unknown> = {}) {
 
 describe('badgeFor', () => {
   it('shows an arrow in GitHub blue while a downloaded update waits for a restart', () => {
-    expect(badgeFor({ updateReady: '1.2.0', updated: { version: '1.1.0' } })).toEqual({
+    expect(badgeFor({ updateReady: '1.2.0', newsFrom: '1.0.0' }, '1.11.0')).toEqual({
       text: '↑',
       color: '#1f6feb',
-      title: 'PR Sift 1.2.0 is ready. Open settings to restart.',
+      title: 'PR Sift 1.2.0 is ready',
     })
   })
 
-  it('shows NEW in GitHub green after an update was installed', () => {
-    expect(badgeFor({ updated: { version: '1.2.0', previous: '1.1.0' } })).toEqual({
+  it('names what an update brought, until it is seen', () => {
+    expect(badgeFor({ newsFrom: '1.10.0' }, '1.11.0')).toEqual({
       text: 'NEW',
-      color: '#1f883d',
-      title: 'PR Sift was updated to 1.2.0',
+      color: '#e5a000',
+      title: 'New in PR Sift: Talk to your AI',
     })
+    expect(badgeFor({ newsFrom: '1.10.0', newsSeen: ['ai'] }, '1.11.0')).toBeNull()
   })
 
-  it('shows nothing otherwise', () => {
-    expect(badgeFor({})).toBeNull()
+  it('stays silent for a new install and for an update that only fixes things', () => {
+    expect(badgeFor({ newsFrom: '1.11.0' }, '1.11.0')).toBeNull()
+    expect(badgeFor({ newsFrom: '1.11.0' }, '1.11.1')).toBeNull()
+    expect(badgeFor({}, '1.11.0')).toBeNull()
   })
 })
 
@@ -50,14 +53,14 @@ describe('background badge', () => {
     const worker = await startWorker({ updateReady: '1.2.0' })
     expect(worker.lastText()).toBe('↑')
     expect(worker.lastColor()).toBe('#1f6feb')
-    expect(worker.lastTitle()).toBe('PR Sift 1.2.0 is ready. Open settings to restart.')
+    expect(worker.lastTitle()).toBe('PR Sift 1.2.0 is ready')
   })
 
   it('clears the badge and restores the default title when there is no update', async () => {
     const worker = await startWorker()
     expect(worker.lastText()).toBe('')
     expect(worker.action.setBadgeBackgroundColor).not.toHaveBeenCalled()
-    expect(worker.lastTitle()).toBe('PR Sift settings')
+    expect(worker.lastTitle()).toBe('PR Sift')
   })
 
   it('follows storage changes to the update keys and ignores the rest', async () => {
@@ -65,19 +68,20 @@ describe('background badge', () => {
     const calls = () => worker.action.setBadgeText.mock.calls.length
     const before = calls()
 
-    worker.changed({ settings: { newValue: {} } }, 'local')
-    worker.changed({ updated: { newValue: { version: '1.2.0' } } }, 'sync')
+    worker.changed({ 'viewed2:o/r#1': { newValue: {} } }, 'local')
+    worker.changed({ updateReady: { newValue: '1.2.0' } }, 'sync')
     await flushPromises()
     expect(calls()).toBe(before)
 
-    worker.store.updated = { version: '1.2.0', previous: '1.1.0' }
-    worker.changed({ updated: { newValue: worker.store.updated } }, 'local')
+    worker.chrome.runtime.getManifest.mockReturnValue({ version: '1.11.0', action: { default_title: 'PR Sift' } })
+    worker.store.newsFrom = '1.10.0'
+    worker.changed({ newsFrom: { newValue: '1.10.0' } }, 'local')
     await flushPromises()
     expect(worker.lastText()).toBe('NEW')
-    expect(worker.lastColor()).toBe('#1f883d')
+    expect(worker.lastColor()).toBe('#e5a000')
 
-    delete worker.store.updated
-    worker.changed({ updated: { oldValue: { version: '1.2.0' } } }, 'local')
+    worker.store.newsSeen = ['ai']
+    worker.changed({ newsSeen: { newValue: ['ai'] } }, 'local')
     await flushPromises()
     expect(worker.lastText()).toBe('')
   })

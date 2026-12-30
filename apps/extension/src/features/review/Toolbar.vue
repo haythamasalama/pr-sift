@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useSettingsOpener } from '../settings/useSettingsOpener'
+import StartControls from '../start/StartControls.vue'
 import { useUpdates } from '../updates/useUpdates'
 import ProgressRing from './ProgressRing.vue'
 
@@ -80,6 +81,8 @@ const openSettings = useSettingsOpener()
         <div class="flex shrink-0 items-center gap-2 empty:hidden"><slot name="actions" /></div>
 
         <Separator orientation="vertical" class="mx-0.5 hidden h-5 @min-[480px]:block data-[orientation=vertical]:self-center" />
+
+        <StartControls />
 
         <Button
           variant="ghost"

@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { Check, RefreshCw } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import BrandMark from '../components/BrandMark.vue'
-import BrandPulse from '../components/BrandPulse.vue'
 import { useGithubRefreshSignal } from '../features/review/useGithubRefreshSignal'
 import { useAppearance } from '../features/appearance/useAppearance'
 import { useGithubDark } from '../features/appearance/useGithubDark'
+import LauncherButton from '../features/launcher/LauncherButton.vue'
+import { useOpenRequests } from '../features/launcher/useOpenRequests'
+import OpeningMoment from '../features/start/OpeningMoment.vue'
+import { countOpen } from '../features/start/startState'
+import { useStart } from '../features/start/useStart'
+import { useStepTicks } from '../features/start/useStepTicks'
 import { useUpdates } from '../features/updates/useUpdates'
+import { canAnimate } from '../lib/motion'
 import { portalTargetKey } from '../lib/portal'
 import { getSettings, onSettingsChange } from '../lib/settings'
 import type { PullItem } from '@pr-sift/core'
@@ -40,11 +42,28 @@ const externalUpdate = computed(() => githubRefresh.value && !acknowledged.value
 watch(githubRefresh, (present) => {
   if (!present) acknowledged.value = false
 })
-const { ready: updateReady, updated } = useUpdates()
-const updateNote = computed(() => {
-  if (updateReady.value) return `PR Sift ${updateReady.value} is ready`
-  return updated.value ? `PR Sift was updated to ${updated.value.version}` : ''
+const { ready: updateReady } = useUpdates()
+
+const { loaded, learning, untouched } = useStart()
+useStepTicks(learning)
+const opening = shallowRef(false)
+const startButton = () => rootEl.value?.querySelector('[data-start-button]')
+const place = computed(() => {
+  if (pr.value) return 'pr'
+  if (list.value) return 'list'
+  // Someone who just installed PR Sift can be on any page, and has nothing else that says where it works.
+  return untouched.value ? 'elsewhere' : null
 })
+
+function openByHand() {
+  if (dead.value || (!pr.value && !list.value)) return false
+  if (open.value) return true
+  opening.value = Boolean(pr.value && untouched.value && rootEl.value && canAnimate(rootEl.value))
+  open.value = true
+  void countOpen()
+  return true
+}
+const { takeHash } = useOpenRequests(openByHand)
 
 // The address of each pull request opened from the list, so it can be copied, shared and reloaded, and Back returns to the
 // list. GitHub's own page stays on the list behind it.
@@ -90,6 +109,7 @@ function sync() {
   // Back from a pull request opened from the list.
   if (reviewing.value) reviewing.value = null
   if (!next && !nextList) open.value = false
+  if (loaded.value) takeHash()
   maybeAutoOpen()
 }
 
@@ -113,10 +133,9 @@ async function openListWithToken(key: string) {
 
 function close() {
   open.value = false
+  opening.value = false
   reviewing.value = null
 }
-
-const reload = () => location.reload()
 
 function onKey(e: KeyboardEvent) {
   if (e.key !== 'Escape' || rootEl.value?.querySelector('[role="dialog"], [role="menu"]')) return
@@ -155,58 +174,35 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="ps-root" :class="{ dark }" v-bind="rootAttrs" :style="zoomStyle">
-    <div v-if="(pr || list) && (dead || !open)" class="ps-root" :class="{ dark: githubDark }">
-      <Button
-        variant="outline"
-        :class="[
-          'fixed right-5 bottom-5 z-30 h-9 gap-2 rounded-lg border-border bg-popover pr-3.5 pl-1.5 text-popover-foreground shadow-sm hover:border-muted-foreground/40 hover:bg-secondary active:bg-accent dark:border-border dark:bg-popover dark:hover:bg-secondary [&_svg]:size-3.5',
-          dead ? 'border-destructive/40 text-destructive hover:text-destructive dark:border-destructive/40' : '',
-        ]"
-        :title="dead ? undefined : updateNote || undefined"
-        @click="dead ? reload() : (open = true)"
-        @pointerenter="prefetch"
-        @focus="prefetch"
-      >
-        <BrandPulse class="size-6">
-          <RefreshCw v-if="dead" />
-          <BrandMark v-else class="size-3.5" />
-        </BrandPulse>
-        {{ dead ? 'Reload PR Sift' : 'PR Sift' }}
-        <Badge
-          v-if="externalUpdate && !dead"
-          variant="outline"
-          class="gap-1 border-transparent bg-attention/15 text-attention [&_svg]:size-3"
-        >
-          <RefreshCw /> Changed
-        </Badge>
-        <Badge
-          v-else-if="updated && !updateReady && !dead"
-          data-update-badge
-          variant="outline"
-          class="gap-1 border-transparent bg-success-fg/15 text-success-fg [&_svg]:size-3"
-        >
-          <Check /> {{ updated.version }}
-          <span class="sr-only">{{ updateNote }}</span>
-        </Badge>
-        <span
-          v-if="updateReady && !dead"
-          data-update-dot
-          class="absolute -top-1 -right-1 size-2.5 rounded-full bg-attention ring-2 ring-background"
-        >
-          <span class="sr-only">{{ updateNote }}</span>
-        </span>
-      </Button>
-    </div>
+    <LauncherButton
+      v-if="place && (dead || !open)"
+      :place="place"
+      :dark="githubDark"
+      :dead="dead"
+      :update-ready="updateReady"
+      :external-update="externalUpdate"
+      @open="openByHand"
+      @hover="prefetch"
+    />
     <QuickMerge v-if="pr && !open && !dead" :key="`quick-${prKey(pr)}`" :pr="pr" :dark="githubDark" />
     <ReviewPanel
       v-if="pr && open && !dead"
       :key="prKey(pr)"
       :pr="pr"
+      class="motion-safe:animate-review-in"
       :external-update="externalUpdate"
       @refreshed="acknowledged = githubRefresh"
       @close="close"
     />
-    <PullListPanel v-if="list && open && !dead" :key="pullListKey(list)" v-model:reviewing="reviewing" :list="list" @close="close" />
+    <PullListPanel
+      v-if="list && open && !dead"
+      :key="pullListKey(list)"
+      v-model:reviewing="reviewing"
+      class="motion-safe:animate-review-in"
+      :list="list"
+      @close="close"
+    />
+    <OpeningMoment v-if="opening && open" :target="startButton" @done="opening = false" />
     <div ref="portal" />
   </div>
 </template>

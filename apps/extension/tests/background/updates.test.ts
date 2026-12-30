@@ -60,21 +60,33 @@ describe('background update handling', () => {
     expect(fake.chrome.runtime.reload).toHaveBeenCalledOnce()
   })
 
-  it('remembers a downloaded update until it is installed', async () => {
+  it('remembers a downloaded update until it is installed, and the version a person came from', async () => {
     worker.updateAvailable({ version: '1.2.0' })
     expect(fake.store.updateReady).toBe('1.2.0')
 
     worker.installed({ reason: 'update', previousVersion: '1.0.1' })
     await flushPromises()
     expect('updateReady' in fake.store).toBe(false)
-    expect(fake.store.updated).toEqual({ version: '1.1.0', previous: '1.0.1' })
+    expect(fake.store.newsFrom).toBe('1.0.1')
+    expect('start' in fake.store).toBe(false)
+
+    worker.installed({ reason: 'update', previousVersion: '1.1.0' })
+    await flushPromises()
+    expect(fake.store.newsFrom).toBe('1.0.1')
   })
 
-  it('does not announce an update when the version did not change or on a fresh install', async () => {
-    worker.installed({ reason: 'update', previousVersion: '1.1.0' })
+  it('starts the first steps on a new install, with nothing marked as new', async () => {
     worker.installed({ reason: 'install' })
     await flushPromises()
-    expect('updated' in fake.store).toBe(false)
+    expect(fake.store).toMatchObject({ newsFrom: '1.1.0', start: { fresh: true, opens: 0, done: [] } })
+  })
+
+  it('shows PR Sift right away in the GitHub tabs that were open before the install', async () => {
+    fake.chrome.tabs.query.mockResolvedValueOnce([{ id: 7 }, {}])
+    worker.installed({ reason: 'install' })
+    await flushPromises()
+    expect(fake.chrome.tabs.query).toHaveBeenCalledWith({ url: 'https://github.com/*' })
+    expect(fake.chrome.scripting.executeScript.mock.calls).toEqual([[{ target: { tabId: 7 }, files: ['dist/content.js'] }]])
   })
 })
 

@@ -61,18 +61,16 @@ import ReviewActions from './ReviewActions.vue'
 import SmartFiltersMenu from '../filters/SmartFiltersMenu.vue'
 import Toolbar from './Toolbar.vue'
 import SettingsSheet from '../settings/SettingsSheet.vue'
+import { useReviewSteps } from '../start/useReviewSteps'
 import { settingsOpenerKey } from '../settings/useSettingsOpener'
 import { openOptions } from '../../lib/extension'
 import type { SettingsSectionId } from '../settings/sections'
-import UpdateNotice from '../updates/UpdateNotice.vue'
-import AutoOpenTip from './AutoOpenTip.vue'
 import NoticeBar from '../../components/NoticeBar.vue'
 import PushNotice, { type AfterRefresh, type IncomingPush } from './PushNotice.vue'
 import { freshnessKey, type Freshness } from './freshness'
 import { UPDATED_CHIP } from '../filters/useFileFilter'
 import { REVIEWS_URL } from '../../lib/updates'
 import AssistantNotice from '../assistant/AssistantNotice.vue'
-import McpTip from '../assistant/McpTip.vue'
 import { useAssistant } from '../assistant/useAssistant'
 import { coverPage } from '../../lib/coverPage'
 
@@ -335,6 +333,12 @@ function onMerged(sha: string) {
   if (info.value) info.value = { ...info.value, state: 'merged' }
   announce(`Merged${info.value?.base ? ` into ${info.value.base}` : ''} as ${sha.slice(0, 7)}.`)
 }
+
+useReviewSteps({
+  open: () => status.value === 'ready',
+  filter: () => filter.filtersActive.value,
+  note: () => notesStore.notes.value.length > 0,
+})
 
 const settingsOpen = shallowRef(false)
 const settingsSection = shallowRef<SettingsSectionId | undefined>()
@@ -808,10 +812,6 @@ watch(
       <template #icon><Hourglass class="text-attention" /></template>
       GitHub is taking longer than usual to answer.
     </NoticeBar>
-
-    <UpdateNotice />
-    <AutoOpenTip v-if="status === 'ready'" :enabled="settings.autoOpen" />
-    <McpTip v-if="status === 'ready'" :connected="settings.assistantAccess" :auto-open="settings.autoOpen" />
 
     <ReviewSkeleton v-if="status === 'loading'" :compact="compact" :sidebar-width="sidebarWidth" />
 
