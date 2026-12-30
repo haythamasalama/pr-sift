@@ -28,14 +28,19 @@ goes under `## Unreleased` until the next release moves it under its version and
 ### Changed
 
 - Settings: The gear moved to the top of PR Sift, beside the tabs, and works from the pull requests and the code as well.
-- Appearance: A calmer look, and themes that differ at a glance. The page is plain white in all of them, and each has its own
-  tone behind the tabs: soft grey in PR Sift, cool blue in GitHub, white in Minimal, lavender in Soft and a firm grey in Mono.
-  Dark has five grounds of its own, down to black in Mono. Buttons and lines are quieter, and corners are rounder. Text is darker, or lighter in dark mode, so names,
-  numbers and labels are easy to read in every theme.
+- Appearance: A calmer look, and themes that differ at a glance. The page is plain white in all of them. PR Sift and Minimal
+  are white behind the tabs too, GitHub is a cool blue, Soft a lavender and Mono a firm grey. Dark has five grounds of its own,
+  down to black in Mono. Buttons and lines are quieter, and corners are rounder. Text is darker, or lighter in dark mode, so
+  names, numbers and labels are easy to read in every theme.
+- Appearance: Rest the pointer on an icon and its name shows right away, in PR Sift's own look, and at once on the next one.
+- Settings: Settings open in a smaller window over the page, in the order you need them: General, Appearance, Filters, MCP and
+  About. Saved filters come first in Filters, one line each until you press one to edit it. About is down to the version, your
+  data and three links.
 - Filters: The filters over a review stand in two tidy rows. File types and changes come first, with the less common ones
   behind "+N more". Your saved filters are one switch below them, each with its number of files.
-- Views: The pull request list has more air. The groups have quiet titles, thin lines stand between the pull requests, and
-  Filter, Group and View are at the right. Row height moved into View.
+- Views: The pull request list is easier to scan. Each repository is a band of its own, with clear lines between the pull
+  requests, badges for every number and a clear mark on the ones you ticked. Press a repository to open its code beside the
+  list, or the arrow to fold it. Filter, Group and View are at the right. Row height moved into View.
 - Tree: The sidebar hides and comes back with one button, which stays in the same place on every page.
 
 ## 1.10.1 - 2026-12-30
