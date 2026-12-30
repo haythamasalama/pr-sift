@@ -20,6 +20,7 @@ goes under `## Unreleased` until the next release moves it under its version and
 ### Changed
 
 - Appearance: In the PR Sift theme, a focused search box or field has a soft grey outline instead of a black one.
+- Appearance: The preview in settings no longer shows an Approve button that looked like something to press.
 
 ## 1.9.0 - 2026-12-29
 
