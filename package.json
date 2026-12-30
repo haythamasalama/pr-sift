@@ -34,12 +34,12 @@
   },
   "pnpm": {
     "overrides": {
-      "eslint>minimatch": "^11.0.6",
+      "eslint>minimatch": "^11.0.25",
       "js-beautify>glob": "^14.0.4",
-      "@eslint/config-array>minimatch": "^11.0.6",
+      "@eslint/config-array>minimatch": "^11.0.25",
       "vite>stylus": "-",
-      "@typescript-eslint/typescript-estree>minimatch": "^11.0.6",
-      "editorconfig>minimatch": "^11.0.6"
+      "@typescript-eslint/typescript-estree>minimatch": "^11.0.25",
+      "editorconfig>minimatch": "^11.0.25"
     },
     "onlyBuiltDependencies": [
       "ffmpeg-static"
