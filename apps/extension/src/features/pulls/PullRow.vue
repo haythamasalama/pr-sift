@@ -14,6 +14,7 @@ import LabelChip from './LabelChip.vue'
 import LabelPicker from './LabelPicker.vue'
 import OwnerIcon from './OwnerIcon.vue'
 import PullActions from './PullActions.vue'
+import RepoLink from './RepoLink.vue'
 import StatusPill from './StatusPill.vue'
 import { TONE_TEXT } from './tones'
 
@@ -45,8 +46,8 @@ onBeforeUnmount(leave)
 
 <template>
   <li
-    class="relative flex items-center gap-4 rounded-xl px-3.5 before:absolute before:inset-x-3.5 before:top-0 before:h-px before:bg-border before:content-[''] first:before:hidden"
-    :class="selected.has(pull.url) ? 'bg-chosen' : 'hover:bg-accent'"
+    class="relative flex items-center gap-4 rounded-xl px-3.5 before:absolute before:inset-x-3.5 before:top-0 before:h-px before:bg-input before:content-['']"
+    :class="selected.has(pull.url) ? 'bg-primary/10 dark:bg-primary/20' : 'hover:bg-muted'"
     :data-ticked="selected.has(pull.url) || undefined"
   >
     <span class="relative z-1 flex" :title="locked ? 'There is nothing for you to do on this one' : undefined">
@@ -110,7 +111,13 @@ onBeforeUnmount(leave)
           <span class="flex shrink-0 items-center gap-1.5 tabular-nums">
             <OwnerIcon v-if="where === 'full'" :owner="pull.owner" />
             <span
-              ><template v-if="where === 'full'">{{ pull.owner }}/</template><template v-if="where !== 'number'">{{ pull.repo }}</template
+              ><RepoLink
+                v-if="where !== 'number'"
+                :owner="pull.owner"
+                :repo="pull.repo"
+                class="relative z-1 hover:text-foreground"
+                :class="CLICKABLE"
+                ><template v-if="where === 'full'">{{ pull.owner }}/</template>{{ pull.repo }}</RepoLink
               >#{{ pull.number }}</span
             >
           </span>

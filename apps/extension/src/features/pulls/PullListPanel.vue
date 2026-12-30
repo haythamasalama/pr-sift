@@ -22,6 +22,7 @@ import { ROW } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
+import CountBadge from '../../components/CountBadge.vue'
 import NoticeBar from '../../components/NoticeBar.vue'
 import SearchField from '../../components/SearchField.vue'
 import { openOptions } from '../../lib/extension'
@@ -285,9 +286,7 @@ watch(at, () => (now.value = Date.now()))
             :aria-pressed="show === o.value"
             @click="show = o.value"
           >
-            <span class="flex-1">{{ o.label }}</span><span class="text-xs font-normal text-muted-foreground tabular-nums">{{
-              o.count
-            }}</span>
+            <span class="flex-1">{{ o.label }}</span><CountBadge :count="o.count" :on="show === o.value" />
           </button>
         </div>
         <div v-else class="flex flex-col gap-5 px-2.5 pt-2">

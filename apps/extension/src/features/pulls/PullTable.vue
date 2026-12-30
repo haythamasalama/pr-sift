@@ -3,12 +3,15 @@ import { computed } from 'vue'
 import { ChevronRight, Minus, Check } from '@lucide/vue'
 import { canActOnPull, type PullGroup, type PullItem, type PullScope } from '@pr-sift/core'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import CountBadge from '../../components/CountBadge.vue'
 import { usePullList } from './context'
 import { TICK } from './controls'
 import { TONE_DOT } from './tones'
 import OwnerIcon from './OwnerIcon.vue'
 import PullRow from './PullRow.vue'
+import RepoLink from './RepoLink.vue'
 
 export interface TableGroup extends PullGroup {
   foldKey: string
@@ -53,9 +56,9 @@ const drawn = computed(() => {
 </script>
 
 <template>
-  <div class="@container flex flex-col gap-4">
+  <div class="@container flex flex-col gap-6">
     <section v-for="section in drawn" :key="section.title" :aria-label="section.title">
-      <div class="flex h-[30px] items-center gap-4 px-3.5 text-xs text-muted-foreground">
+      <div class="flex h-9 items-center gap-4 px-3.5">
         <Checkbox
           :class="TICK"
           :model-value="section.ticked"
@@ -64,17 +67,30 @@ const drawn = computed(() => {
           @update:model-value="(v) => select(section.items, v === true)"
           ><Minus v-if="section.ticked === 'indeterminate'" /><Check v-else
         /></Checkbox>
-        <h3 class="flex-1 font-medium">{{ section.title }} · {{ section.count }}</h3>
+        <h3 class="flex flex-1 items-center gap-2 text-[13px] font-medium">{{ section.title }} <CountBadge :count="section.count" /></h3>
       </div>
       <template v-for="group in section.groups" :key="group.foldKey">
-        <button
+        <!-- A band for each group, so where one ends and the next starts is seen from afar. A repository's opens it, and
+             the arrow folds it. Any other group only folds, wherever it is pressed. -->
+        <div
           v-if="how !== 'none'"
-          type="button"
-          class="flex h-9 w-full items-center gap-2.5 rounded-lg px-3.5 text-left hover:bg-accent"
-          :aria-expanded="group.open"
-          @click="emit('fold', group.foldKey, group.open)"
+          class="relative mt-1.5 flex h-10 items-center gap-2.5 rounded-lg bg-muted pr-3.5 pl-2 hover:bg-well [ul+&]:mt-4"
         >
-          <ChevronRight class="size-3.5 shrink-0 text-muted-foreground transition-transform" :class="group.open ? 'rotate-90' : ''" />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            class="text-muted-foreground aria-expanded:bg-transparent"
+            :class="
+              how === 'repo'
+                ? 'z-1 hover:bg-foreground/10 aria-expanded:hover:bg-foreground/10'
+                : 'static after:absolute after:inset-0 after:rounded-lg hover:bg-transparent'
+            "
+            :aria-expanded="group.open"
+            @click="emit('fold', group.foldKey, group.open)"
+            ><ChevronRight class="size-3.5 transition-transform" :class="group.open ? 'rotate-90' : ''" /><span class="sr-only">{{
+              group.name
+            }}</span></Button
+          >
           <span v-if="how === 'status'" class="size-2 shrink-0 rounded-full" :class="TONE_DOT[group.tone ?? 'neutral']" />
           <Avatar v-else-if="how === 'author'" class="size-[18px]"
             ><AvatarImage v-if="group.items[0]?.author?.avatarUrl" :src="group.items[0].author.avatarUrl" alt="" /><AvatarFallback
@@ -83,10 +99,17 @@ const drawn = computed(() => {
             ></Avatar
           >
           <OwnerIcon v-else :owner="group.items[0]!.owner" class="size-[18px]" />
-          <span class="min-w-0 truncate text-[13px] font-medium">{{ group.name }}</span>
-          <span class="text-xs text-muted-foreground tabular-nums">{{ group.items.length }}</span>
-        </button>
-        <ul v-if="group.rows.length">
+          <RepoLink
+            v-if="how === 'repo'"
+            :owner="group.items[0]!.owner"
+            :repo="group.items[0]!.repo"
+            class="min-w-0 truncate text-[13px] font-semibold after:absolute after:inset-0 after:rounded-lg hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+            >{{ group.name }}</RepoLink
+          >
+          <span v-else class="min-w-0 truncate text-[13px] font-semibold">{{ group.name }}</span>
+          <CountBadge :count="group.items.length" />
+        </div>
+        <ul v-if="group.rows.length" :class="how === 'none' ? '' : 'pt-1 [&>li:first-child]:before:hidden'">
           <PullRow v-for="pull in group.rows" :key="pull.url" :pull="pull" :where="where" />
         </ul>
       </template>

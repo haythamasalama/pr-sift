@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PullItem } from '@pr-sift/core'
 import { pullItem } from '@pr-sift/core/testing'
 import PullListPanel from '../../../src/features/pulls/PullListPanel.vue'
+import { shellKey, type ShellContext } from '../../../src/features/nav/shell'
 import { portalTargetKey } from '../../../src/lib/portal'
 import type { PullListRef } from '../../../src/lib/types'
 import { installChrome } from '../../helpers/chrome'
@@ -19,10 +20,11 @@ async function openList(pulls: PullItem[], { list, view, token = 't' }: { list?:
   if (view) store.pullView = view
   const target = document.createElement('div')
   document.body.appendChild(target)
+  const openCode = vi.fn()
   const wrapper = mount(PullListPanel, {
     props: { list: list ?? { scope: 'repo', owner: 'acme', repo: 'shop' } },
     global: {
-      provide: { [portalTargetKey as symbol]: shallowRef(target) },
+      provide: { [portalTargetKey as symbol]: shallowRef(target), [shellKey as symbol]: { openCode } as Partial<ShellContext> },
     },
     attachTo: document.body,
   })
@@ -33,7 +35,7 @@ async function openList(pulls: PullItem[], { list, view, token = 't' }: { list?:
     row(number)
       .findAll('button')
       .find((b) => b.text().trim() === name)
-  return { wrapper, github, store, row, rows, button }
+  return { wrapper, github, store, row, rows, button, openCode }
 }
 
 const LIST = [
@@ -150,6 +152,21 @@ describe('PullListPanel', () => {
     await group.trigger('click')
     expect(rows()).toEqual([1, 3])
     expect((store.pullView as { folded: string[] }).folded).toEqual(['repo:author:Other open:octo-dev'])
+  })
+
+  it('opens a repository from its band, and folds it with the arrow alone', async () => {
+    const { wrapper, rows, openCode } = await openList(LIST, { list: { scope: 'all' }, view: { grouping: { all: 'repo' } } })
+    const name = wrapper.get('a[href="/acme/shop"]')
+    await name.trigger('click', { metaKey: true })
+    expect(openCode).not.toHaveBeenCalled()
+    await name.trigger('click')
+    expect(openCode.mock.calls).toEqual([[{ page: { owner: 'acme', repo: 'shop', kind: 'root', rest: '' } }]])
+    expect(rows()).toEqual([1, 2])
+    await wrapper
+      .findAll('[aria-expanded="true"]')
+      .find((b) => b.text().includes('acme/shop'))!
+      .trigger('click')
+    expect(rows()).toEqual([2])
   })
 
   it('asks for the clicked pull request, and says the order the rows are in', async () => {
