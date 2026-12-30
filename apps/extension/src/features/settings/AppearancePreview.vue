@@ -8,7 +8,7 @@ const LINES: { sign: string; tone: string; tokens: Token[] }[] = [
     sign: ' ',
     tone: '',
     tokens: [
-      ['export function ', 'text-(--hl-keyword)'],
+      ['function ', 'text-(--hl-keyword)'],
       ['approve', 'text-(--hl-entity)'],
       ['(pr: '],
       ['PullRequest', 'text-(--hl-entity)'],
@@ -40,7 +40,7 @@ const LINES: { sign: string; tone: string; tokens: Token[] }[] = [
       ['return ', 'text-(--hl-keyword)'],
       ['pr.checks.'],
       ['every', 'text-(--hl-entity)'],
-      ['((c) => c.'],
+      ['(c => c.'],
       ['ok', 'text-(--hl-variable)'],
       [')'],
     ],
