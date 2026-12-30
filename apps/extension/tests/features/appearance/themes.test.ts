@@ -90,10 +90,8 @@ describe('themes', () => {
   )
 
   it.each([false, true])('gives every theme its own tone behind the tabs (dark: %s)', (dark) => {
-    // In light, PR Sift and Minimal both stand on the page's own white.
-    const styles = THEME_STYLES.map((t) => t.value).filter((style) => dark || style !== 'minimal')
+    const styles = THEME_STYLES.map((t) => t.value)
     expect(new Set(styles.map((style) => looks(style, dark)('toolbar'))).size).toBe(styles.length)
-    if (!dark) expect(looks('minimal', false)('toolbar')).toBe(looks('prsift', false)('toolbar'))
   })
 
   it.each(THEME_STYLES.map((t) => t.value))('%s has a plain white page in light', (style) => {

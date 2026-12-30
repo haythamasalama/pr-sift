@@ -61,7 +61,8 @@ onBeforeUnmount(leave)
     </span>
     <div class="flex min-w-0 flex-1 items-center gap-4" :class="compact ? 'py-1.5' : 'py-[11px]'">
       <div class="flex min-w-0 flex-1 flex-col" :class="compact ? 'gap-0.5' : 'gap-1'">
-        <div class="flex min-w-0 items-center gap-2 overflow-hidden">
+        <!-- The padding leaves room for the ring of what has the keyboard's focus, which the line would cut. -->
+        <div class="-m-0.5 flex min-w-0 items-center gap-2 overflow-hidden p-0.5">
           <!-- The link covers the row, so a click anywhere but on a filter or an action opens the pull request. -->
           <a
             :href="pull.url"
@@ -105,7 +106,7 @@ onBeforeUnmount(leave)
           >
         </div>
         <div
-          class="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-muted-foreground"
+          class="-m-0.5 flex min-w-0 items-center gap-2 overflow-hidden p-0.5 whitespace-nowrap text-muted-foreground"
           :class="compact ? 'text-[11px]' : 'text-xs'"
         >
           <span class="flex shrink-0 items-center gap-1.5 tabular-nums">

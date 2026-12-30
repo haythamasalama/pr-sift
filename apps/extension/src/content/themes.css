@@ -186,8 +186,8 @@
   --chosen: #ffffff;
   --field: #ffffff;
 }
-/* PR Sift's bar and Minimal's are white already, so there it is grey that stands out. */
-.ps-root:not(.dark):is([data-style='prsift'], [data-style='minimal']) .ps-bar {
+/* Minimal's bar is white already, so there it is grey that stands out. */
+.ps-root:not(.dark)[data-style='minimal'] .ps-bar {
   --chosen: #eeeeee;
   --field: #f2f2f2;
 }
@@ -232,14 +232,13 @@
   --attention-emphasis-foreground: #ffffff;
 }
 
-/* PR Sift: our own brand. Ink on white paper, bar and all, with IBM Plex. */
+/* PR Sift: our own brand. Ink on white paper, with a light, plain grey behind the tabs, and IBM Plex. */
 .ps-root[data-style='prsift'] {
   --app-font: 'PR Sift Plex Sans', 'IBM Plex Sans', ui-sans-serif, -apple-system, 'Segoe UI', sans-serif;
   --app-mono: 'PR Sift Plex Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --radius: 10px;
-  --toolbar: #ffffff;
-  --slab: #eeeeee;
-  --tab-ear: 0px;
+  --toolbar: #f4f4f4;
+  --border: #e5e5e5;
   /* Dots that mark something new or active. Green from the brand's diff headline, since PR Sift has no blue. */
   --dot: #1a7f37;
   --foreground: #111111;
@@ -264,8 +263,7 @@
 
 .ps-root.dark[data-style='prsift'] {
   --dot: #4ade80;
-  --toolbar: #121315;
-  --slab: rgb(255 255 255 / 0.11);
+  --toolbar: #101113;
   --background: #1a1b1d;
   --popover: #222326;
   --muted: #252628;

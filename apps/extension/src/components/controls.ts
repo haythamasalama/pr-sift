@@ -12,7 +12,7 @@ export const TOOL =
 export const TOOL_ICON = 'size-7 rounded-md text-muted-foreground hover:text-foreground [&_svg:not([class*=size-])]:size-3.5'
 /** The box over a list of files, pull requests or code. */
 export const SEARCH =
-  'h-9 rounded-lg border-transparent bg-field pl-[35px] text-[13px] shadow-none focus-visible:border-transparent focus-visible:ring-1 focus-visible:ring-foreground/20 md:text-[13px] dark:bg-field'
+  'h-9 rounded-lg border-transparent bg-field pl-[35px] text-[13px] shadow-none focus-visible:border-foreground/30 focus-visible:ring-0 md:text-[13px] dark:bg-field'
 /** One line in the column beside a page. */
 export const ROW = 'flex h-[30px] w-full items-center rounded-md text-left hover:bg-accent'
 /** The line at the top of a page. It leaves room for the buttons that lie over its corners while a column is away. */
