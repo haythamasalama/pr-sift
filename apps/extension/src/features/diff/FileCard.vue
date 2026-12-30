@@ -2,7 +2,7 @@
 import DiffSplitIcon from '@/components/DiffSplitIcon.vue'
 import DiffUnifiedIcon from '@/components/DiffUnifiedIcon.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
-import { Check, ChevronDown, Copy, ExternalLink, FileDiff, FileText, FolderTree, ListPlus, MessageSquare } from '@lucide/vue'
+import { Check, ChevronDown, Code, Copy, ExternalLink, FileDiff, FileText, FolderTree, ListPlus, MessageSquare } from '@lucide/vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -201,7 +201,7 @@ defineExpose({ reveal, flash, el })
         aria-label="Open in Code"
       >
         <a :href="codeHref" @click="plainClick($event, () => fileContext!.inCode!.open(file.filename))"
-          ><FolderTree /><span class="max-[1100px]:hidden">Open in Code</span></a
+          ><Code /><span class="max-[1100px]:hidden">Open in Code</span></a
         >
       </Button>
       <DropdownMenu>

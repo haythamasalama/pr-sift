@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
-import { ChevronDown, ChevronUp, FolderTree, GitPullRequest, X } from '@lucide/vue'
+import { ChevronDown, ChevronUp, Code, GitPullRequest, X } from '@lucide/vue'
 import type { PullItem } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
 import { coverPage } from '../../lib/coverPage'
@@ -50,8 +50,8 @@ const { tabPlace } = useAppearance()
 const narrow = useMediaQuery('(max-width: 900px)')
 const side = computed(() => tabPlace.value === 'side' && !narrow.value)
 
-// The rail and the frame's edge, when the tabs are on the side.
-const RAIL = 242
+// How much the tabs take when they are on the side.
+const RAIL = 68
 const files = shallowRef<PrFile[]>()
 provide(shellKey, { inset: computed(() => (side.value ? RAIL : 0)), files, openCode: nav.openCode })
 
@@ -64,6 +64,7 @@ const fixed = computed<FixedTab[]>(() => {
   const pulls: FixedTab = {
     key: 'pulls',
     label: 'Pull requests',
+    short: 'PRs',
     icon: GitPullRequest,
     href: addressOf({ kind: 'pulls' }, base.repo),
     count: total.value,
@@ -71,7 +72,7 @@ const fixed = computed<FixedTab[]>(() => {
   const repo = codeRepo.value
   if (!repo) return [pulls]
   const label = sameRepo(repo, base.repo) ? 'Code' : `Code · ${repo.repo}`
-  return [{ key: 'code', label, icon: FolderTree, href: `/${repo.owner}/${repo.repo}` }, pulls]
+  return [{ key: 'code', label, short: 'Code', icon: Code, href: `/${repo.owner}/${repo.repo}` }, pulls]
 })
 const openTabs = computed<OpenTab[]>(() =>
   nav.shown.value.map((tab) => {
@@ -163,7 +164,7 @@ onBeforeUnmount(() => uncover())
   <div
     ref="root"
     tabindex="-1"
-    class="fixed inset-0 z-40 flex bg-frame text-foreground outline-none"
+    class="fixed inset-0 z-40 flex bg-toolbar text-foreground outline-none"
     :class="side ? '' : 'flex-col'"
     :style="{ '--shell-end': side ? '36px' : '0px' }"
   >
@@ -179,7 +180,7 @@ onBeforeUnmount(() => uncover())
       @near="near"
     >
       <template #tools>
-        <ShellTools :href="nav.address.value" :narrow="narrow" @github="nav.toGithub" />
+        <ShellTools :href="nav.address.value" :narrow="narrow" :side="side" @github="nav.toGithub" />
         <Button
           v-if="!side"
           variant="ghost"
@@ -193,8 +194,8 @@ onBeforeUnmount(() => uncover())
       </template>
     </component>
 
-    <div class="flex min-h-0 min-w-0 flex-1" :class="[side ? 'py-1.5 pr-1.5' : narrow ? '' : 'px-1.5 pb-1.5']">
-      <div ref="panel" class="relative min-w-0 flex-1 overflow-clip bg-background" :class="narrow ? '' : 'rounded-(--panel-radius)'">
+    <div class="flex min-h-0 min-w-0 flex-1">
+      <div ref="panel" class="relative min-w-0 flex-1 overflow-clip bg-background">
         <CodePanel
           v-if="visited.code && nav.spot.value"
           v-show="kind === 'code'"

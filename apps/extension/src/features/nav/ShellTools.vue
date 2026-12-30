@@ -1,51 +1,47 @@
 <script setup lang="ts">
-import { PanelLeft, PanelTop, Settings } from '@lucide/vue'
+import { Settings } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import GithubMark from '../../components/GithubMark.vue'
-import { useAppearance } from '../appearance/useAppearance'
 import { useSettingsOpener } from '../settings/useSettingsOpener'
 import { useUpdates } from '../updates/useUpdates'
-import CodeColorsMenu from './CodeColorsMenu.vue'
+import AppearanceMenu from './AppearanceMenu.vue'
+import TabsPlaceMenu from './TabsPlaceMenu.vue'
 import { plainClick } from './clicks'
 
-defineProps<{
+const {
+  href,
+  narrow,
+  side = false,
+} = defineProps<{
   /** GitHub's page of what is on screen. */
   href: string
   /** No room for the word beside the icon, or for the tabs on the side. */
   narrow: boolean
+  /** Under the tabs on the side, one below the other. */
+  side?: boolean
 }>()
 const emit = defineEmits<{ github: [] }>()
 
-const { tabPlace, setTabPlace } = useAppearance()
 const { ready: updateReady } = useUpdates()
 const openSettings = useSettingsOpener()
 </script>
 
 <template>
-  <div class="flex shrink-0 items-center gap-0.5">
+  <div class="flex shrink-0 items-center gap-0.5" :class="side ? 'flex-col' : ''">
     <Button
       as-child
       variant="ghost"
-      class="h-[30px] gap-[7px] px-2.5 text-[13px] text-foreground no-underline"
+      class="h-[30px] gap-[7px] text-[13px] font-normal text-muted-foreground no-underline hover:text-foreground"
+      :class="narrow || side ? 'w-[30px] px-0' : 'px-2'"
       title="Open this page on GitHub"
-      :aria-label="narrow ? 'Open this page on GitHub' : undefined"
+      :aria-label="narrow || side ? 'Open this page on GitHub' : undefined"
     >
       <a :href="href" @click="plainClick($event, () => emit('github'))"
-        ><GithubMark class="size-[15px]" /><span v-if="!narrow">GitHub</span></a
+        ><GithubMark class="size-4" /><span v-if="!narrow && !side">GitHub</span></a
       >
     </Button>
-    <CodeColorsMenu />
-    <Button
-      v-if="!narrow"
-      variant="ghost"
-      size="icon"
-      class="size-[30px] text-muted-foreground"
-      :aria-label="tabPlace === 'side' ? 'Tabs on top' : 'Tabs on the side'"
-      :title="tabPlace === 'side' ? 'Tabs on top' : 'Tabs on the side'"
-      @click="setTabPlace(tabPlace === 'side' ? 'top' : 'side')"
-    >
-      <PanelTop v-if="tabPlace === 'side'" /><PanelLeft v-else />
-    </Button>
+    <AppearanceMenu :side="side ? 'right' : 'bottom'" />
+    <TabsPlaceMenu v-if="!narrow" />
     <Button
       variant="ghost"
       size="icon"
@@ -55,7 +51,7 @@ const openSettings = useSettingsOpener()
       @click="openSettings(updateReady ? 'about' : undefined)"
     >
       <Settings />
-      <span v-if="updateReady" class="absolute top-0.5 right-0.5 size-2 rounded-full bg-attention ring-2 ring-frame" />
+      <span v-if="updateReady" class="absolute top-0.5 right-0.5 size-2 rounded-full bg-attention ring-2 ring-toolbar" />
     </Button>
   </div>
 </template>

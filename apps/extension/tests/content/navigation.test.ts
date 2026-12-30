@@ -183,13 +183,51 @@ describe('Moving between tabs', () => {
 
   it('puts the tabs on the side, and remembers it', async () => {
     const { wrapper, store } = await openOn('/acme/shop')
-    await wrapper.get('[aria-label="Tabs on the side"]').trigger('click')
-    await flushPromises()
+    const choose = async (place: string) => {
+      await wrapper.get('[aria-label="Top bar or sidebar"]').trigger('click')
+      await vi.waitFor(() => expect(wrapper.find(`input[value="${place}"]`).exists()).toBe(true))
+      await wrapper.get(`input[value="${place}"]`).setValue()
+      await flushPromises()
+    }
+    await choose('side')
     expect((store.settings as { tabPlace: string }).tabPlace).toBe('side')
-    expect(wrapper.find('[aria-label="Tabs on top"]').exists()).toBe(true)
+    // The narrow bar has short words, and the whole name for a screen reader.
+    expect(tabs(wrapper).map((a) => [a.text(), a.attributes('aria-label')])).toEqual([
+      ['Code', 'Code'],
+      ['PRs', 'Pull requests'],
+    ])
     expect(wrapper.findAll('[aria-label="Close"]')).toHaveLength(1)
-    await wrapper.get('[aria-label="Tabs on top"]').trigger('click')
+    await choose('top')
+    expect(tabs(wrapper).map((a) => a.text())).toEqual(['Code', 'Pull requests'])
+  })
+
+  it('changes the theme and the code colors from one menu, which stays open for both', async () => {
+    const { wrapper, store } = await openOn('/acme/shop')
+    await wrapper.get('[aria-label="Theme and code colors"]').trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() => expect(wrapper.find('[role="menu"]').exists()).toBe(true))
+    const choice = (name: string, group: string) =>
+      wrapper
+        .findAll('[role="menu"] [role="group"]')
+        .find((g) => g.text().startsWith(group))!
+        .findAll('[role="menuitemradio"]')
+        .find((i) => i.text() === name)!
+    const root = () => wrapper.get('.ps-root').attributes()
+
+    // Code colours show as soon as they are reached. A theme waits until it is picked.
+    choice('Nord', 'Code colors').element.dispatchEvent(new FocusEvent('focus'))
     await flushPromises()
+    expect(root()['data-code']).toBe('nord-light')
+    choice('Mono', 'Theme').element.dispatchEvent(new FocusEvent('focus'))
+    await flushPromises()
+    expect(root()).toMatchObject({ 'data-code': 'github-light', 'data-style': 'github' })
+
+    await choice('Mono', 'Theme').trigger('click')
+    await flushPromises()
+    await choice('Nord', 'Code colors').trigger('click')
+    await flushPromises()
+    expect(store.settings).toMatchObject({ themeStyle: 'mono', codeTheme: 'nord' })
+    expect(root()).toMatchObject({ 'data-code': 'nord-light', 'data-style': 'mono' })
+    expect(wrapper.find('[role="menu"]').exists()).toBe(true)
   })
 
   it('keeps GitHub out of its own moves, and lets it know when its page has to change', async () => {

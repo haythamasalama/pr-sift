@@ -16,13 +16,9 @@
   --secondary-foreground: #1f2328;
   --muted: #f6f8fa;
   --sidebar: #ffffff;
-  /* The window around the panel: its frame, the tab and bar that touch it, and the track behind a switch. */
-  --frame: #e4e8ed;
+  /* The bars above the content, and the track behind a switch. */
   --toolbar: var(--sidebar);
   --well: var(--muted);
-  --panel-radius: 10px;
-  --tab-radius: 9px;
-  --ear: 11px;
   --muted-foreground: #59636e;
   --accent: #eaeef2;
   --accent-foreground: #1f2328;
@@ -86,7 +82,6 @@
   --secondary-foreground: #f0f6fc;
   --muted: #151b23;
   --sidebar: #010409;
-  --frame: #010409;
   --toolbar: #0d1117;
   --muted-foreground: #9198a1;
   --accent: #262c36;
@@ -151,21 +146,17 @@
   --attention-emphasis-foreground: #ffffff;
 }
 
-/* PR Sift: our own brand. Ink on paper in a quiet grey frame, with IBM Plex. The greys tell one surface from the
+/* PR Sift: our own brand. Ink on paper in quiet greys, with IBM Plex. The greys tell one surface from the
    next, so most lines can go, and the corners are round enough to follow the tabs. */
 .ps-root[data-style='prsift'] {
   --app-font: 'PR Sift Plex Sans', 'IBM Plex Sans', ui-sans-serif, -apple-system, 'Segoe UI', sans-serif;
   --app-mono: 'PR Sift Plex Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --radius: 9px;
   --radius-step: 2px;
-  --panel-radius: 12px;
-  --tab-radius: 10px;
-  --ear: 12px;
   /* Dots that mark something new or active. Green from the brand's diff headline, since PR Sift has no blue. */
   --dot: #1a7f37;
-  --frame: #e7e7e6;
   --toolbar: #f9f9f9;
-  --well: #dcdcdb;
+  --well: #e4e4e3;
   --background: #ffffff;
   --foreground: #1b1b1a;
   --card: #ffffff;
@@ -204,9 +195,8 @@
 
 .ps-root.dark[data-style='prsift'] {
   --dot: #4ade80;
-  --frame: #0d0d0d;
   --toolbar: #171716;
-  --well: #242423;
+  --well: #2e2e2d;
   --background: #1b1b1a;
   --foreground: #ececea;
   --card: #1b1b1a;
@@ -244,10 +234,6 @@
 
 /* Minimal, Soft and Mono: shared status colours first, then each theme's greys, corners and font. */
 .ps-root:is([data-style='minimal'], [data-style='soft'], [data-style='mono']) {
-  --frame: oklch(92% 0 0);
-  --panel-radius: 12px;
-  --tab-radius: 10px;
-  --ear: 12px;
   --emphasis: oklch(0.546 0.245 262.881);
   --emphasis-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.577 0.245 27.325);
@@ -266,7 +252,6 @@
 }
 
 .ps-root.dark:is([data-style='minimal'], [data-style='soft'], [data-style='mono']) {
-  --frame: oklch(9% 0 0);
   --toolbar: var(--sidebar);
   --emphasis: oklch(0.623 0.214 259.815);
   --destructive: oklch(0.704 0.191 22.216);
@@ -335,9 +320,6 @@
 
 /* Soft: Warm greys and round corners. */
 .ps-root[data-style='soft'] {
-  --frame: oklch(92% 0.004 56);
-  --panel-radius: 16px;
-  --tab-radius: 12px;
   --radius: 1rem;
   --app-font: var(--font-sans);
   --background: oklch(1 0 0);
@@ -391,9 +373,6 @@
 
 /* Mono: Square corners and a monospace font. */
 .ps-root[data-style='mono'] {
-  --panel-radius: 0px;
-  --tab-radius: 0px;
-  --ear: 0px;
   --radius: 0rem;
   --app-font: 'JetBrains Mono', var(--font-mono);
   --background: oklch(1 0 0);

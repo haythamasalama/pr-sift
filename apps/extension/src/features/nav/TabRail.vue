@@ -1,85 +1,104 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
 import { X } from '@lucide/vue'
-import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import ProgressRing from '../review/ProgressRing.vue'
-import RepoName from './RepoName.vue'
+import RepoIcon from './RepoIcon.vue'
 import { plainClick } from './clicks'
 import type { TabsEmits, TabsProps } from './tabItems'
 import { useTabInView } from './useTabInView'
 
-const { open, current } = defineProps<TabsProps>()
+// Narrow on purpose: the browser may have a sidebar of its own, and the file tree is one more.
+const { repo, open, current } = defineProps<TabsProps>()
 const emit = defineEmits<TabsEmits>()
 useTabInView(useTemplateRef<HTMLElement>('row'), () => [current, open.length])
+
+const ITEM =
+  'flex w-14 flex-col items-center gap-1 rounded-lg pt-2 pb-1.5 text-[11px] leading-[14px] text-inherit no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset'
+const tone = (key: string) =>
+  key === current ? 'bg-accent font-medium text-foreground' : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
 </script>
 
 <template>
-  <header class="flex w-[236px] shrink-0 flex-col pt-3.5 pb-2.5 pl-2.5">
-    <RepoName :repo="repo" class="mb-4 h-7 shrink-0 pr-2.5 pl-1.5" />
-    <nav class="flex min-h-0 flex-1 flex-col" aria-label="PR Sift">
-      <div class="flex flex-col gap-0.5">
-        <a
-          v-for="tab in fixed"
-          :key="tab.key"
-          :href="tab.href"
-          :aria-current="tab.key === current ? 'page' : undefined"
-          :data-on="tab.key === current || undefined"
-          class="ps-tab ps-tab-side relative flex h-9 items-center gap-2.5 rounded-l-(--tab-radius) pr-3.5 pl-[11px] text-[13px] no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset [&>svg]:size-[15px]"
-          :class="tab.key === current ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground'"
-          @click="plainClick($event, () => emit('pick', tab))"
-          @pointerenter="emit('near', tab)"
-        >
-          <component :is="tab.icon" />
-          <span class="flex-1">{{ tab.label }}</span>
-          <span v-if="tab.count !== undefined" class="rounded-full bg-well px-1.5 text-[11px] leading-4 text-foreground tabular-nums">{{
-            tab.count
-          }}</span>
-        </a>
-      </div>
-      <h2 v-if="open.length" class="mt-[22px] mb-1.5 shrink-0 pl-[11px] text-xs leading-[18px] font-medium text-muted-foreground">
-        Open reviews
-      </h2>
-      <div
-        ref="row"
-        class="-my-3 flex min-h-0 flex-1 flex-col gap-0.5 overflow-x-hidden overflow-y-auto py-3 [&::-webkit-scrollbar]:hidden"
-      >
-        <div
-          v-for="tab in open"
-          :key="tab.key"
-          :data-on="tab.key === current || undefined"
-          class="ps-tab ps-tab-side group/tab relative flex shrink-0 items-center rounded-l-(--tab-radius)"
-          :class="tab.key === current ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'"
-        >
+  <header class="flex w-[68px] shrink-0 flex-col items-center border-r pt-2.5 pb-2">
+    <TooltipProvider :delay-duration="200">
+      <Tooltip>
+        <TooltipTrigger as-child>
+          <h1 class="mb-3 shrink-0">
+            <RepoIcon :owner="repo?.owner" class="size-7 rounded-lg" />
+            <span class="sr-only">{{ repo ? `${repo.owner}/${repo.repo}` : 'All repositories' }}</span>
+          </h1>
+        </TooltipTrigger>
+        <TooltipContent side="right" :side-offset="4">{{ repo ? `${repo.owner}/${repo.repo}` : 'All repositories' }}</TooltipContent>
+      </Tooltip>
+      <nav class="flex min-h-0 w-full flex-1 flex-col items-center" aria-label="PR Sift">
+        <div class="flex shrink-0 flex-col gap-1">
           <a
+            v-for="tab in fixed"
+            :key="tab.key"
             :href="tab.href"
-            :title="`${tab.number} ${tab.title}`"
-            :aria-label="`${tab.number} ${tab.title}`"
+            :title="tab.label"
+            :aria-label="tab.count === undefined ? tab.label : `${tab.label}, ${tab.count}`"
             :aria-current="tab.key === current ? 'page' : undefined"
-            class="flex h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-l-(--tab-radius) pl-[11px] text-[13px] text-inherit no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+            :data-on="tab.key === current || undefined"
+            class="ps-tab ps-tab-side relative [&>svg]:size-[18px]"
+            :class="[ITEM, tone(tab.key)]"
             @click="plainClick($event, () => emit('pick', tab))"
-            @auxclick.middle.prevent="emit('close', tab)"
+            @pointerenter="emit('near', tab)"
           >
-            <ProgressRing small :done="tab.done" :total="tab.total" />
-            <span class="flex min-w-0 flex-1 flex-col leading-[18px]">
-              <span class="truncate" :class="tab.key === current ? 'font-medium' : ''">{{ tab.title || tab.number }}</span>
-              <span class="truncate text-xs text-muted-foreground tabular-nums"
+            <component :is="tab.icon" />
+            <span>{{ tab.short }}</span>
+            <span
+              v-if="tab.count !== undefined"
+              class="absolute top-1 left-[calc(50%+5px)] min-w-4 rounded-full bg-well px-1 text-center text-[10px] leading-4 font-medium text-foreground tabular-nums ring-2 ring-toolbar"
+              >{{ tab.count }}</span
+            >
+          </a>
+        </div>
+        <span v-if="open.length" aria-hidden="true" class="my-2.5 h-px w-7 shrink-0 bg-border" />
+        <div
+          ref="row"
+          class="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-x-hidden overflow-y-auto [&::-webkit-scrollbar]:hidden"
+        >
+          <Tooltip v-for="tab in open" :key="tab.key">
+            <div
+              :data-on="tab.key === current || undefined"
+              class="ps-tab ps-tab-side group/tab relative shrink-0 rounded-lg"
+              :class="tone(tab.key)"
+            >
+              <TooltipTrigger as-child>
+                <a
+                  :href="tab.href"
+                  :aria-label="`${tab.number} ${tab.title}`"
+                  :aria-current="tab.key === current ? 'page' : undefined"
+                  :class="ITEM"
+                  @click="plainClick($event, () => emit('pick', tab))"
+                  @auxclick.middle.prevent="emit('close', tab)"
+                >
+                  <ProgressRing small :done="tab.done" :total="tab.total" />
+                  <span class="max-w-full truncate px-1 tabular-nums">#{{ tab.pr.number }}</span>
+                </a>
+              </TooltipTrigger>
+              <button
+                type="button"
+                class="absolute top-0.5 right-0.5 flex size-[18px] items-center justify-center rounded-full bg-popover text-muted-foreground opacity-0 shadow-overlay outline-none group-hover/tab:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50"
+                :aria-label="`Close ${tab.number}`"
+                title="Close tab"
+                @click="emit('close', tab)"
+              >
+                <X class="size-3" />
+              </button>
+            </div>
+            <TooltipContent side="right" :side-offset="4" class="flex-col items-start gap-0">
+              <span class="font-medium">{{ tab.title || tab.number }}</span>
+              <span class="tabular-nums opacity-70"
                 >{{ tab.number }}<template v-if="tab.total"> · {{ tab.done }}/{{ tab.total }} viewed</template></span
               >
-            </span>
-          </a>
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            class="mr-2 ml-1 size-[22px] shrink-0 text-muted-foreground group-focus-within/tab:opacity-100 group-hover/tab:opacity-100"
-            :class="tab.key === current ? '' : 'opacity-0'"
-            :aria-label="`Close ${tab.number}`"
-            title="Close tab"
-            @click="emit('close', tab)"
-            ><X class="size-[13px]"
-          /></Button>
+            </TooltipContent>
+          </Tooltip>
         </div>
-      </div>
-    </nav>
-    <div class="flex shrink-0 items-center pr-2 pt-2"><slot name="tools" /></div>
+      </nav>
+    </TooltipProvider>
+    <div class="shrink-0 pt-2"><slot name="tools" /></div>
   </header>
 </template>

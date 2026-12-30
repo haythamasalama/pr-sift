@@ -18,9 +18,9 @@ useTabInView(useTemplateRef<HTMLElement>('row'), () => [current, open.length, nu
 </script>
 
 <template>
-  <header class="flex h-[46px] shrink-0 items-end gap-0 pr-2.5 pl-3.5">
-    <RepoName :repo="repo" :short="narrow" class="h-9 max-w-64 shrink-0" :class="narrow ? 'mr-2' : 'mr-5'" />
-    <nav class="flex min-w-0 flex-1 items-end pr-4" aria-label="PR Sift">
+  <header class="flex h-12 shrink-0 items-center border-b pr-2.5 pl-3 sm:pl-4">
+    <RepoName :repo="repo" :short="narrow" class="max-w-72 shrink-0" :class="narrow ? 'mr-2' : 'mr-4'" />
+    <nav class="flex min-w-0 flex-1 items-center gap-0.5 pr-4" aria-label="PR Sift">
       <a
         v-for="tab in fixed"
         :key="tab.key"
@@ -29,31 +29,35 @@ useTabInView(useTemplateRef<HTMLElement>('row'), () => [current, open.length, nu
         :aria-label="narrow ? tab.label : undefined"
         :aria-current="tab.key === current ? 'page' : undefined"
         :data-on="tab.key === current || undefined"
-        class="ps-tab ps-tab-top relative flex h-9 shrink-0 items-center gap-2 rounded-t-(--tab-radius) px-3.5 text-[13px] no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset [&>svg]:size-[15px]"
-        :class="tab.key === current ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground'"
+        class="ps-tab ps-tab-top flex h-[30px] shrink-0 items-center gap-[7px] rounded-md px-2.5 text-[13px] no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset [&>svg]:size-[15px]"
+        :class="
+          tab.key === current ? 'bg-accent font-medium text-foreground' : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+        "
         @click="plainClick($event, () => emit('pick', tab))"
         @pointerenter="emit('near', tab)"
       >
         <component :is="tab.icon" />
         <span v-if="!narrow">{{ tab.label }}</span>
-        <span v-if="tab.count !== undefined" class="rounded-full bg-well px-1.5 text-[11px] leading-4 text-foreground tabular-nums">{{
-          tab.count
-        }}</span>
+        <span
+          v-if="tab.count !== undefined"
+          class="rounded-full bg-foreground/[0.07] px-1.5 text-[11px] leading-4 text-foreground tabular-nums"
+          >{{ tab.count }}</span
+        >
       </a>
-      <span v-if="open.length" aria-hidden="true" class="mx-2.5 mb-2.5 h-4 w-px shrink-0 bg-foreground/15" />
+      <span v-if="open.length" aria-hidden="true" class="mx-2 h-4 w-px shrink-0 bg-border" />
       <div
         ref="row"
         class="flex min-w-0 flex-1 gap-0.5 [&::-webkit-scrollbar]:hidden"
-        :class="numbersOnly ? 'overflow-x-auto overflow-y-hidden px-3 -mx-3' : ''"
+        :class="numbersOnly ? 'overflow-x-auto overflow-y-hidden' : ''"
       >
         <div
           v-for="tab in open"
           :key="tab.key"
           :data-on="tab.key === current || undefined"
-          class="ps-tab ps-tab-top group/tab relative flex h-9 items-center rounded-t-(--tab-radius)"
+          class="ps-tab ps-tab-top group/tab flex h-[30px] items-center rounded-md"
           :class="[
-            tab.key === current ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
-            numbersOnly ? 'shrink-0' : 'max-w-[268px] min-w-[92px] flex-[0_1_268px]',
+            tab.key === current ? 'bg-accent text-foreground' : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+            numbersOnly ? 'shrink-0' : 'max-w-[248px] min-w-[92px] flex-[0_1_248px]',
           ]"
         >
           <a
@@ -61,7 +65,7 @@ useTabInView(useTemplateRef<HTMLElement>('row'), () => [current, open.length, nu
             :title="`${tab.number} ${tab.title}`"
             :aria-label="`${tab.number} ${tab.title}`"
             :aria-current="tab.key === current ? 'page' : undefined"
-            class="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-t-(--tab-radius) pl-3 text-[13px] text-inherit no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+            class="flex h-[30px] min-w-0 flex-1 items-center gap-2 rounded-md pl-2.5 text-[13px] text-inherit no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
             :class="tab.key === current ? 'font-medium' : ''"
             @click="plainClick($event, () => emit('pick', tab))"
             @auxclick.middle.prevent="emit('close', tab)"
@@ -73,7 +77,7 @@ useTabInView(useTemplateRef<HTMLElement>('row'), () => [current, open.length, nu
           <Button
             variant="ghost"
             size="icon-xs"
-            class="mr-1.5 ml-1 size-[22px] shrink-0 text-muted-foreground group-focus-within/tab:opacity-100 group-hover/tab:opacity-100"
+            class="mr-1 ml-0.5 size-[22px] shrink-0 text-muted-foreground group-focus-within/tab:opacity-100 group-hover/tab:opacity-100"
             :class="tab.key === current ? '' : 'opacity-0'"
             :aria-label="`Close ${tab.number}`"
             title="Close tab"
@@ -83,6 +87,6 @@ useTabInView(useTemplateRef<HTMLElement>('row'), () => [current, open.length, nu
         </div>
       </div>
     </nav>
-    <div class="flex h-9 shrink-0 items-center gap-0.5 pb-0.5"><slot name="tools" /></div>
+    <div class="flex shrink-0 items-center gap-0.5"><slot name="tools" /></div>
   </header>
 </template>

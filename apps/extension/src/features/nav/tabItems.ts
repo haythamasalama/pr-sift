@@ -4,6 +4,8 @@ import type { ReviewTab } from './reviewTabs'
 export interface FixedTab {
   key: 'code' | 'pulls'
   label: string
+  /** A word for the narrow bar on the side. */
+  short: string
   icon: Component
   href: string
   count?: number

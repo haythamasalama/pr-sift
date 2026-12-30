@@ -42,7 +42,8 @@ describe('the PR Sift theme', () => {
     for (const ground of ['background', 'toolbar', 'sidebar', 'popover'])
       for (const ink of ['foreground', 'muted-foreground', 'success-fg', 'attention', 'destructive'])
         expect(contrast(c[ink]!, c[ground]!), `${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5)
-    expect(contrast(c['muted-foreground']!, c.frame!), 'a tab that is not open').toBeGreaterThanOrEqual(4.5)
+    for (const fill of ['accent', 'well'])
+      expect(contrast(c['muted-foreground']!, c[fill]!), `a quiet word on ${fill}`).toBeGreaterThanOrEqual(4.5)
   })
 })
 

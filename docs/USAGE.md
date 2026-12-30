@@ -24,7 +24,7 @@
 | Write a note on many lines   | Drag from the `+` next to a line, or select code and press **Add note**                                                |
 | Resolve, edit or post a note | The icons on the note, or in **Notes**                                                                                 |
 | Send notes to an assistant   | **Notes** → **Copy for Claude Code**; the arrow picks Codex, Cursor, GitHub Copilot, Claude, ChatGPT or clipboard only |
-| Theme                        | The palette button: system, light or dark                                                                              |
+| Theme                        | The palette icon at the top; **Settings → Appearance** has light, dark and the sizes too                               |
 
 ## Tabs
 
@@ -34,9 +34,9 @@ The code, the pull requests and each review you open are tabs at the top of PR S
 | ---------------------- | -------------------------------------------------------------------- |
 | Go to another tab      | Click it. Back and Forward in the browser work too                   |
 | Close a review         | The cross on its tab                                                 |
-| Put them on the side   | The panel icon at the top right                                      |
+| Put them on the side   | The window icon at the top right: **Top bar** or **Sidebar**         |
 | See the page on GitHub | **GitHub**, at the top right                                         |
-| Change the code colors | The palette icon. The arrow keys try each set before you pick it     |
+| Change how it looks    | The palette icon: the theme and the code colors, in one menu         |
 | Read a whole file      | **Open in Code** on the file, in a review                            |
 | Leave                  | The cross at the top right, or Escape. GitHub's page is where it was |
 

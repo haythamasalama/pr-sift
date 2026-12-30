@@ -42,7 +42,6 @@
   --color-add-fg: var(--add-fg);
   --color-del-fg: var(--del-fg);
   --color-hunk: var(--hunk);
-  --color-frame: var(--frame);
   --color-toolbar: var(--toolbar);
   --color-well: var(--well);
   --color-dot: var(--dot, var(--emphasis));
@@ -119,8 +118,7 @@
   }
 }
 
-/* The tab on screen runs into the panel under it (or beside it), so its near corners turn outwards. */
-/* A tab that opens comes up from the panel instead of popping in. */
+/* A tab that opens slides into its place instead of popping in. */
 .ps-root .ps-tab {
   transition:
     color 160ms,
@@ -132,10 +130,10 @@
     opacity: 0;
   }
   .ps-root .ps-tab-top {
-    translate: 0 6px;
+    translate: -6px 0;
   }
   .ps-root .ps-tab-side {
-    translate: 6px 0;
+    translate: 0 -6px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -143,38 +141,6 @@
     transition: none;
   }
 }
-.ps-root .ps-tab[data-on] {
-  background: var(--toolbar);
-}
-.ps-root .ps-tab[data-on]::before,
-.ps-root .ps-tab[data-on]::after {
-  content: '';
-  position: absolute;
-  width: var(--ear);
-  height: var(--ear);
-  background: radial-gradient(circle at var(--ear-at), transparent calc(var(--ear) - 0.5px), var(--toolbar) var(--ear));
-}
-.ps-root .ps-tab-top::before {
-  --ear-at: 0 0;
-  right: 100%;
-  bottom: 0;
-}
-.ps-root .ps-tab-top::after {
-  --ear-at: 100% 0;
-  bottom: 0;
-  left: 100%;
-}
-.ps-root .ps-tab-side::before {
-  --ear-at: 0 0;
-  right: 0;
-  bottom: 100%;
-}
-.ps-root .ps-tab-side::after {
-  --ear-at: 0 100%;
-  top: 100%;
-  right: 0;
-}
-
 .ps-root {
   position: relative;
   z-index: 2147483000;

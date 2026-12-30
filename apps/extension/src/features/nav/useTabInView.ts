@@ -7,8 +7,7 @@ export function useTabInView(row: Readonly<ShallowRef<HTMLElement | null>>, chan
     if (!row.value || !tab) return
     const outer = row.value.getBoundingClientRect()
     const inner = tab.getBoundingClientRect()
-    // Room for the curves beside the tab.
-    const room = 12
+    const room = 4
     if (inner.left - room < outer.left) row.value.scrollLeft -= outer.left - inner.left + room
     else if (inner.right + room > outer.right) row.value.scrollLeft += inner.right + room - outer.right
     if (inner.top - room < outer.top) row.value.scrollTop -= outer.top - inner.top + room
