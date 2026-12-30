@@ -279,9 +279,16 @@ The same window on the same field, so a post and the site look like one thing.
 
 ### Menu
 
-A short, flat bar (760 px wide, 52 px high) that stays while the page scrolls, with a thin line under it once the page moves: the logo with the name PR Sift, then What's new, Changelog, Features, and Add to
-Chrome as the only black button. Nothing else goes in it. The page you are on, or the link you point at, reads as an added line:
-`add-bg` behind it and a `+` in front. On phones Add to Chrome leaves the bar and stays in the hero.
+One short bar in the middle, about as wide as the headline: 50 px high, 16 px below the top edge (12 px on phones), with
+clear space between it and the page. It stays there while the page scrolls. In it: the logo with the name PR Sift, then
+What's new, Changelog, Features, and Add to Chrome as the only black button. Nothing else goes in it, and no lines
+between its items.
+
+- Corner 14 px, 9 px for what is inside it, `well` as its colour and a thin edge (`#e2e2e2` / `#333333`), no shadow. It is
+  light in light and dark in dark, never a dark bar on a light page.
+- One quiet mark (`#ffffff` / `#333333`) sits on the page you are on and slides to the link you point at or press. No
+  green or other colour in the menu.
+- On phones Add to Chrome leaves the bar and stays in the hero.
 
 The light and dark button is in the footer. A first visit follows the device. Picking the device's own mode again goes back to
 following it. The live demo and other open tabs follow the choice.
