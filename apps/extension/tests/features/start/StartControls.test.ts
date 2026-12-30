@@ -5,6 +5,7 @@ import { FRESH_START, STEP_IDS, tickSteps } from '../../../src/features/start/st
 import StartControls from '../../../src/features/start/StartControls.vue'
 import { settingsOpenerKey } from '../../../src/features/settings/useSettingsOpener'
 import { installChrome } from '../../helpers/chrome'
+import { seenAllBut } from '../../helpers/news'
 
 afterEach(() => {
   document.body.innerHTML = ''
@@ -85,19 +86,19 @@ describe('StartControls', () => {
   })
 
   it('names what an update brought, explains it on a press, and is gone after that', async () => {
-    const { wrapper, store, openSettings, open, announce } = await mountControls({ newsFrom: '1.10.1' })
+    const { wrapper, store, openSettings, open, announce } = await mountControls({ newsFrom: '1.10.1', newsSeen: seenAllBut('ai') })
     expect(wrapper.find('[data-news-button]').text()).toBe('New: Talk to your AI')
     await open('[data-news-button]')
     ;[...document.body.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Set it up')!.click()
     await flushPromises()
     expect(openSettings).toHaveBeenCalledWith('ai')
-    expect(store.newsSeen).toEqual(['ai'])
+    expect(store.newsSeen).toEqual([...seenAllBut('ai'), 'ai'])
     await announce('newsSeen')
     expect(wrapper.find('[data-news-button]').exists()).toBe(false)
   })
 
   it('says how many things are new when several are', async () => {
-    const { wrapper } = await mountControls({ newsFrom: '1.9.0' })
+    const { wrapper } = await mountControls({ newsFrom: '1.9.0', newsSeen: seenAllBut('pulls', 'ai') })
     expect(wrapper.find('[data-news-button]').text()).toBe('2 new')
   })
 })

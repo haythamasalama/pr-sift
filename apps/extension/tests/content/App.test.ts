@@ -55,7 +55,7 @@ describe('App launcher', () => {
   })
 
   it('shows on any GitHub page only until a new user has pressed it once', async () => {
-    history.pushState({}, '', '/o/r')
+    history.pushState({}, '', '/notifications')
     const { store } = installChrome()
     const known = mount(App, { attachTo: document.body })
     await new Promise((done) => setTimeout(done, 50))

@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { badgeFor } from '../../src/background/badge'
 import { installChrome } from '../helpers/chrome'
+import { seenAllBut } from '../helpers/news'
 
 const WORKER = '../../src/background/index.ts'
 
@@ -33,12 +34,12 @@ describe('badgeFor', () => {
   })
 
   it('names what an update brought, until it is seen', () => {
-    expect(badgeFor({ newsFrom: '1.10.0' }, '1.11.0')).toEqual({
+    expect(badgeFor({ newsFrom: '1.10.0', newsSeen: seenAllBut('ai') }, '1.11.0')).toEqual({
       text: 'NEW',
       color: '#e5a000',
       title: 'New in PR Sift: Talk to your AI',
     })
-    expect(badgeFor({ newsFrom: '1.10.0', newsSeen: ['ai'] }, '1.11.0')).toBeNull()
+    expect(badgeFor({ newsFrom: '1.10.0', newsSeen: seenAllBut() }, '1.11.0')).toBeNull()
   })
 
   it('stays silent for a new install and for an update that only fixes things', () => {
@@ -80,8 +81,8 @@ describe('background badge', () => {
     expect(worker.lastText()).toBe('NEW')
     expect(worker.lastColor()).toBe('#e5a000')
 
-    worker.store.newsSeen = ['ai']
-    worker.changed({ newsSeen: { newValue: ['ai'] } }, 'local')
+    worker.store.newsSeen = seenAllBut()
+    worker.changed({ newsSeen: { newValue: seenAllBut() } }, 'local')
     await flushPromises()
     expect(worker.lastText()).toBe('')
   })

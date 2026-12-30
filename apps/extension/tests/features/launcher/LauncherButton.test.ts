@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import LauncherButton from '../../../src/features/launcher/LauncherButton.vue'
 import { PULLS_URL, SAMPLE_PR_URL } from '../../../src/lib/links'
 import { installChrome } from '../../helpers/chrome'
+import { seenAllBut } from '../../helpers/news'
 
 enableAutoUnmount(afterEach)
 
@@ -40,10 +41,10 @@ describe('LauncherButton', () => {
   })
 
   it('marks what an update brought with a dot and its name, until it is seen', async () => {
-    const news = await mountButton({ newsFrom: '1.10.0' })
+    const news = await mountButton({ newsFrom: '1.10.0', newsSeen: seenAllBut('ai') })
     expect(news.wrapper.find('[data-launcher-dot]').exists()).toBe(true)
     expect(news.tip()).toBe('New: Talk to your AI')
-    expect((await mountButton({ newsFrom: '1.10.0', newsSeen: ['ai'] })).wrapper.find('[data-launcher-dot]').exists()).toBe(false)
+    expect((await mountButton({ newsFrom: '1.10.0', newsSeen: seenAllBut() })).wrapper.find('[data-launcher-dot]').exists()).toBe(false)
   })
 
   it('offers to open on its own only after it was pressed twice', async () => {
