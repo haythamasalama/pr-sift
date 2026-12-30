@@ -97,6 +97,17 @@ describe('Welcome', () => {
     expect(line()).toBe('It’s saved right away.')
   })
 
+  it('has one plain switch for light and dark, and a sample to try', async () => {
+    const { wrapper, press } = open()
+    await press('Skip')
+    expect(wrapper.findAll('.own-switch button').map((b) => b.text())).toEqual(['System', 'Light', 'Dark'])
+    await press('Dark')
+    expect(fake.store.settings).toMatchObject({ theme: 'dark' })
+    expect(wrapper.find('.own-switch [aria-pressed="true"]').text()).toBe('Dark')
+    expect(wrapper.find('.own-button-line').text()).toBe('Try a sample pull request')
+    expect(wrapper.find('.own-button-line').attributes('href')).toBe(SAMPLE_PR_PAGE)
+  })
+
   it('goes through the themes with the arrow keys without leaving the step', async () => {
     const { wrapper, press, title } = open()
     await press('Skip')

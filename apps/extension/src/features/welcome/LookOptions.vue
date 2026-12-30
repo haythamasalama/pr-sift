@@ -6,13 +6,25 @@ import { CODE_THEMES, codeFor, themeAttrs, useAppearance } from '../appearance/u
 const { dark, theme, codeTheme, setTheme, setCodeTheme } = useAppearance()
 
 const MODES: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
-  { value: 'system', label: 'Like my computer', icon: Monitor },
+  { value: 'system', label: 'System', icon: Monitor },
   { value: 'light', label: 'Light', icon: Sun },
   { value: 'dark', label: 'Dark', icon: Moon },
 ]
 </script>
 
 <template>
+  <div class="own-switch" role="group" aria-label="Light or dark">
+    <button
+      v-for="m in MODES"
+      :key="m.value"
+      type="button"
+      :aria-pressed="theme === m.value"
+      :data-mode="m.value"
+      @click="setTheme(m.value)"
+    >
+      <component :is="m.icon" />{{ m.label }}
+    </button>
+  </div>
   <p id="code-colors">Code colors</p>
   <div class="welcome-chips" role="group" aria-labelledby="code-colors">
     <button
@@ -26,19 +38,6 @@ const MODES: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
       <span class="ps-root look-dots" :class="{ dark }" v-bind="themeAttrs('github', codeFor(t.value, dark))" aria-hidden="true"
         ><i /><i /><i /></span
       >{{ t.label }}
-    </button>
-  </div>
-  <p id="light-or-dark">Light or dark</p>
-  <div class="welcome-chips" role="group" aria-labelledby="light-or-dark">
-    <button
-      v-for="m in MODES"
-      :key="m.value"
-      type="button"
-      :aria-pressed="theme === m.value"
-      :data-mode="m.value"
-      @click="setTheme(m.value)"
-    >
-      <component :is="m.icon" />{{ m.label }}
     </button>
   </div>
 </template>

@@ -90,9 +90,11 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.welcome-chips + :is(p, a) {
-  display: inline-block;
-  margin-top: 22px;
+.own-switch + p {
+  margin-top: 24px;
+}
+.welcome-chips + a {
+  margin-top: 26px;
 }
 .welcome-chips > * {
   display: inline-flex;
@@ -133,7 +135,7 @@
   z-index: 2;
   /* Clear of the window's own buttons. */
   top: -40px;
-  left: -44px;
+  left: -58px;
   display: grid;
   place-items: center;
   width: 74px;
@@ -174,6 +176,8 @@
   translate: 0 -3px;
 }
 .look-tile .look-mini {
+  /* What is in it shrinks with it, so no word is ever cut. */
+  container-type: inline-size;
   z-index: 0;
   display: block;
   overflow: hidden;
@@ -219,6 +223,10 @@
   height: 15px;
   stroke-width: 3;
 }
+.look-mini-bar,
+.look-mini-body {
+  font-size: min(9px, 8.8cqi);
+}
 .look-mini-bar {
   display: flex;
   align-items: center;
@@ -234,8 +242,8 @@
 .look-mini-bar i {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 4px 7px;
+  gap: 0.33em;
+  padding: 0.44em 0.78em;
   border-radius: calc(var(--radius) * 0.72);
   background: var(--success);
   color: var(--success-foreground);
@@ -243,8 +251,8 @@
   font-weight: 500;
 }
 .look-mini-bar svg {
-  width: 8px;
-  height: 8px;
+  width: 0.9em;
+  height: 0.9em;
   stroke-width: 3;
 }
 .look-mini-body {
@@ -255,32 +263,32 @@
 .look-mini-tree {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 9px 6px;
+  gap: 0.66em;
+  padding: 1em 0.66em;
   border-right: 1px solid var(--border);
   background: var(--sidebar);
 }
 .look-mini-tree i {
-  height: 4px;
+  height: 0.44em;
   border-radius: min(2px, var(--radius));
   background: color-mix(in srgb, var(--foreground) 26%, transparent);
 }
 .look-mini-tree i:nth-child(even) {
   width: 66%;
-  margin-left: 5px;
+  margin-left: 0.55em;
 }
 .look-mini-code {
   align-self: center;
-  margin: 0 8px;
+  margin: 0 1em;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: calc(var(--radius) * 0.6);
   font-family: var(--app-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 7.5px;
+  font-size: 0.833em;
 }
 .look-mini-code > span {
   display: block;
-  padding: 3.5px 5px;
+  padding: 0.46em 0.66em;
   white-space: pre;
 }
 .look-mini-code [data-line='del'] {
@@ -447,7 +455,7 @@
 @media (min-width: 901px) and (max-height: 880px) {
   .welcome-number {
     top: 0;
-    left: -36px;
+    left: -50px;
     width: 56px;
     height: 56px;
     box-shadow: 0 0 0 6px var(--page);
@@ -477,13 +485,13 @@
     order: -1;
     justify-self: center;
     width: min(100% - 12px, calc(52dvh * 4 / 3));
-    margin-top: 30px;
+    margin-top: 52px;
   }
   .welcome-main[data-step='looks'] .welcome-show {
     width: min(100% - 12px, 680px);
   }
   .welcome-number {
-    top: -26px;
+    top: -50px;
     left: -12px;
     width: 52px;
     height: 52px;

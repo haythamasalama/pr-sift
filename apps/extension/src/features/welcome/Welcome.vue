@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight } from '@lucide/vue'
 import ClipStage from '../../components/ClipStage.vue'
 import GithubMark from '../../components/GithubMark.vue'
 import OwnPageTop from '../../components/OwnPageTop.vue'
+import PullRequestMark from '../../components/PullRequestMark.vue'
 import { installFonts } from '../../lib/fonts'
 import { PULLS_PAGE, SAMPLE_PR_PAGE } from '../../lib/links'
 import { useAppearance } from '../appearance/useAppearance'
@@ -79,7 +80,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         </div>
         <div v-else-if="step.id === 'looks'" class="welcome-extra">
           <LookOptions />
-          <a :href="SAMPLE_PR_PAGE" class="own-link">Try it on a sample pull request</a>
+          <a :href="SAMPLE_PR_PAGE" class="own-button own-button-line"><PullRequestMark /> Try a sample pull request</a>
         </div>
       </div>
 
