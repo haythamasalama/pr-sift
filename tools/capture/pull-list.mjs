@@ -1,20 +1,14 @@
-// Films the pull request list: media/videos/pull-list.mp4 for the site and pull-list.gif for the README. Every frame is a
-// screenshot with the page's animations stepped by hand, so the video is smooth also without a graphics card. Build the
-// extension first.
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+// Films the pull request list. `node pull-list.mjs` makes media/films/pulls-*.mp4 and list-*.mp4 for the site, and
+// `node pull-list.mjs readme` makes media/videos/pull-list.gif for the README. Build the extension first.
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
-import ffmpeg from 'ffmpeg-static'
-import { chromium } from 'playwright'
 import { DIFF } from './demo-pr.mjs'
+import { FPS, cursor, encode, filmer, launch, report, run } from './stage.mjs'
 
 const root = (path) => fileURLToPath(new URL(`../../${path}`, import.meta.url))
 const CONTENT = root('apps/extension/dist/content.js')
 const HIGHLIGHTER = root('apps/extension/dist/highlighter.js')
-const VIDEO = root('media/videos/pull-list')
-const FPS = 30
-const SIZE = { width: 1120, height: 700 }
 const SCALE = 2
 const OWNER = 'acme'
 const REPO = 'storefront'
@@ -242,52 +236,17 @@ function chromeMock({ store, pulls, labels, me, owner, repo }) {
   }
 }
 
-function cursor() {
-  const dot = document.createElement('div')
-  dot.id = 'demo-cursor'
-  Object.assign(dot.style, {
-    position: 'fixed',
-    left: '0',
-    top: '0',
-    width: '26px',
-    height: '26px',
-    margin: '-2px 0 0 -5px',
-    zIndex: '2147483647',
-    pointerEvents: 'none',
-    background:
-      "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M4 2l15 11-6.5 1.2L16 21l-3 1.4-3.4-6.7L4 20z' fill='black' stroke='white' stroke-width='1.6' stroke-linejoin='round'/></svg>\") no-repeat center / contain",
-  })
-  document.documentElement.append(dot)
-}
-
-// Moves every running animation one frame forward and stops it there, so what is drawn never depends on how long a screenshot takes.
-function step(ms) {
-  const roots = [document, document.getElementById('pr-sift-host')?.shadowRoot].filter(Boolean)
-  for (const animation of new Set(roots.flatMap((r) => r.getAnimations()))) {
-    if (!animation.__at) {
-      animation.pause()
-      animation.__at = 0.001
-    }
-    animation.__at += ms
-    const end = animation.effect?.getComputedTiming().endTime ?? 0
-    if (animation.__at >= end && Number.isFinite(Number(end))) animation.finish()
-    else animation.currentTime = animation.__at
-  }
-}
-
-const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
-
-async function film(browser, dir, play) {
-  const context = await browser.newContext({ viewport: SIZE, deviceScaleFactor: SCALE, colorScheme: 'dark' })
+async function film(browser, dir, size, theme, play) {
+  const context = await browser.newContext({ viewport: size, deviceScaleFactor: SCALE, colorScheme: theme })
   const store = {
     token: 'demo',
-    settings: { theme: 'dark', themeStyle: 'prsift', sidebarWidth: 250 },
+    settings: { theme, themeStyle: 'prsift', sidebarWidth: 250 },
     autoOpenTipDismissed: true,
     autoOpenListTipDismissed: true,
     mcpTipShown: true,
     seenNew: ['auto-open', 'co-authors', 'saved-filters', 'updates'],
   }
-  await context.addInitScript(chromeMock, { store, pulls: PULLS, labels: LABELS, me: ME, owner: OWNER, repo: REPO })
+  await context.addInitScript(chromeMock, { store, pulls: structuredClone(PULLS), labels: LABELS, me: ME, owner: OWNER, repo: REPO })
   await context.route(/^https:/, (route) => {
     const url = new URL(route.request().url())
     const person = url.pathname.slice(1).replace(/\.png$/, '')
@@ -300,7 +259,7 @@ async function film(browser, dir, play) {
     const pull = PULLS.find(([number]) => url.pathname.includes(`/pull/${number}`))
     return route.fulfill({
       contentType: 'text/html',
-      body: `<!doctype html><title>Pull requests</title><body style="background:#000"><h1 class="js-issue-title">${pull?.[1] ?? ''}</h1></body>`,
+      body: `<!doctype html><title>Pull requests</title><body><h1 class="js-issue-title">${pull?.[1] ?? ''}</h1></body>`,
     })
   })
   const page = await context.newPage()
@@ -313,56 +272,17 @@ async function film(browser, dir, play) {
   await page.waitForTimeout(1200)
   await page.evaluate(cursor)
 
-  let frame = 0
-  let at = { x: SIZE.width * 0.6, y: SIZE.height * 0.7 }
-  const draw = async () => {
-    await page.evaluate(step, 1000 / FPS)
-    await page.screenshot({
-      path: `${dir}/${String(frame++).padStart(4, '0')}.jpg`,
-      type: 'jpeg',
-      quality: 95,
-      animations: 'allow',
-      caret: 'initial',
-    })
-  }
-  const place = async () => {
-    await page.mouse.move(at.x, at.y)
-    await page.evaluate(({ x, y }) => (document.getElementById('demo-cursor').style.transform = `translate(${x}px, ${y}px)`), at)
-  }
-  const hold = async (seconds) => {
-    for (let i = 0; i < Math.round(seconds * FPS); i++) await draw()
-  }
-  const go = async (target, seconds = 0.6) => {
-    const box = await target.boundingBox()
-    if (!box) throw new Error(`Nothing to point at: ${target}`)
-    const from = at
-    const to = { x: box.x + Math.min(box.width / 2, 120), y: box.y + box.height / 2 }
-    const frames = Math.round(seconds * FPS)
-    for (let i = 1; i <= frames; i++) {
-      const k = ease(i / frames)
-      at = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k }
-      await place()
-      await draw()
-    }
-  }
-  const click = async (target, seconds) => {
-    await go(target, seconds)
-    await page.mouse.down()
-    await draw()
-    await page.mouse.up()
-    await draw()
-  }
-  await place()
-  const marks = []
-  await play({ page, hold, click, mark: (text) => marks.push({ text, at: frame / FPS }) })
+  const camera = filmer(dir, { x: size.width * 0.6, y: size.height * 0.7 })
+  camera.page = page
+  await camera.place()
+  await play(camera)
   await context.close()
-  return { seconds: frame / FPS, marks }
+  return camera
 }
 
 // Each mark is where a step of the story starts, for the captions of the README picture.
-async function story({ page, hold, click, mark }) {
-  const button = (name) => page.getByRole('button', { name, exact: true })
-  const tick = (number) => page.getByRole('checkbox', { name: `Select #${number}` })
+async function readmeStory({ page, hold, click, mark }) {
+  const { button, tick } = reader(page)
   mark('Your reviews on top')
   await hold(1.1)
   mark('Click a label to filter')
@@ -393,10 +313,53 @@ async function story({ page, hold, click, mark }) {
   await hold(2)
 }
 
-const run = (...args) => execFileSync(ffmpeg, ['-y', '-loglevel', 'error', ...args])
+const reader = (page) => ({
+  button: (name) => page.getByRole('button', { name, exact: true }),
+  tick: (number) => page.getByRole('checkbox', { name: `Select #${number}` }),
+})
+
+/** Filter by a label, then read one pull request and go to the next. */
+async function pulls({ page, hold, click, mark }) {
+  const { button } = reader(page)
+  mark('every pull request')
+  await hold(1.6)
+  await click(button('Filter by the label bug').first(), 0.8)
+  await hold(1.6)
+  await click(button('Clear all'), 0.7)
+  await hold(0.9)
+  mark('open one')
+  await click(page.getByRole('link', { name: PULLS[0][1] }), 0.7)
+  await page.waitForTimeout(900)
+  await hold(1.6)
+  await click(page.getByRole('button', { name: /^Next/ }).first(), 0.8)
+  await page.waitForTimeout(900)
+  await hold(2)
+}
+
+/** Label and approve two together. */
+async function list({ page, hold, click, mark }) {
+  const { button, tick } = reader(page)
+  mark('tick two')
+  await hold(1)
+  await click(tick(479), 0.6)
+  await click(tick(476), 0.4)
+  await hold(0.5)
+  mark('label')
+  await click(button('Labels'), 0.6)
+  await hold(0.3)
+  await click(page.getByRole('checkbox', { name: 'checked' }), 0.5)
+  await hold(0.6)
+  await page.keyboard.press('Escape')
+  await hold(0.3)
+  mark('approve')
+  await click(page.getByRole('region', { name: 'Selected pull requests' }).getByRole('button', { name: /^Approve/ }), 0.5)
+  await hold(0.8)
+  await click(page.getByRole('dialog').getByRole('button', { name: /^Approve/ }), 0.5)
+  await hold(2)
+}
 
 // The README picture puts the list on a coloured field under a heading, as the still pictures of the other features do.
-const README = { width: 1200, height: 884, x: 52, y: 146, panel: 1096, field: '#ffb3d9' }
+const README = { film: { width: 1120, height: 700 }, width: 1200, height: 884, x: 52, y: 146, panel: 1096, field: '#ffb3d9' }
 
 async function fields(browser, dir, captions) {
   const font = (weight) =>
@@ -404,7 +367,7 @@ async function fields(browser, dir, captions) {
   const page = await browser.newPage({ viewport: { width: README.width, height: README.height } })
   await page.setContent(`<style>${font(500)}${font(600)}
     body{margin:0;overflow:hidden;font-family:Plex;color:#2b0a1d}
-    .hole{position:absolute;left:${README.x}px;top:${README.y}px;width:${README.panel}px;height:${(README.panel * SIZE.height) / SIZE.width}px;border-radius:14px;
+    .hole{position:absolute;left:${README.x}px;top:${README.y}px;width:${README.panel}px;height:${(README.panel * README.film.height) / README.film.width}px;border-radius:14px;
       box-shadow:0 0 0 1px rgb(0 0 0/.5),0 18px 40px -6px rgb(60 0 30/.4),0 0 0 2000px ${README.field}}
     header{position:absolute;inset:48px 54px auto;display:flex;align-items:baseline;justify-content:space-between}
     h1{margin:0;font-size:50px;line-height:60px;font-weight:600;letter-spacing:-.02em}
@@ -426,7 +389,7 @@ function readmeGif(dir, { seconds, marks }) {
     return `[${i ? `v${i}` : 'base'}][${i + 1}]overlay=enable='gte(t,${at})*lt(t,${end})'[v${i + 1}]`
   })
   run(
-    ...['-i', `${VIDEO}.mp4`, ...inputs, '-filter_complex'],
+    ...['-framerate', String(FPS), '-i', `${dir}/%04d.jpg`, ...inputs, '-filter_complex'],
     [
       `[0]fps=12,scale=${panel}:-2:flags=lanczos,pad=${width}:${height}:${x}:${y}:black[base]`,
       ...layers,
@@ -434,38 +397,34 @@ function readmeGif(dir, { seconds, marks }) {
       '[a]palettegen=max_colors=256:stats_mode=full[p]',
       '[b][p]paletteuse=dither=none:diff_mode=rectangle',
     ].join(';'),
-    `${VIDEO}.gif`,
+    root('media/videos/pull-list.gif'),
   )
 }
 
-const dir = mkdtempSync(`${tmpdir()}/pull-list-`)
-const browser = await chromium.launch({ executablePath: process.env.PR_SIFT_CHROMIUM })
-try {
-  const take = await film(browser, dir, story)
-  await fields(
-    browser,
-    dir,
-    take.marks.map(({ text }) => text),
-  )
-  const encode = [
-    '-c:v',
-    'libx264',
-    '-preset',
-    'slow',
-    '-crf',
-    '20',
-    '-tune',
-    'animation',
-    '-pix_fmt',
-    'yuv420p',
-    '-movflags',
-    '+faststart',
-  ]
-  run('-framerate', String(FPS), '-i', `${dir}/%04d.jpg`, '-vf', 'scale=1920:-2:flags=lanczos', ...encode, `${VIDEO}.mp4`)
-  run('-i', `${dir}/0000.jpg`, '-vf', 'scale=1920:-2:flags=lanczos', '-q:v', '3', `${VIDEO}.jpg`)
-  readmeGif(dir, take)
-  console.log(`pull-list ${take.seconds.toFixed(1)}s`)
-} finally {
-  await browser.close()
-  rmSync(dir, { recursive: true, force: true })
+async function take(size, theme, play, finish) {
+  const dir = mkdtempSync(`${tmpdir()}/pull-list-`)
+  const browser = await launch()
+  try {
+    const camera = await film(browser, dir, size, theme, play)
+    await finish({ browser, dir, camera })
+    report(`${play.name}-${theme}`, camera)
+  } finally {
+    await browser.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+if (process.argv[2] === 'readme')
+  await take(README.film, 'dark', readmeStory, async ({ browser, dir, camera }) => {
+    const captions = camera.marks.map(({ text }) => text)
+    await fields(browser, dir, captions)
+    readmeGif(dir, camera)
+  })
+else {
+  mkdirSync(root('media/films'), { recursive: true })
+  const films = [pulls, list].flatMap((play) => ['light', 'dark'].map((theme) => [play, theme]))
+  const shoot = ([play, theme]) =>
+    take({ width: 1180, height: 700 }, theme, play, ({ dir }) => encode(dir, root(`media/films/${play.name}-${theme}.mp4`)))
+  await Promise.all(films.slice(0, 2).map(shoot))
+  await Promise.all(films.slice(2).map(shoot))
 }
