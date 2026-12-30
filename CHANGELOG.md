@@ -17,6 +17,10 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Settings: Backup, in About. Export your notes, viewed files and settings to one file, and import it on another computer
   or after a reinstall. Your token stays out of the file, and importing keeps the notes you already have.
 
+### Changed
+
+- Appearance: In the PR Sift theme, a focused search box or field has a soft grey outline instead of a black one.
+
 ## 1.9.0 - 2026-12-29
 
 ### Added

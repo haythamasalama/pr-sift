@@ -103,7 +103,7 @@ function onEnter() {
     <PopoverTrigger as-child><slot /></PopoverTrigger>
     <PopoverContent align="start" :side="side" class="flex w-64 flex-col gap-0 p-0" aria-label="Labels">
       <InputGroup
-        class="h-9 rounded-none border-0 border-b bg-transparent shadow-none has-[[data-slot=input-group-control]:focus-visible]:ring-0"
+        class="h-9 rounded-none border-0 border-b bg-transparent shadow-none has-[[data-slot=input-group-control]:focus-visible]:border-border has-[[data-slot=input-group-control]:focus-visible]:ring-0"
       >
         <InputGroupAddon><Search class="size-3.5" /></InputGroupAddon>
         <InputGroupInput
