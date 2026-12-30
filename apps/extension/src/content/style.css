@@ -35,6 +35,7 @@
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-success-fg: var(--success-fg);
+  --color-viewed: var(--viewed);
   --color-merged: var(--merged);
   --color-attention: var(--attention);
   --color-attention-emphasis: var(--attention-emphasis, var(--attention));
@@ -183,7 +184,8 @@
   top: 100%;
   right: 0;
 }
-/* PR Sift draws the shape of the chosen tab, and the line under the bar runs into it. */
+/* PR Sift draws the shape of the chosen tab, and the line under the bar runs into it. The open review has a touch of
+   shade along that line, cut off where it meets the page. */
 .ps-root[data-style='prsift'] .ps-bar-top {
   box-shadow: inset 0 -1px var(--tab-line);
 }
@@ -192,9 +194,13 @@
 }
 .ps-root[data-style='prsift'] .ps-slab-top {
   border-bottom: 0;
+  filter: drop-shadow(0 -1px 2px var(--tab-shade));
+  clip-path: inset(-6px calc(-6px - var(--tab-ear)) 0);
 }
 .ps-root[data-style='prsift'] .ps-slab-side {
   border-right: 0;
+  filter: drop-shadow(-1px 0 2px var(--tab-shade));
+  clip-path: inset(calc(-6px - var(--tab-ear)) 0 calc(-6px - var(--tab-ear)) -6px);
 }
 .ps-root[data-style='prsift'] :is(.ps-slab-top, .ps-slab-side)::before,
 .ps-root[data-style='prsift'] :is(.ps-slab-top, .ps-slab-side)::after {

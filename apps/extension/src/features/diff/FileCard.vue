@@ -18,6 +18,7 @@ import DiffTable from './DiffTable.vue'
 import { useFileContext } from './fileContext'
 import ImageDiff from './ImageDiff.vue'
 import { imageType } from './imageType'
+import { VIEWED_FILLED } from '../tree/viewedCheck'
 import FileStatusIcon from './FileStatusIcon.vue'
 import { useFreshness } from '../review/freshness'
 import { mountWhenIdle } from '../../lib/mountQueue'
@@ -143,7 +144,12 @@ defineExpose({ reveal, flash, el })
         <ChevronDown class="transition-transform" :class="collapsed ? '-rotate-90' : ''" />
       </Button>
       <div class="flex items-center gap-1.5" title="Mark as viewed">
-        <Checkbox :id="`viewed-${file.filename}`" :model-value="viewed" @update:model-value="(value) => emit('viewed', value === true)" />
+        <Checkbox
+          :id="`viewed-${file.filename}`"
+          :class="VIEWED_FILLED"
+          :model-value="viewed"
+          @update:model-value="(value) => emit('viewed', value === true)"
+        />
         <Label :for="`viewed-${file.filename}`" class="text-xs font-normal text-muted-foreground">Viewed</Label>
       </div>
       <FileStatusIcon :status="file.status" class="size-4" />

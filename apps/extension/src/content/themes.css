@@ -25,6 +25,8 @@
   --field: var(--muted);
   /* The line round something grey, and the one round the chosen tab. PR Sift draws them, the others leave grey plain. */
   --edge: transparent;
+  /* A viewed box: the theme's own colour, and the green of the progress where that colour is black. */
+  --viewed: var(--primary);
   --tab-line: var(--border);
   --muted-foreground: #59636e;
   --accent: #eaeef2;
@@ -241,17 +243,18 @@
   --app-font: 'PR Sift Plex Sans', 'IBM Plex Sans', ui-sans-serif, -apple-system, 'Segoe UI', sans-serif;
   --app-mono: 'PR Sift Plex Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --radius: 10px;
-  --toolbar: #f8f8f8;
-  --muted: #f8f8f8;
-  --secondary: #f8f8f8;
-  --accent: #f4f4f4;
-  --well: #f8f8f8;
-  --chosen: #efefef;
+  --toolbar: #f7f7f7;
+  --muted: #fbfbfb;
+  --secondary: #fbfbfb;
+  --accent: #f5f5f5;
+  --well: #fafafa;
+  --chosen: #f2f2f2;
   --field: #ffffff;
-  --border: #e2e2e2;
-  --input: #d4d4d4;
-  --edge: #d4d4d4;
+  --border: #e6e6e6;
+  --input: #d8d8d8;
+  --edge: #d8d8d8;
   --tab-line: #d4d4d4;
+  --tab-shade: rgb(0 0 0 / 0.1);
   /* Dots that mark something new or active. Green from the brand's diff headline, since PR Sift has no blue. */
   --dot: #1a7f37;
   --foreground: #000000;
@@ -279,6 +282,7 @@
   --toolbar: #101113;
   --edge: rgb(255 255 255 / 0.13);
   --tab-line: rgb(255 255 255 / 0.15);
+  --tab-shade: rgb(0 0 0 / 0.4);
   --background: #1a1b1d;
   --popover: #222326;
   --muted: #252628;
@@ -302,6 +306,9 @@
 }
 
 /* Minimal, Soft and Mono: shared status colours first, then each theme's ink, corners and font. */
+.ps-root:is([data-style='prsift'], [data-style='minimal'], [data-style='mono']) {
+  --viewed: var(--success-fg);
+}
 .ps-root:is([data-style='minimal'], [data-style='soft'], [data-style='mono']) {
   --emphasis: oklch(0.546 0.245 262.881);
   --emphasis-foreground: oklch(0.985 0 0);
