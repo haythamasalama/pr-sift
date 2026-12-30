@@ -8,7 +8,7 @@ import type { PrFile, TreeNode } from '../../lib/types'
 import TreeFile from './TreeFile.vue'
 import { fadeOut } from './fadeOut'
 import { VIEWED_CHECK, VIEWED_NAME } from './viewedCheck'
-import { isHideGesture } from '@/lib/hideGesture'
+import { isHideClick } from '@/lib/hideGesture'
 
 const { node, depth, selected, isViewed } = defineProps<{
   node: TreeNode
@@ -85,7 +85,8 @@ function jump() {
         type="button"
         class="flex min-w-0 flex-1 items-center gap-1.5 text-left"
         data-guide="folder"
-        @click="(e: MouseEvent) => (isHideGesture(e) ? emit('hideFolder', node.path) : jump())"
+        :data-guide-path="node.path"
+        @click="(e: MouseEvent) => (isHideClick(e) ? emit('hideFolder', node.path) : jump())"
       >
         <Folder :size="14" class="shrink-0 text-muted-foreground" />
         <span class="truncate font-medium" :class="viewedState === 'all' ? VIEWED_NAME : ''">{{ node.name }}</span>

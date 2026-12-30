@@ -18,7 +18,7 @@ const zoom = computed(() => (width.value || SAMPLE_WIDTH) / SAMPLE_WIDTH)
 
 <!-- eslint-disable vue/no-v-html -- the sample is a file of this repository, never anyone's text -->
 <template>
-  <div class="look" data-field="sand">
+  <div class="look">
     <ThemeTiles />
     <div class="look-window" role="img" :aria-label="`A review in the ${themeStyle} theme`">
       <div class="look-bar" aria-hidden="true"><i /><i /><i /><span>github.com/acme/storefront/pull/482/files</span></div>

@@ -154,4 +154,14 @@ describe('FileTree', () => {
     expect(rows.some((t) => t.startsWith('src/Domain'))).toBe(true)
     expect(rows.some((t) => t === 'src' || t.startsWith('src3'))).toBe(false)
   })
+
+  it('hides a folder with one plain click while the first steps point at it', async () => {
+    const wrapper = mountTree()
+    const folder = wrapper.find('[data-guide="folder"]')
+    await folder.trigger('click')
+    expect(wrapper.emitted('hideFolder')).toBeUndefined()
+    folder.element.setAttribute('data-guided', '')
+    await folder.trigger('click')
+    expect(wrapper.emitted('hideFolder')).toEqual([[folder.attributes('data-guide-path')]])
+  })
 })

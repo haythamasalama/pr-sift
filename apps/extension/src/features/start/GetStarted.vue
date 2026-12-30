@@ -4,7 +4,7 @@ import { Check, ChevronRight, X } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { useSettingsOpener } from '../settings/useSettingsOpener'
-import { putAway, STEP_IDS, tickSteps } from './startState'
+import { putAway, STEP_IDS, tickSteps, type StepId } from './startState'
 import { STEPS } from './steps'
 import { useStart } from './useStart'
 
@@ -14,27 +14,34 @@ const FAREWELL_MS = 4000
 
 type Step = (typeof STEPS)[number]
 
+/** Brings back what a filter took away, so there is something to try the step on, and says which folder to point at. */
+const { prepare } = defineProps<{ prepare?: (step: StepId) => Promise<string | undefined> }>()
+
 const openSettings = useSettingsOpener()
 const { done, away, learning } = useStart()
 const root = useTemplateRef<HTMLElement>('root')
-const hint = shallowRef<{ step: Step & { hint: string }; target: HTMLElement } | null>(null)
+const hint = shallowRef<{ step: Step; text: string; target?: HTMLElement } | null>(null)
 
 const leaving = shallowRef(false)
 let timer = 0
 watch(done, (now, before) => {
-  if (hint.value && now.includes(hint.value.step.id)) stopHint()
+  if (hint.value?.target && now.includes(hint.value.step.id)) stopHint()
   if (now.length < STEP_IDS.length || before.length === 0 || before.length >= STEP_IDS.length) return
   leaving.value = true
   timer = window.setTimeout(() => (leaving.value = false), FAREWELL_MS)
 })
 const shown = computed(() => leaving.value || (learning.value && !away.value))
+/** Marked in the list, so it is always clear where to go on. */
+const next = computed(() => STEP_IDS.find((id) => !done.value.includes(id)))
 
 /** The thing to press for this step: one that is on screen, near the middle for the code and the first one elsewhere. */
-function targetOf(step: Step): HTMLElement | undefined {
+function targetOf(step: Step, folder?: string): HTMLElement | undefined {
   const page = root.value?.getRootNode() as Document | ShadowRoot | undefined
   const boxes = [...(page?.querySelectorAll<HTMLElement>(`[data-guide="${step.id}"]`) ?? [])]
     .map((el) => ({ el, box: el.getBoundingClientRect() }))
     .filter(({ box }) => box.width > 0 && box.height > 0)
+  const named = boxes.find(({ el }) => folder && el.dataset.guidePath === folder)
+  if (named) return named.el
   const seen = boxes.filter(({ box }) => box.top > 0 && box.bottom < window.innerHeight)
   const middle = window.innerHeight * 0.45
   if (step.id === 'note') seen.sort((a, b) => Math.abs(a.box.top - middle) - Math.abs(b.box.top - middle))
@@ -42,23 +49,40 @@ function targetOf(step: Step): HTMLElement | undefined {
 }
 
 function stopHint() {
-  hint.value?.target.removeAttribute('data-guided')
+  hint.value?.target?.removeAttribute('data-guided')
   hint.value = null
 }
 
-function run(step: Step, event: MouseEvent) {
+const WAIT_MS = 1200
+const LOOK_AGAIN_MS = 60
+let asked = 0
+
+async function run(step: Step) {
   stopHint()
+  const turn = ++asked
   if ('settings' in step) {
     void tickSteps([step.id])
     return openSettings(step.settings)
   }
-  const target = targetOf(step)
-  if (target) {
-    target.dataset.guided = ''
-    target.scrollIntoView?.({ block: 'nearest' })
+  const folder = await prepare?.(step.id)
+  // The files that came back are drawn a little later.
+  let target = targetOf(step, folder)
+  for (let waited = 0; !target && prepare && waited < WAIT_MS; waited += LOOK_AGAIN_MS) {
+    await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN_MS))
+    target = targetOf(step, folder)
   }
-  // With the sidebar closed there is no folder to point at, so the hint stays beside the step.
-  hint.value = { step, target: target ?? (event.currentTarget as HTMLElement) }
+  if (turn !== asked) return
+  if (target) {
+    target.scrollIntoView?.({ block: 'nearest' })
+    target.dataset.guided = ''
+  } else void tickSteps([step.id])
+  hint.value = { step, target, text: target ? step.hint : step.none }
+}
+
+/** The press on the marked thing is the step itself, so the hint stays until it is done. Writing a note needs the room. */
+function onPressOutside(event: CustomEvent<{ originalEvent: Event }>) {
+  const { target, step } = hint.value ?? {}
+  if (target && step?.id !== 'note' && event.detail.originalEvent.composedPath().includes(target)) event.preventDefault()
 }
 
 onBeforeUnmount(() => {
@@ -94,8 +118,10 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="group flex w-full cursor-pointer items-center gap-3 rounded-[11px] p-2 text-left outline-none hover:bg-accent focus-visible:bg-accent"
+          :class="step.id === next ? 'bg-accent' : ''"
+          :aria-current="step.id === next ? 'step' : undefined"
           :data-step="step.id"
-          @click="(e) => run(step, e)"
+          @click="run(step)"
         >
           <span
             class="grid size-9 shrink-0 place-items-center rounded-[10px]"
@@ -115,10 +141,12 @@ onBeforeUnmount(() => {
   </aside>
 
   <Popover :open="Boolean(hint)" @update:open="(open: boolean) => !open && stopHint()">
-    <PopoverAnchor :reference="hint?.target" />
+    <!-- With nothing to point at it stands beside the list, never over it. -->
+    <PopoverAnchor :reference="hint?.target ?? root ?? undefined" />
     <PopoverContent
       v-if="hint"
-      align="start"
+      :side="hint.target ? 'bottom' : 'left'"
+      :align="hint.target ? 'start' : 'end'"
       :side-offset="10"
       :collision-padding="12"
       class="w-60 gap-1 p-3"
@@ -126,9 +154,10 @@ onBeforeUnmount(() => {
       @open-auto-focus.prevent
       @close-auto-focus.prevent
       @focus-outside.prevent
+      @pointer-down-outside="onPressOutside"
     >
       <h2 class="text-sm font-semibold">{{ hint.step.label }}</h2>
-      <p class="text-xs leading-[18px] text-muted-foreground">{{ hint.step.hint }}</p>
+      <p class="text-xs leading-[18px] text-muted-foreground">{{ hint.text }}</p>
     </PopoverContent>
   </Popover>
 </template>

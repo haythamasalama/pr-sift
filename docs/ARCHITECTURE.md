@@ -62,7 +62,8 @@ updates) and `apps/extension/src/background` (network), so everything else can b
   `diff`, `tree`, `filters`, `notes`, `review`, `quick-merge`, `appearance`, `updates`, `settings`, `assistant`,
   `launcher`, `start`, `welcome`, `news`, `pulls`.
 - `features/launcher` is the PR Sift button on GitHub's page. Its colours are its own, in `launcher.css`, so a theme never
-  changes it.
+  changes it. Only two things are said above it, each in a card: where to press after the install, and what an update brought.
+  It shows no text under the pointer.
 - `features/welcome` is what a new user sees right after the install: six steps (`steps.ts`), five with a clip whose lines
   light up as it plays, and the last one with the themes to press. Back and Next stay in one bar at the bottom. A press saves
   at once: the theme, the code colors, or a ready filter for a language. `lookSample.html` is the review's own markup, made by
@@ -76,7 +77,9 @@ updates) and `apps/extension/src/background` (network), so everything else can b
   first press, a card beside the button says where to press or where to go (`guided`), with a picture from
   `features/launcher/GuideArt.vue`. The first review then shows `GetStarted.vue` in a corner: the five steps of `steps.ts`. A step
   points at the element marked `data-guide` with its id, or opens the settings that do it, and `useReviewSteps` ticks it when the
-  review sees it done. Put away, the list waits in the top bar (`StartButton.vue`) for the first few reviews.
+  review sees it done. No step may leave a person stuck: `prepareStep` in `ReviewPanel.vue` first brings back the files that a
+  filter or Hide viewed took away, `folderToHide` in core picks a folder that never holds every file, a plain click on the marked
+  folder is enough, and a step with nothing to try it on says so and ticks itself. Put away, the list waits in the top bar (`StartButton.vue`) for the first few reviews.
 - `features/news` says what an update brought. Add an entry to `NEWS` in `news.ts` with the version that brings it, a name of
   two or three words and where to try it, and a drawing in `NewsArt.vue`. The button, the top bar, the toolbar badge
   and the What's new page read the same list, and `newsFrom` (the version a person started from) keeps it silent for a new

@@ -50,7 +50,6 @@ describe('App launcher', () => {
     store.updateReady = '1.2.0'
     const wrapper = mount(App, { attachTo: document.body })
     await vi.waitFor(() => expect(wrapper.find('[data-launcher-update]').exists()).toBe(true))
-    expect(wrapper.find('.launcher-tip').text()).toBe('PR Sift 1.2.0 is ready')
     wrapper.unmount()
   })
 
@@ -67,7 +66,7 @@ describe('App launcher', () => {
     await vi.waitFor(() => expect(launcher(fresh)).toBeDefined())
     await launcher(fresh)!.trigger('click')
     expect(closeButton(fresh).exists()).toBe(false)
-    expect(fresh.find('.launcher-tip').attributes('data-pinned')).toBe('true')
+    expect(fresh.find('[data-card]').attributes('data-card')).toBe('guide')
     fresh.unmount()
   })
 

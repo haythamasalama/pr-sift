@@ -31,6 +31,7 @@ import { useUpdateWatcher } from './useUpdateWatcher'
 import { useViewed } from './useViewed'
 import {
   buildTree,
+  folderToHide,
   FOLDER_CHIP,
   folderChip,
   timeAgo,
@@ -72,6 +73,7 @@ import SmartFiltersMenu from '../filters/SmartFiltersMenu.vue'
 import Toolbar from './Toolbar.vue'
 import SettingsSheet from '../settings/SettingsSheet.vue'
 import GetStarted from '../start/GetStarted.vue'
+import type { StepId } from '../start/startState'
 import { useReviewSteps } from '../start/useReviewSteps'
 import { settingsOpenerKey } from '../settings/useSettingsOpener'
 import { openOptions } from '../../lib/extension'
@@ -351,6 +353,24 @@ useReviewSteps({
   folder: () => filter.chips.value.some((chip) => chip.state === 'exclude' && isFolderChip(chip)),
   note: () => notesStore.notes.value.length > 0,
 })
+
+/** A first step is tried on files, so the ones a filter or Hide viewed took away come back before it starts. */
+async function prepareStep(step: StepId): Promise<string | undefined> {
+  if (step === 'folder') {
+    if (compact.value) sidebarOpen.value = true
+    else if (collapsed.value) await showSidebar('tree')
+  }
+  const ready = () => {
+    if (step === 'folder') return filter.scopes.value.length === 0 && folderToHide(tree.value) !== undefined
+    return step === 'type' || filter.inScope.value.length > 0
+  }
+  // The mildest first. What is always hidden comes back last, and only until the page is loaded again.
+  if (!ready()) await filter.resetFilters({ keepHidden: true })
+  if (!ready()) filter.reviewMode.value = false
+  if (!ready()) await filter.resetFilters({ persist: false })
+  await nextTick()
+  return step === 'folder' ? folderToHide(tree.value) : undefined
+}
 
 const settingsOpen = shallowRef(false)
 const settingsSection = shallowRef<SettingsSectionId | undefined>()
@@ -1014,7 +1034,7 @@ watch(
       </main>
     </div>
 
-    <GetStarted v-if="status === 'ready'" />
+    <GetStarted v-if="status === 'ready'" :prepare="prepareStep" />
 
     <SettingsSheet v-model:open="settingsOpen" :section="settingsSection" :files="files" />
 

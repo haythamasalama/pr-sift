@@ -13,9 +13,9 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Review: After an update you can't miss what it brought. The PR Sift button says **New** and explains it in a small card,
   once, and the top bar keeps it marked until you read it. An update that only fixes something stays silent.
 - Review: **MCP** in the top bar opens the page that connects your AI.
-- Review: After you have pressed the PR Sift button twice, resting the pointer on it offers to open PR Sift automatically.
 - Review: A new user finds **Get started** in a corner of the first review: five things to try on their own pull request,
-  each one press away. A step ticks itself once it is done, and the list can be put away in the top bar.
+  each one press away. A step brings back the files it needs, ticks itself once it is done, and leads to the next. The
+  list can be put away in the top bar.
 - Settings: One-click filter examples for JavaScript, Python, PHP, Go and Java.
 - Settings: A welcome opens once, right after PR Sift is installed. Six short steps, with clips of the real review, show
   what it does and where to press. The last one lets you pick your look and leads to your pull requests or a sample one.
@@ -23,7 +23,7 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 ### Changed
 
-- Review: The PR Sift button has a new shape. It looks the same in every theme.
+- Review: The PR Sift button has a new shape. It looks the same in every theme, and shows no text under the pointer.
 - Review: Resting the pointer on the PR Sift icon in the browser's toolbar shows its name only, without a second line.
 - Review: Smart filters has an icon of its own. The stars now always mean **What's new**.
 - Appearance: PR Sift's own theme is the default for new installs. If you already use PR Sift, your theme stays as it is.

@@ -89,7 +89,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           :id="step.id"
           ref="clip"
           :key="step.id"
-          :field="step.field"
           :dark="dark"
           :next="nextClip"
           :label="step.lines.map((l) => l.text).join(' ')"

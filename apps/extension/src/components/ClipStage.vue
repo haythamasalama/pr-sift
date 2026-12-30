@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { Pause, Play } from '@lucide/vue'
-import { clipUrl, stillUrl, type ClipField, type ClipId } from '../lib/clips'
+import { clipUrl, stillUrl, type ClipId } from '../lib/clips'
 
-const { id, dark, field, next } = defineProps<{
+const { id, dark, next } = defineProps<{
   id: ClipId
   dark: boolean
-  field: ClipField
   label: string
   /** The clip that likely comes after this one. It is read ahead, so it starts at once. */
   next?: ClipId
@@ -76,7 +75,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <figure class="clip" :data-field="field">
+  <figure class="clip">
     <div class="clip-frame">
       <img v-if="failed || (late && !ready)" class="clip-still" :src="stillUrl(id, dark)" :alt="label" />
       <span v-else-if="!ready" class="clip-bones" aria-hidden="true" />

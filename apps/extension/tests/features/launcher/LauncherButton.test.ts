@@ -21,18 +21,20 @@ async function mountButton(stored: Record<string, unknown> = {}, props: Partial<
     store: fake.store,
     sent: fake.sent,
     card: () => wrapper.findAll('[data-card]')[0]?.attributes('data-card'),
-    tip: () => wrapper.find('.launcher-tip').text(),
     press: () => wrapper.find('.launcher-button').trigger('click'),
   }
 }
 
 describe('LauncherButton', () => {
-  it('says in one line what it does on each page, and opens when pressed', async () => {
-    const pr = await mountButton()
-    expect(pr.tip()).toBe('Filter and review these files')
-    await pr.press()
-    expect(pr.wrapper.emitted('open')).toHaveLength(1)
-    expect((await mountButton({}, { place: 'list' })).tip()).toBe('Filter your pull requests')
+  it('says nothing above itself, and opens when pressed', async () => {
+    for (const place of ['pr', 'list'] as const) {
+      const { wrapper, card, press } = await mountButton({ start: { opens: 5 } }, { place })
+      expect(card()).toBeUndefined()
+      expect(wrapper.text()).toBe('PR Sift')
+      expect(wrapper.find('.launcher-button').attributes('aria-describedby')).toBeUndefined()
+      await press()
+      expect(wrapper.emitted('open')).toHaveLength(1)
+    }
   })
 
   it('tells a new user where to press, until the card is closed', async () => {
@@ -72,7 +74,7 @@ describe('LauncherButton', () => {
 
     const later = await mountButton({ newsFrom: '1.10.0', newsSeen: seenAllBut('ai'), newsShown: ['ai'] })
     expect(later.card()).toBeUndefined()
-    expect(later.tip()).toBe('New: Talk to your AI')
+    expect(later.wrapper.text()).toBe('PR Sift New')
     expect(later.wrapper.find('[data-launcher-new]').exists()).toBe(true)
     expect((await mountButton({ newsFrom: '1.10.0', newsSeen: seenAllBut() })).wrapper.find('[data-launcher-new]').exists()).toBe(false)
     expect(sent).toEqual([])
@@ -86,21 +88,10 @@ describe('LauncherButton', () => {
     expect(store.newsSeen).toContain('ai')
   })
 
-  it('offers to open on its own only after it was pressed twice', async () => {
-    expect((await mountButton({ start: { opens: 1 } })).wrapper.find('[role="switch"]').exists()).toBe(false)
-    const { wrapper, store } = await mountButton({ start: { opens: 2 } })
-    await wrapper.find('[role="switch"]').trigger('click')
-    await flushPromises()
-    expect(store.settings).toMatchObject({ autoOpen: true })
-    expect(wrapper.find('[role="switch"]').attributes('aria-checked')).toBe('true')
-    const already = await mountButton({ start: { opens: 5 }, settings: { autoOpen: true } })
-    expect(already.wrapper.find('[role="switch"]').exists()).toBe(false)
-  })
-
   it('asks for a reload when Chrome replaced the extension under the page', async () => {
-    const { wrapper, tip } = await mountButton({ newsFrom: '1.10.0' }, { dead: true })
+    const { wrapper, card } = await mountButton({ newsFrom: '1.10.0' }, { dead: true })
     expect(wrapper.find('.launcher-button').text()).toBe('Reload PR Sift')
-    expect(tip()).toBe('PR Sift was updated')
+    expect(card()).toBeUndefined()
     expect(wrapper.find('[data-launcher-new]').exists()).toBe(false)
   })
 })

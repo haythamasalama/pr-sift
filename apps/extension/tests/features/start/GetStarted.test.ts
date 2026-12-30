@@ -7,13 +7,22 @@ import { FRESH_START, STEP_IDS, type StartState } from '../../../src/features/st
 import { settingsOpenerKey } from '../../../src/features/settings/useSettingsOpener'
 import { installChrome } from '../../helpers/chrome'
 
-enableAutoUnmount(afterEach)
 afterEach(() => {
   vi.useRealTimers()
+  vi.restoreAllMocks()
   document.body.innerHTML = ''
 })
+// The last one added runs first: the page is emptied once nothing is on it any more.
+enableAutoUnmount(afterEach)
 
-async function mountSteps(start?: StartState) {
+function everythingShows() {
+  const box = { width: 40, height: 20, top: 10, bottom: 30, left: 0, right: 40, x: 0, y: 10, toJSON: () => ({}) }
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(box)
+}
+
+type Prepare = InstanceType<typeof GetStarted>['$props']['prepare']
+
+async function mountSteps(start?: StartState, prepare?: Prepare) {
   const fake = installChrome()
   if (start) fake.store.start = start
   const openSettings = vi.fn()
@@ -21,7 +30,12 @@ async function mountSteps(start?: StartState) {
     defineComponent({
       setup() {
         provide(settingsOpenerKey, openSettings)
-        return () => [h('button', { 'data-guide': 'type' }, '.ts'), h(StartButton), h(GetStarted)]
+        return () => [
+          h('button', { 'data-guide': 'type' }, '.ts'),
+          ...['src', 'docs'].map((path) => h('button', { 'data-guide': 'folder', 'data-guide-path': path }, path)),
+          h(StartButton),
+          h(GetStarted, { prepare }),
+        ]
       },
     }),
     { attachTo: document.body },
@@ -51,16 +65,31 @@ describe('the first steps in the review', () => {
   })
 
   it('points at the thing to press, until it was pressed', async () => {
-    const box = { width: 40, height: 20, top: 10, bottom: 30, left: 0, right: 40, x: 0, y: 10, toJSON: () => ({}) }
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(box)
+    everythingShows()
     const { wrapper, press, save } = await mountSteps({ ...FRESH_START, opens: 1 })
     await press('[data-step="type"]')
     expect(wrapper.find('[data-guide="type"]').attributes()).toHaveProperty('data-guided')
-    expect(document.querySelector('[data-start-hint]')?.textContent).toContain('Click a type')
+    expect(document.querySelector('[data-start-hint]')?.textContent).toContain('Click it to see only its files')
     await save({ ...FRESH_START, opens: 1, done: ['type'] })
     expect(wrapper.find('[data-guided]').exists()).toBe(false)
     expect(wrapper.find('[role="img"]').attributes('aria-label')).toBe('1 of 5 done')
-    vi.restoreAllMocks()
+    expect(wrapper.find('[aria-current="step"]').attributes('data-step')).toBe('folder')
+  })
+
+  it('brings the files back first, then points at the folder that is safe to hide', async () => {
+    everythingShows()
+    const prepare = vi.fn<NonNullable<Prepare>>().mockResolvedValue('docs')
+    const { wrapper, press } = await mountSteps({ ...FRESH_START, opens: 1, done: ['type'] }, prepare)
+    await press('[data-step="folder"]')
+    expect(prepare).toHaveBeenCalledWith('folder')
+    expect(wrapper.find('[data-guided]').attributes('data-guide-path')).toBe('docs')
+  })
+
+  it('never leaves anyone waiting at a step this pull request has nothing for', async () => {
+    const { press, store } = await mountSteps({ ...FRESH_START, opens: 1 })
+    await press('[data-step="note"]')
+    expect(document.querySelector('[data-start-hint]')?.textContent).toContain('There is no line to write on here')
+    expect(store.start).toMatchObject({ done: ['note'] })
   })
 
   it('opens the settings for the steps that are done there, and ticks them', async () => {

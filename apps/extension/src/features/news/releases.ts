@@ -28,10 +28,9 @@ import {
   Settings2,
   SquareCheck,
   Undo2,
-  Zap,
 } from '@lucide/vue'
 import McpMark from '../../components/McpMark.vue'
-import type { ClipField, ClipId } from '../../lib/clips'
+import type { ClipId } from '../../lib/clips'
 
 export interface Release {
   version: string
@@ -39,7 +38,7 @@ export interface Release {
   title: string
   text?: string
   /** A film of it, for the versions worth a look. */
-  clip?: { id: ClipId; field: ClipField }
+  clip?: ClipId
   /** Three or more get an icon each, and the version gets room. Fewer are a fix or two, and take one row. */
   items: readonly { icon?: Component; name: string; text: string }[]
 }
@@ -51,11 +50,10 @@ export const RELEASES: readonly Release[] = [
     version: '1.11.0',
     title: 'Always one press away',
     text: 'A clear start, and your AI in the top bar.',
-    clip: { id: 'ai', field: 'blue' },
+    clip: 'ai',
     items: [
       { icon: McpMark, name: 'Ask your AI', text: 'MCP in the top bar opens the page that connects it.' },
       { icon: PanelTop, name: 'What’s new', text: 'Press the PR Sift icon in your browser: it is above the settings.' },
-      { icon: Zap, name: 'Open automatically', text: 'Rest the pointer on the PR Sift button to turn it on.' },
       { icon: Hand, name: 'A welcome', text: 'Six short steps after you install, then five to try in the review.' },
       { icon: Braces, name: 'Filters for your language', text: 'One-click examples for JavaScript, Python, PHP, Go and Java.' },
       { icon: Settings2, name: 'Tidier settings', text: 'Five groups down the side, with nothing repeated.' },
@@ -70,7 +68,7 @@ export const RELEASES: readonly Release[] = [
     version: '1.10.0',
     title: 'All your pull requests in one list',
     text: 'PR Sift now opens on GitHub’s pull requests pages too.',
-    clip: { id: 'pull-list', field: 'purple' },
+    clip: 'pull-list',
     items: [
       { icon: Inbox, name: 'What waits for you first', text: 'One repository, or every one, in a single list.' },
       { icon: ListFilter, name: 'Filter and group', text: 'By author, label, review, checks, status or repository.' },
@@ -98,7 +96,7 @@ export const RELEASES: readonly Release[] = [
     version: '1.8.0',
     title: 'Talk to your AI about the review',
     text: 'In beta, and off until you turn it on.',
-    clip: { id: 'ai', field: 'blue' },
+    clip: 'ai',
     items: [
       { icon: McpMark, name: 'Any MCP client', text: 'Claude Code, Codex, Antigravity, Cursor or Copilot CLI.' },
       { icon: FileCheck, name: 'Easy files, marked', text: 'It can mark files where only an import path changed.' },
@@ -173,7 +171,7 @@ export const RELEASES: readonly Release[] = [
   {
     version: '1.6.0',
     title: 'Know what a push changed',
-    clip: { id: 'push', field: 'purple' },
+    clip: 'push',
     items: [
       { icon: Bell, name: 'New changes', text: 'A bar says what changed, who pushed and when.' },
       { icon: History, name: 'Changed since last view', text: 'Files you had finished come back with a label.' },
@@ -244,7 +242,7 @@ export const RELEASES: readonly Release[] = [
     version: '1.0.0',
     title: 'Hello, PR Sift',
     text: 'The first release.',
-    clip: { id: 'note', field: 'coral' },
+    clip: 'note',
     items: [
       { icon: Folder, name: 'Filters and folders', text: 'Only the files you want to read.' },
       { icon: NotebookPen, name: 'Private notes', text: 'On one line or many. Copy them for your AI.' },

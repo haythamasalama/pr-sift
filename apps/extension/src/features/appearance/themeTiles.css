@@ -1,4 +1,4 @@
-/* The five themes as small windows, on one of the brand's flat colors. */
+/* The five themes as small windows, on a grey panel. */
 .look-tiles {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -35,13 +35,13 @@
 }
 .look-tile[aria-checked='true'] .look-mini {
   box-shadow:
-    0 0 0 3px var(--field),
+    0 0 0 3px var(--raised),
     0 0 0 6px var(--word);
 }
 /* The ring is drawn outside the theme, so it is the page's ink and not the theme's. */
 .look-tile:focus-visible .look-mini {
   box-shadow:
-    0 0 0 3px var(--field),
+    0 0 0 3px var(--raised),
     0 0 0 6px var(--word);
 }
 .look-name {

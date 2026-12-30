@@ -61,7 +61,7 @@ describe('the changelog in short', () => {
     const clips = [
       ...STEPS.map((s) => s.id).filter((id) => id !== 'looks'),
       ...STORIES.flatMap((s) => s.features.map((f) => f.clip)),
-      ...RELEASES.flatMap((r) => (r.clip ? [r.clip.id] : [])),
+      ...RELEASES.flatMap((r) => (r.clip ? [r.clip] : [])),
     ]
     const missing = [...new Set(clips)].filter(
       (id) =>

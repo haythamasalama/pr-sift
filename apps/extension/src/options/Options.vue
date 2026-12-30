@@ -3,6 +3,8 @@ import { nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateR
 import OwnPageTop from '../components/OwnPageTop.vue'
 import ThemeTiles from '../features/appearance/ThemeTiles.vue'
 import { useAppearance } from '../features/appearance/useAppearance'
+import { useStart } from '../features/start/useStart'
+import { SAMPLE_PR_URL } from '../lib/links'
 import { portalTargetKey } from '../lib/portal'
 import LookPreview from '../features/settings/LookPreview.vue'
 import SettingsForm from '../features/settings/SettingsForm.vue'
@@ -11,6 +13,7 @@ import { SETTINGS_TABS, TAB_OF, type SettingsSectionId, type SettingsTab } from 
 
 // The page keeps PR Sift's own look, like the ones beside it in the bar. The theme picked on it changes only the preview.
 const { dark, themeStyle, rootAttrs, zoomStyle } = useAppearance()
+const { untouched } = useStart()
 
 const asked = () => {
   const id = location.hash.slice(1)
@@ -49,9 +52,17 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
         </nav>
       </div>
       <main>
+        <!-- The browser's icon leads here, so someone who has not opened a review yet finds the way to one. -->
+        <section v-if="untouched && tab === 'general'" class="settings-start" aria-label="Where PR Sift works">
+          <div>
+            <h2>PR Sift works on pull requests</h2>
+            <p>Open one on GitHub, and press PR Sift in the corner.</p>
+          </div>
+          <a :href="SAMPLE_PR_URL" class="own-button own-button-small">Try a sample</a>
+        </section>
         <SettingsForm v-model:tab="tab" layout="page" :section="section">
           <template #look="{ indent, guides }">
-            <div class="settings-look" data-field="pink">
+            <div class="settings-look">
               <ThemeTiles />
               <div class="settings-window" role="img" :aria-label="`A review in the ${themeStyle} theme`">
                 <div class="ps-root" :class="{ dark }" v-bind="rootAttrs" aria-hidden="true">
