@@ -10,6 +10,7 @@ for (const required of [
   'dist/highlighter.js',
   'dist/background.js',
   'dist/options.html',
+  'dist/popup.html',
   'icons/icon-128.png',
 ]) {
   if (!existsSync(required)) throw new Error(`Missing ${required}. Run "pnpm build" first.`)
