@@ -42,7 +42,7 @@ the notes yourself.
 
 ## Connecting an assistant (beta)
 
-**Settings › AI › Connect an assistant** is off by default. While it is on and a review is open, PR Sift looks for its MCP
+**Settings › MCP › Connect your AI** is off by default. While it is on and a review is open, PR Sift looks for its MCP
 server on this computer (`127.0.0.1`, ports 47821 to 47826) and answers what the assistant asks about that review:
 
 - it can read the pull request's title, branches, files, changes and your private notes on it;

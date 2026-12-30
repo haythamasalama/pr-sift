@@ -154,13 +154,21 @@ PR Sift theme values: lines and inputs `#e5e5e5` / `#262626`, surfaces `#f5f5f5`
 
 One colour per meaning, the same in every theme:
 
-| Meaning   | Token         | Where                                                                  |
-| :-------- | :------------ | :--------------------------------------------------------------------- |
-| New       | `dot`         | The dot on a new setting or feature (green in PR Sift, blue in GitHub) |
-| Needs you | `attention`   | Update ready (dot on the gear and launcher), Changed badge on a PR     |
-| Done      | `success-fg`  | The version badge right after an update                                |
-| Stopped   | `destructive` | Reload PR Sift, when the extension was reloaded under the page         |
-| State     | `foreground`  | The dot on a filter that is on                                         |
+| Meaning   | Token         | Where                                                                   |
+| :-------- | :------------ | :---------------------------------------------------------------------- |
+| New       | `attention`   | The dot beside what an update brought, in the top bar and on the button |
+| Needs you | `attention`   | Update ready (dot on the gear and the button), Changed badge on a PR    |
+| Stopped   | `destructive` | Reload PR Sift, when the extension was reloaded under the page          |
+| State     | `foreground`  | The dot on a filter that is on                                          |
+
+### The PR Sift button and the toolbar menu
+
+Both sit outside the review, on GitHub's page and in the browser, so they keep one look whatever theme is picked.
+
+- The button is a pill: the funnel without its tile, then **PR Sift**, near white on `#1b1b1a`. On GitHub's dark page it
+  turns over. The glow is a ring outside the pill. It plays three times and stops.
+- One line at most when the pointer rests on it. A dot in amber means there is something new.
+- The menu is soft cards on a quiet grey frame, 11 px corners, no lines between them. It follows the system's light or dark.
 
 ### Social cards
 

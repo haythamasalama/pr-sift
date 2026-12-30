@@ -3,6 +3,27 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## Unreleased
+
+### Added
+
+- Review: A new install starts with **Get started** in the top bar: seven steps, from filtering the files to connecting an
+  AI. Each one points at the place to press and ticks itself once done. Nothing opens by itself, and Hide removes it.
+- Review: After an update that brings something new, the PR Sift button and the top bar name it until you look at it. An
+  update that only fixes something stays silent.
+- Review: **MCP** in the top bar opens the page that connects your AI.
+- Review: After you have pressed the PR Sift button twice, resting the pointer on it offers to open PR Sift automatically.
+- Settings: The PR Sift icon in the browser's toolbar opens a small menu: the review of the page you are on, your pull
+  requests, the website, what's new and settings.
+- Settings: One-click filter examples for JavaScript, Python, PHP, Go and Java.
+
+### Changed
+
+- Review: The PR Sift button has a new shape. It looks the same in every theme.
+- Review: PR Sift shows right after it is installed on the GitHub tabs that were already open.
+- Settings: Five groups down the side: General, Filters, Appearance, MCP and About, with the website and what's new always
+  beside them. What the review itself lets you change, such as the diff view or the merge method, is no longer repeated.
+
 ## 1.10.1 - 2026-12-30
 
 ### Changed
