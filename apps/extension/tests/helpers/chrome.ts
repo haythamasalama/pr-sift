@@ -90,9 +90,10 @@ export function installChrome(responder: Responder = () => ({ ok: false, status:
       query: vi.fn(async (_query: object): Promise<{ id?: number; url?: string }[]> => []),
       update: vi.fn(async (_id: number, _properties: { url?: string }) => ({})),
       reload: vi.fn(async (_id: number) => {}),
-      sendMessage: vi.fn(async (_id: number, _message: { type: string }): Promise<unknown> => undefined),
+      sendMessage: vi.fn(async (_id: number, _message: { type: string }): Promise<unknown> => null),
     },
     action: {
+      onClicked: event<(tab: { id?: number; url?: string }) => void>(),
       setBadgeText: vi.fn(async (_details: { text: string }) => {}),
       setBadgeBackgroundColor: vi.fn(async (_details: { color: string }) => {}),
       getUserSettings: vi.fn(async () => ({ isOnToolbar: false })),

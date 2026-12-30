@@ -89,6 +89,25 @@ describe('background update handling', () => {
     expect(fake.chrome.tabs.create.mock.calls).toEqual([[{ url: 'chrome-extension://test-extension/dist/welcome.html' }]])
   })
 
+  it.each([
+    ['never chose a theme', { codeSize: 13 }, '1.10.1', { codeSize: 13, themeStyle: 'github' }],
+    ['never saved a setting', undefined, '1.9.0', { themeStyle: 'github' }],
+    ['chose a theme', { themeStyle: 'mono' }, '1.10.1', { themeStyle: 'mono' }],
+    ['started with PR Sift’s own', {}, '1.11.0', {}],
+  ])('keeps the look of someone who %s before the default changed', async (_who, settings, previousVersion, kept) => {
+    if (settings) fake.store.settings = settings
+    worker.installed({ reason: 'update', previousVersion })
+    await flushPromises()
+    expect(fake.store.settings).toEqual(kept)
+  })
+
+  it('opens the review with a press on the toolbar icon', async () => {
+    fake.chrome.tabs.sendMessage.mockResolvedValueOnce('opened')
+    fake.chrome.action.onClicked.addListener.mock.calls[0]![0]({ id: 5, url: 'https://github.com/o/r/pull/1' })
+    await flushPromises()
+    expect(fake.chrome.tabs.sendMessage).toHaveBeenCalledWith(5, { type: 'open' })
+  })
+
   it('opens its own pages when asked, and no other', () => {
     worker.message({ type: 'page', page: 'whats-new' }, self, vi.fn())
     worker.message({ type: 'page', page: '../evil' }, self, vi.fn())

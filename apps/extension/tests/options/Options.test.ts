@@ -73,7 +73,7 @@ describe('Options page', () => {
       .map((a) => [a.text(), a.attributes('href')])
     expect(links).toEqual([['Website', WEBSITE_URL]])
     expect(wrapper.find('nav[aria-label="Pages"]').text()).toContain('Welcome')
-    expect(wrapper.find('nav[aria-label="Pages"] [aria-current]').exists()).toBe(false)
+    expect(wrapper.find('nav[aria-label="Pages"] [aria-current]').attributes('aria-label')).toBe('Settings')
     await button(wrapper, 'How PR Sift works')!.trigger('click')
     expect(sent.filter((m) => m.type === 'page').map((m) => m.page)).toEqual(['welcome'])
     expect(button(wrapper, 'Restart to update')).toBeUndefined()

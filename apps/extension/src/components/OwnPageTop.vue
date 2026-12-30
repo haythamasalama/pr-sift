@@ -1,12 +1,12 @@
 <script setup lang="ts">
+import { Settings } from '@lucide/vue'
 import { installFonts } from '../lib/fonts'
 import { WEBSITE_URL } from '../lib/links'
 import BrandLogo from './BrandLogo.vue'
 
-// The same bar as on the PR Sift website, with the pages of the extension in it.
-export type OwnPageTab = 'welcome' | 'whats-new' | 'changelog'
-/** None of them is the settings page, which has the bar too. */
-defineProps<{ tab?: OwnPageTab }>()
+// The same bar as on the PR Sift website, with the pages of the extension in it. Settings are an icon, here as in the review.
+export type OwnPageTab = 'welcome' | 'whats-new' | 'changelog' | 'settings'
+defineProps<{ tab: OwnPageTab }>()
 
 const TABS: readonly { id: OwnPageTab; label: string; href: string }[] = [
   { id: 'welcome', label: 'Welcome', href: './welcome.html' },
@@ -23,6 +23,14 @@ installFonts()
         ><BrandLogo
       /></a>
       <a v-for="t in TABS" :key="t.id" :href="t.href" :aria-current="t.id === tab ? 'page' : undefined">{{ t.label }}</a>
+      <a
+        href="./options.html"
+        class="own-bar-icon"
+        aria-label="Settings"
+        title="Settings"
+        :aria-current="tab === 'settings' ? 'page' : undefined"
+        ><Settings
+      /></a>
     </nav>
   </header>
 </template>

@@ -14,7 +14,7 @@ export const DEFAULTS: Settings = {
   diffView: 'unified',
   sidebarWidth: 320,
   theme: 'system',
-  themeStyle: 'github',
+  themeStyle: 'prsift',
   codeTheme: 'github',
   uiScale: 100,
   codeSize: 12,

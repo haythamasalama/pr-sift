@@ -8,14 +8,14 @@ goes under `## Unreleased` until the next release moves it under its version and
 ### Added
 
 - Review: **What's new** opens a page that shows the newest version in short clips and says where to find each thing. A
-  changelog beside it has every version in plain words. It is always in the review's top bar and in settings, and in the
-  menu of the toolbar icon while there is something new.
+  changelog beside it has every version in plain words. It is always in the review's top bar and in settings, and the
+  toolbar icon leads to it while there is something new.
 - Review: After an update you can't miss what it brought. The PR Sift button says **New** and explains it in a small card,
   once, and the top bar keeps it marked until you read it. An update that only fixes something stays silent.
 - Review: **MCP** in the top bar opens the page that connects your AI.
 - Review: After you have pressed the PR Sift button twice, resting the pointer on it offers to open PR Sift automatically.
-- Settings: The PR Sift icon in the browser's toolbar opens a small menu: one button for the review of the page you are on,
-  or for your pull requests anywhere else, a switch for Open automatically, and settings.
+- Review: A new user finds **Get started** in a corner of the first review: five things to try on their own pull request,
+  each one press away. A step ticks itself once it is done, and the list can be put away in the top bar.
 - Settings: One-click filter examples for JavaScript, Python, PHP, Go and Java.
 - Settings: A welcome opens once, right after PR Sift is installed. Six short steps, with clips of the real review, show
   what it does and where to press. The last one lets you pick your look and leads to your pull requests or a sample one.
@@ -24,6 +24,9 @@ goes under `## Unreleased` until the next release moves it under its version and
 ### Changed
 
 - Review: The PR Sift button has a new shape. It looks the same in every theme.
+- Review: The PR Sift icon in the browser's toolbar opens the review of the pull request, or the list, you are on. Anywhere
+  else it opens settings, as before.
+- Appearance: PR Sift's own theme is the default for new installs. If you already use PR Sift, your theme stays as it is.
 - Review: PR Sift shows right after it is installed on the GitHub tabs that were already open.
 - Settings: Five groups down the side: General, Filters, Appearance, MCP and About, with the website and what's new always
   beside them. What the review itself lets you change, such as the diff view or the merge method, is no longer repeated.

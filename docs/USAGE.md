@@ -43,7 +43,7 @@ token.
 
 ## Settings
 
-Open the extension options from the toolbar icon. Theme changes apply at once; other changes reach open reviews when
+The toolbar icon opens the review on a pull request, and the settings anywhere else. In a review they are behind the gear. Theme changes apply at once; other changes reach open reviews when
 you press **Save**.
 
 - **GitHub token (optional).** Used only to post a note as a review comment, and as a fallback when GitHub refuses to

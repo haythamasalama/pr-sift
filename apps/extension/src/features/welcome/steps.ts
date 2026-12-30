@@ -1,7 +1,7 @@
 import type { ClipField, ClipId } from '../../lib/clips'
 
 export interface Step {
-  id: Exclude<ClipId, 'menu' | 'auto' | 'pull-list'> | 'looks'
+  id: Exclude<ClipId, 'auto' | 'pull-list'> | 'looks'
   name: string
   field: ClipField
   /** When each line lights up, in seconds of its clip. */

@@ -53,8 +53,9 @@ updates) and `apps/extension/src/background` (network), so everything else can b
 - `background/` is the service worker that talks to the GitHub API, reads cross-origin text and sets the toolbar
   badge while an update is ready or brought something new. On a new install it opens the welcome and adds PR Sift to the
   GitHub tabs that are already open, because Chrome only does so for pages opened later. Nothing opens by itself after that.
-- `popup/` is the menu of the toolbar icon. It asks the page behind it to open PR Sift with a message, and a page it opens
-  itself with the `#pr-sift` hash (`features/launcher/useOpenRequests.ts`).
+  `toolbar.ts` is a press on the toolbar icon, which has no menu. It asks the page to open PR Sift with a message, or loads a
+  page that has no PR Sift yet again with the `#pr-sift` hash (`features/launcher/useOpenRequests.ts`). On any other page, or
+  when the review is open already, it opens the page of PR Sift that has something for the person now.
 - `options/` is the settings page, a thin page around `features/settings/SettingsForm.vue`. `welcome/` and `whats-new/` are
   the same around `features/welcome` and `features/news/NewsPage.vue`. `vite.pages.config.ts` builds the three together.
   They share `lib/ownPage.css`, `components/OwnPageTop.vue` and the clips, and the review asks the service worker to open them (`openPage` in `lib/extension.ts`).
@@ -73,9 +74,12 @@ updates) and `apps/extension/src/background` (network), so everything else can b
   the package, for when GitHub can't be reached. `components/ClipStage.vue` plays them: only the one on screen, and none by
   itself for people who asked for less motion.
 - `features/start` remembers whether PR Sift was ever opened, under the `start` key. Only a new install sets `fresh`. Until the
-  first press, a card beside the button says where to press or where to go (`guided`).
+  first press, a card beside the button says where to press or where to go (`guided`), with a picture from
+  `features/launcher/GuideArt.vue`. The first review then shows `GetStarted.vue` in a corner: the five steps of `steps.ts`. A step
+  points at the element marked `data-guide` with its id, or opens the settings that do it, and `useReviewSteps` ticks it when the
+  review sees it done. Put away, the list waits in the top bar (`StartButton.vue`) for the first few reviews.
 - `features/news` says what an update brought. Add an entry to `NEWS` in `news.ts` with the version that brings it, a name of
-  two or three words and where to try it, and a drawing in `NewsArt.vue`. The button, the top bar, the toolbar badge, its menu
+  two or three words and where to try it, and a drawing in `NewsArt.vue`. The button, the top bar, the toolbar badge
   and the What's new page read the same list, and `newsFrom` (the version a person started from) keeps it silent for a new
   install. Its card comes up once (`newsShown`), and the mark stays until it is read (`newsSeen`). Leave fixes out.
   `NewsPage.vue` has two tabs. What's new (`stories.ts`) shows the versions with something to see, a clip for each part.

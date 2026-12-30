@@ -1,8 +1,11 @@
+import { compareVersions } from '@pr-sift/core'
 import type { OwnPage } from '../lib/extension'
 import { ConnectionError, readText } from '../lib/net'
+import type { Settings } from '../lib/types'
 import { FRESH_START, START_KEY } from '../features/start/startState'
 import { BADGE_KEYS, refreshBadge } from './badge'
 import { startBridge } from './bridge'
+import { pressIcon } from './toolbar'
 
 interface ApiMessage {
   type: 'gh'
@@ -148,6 +151,8 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, send) => {
 
 startBridge()
 
+chrome.action.onClicked.addListener((tab) => void pressIcon(tab))
+
 chrome.runtime.onUpdateAvailable.addListener((details) => {
   void chrome.storage.local.set({ updateReady: details.version })
 })
@@ -168,7 +173,18 @@ async function showInOpenTabs() {
   )
 }
 
+// PR Sift's own theme became the default in this version. Whoever used PR Sift before it and never chose a theme keeps the
+// one they know.
+const OWN_THEME_SINCE = '1.11.0'
+
+async function keepTheme(previousVersion: string | undefined) {
+  if (!previousVersion || compareVersions(previousVersion, OWN_THEME_SINCE) >= 0) return
+  const { settings = {} } = (await chrome.storage.local.get('settings')) as { settings?: Partial<Settings> }
+  if (!settings.themeStyle) await chrome.storage.local.set({ settings: { ...settings, themeStyle: 'github' } })
+}
+
 async function onUpdated(previousVersion: string | undefined) {
+  await keepTheme(previousVersion)
   await chrome.storage.local.remove(['updateReady', 'updated'])
   const { newsFrom } = await chrome.storage.local.get('newsFrom')
   if (!newsFrom && previousVersion) await chrome.storage.local.set({ newsFrom: previousVersion })

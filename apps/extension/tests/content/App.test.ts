@@ -71,7 +71,7 @@ describe('App launcher', () => {
     fresh.unmount()
   })
 
-  it('counts each press, and opens for a page the toolbar menu sent here', async () => {
+  it('counts each press, and opens for a page the toolbar icon loaded again', async () => {
     const { store } = installChrome()
     history.pushState({}, '', '/o/r/pull/1/files#pr-sift')
     const wrapper = mount(App, { attachTo: document.body })

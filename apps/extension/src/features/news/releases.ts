@@ -50,13 +50,13 @@ export const RELEASES: readonly Release[] = [
   {
     version: '1.11.0',
     title: 'Always one press away',
-    text: 'A clear start, a toolbar menu and your AI in the top bar.',
-    clip: { id: 'menu', field: 'pink' },
+    text: 'A clear start, one press on the toolbar icon and your AI in the top bar.',
+    clip: { id: 'open', field: 'pink' },
     items: [
       { icon: McpMark, name: 'Ask your AI', text: 'MCP in the top bar opens the page that connects it.' },
-      { icon: PanelTop, name: 'Toolbar menu', text: 'The PR Sift icon opens the review, with settings beside it.' },
+      { icon: PanelTop, name: 'The toolbar icon', text: 'One press opens the review of the pull request you are on.' },
       { icon: Zap, name: 'Open automatically', text: 'Rest the pointer on the PR Sift button to turn it on.' },
-      { icon: Hand, name: 'A welcome', text: 'Six short steps after you install. Settings opens it again.' },
+      { icon: Hand, name: 'A welcome', text: 'Six short steps after you install, then five to try in the review.' },
       { icon: Braces, name: 'Filters for your language', text: 'One-click examples for JavaScript, Python, PHP, Go and Java.' },
       { icon: Settings2, name: 'Tidier settings', text: 'Five groups down the side, with nothing repeated.' },
     ],

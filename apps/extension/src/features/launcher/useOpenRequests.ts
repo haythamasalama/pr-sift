@@ -1,9 +1,12 @@
 import { onBeforeUnmount, onMounted } from 'vue'
 import { OPEN_HASH } from '../../lib/links'
 
-/** The toolbar menu asks an open tab to show PR Sift with a message, and a page it opens itself with a hash. */
-export function useOpenRequests(open: () => boolean) {
-  const onMessage = (message: { type?: string }, sender: chrome.runtime.MessageSender, send: (answer: boolean) => void) => {
+/** What a press on the toolbar icon did here. `open` means PR Sift was already on screen. */
+export type OpenAnswer = 'opened' | 'open' | null
+
+/** The toolbar icon asks the page to show PR Sift with a message, and a page it loads again with a hash. */
+export function useOpenRequests(open: () => OpenAnswer) {
+  const onMessage = (message: { type?: string }, sender: chrome.runtime.MessageSender, send: (answer: OpenAnswer) => void) => {
     if (sender.id === chrome.runtime.id && message.type === 'open') send(open())
   }
 

@@ -50,12 +50,12 @@ const place = computed(() => {
 })
 
 function openByHand() {
-  if (dead.value || (!pr.value && !list.value)) return false
-  if (open.value) return true
+  if (dead.value || (!pr.value && !list.value)) return null
+  if (open.value) return 'open'
   open.value = true
-  void countOpen()
-  return true
+  return 'opened'
 }
+watch(open, (shown) => shown && void countOpen())
 const { takeHash } = useOpenRequests(openByHand)
 
 // The address of each pull request opened from the list, so it can be copied, shared and reloaded, and Back returns to the

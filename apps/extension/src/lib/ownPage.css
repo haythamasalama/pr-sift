@@ -189,6 +189,16 @@
   width: 27px;
   height: 27px;
 }
+.own-bar .own-bar-icon {
+  justify-content: center;
+  width: 36px;
+  padding: 0;
+}
+.own-bar-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
 /* One choice of a few. */
 .own-switch {
   display: inline-flex;
