@@ -1,11 +1,11 @@
 const stills = import.meta.glob<string>('../assets/stills/*.webp', { eager: true, query: '?url', import: 'default' })
 
 /** Short films of the real review, one for light and one for dark. */
-export type ClipId = 'open' | 'hide' | 'push' | 'note' | 'ai' | 'pull-list'
+export type ClipId = 'open' | 'hide' | 'push' | 'note' | 'ai' | 'filter' | 'pull-list'
 
 // The films are in media/clips of this repository and play from there, so the extension stays small. A commit and not a
 // branch: an older version keeps the films that match it, whatever is changed later.
-const CLIPS_AT = 'debfc1c58b2cf1079b7d8b138de90b6139e2fc9e'
+const CLIPS_AT = 'b80bdaa6c6fd79d1c89f6233d1ec2b2803435887'
 
 const name = (id: ClipId, dark: boolean) => `${id}-${dark ? 'dark' : 'light'}`
 

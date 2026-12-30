@@ -20,7 +20,7 @@ export const STORIES: readonly Story[] = [
   {
     version: '1.11',
     title: 'Always one press away',
-    text: 'Your AI is in the top bar of every review now.',
+    text: 'Your AI in every review, and a filter for your language.',
     features: [
       {
         clip: 'ai',
@@ -31,6 +31,16 @@ export const STORIES: readonly Story[] = [
         ],
         where: 'MCP in the top bar',
         action: { label: 'Set it up', settings: 'ai' },
+      },
+      {
+        clip: 'filter',
+        title: 'Filters for your language',
+        text: [
+          'JavaScript, Python, PHP, Go and Java are ready to add with one press.',
+          'Yours becomes a button in the review. Press it, and only those files stay.',
+        ],
+        where: 'Filters in the settings',
+        action: { label: 'Pick yours', settings: 'filters' },
       },
     ],
   },
