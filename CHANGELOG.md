@@ -27,6 +27,11 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 - Settings: The gear moved to the top of PR Sift, beside the tabs, and works from the pull requests and the code as well.
 - Appearance: The PR Sift theme moved to softer greys and rounder corners, light and dark, with a quiet frame around the panel.
+
+## 1.10.1 - 2026-12-30
+
+### Changed
+
 - Tree: The viewed boxes are smaller and grey, and viewed files keep a readable name, so the names stand out and not the
   boxes.
 
@@ -233,8 +238,8 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Review: Approve and Merge stay on the title's row while there is room beside it, also with page zoom or a larger
   default font in Chrome.
 - Review: The commits menu uses smaller text, and the time of each commit is short and stays on one line.
-- Review: An approval you sent from GitHub or another tab turns Approve into Approved when you come back to the review,
-  and Approved has a light green fill so it reads as done.
+- Review: An approval you sent from GitHub, another tab or the desktop app turns Approve into Approved when you come back
+  to the review, and Approved has a light green fill so it reads as done.
 - Options: When Chrome limits Check for updates, About now says Chrome updates PR Sift on its own within a few hours,
   and Update in Chrome opens the extensions page, where Update checks right away.
 - Appearance: The settings page header shows the PR Sift logo, the same as About, instead of a blue tile.
