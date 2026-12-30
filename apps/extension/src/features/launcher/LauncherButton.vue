@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, shallowRef, useId } from 'vue'
+import { computed, onScopeDispose, shallowRef, useId, watchEffect } from 'vue'
 import { RefreshCw, X } from '@lucide/vue'
 import BrandMark from '../../components/BrandMark.vue'
 import { openPage, watchStorage } from '../../lib/extension'
+import { installFonts } from '../../lib/fonts'
 import { PULLS_URL, SAMPLE_PR_URL } from '../../lib/links'
 import { saveSetting } from '../../lib/settings'
 import type { Settings } from '../../lib/types'
+import NewsArt from '../news/NewsArt.vue'
 import { useNews } from '../news/useNews'
 import { hideStart } from '../start/startState'
 import { useStart } from '../start/useStart'
@@ -52,6 +54,8 @@ const card = computed(() => {
   if (unannounced.value) return 'news'
   return guided.value || asked.value ? 'guide' : null
 })
+// The newest one speaks. The page behind its button has the rest.
+const newest = computed(() => news.value.at(-1))
 const marked = computed(() => news.value.length > 0 && !dead)
 const note = computed(() => {
   if (updateReady) return `PR Sift ${updateReady} is ready`
@@ -62,6 +66,9 @@ const tip = computed(() => {
   if (dead) return 'PR Sift was updated'
   return note.value || (place === 'list' ? 'Filter your pull requests' : 'Filter and review these files')
 })
+
+// The card is PR Sift speaking, so it has its own letters. Nothing is loaded for the button alone.
+watchEffect(() => card.value && installFonts())
 
 async function press() {
   if (dead) return location.reload()
@@ -97,23 +104,21 @@ function toggleAuto() {
       <div v-if="card" class="launcher-card" :data-card="card">
         <button type="button" class="launcher-close" aria-label="Close this card" @click="closeCard"><X /></button>
         <template v-if="card === 'news'">
-          <p class="launcher-kicker">New in PR Sift</p>
-          <ul>
-            <li v-for="item in news" :key="item.id">
-              <b>{{ item.name }}</b>
-              <span v-if="news.length < 3">{{ item.text }}</span>
-            </li>
-          </ul>
-          <button type="button" class="launcher-action" @click="readNews">See what’s new</button>
+          <NewsArt :id="newest!.id" />
+          <div class="launcher-words">
+            <b>{{ newest!.name }}</b>
+            <span>{{ newest!.text }}</span>
+            <button type="button" class="launcher-action" @click="readNews">See what’s new</button>
+          </div>
         </template>
-        <template v-else>
+        <div v-else class="launcher-words">
           <b>{{ GUIDE[place].title }}</b>
           <span v-if="GUIDE[place].text">{{ GUIDE[place].text }}</span>
           <div v-if="place === 'elsewhere'" class="launcher-places">
             <a :href="PULLS_URL" class="launcher-action">My pull requests</a>
             <a :href="SAMPLE_PR_URL">Try a sample</a>
           </div>
-        </template>
+        </div>
       </div>
       <div v-else-if="offerAuto && !dead" class="launcher-tip-body">
         Open automatically

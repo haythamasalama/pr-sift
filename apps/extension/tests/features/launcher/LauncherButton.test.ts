@@ -59,6 +59,9 @@ describe('LauncherButton', () => {
     const { wrapper, card, press, store, sent } = await mountButton({ newsFrom: '1.10.0', newsSeen: seenAllBut('ai') })
     expect(card()).toBe('news')
     expect(wrapper.find('[data-card]').text()).toContain('Talk to your AI')
+    // One thing at a time, the newest. The page behind the card has the rest.
+    const behind = await mountButton({ newsFrom: '1.9.0' })
+    expect(behind.wrapper.findAll('[data-card] b').map((b) => b.text())).toEqual(['Talk to your AI'])
     await press()
     await flushPromises()
     expect(store.newsShown).toEqual(['ai'])
