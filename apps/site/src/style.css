@@ -37,6 +37,8 @@
   --del: #cf222e;
   --del-bg: #fdeceb;
   --attention: #9a6700;
+  --menu-edge: #e2e2e2;
+  --menu-mark: #ffffff;
   --window-bar: #ececec;
   --window-field: #ffffff;
   --window-edge: 0 0 0 1px rgb(0 0 0 / 0.13), 0 26px 60px -18px rgb(0 0 0 / 0.4);
@@ -62,6 +64,8 @@ html.dark {
   --del: #ff7b72;
   --del-bg: rgb(255 123 114 / 0.14);
   --attention: #d29922;
+  --menu-edge: #333333;
+  --menu-mark: #333333;
   --window-bar: #262626;
   --window-field: #383838;
   --window-edge: 0 0 0 1px rgb(255 255 255 / 0.14), 0 26px 60px -18px #000000;
@@ -179,28 +183,19 @@ body {
   justify-content: center;
   pointer-events: none;
 }
-/* The logo tile, stretched into a bar: ink on a white page, and the panel grey on a black one. */
+/* The page's own panel grey, in light and in dark, with a thin edge so it holds over any picture. */
 .menu {
-  --paper: #1b1b1a;
-  --ink: #f5f5f5;
-  --add: #4ade80;
-  --add-bg: rgb(74 222 128 / 0.16);
   display: flex;
   align-items: center;
   height: 50px;
   padding: 5px;
   border-radius: 14px;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--well);
+  box-shadow: 0 0 0 1px var(--menu-edge);
   font-size: 15px;
   font-weight: 500;
   white-space: nowrap;
   pointer-events: auto;
-}
-.dark .menu {
-  --paper: #1a1a1a;
-  /* The page and the windows are as dark as the bar, so its edge is drawn. */
-  box-shadow: 0 0 0 1px #333333;
 }
 .menu a {
   display: flex;
@@ -224,35 +219,25 @@ body {
 .menu-links {
   position: relative;
   display: flex;
-  margin-inline: 2px 10px;
+  margin-inline: 4px 10px;
 }
 .menu-links a {
   position: relative;
-  padding-inline: 25px 12px;
-  transition: color 0.2s;
+  padding-inline: 14px;
 }
-/* One added line for the whole menu: it slides to the link you point at or press. */
+/* One quiet mark for the whole menu: it slides to the link you point at or press. */
 .menu-mark {
   position: absolute;
   inset: 0 auto 0 0;
   width: var(--w, 0);
   border-radius: 9px;
-  background: var(--add-bg);
+  background: var(--menu-mark);
   opacity: 0;
   translate: var(--x, 0);
   transition:
     translate 0.28s cubic-bezier(0.2, 0, 0, 1),
     width 0.28s cubic-bezier(0.2, 0, 0, 1),
     opacity 0.16s;
-}
-.menu-mark::before {
-  content: '+';
-  position: absolute;
-  left: 10px;
-  color: var(--add);
-  font-family: var(--font-mono);
-  font-style: normal;
-  line-height: 40px;
 }
 .menu-mark.is-on {
   opacity: 1;

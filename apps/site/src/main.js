@@ -1,7 +1,7 @@
 const html = document.documentElement
 const systemDark = matchMedia('(prefers-color-scheme: dark)')
 
-// The added line of the menu sits on the page you are on and slides to the link you point at or press.
+// The mark of the menu sits on the page you are on and slides to the link you point at or press.
 const menuLinks = document.querySelector('.menu-links')
 const menuMark = menuLinks.querySelector('.menu-mark')
 let current = menuLinks.querySelector('[aria-current]')
@@ -34,7 +34,7 @@ menuLinks.addEventListener('click', (event) => {
 document.fonts.ready.then(() => moveMark(current))
 addEventListener('resize', () => moveMark(current))
 
-// On the home page the line follows the part you are reading.
+// On the home page the mark follows the part you are reading.
 const features = document.querySelector('#features')
 if (features) {
   const link = menuLinks.querySelector('.menu-features')
