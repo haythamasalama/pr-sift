@@ -43,7 +43,8 @@ const stopTrying = () => tryCodeTheme('')
 watch(open, stopTrying)
 onBeforeUnmount(stopTrying)
 
-const HEADING = 'px-2 py-0 text-[13px] leading-5 font-medium text-foreground'
+const HEADING = 'px-1.5 py-0 text-xs leading-5 font-medium text-foreground'
+const ITEM = 'rounded-md px-1.5 py-0 text-xs'
 // What is chosen is marked the same way as anywhere else, so the ticks can go.
 const CHOSEN = 'focus:bg-accent data-[state=checked]:ps-chosen data-[state=checked]:font-medium'
 const PLAIN = '[&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden'
@@ -62,12 +63,12 @@ const PLAIN = '[&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden'
       :side="side"
       align="end"
       :collision-padding="8"
-      class="flex w-[568px] max-w-[calc(100vw-1rem)] flex-col gap-0 divide-y rounded-xl p-0 *:p-3"
+      class="flex w-[500px] max-w-[calc(100vw-1rem)] flex-col gap-0 divide-y rounded-xl p-0 *:p-2.5"
       @pointerleave="stopTrying"
     >
       <DropdownMenuRadioGroup
         v-if="places"
-        class="flex flex-col gap-1.5"
+        class="flex flex-col gap-1"
         :model-value="tabPlace"
         @update:model-value="(v) => moveTabs(v as TabPlace)"
       >
@@ -77,7 +78,7 @@ const PLAIN = '[&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden'
             v-for="p in PLACES"
             :key="p.value"
             :value="p.value"
-            :class="[PLAIN, CHOSEN, 'h-14 gap-3 rounded-lg px-2 py-0 text-[13px]']"
+            :class="[PLAIN, CHOSEN, ITEM, 'h-10 gap-2']"
             @focus="stopTrying"
             @select.prevent
           >
@@ -86,27 +87,27 @@ const PLAIN = '[&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden'
         </div>
       </DropdownMenuRadioGroup>
       <DropdownMenuRadioGroup
-        class="flex flex-col gap-1.5"
+        class="flex flex-col gap-1"
         :model-value="themeStyle"
         @update:model-value="(v) => setThemeStyle(v as ThemeStyle)"
       >
         <DropdownMenuLabel :class="HEADING">Theme</DropdownMenuLabel>
         <!-- Columns, each read from top to bottom, as the arrow keys go: three where there is room, so the menu stays short. -->
-        <div class="grid grid-flow-col grid-cols-2 grid-rows-5 gap-x-1 gap-y-0.5 min-[600px]:grid-cols-3 min-[600px]:grid-rows-3">
+        <div class="grid grid-flow-col grid-cols-2 grid-rows-5 gap-x-1 min-[600px]:grid-cols-3 min-[600px]:grid-rows-3">
           <DropdownMenuRadioItem
             v-for="t in THEME_STYLES"
             :key="t.value"
             :value="t.value"
-            :class="[PLAIN, CHOSEN, 'h-11 gap-3 rounded-lg px-2 py-0 text-[13px]']"
+            :class="[PLAIN, CHOSEN, ITEM, 'h-8 gap-2']"
             @focus="stopTrying"
             @select.prevent
           >
-            <ThemeSwatch large :name="t.value" :dark="dark" /> <span class="truncate">{{ t.label }}</span>
+            <ThemeSwatch :name="t.value" :dark="dark" /> <span class="truncate">{{ t.label }}</span>
           </DropdownMenuRadioItem>
         </div>
       </DropdownMenuRadioGroup>
       <DropdownMenuRadioGroup
-        class="flex flex-col gap-1.5"
+        class="flex flex-col gap-1"
         :model-value="fileIcons"
         @update:model-value="(v) => setFileIcons(v as FileIcons)"
       >
@@ -116,7 +117,7 @@ const PLAIN = '[&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden'
             v-for="i in FILE_ICONS"
             :key="i.value"
             :value="i.value"
-            :class="[PLAIN, CHOSEN, 'h-9 gap-2.5 rounded-lg px-2 py-0 text-[13px]']"
+            :class="[PLAIN, CHOSEN, ITEM, 'h-7 gap-2']"
             @focus="stopTrying"
             @select.prevent
           >
@@ -127,14 +128,14 @@ const PLAIN = '[&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden'
           </DropdownMenuRadioItem>
         </div>
       </DropdownMenuRadioGroup>
-      <DropdownMenuRadioGroup class="flex flex-col gap-1.5" :model-value="codeTheme" @update:model-value="(v) => setCodeTheme(v as string)">
+      <DropdownMenuRadioGroup class="flex flex-col gap-1" :model-value="codeTheme" @update:model-value="(v) => setCodeTheme(v as string)">
         <DropdownMenuLabel :class="HEADING">Code colors</DropdownMenuLabel>
         <div class="grid grid-flow-col grid-cols-2 grid-rows-5 gap-x-1 min-[600px]:grid-cols-3 min-[600px]:grid-rows-3">
           <DropdownMenuRadioItem
             v-for="o in CODE_THEMES"
             :key="o.value"
             :value="o.value"
-            :class="[PLAIN, CHOSEN, 'h-7 gap-2.5 rounded-md px-2 py-0 text-[13px]']"
+            :class="[PLAIN, CHOSEN, ITEM, 'h-[26px] gap-2']"
             @focus="tryCodeTheme(o.value)"
             @select.prevent
           >
