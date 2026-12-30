@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { Check, RefreshCw } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import BrandMark from '../components/BrandMark.vue'
-import BrandPulse from '../components/BrandPulse.vue'
 import { useGithubRefreshSignal } from '../features/review/useGithubRefreshSignal'
 import { useAppearance } from '../features/appearance/useAppearance'
 import { useGithubDark } from '../features/appearance/useGithubDark'
+import LauncherButton from '../features/launcher/LauncherButton.vue'
+import { useOpenRequests } from '../features/launcher/useOpenRequests'
+import { countOpen } from '../features/start/startState'
+import { useStart } from '../features/start/useStart'
 import { useUpdates } from '../features/updates/useUpdates'
 import { onBackForward } from '../lib/backForward'
 import { portalTargetKey } from '../lib/portal'
@@ -40,11 +39,24 @@ const externalUpdate = computed(() => githubRefresh.value && !acknowledged.value
 watch(githubRefresh, (present) => {
   if (!present) acknowledged.value = false
 })
-const { ready: updateReady, updated } = useUpdates()
-const updateNote = computed(() => {
-  if (updateReady.value) return `PR Sift ${updateReady.value} is ready`
-  return updated.value ? `PR Sift was updated to ${updated.value.version}` : ''
+const { ready: updateReady } = useUpdates()
+
+const { loaded, untouched } = useStart()
+const place = computed(() => {
+  const kind = base.value?.view.kind
+  if (kind) return kind === 'review' ? 'pr' : kind === 'pulls' ? 'list' : 'code'
+  // Someone who just installed PR Sift can be on any page, and has nothing else that says where it works.
+  return untouched.value ? 'elsewhere' : null
 })
+
+function openByHand() {
+  if (dead.value || !base.value) return false
+  if (open.value) return true
+  nav.start()
+  void countOpen()
+  return true
+}
+const { takeHash } = useOpenRequests(openByHand)
 
 function sync() {
   if (!chrome.runtime?.id) {
@@ -52,7 +64,9 @@ function sync() {
     clearInterval(timer)
     return
   }
-  if (nav.sync()) maybeAutoOpen()
+  const moved = nav.sync()
+  if (loaded.value) takeHash()
+  if (moved) maybeAutoOpen()
 }
 
 function onHistory(e: PopStateEvent) {
@@ -81,8 +95,6 @@ function maybeAutoOpen() {
 async function openListWithToken(key: string) {
   if ((await hasToken()) && base.value?.key === key && !open.value) nav.start()
 }
-
-const reload = () => location.reload()
 
 function onKey(e: KeyboardEvent) {
   if (e.key !== 'Escape' || !open.value || rootEl.value?.querySelector('[role="dialog"], [role="menu"]')) return
@@ -122,48 +134,16 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="ps-root" :class="{ dark }" v-bind="rootAttrs" :style="zoomStyle">
-    <div v-if="base && (dead || !open)" class="ps-root" :class="{ dark: githubDark }">
-      <Button
-        variant="outline"
-        :class="[
-          'fixed right-5 bottom-5 z-30 h-9 gap-2 rounded-lg border-border bg-popover pr-3.5 pl-1.5 text-popover-foreground shadow-sm hover:border-muted-foreground/40 hover:bg-secondary active:bg-accent dark:border-border dark:bg-popover dark:hover:bg-secondary [&_svg]:size-3.5',
-          dead ? 'border-destructive/40 text-destructive hover:text-destructive dark:border-destructive/40' : '',
-        ]"
-        :title="dead ? undefined : updateNote || undefined"
-        @click="dead ? reload() : nav.start()"
-        @pointerenter="prefetch"
-        @focus="prefetch"
-      >
-        <BrandPulse class="size-6">
-          <RefreshCw v-if="dead" />
-          <BrandMark v-else class="size-3.5" />
-        </BrandPulse>
-        {{ dead ? 'Reload PR Sift' : 'PR Sift' }}
-        <Badge
-          v-if="externalUpdate && !dead"
-          variant="outline"
-          class="gap-1 border-transparent bg-attention/15 text-attention [&_svg]:size-3"
-        >
-          <RefreshCw /> Changed
-        </Badge>
-        <Badge
-          v-else-if="updated && !updateReady && !dead"
-          data-update-badge
-          variant="outline"
-          class="gap-1 border-transparent bg-success-fg/15 text-success-fg [&_svg]:size-3"
-        >
-          <Check /> {{ updated.version }}
-          <span class="sr-only">{{ updateNote }}</span>
-        </Badge>
-        <span
-          v-if="updateReady && !dead"
-          data-update-dot
-          class="absolute -top-1 -right-1 size-2.5 rounded-full bg-attention ring-2 ring-background"
-        >
-          <span class="sr-only">{{ updateNote }}</span>
-        </span>
-      </Button>
-    </div>
+    <LauncherButton
+      v-if="place && (dead || !open)"
+      :place="place"
+      :dark="githubDark"
+      :dead="dead"
+      :update-ready="updateReady"
+      :external-update="externalUpdate"
+      @open="openByHand"
+      @hover="prefetch"
+    />
     <QuickMerge v-if="pr && !open && !dead" :key="`quick-${prKey(pr)}`" :pr="pr" :dark="githubDark" />
     <Shell
       v-if="base && open && !dead"

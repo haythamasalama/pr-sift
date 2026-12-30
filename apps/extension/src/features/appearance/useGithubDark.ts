@@ -25,6 +25,8 @@ export function useGithubDark() {
 
   return computed(() => {
     void version.value
+    // With GitHub on auto, the device changes the page without touching an attribute.
+    void systemDark.value
     const fromBackground =
       isDarkColor(getComputedStyle(document.body).backgroundColor) ??
       isDarkColor(getComputedStyle(document.documentElement).backgroundColor)

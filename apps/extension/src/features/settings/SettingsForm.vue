@@ -1,19 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, type Component, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
-import { ChevronRight, CircleCheck, Eye, FolderTree, Monitor, Moon, Palette, RotateCcw, Sparkles, Sun } from '@lucide/vue'
+import { ChevronRight, CircleCheck, Monitor, Moon, RotateCcw, Settings2, Sun } from '@lucide/vue'
 import { DEFAULT_REMOVED_CO_AUTHORS } from '@pr-sift/core'
 import { matcher } from '@pr-sift/core'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { FieldLabel } from '@/components/ui/field'
 import { Switch } from '@/components/ui/switch'
-import DiffSplitIcon from '@/components/DiffSplitIcon.vue'
-import DiffUnifiedIcon from '@/components/DiffUnifiedIcon.vue'
-import BrandIcon from '../../components/BrandIcon.vue'
 import GithubMark from '../../components/GithubMark.vue'
-import type { DiffMode, MergeMethod, PrFile, ThemeMode } from '../../lib/types'
+import type { PrFile, ThemeMode } from '../../lib/types'
 import { CODE_SIZES, FILE_ICONS, UI_SCALES, useAppearance } from '../appearance/useAppearance'
 import FileIcon from '../icons/FileIcon.vue'
 import SizeStepper from './SizeStepper.vue'
@@ -32,9 +28,8 @@ import CodeThemeSelect from './CodeThemeSelect.vue'
 import SegmentedControl from './SegmentedControl.vue'
 import ThemeSelect from './ThemeSelect.vue'
 import TreePreview from './TreePreview.vue'
-import { SHEET_TABS, TAB_OF, sectionElementId, type SettingsSectionId, type SettingsTab } from './sections'
+import { TAB_OF, sectionElementId, type SettingsSectionId, type SettingsTab } from './sections'
 import { useSettingsState } from './useSettingsState'
-import { useNewMarks } from './useNewMarks'
 
 const STATUSES = [
   { value: 'added', label: 'Added' },
@@ -51,23 +46,9 @@ const MODES: { value: ThemeMode; label: string; icon: Component }[] = [
 
 const TREE_INDENTS = [0, 2, 4, 6, 8, 10, 12, 16, 20, 24]
 
-const DIFF_VIEWS: { value: DiffMode; label: string; hint: string; icon: Component }[] = [
-  { value: 'unified', label: 'Unified', hint: 'Removed and added lines in one column.', icon: DiffUnifiedIcon },
-  { value: 'split', label: 'Split', hint: 'Old on the left, new on the right. Small windows use Unified.', icon: DiffSplitIcon },
-]
-
-const MERGE_METHODS: { value: MergeMethod; label: string; hint: string }[] = [
-  { value: 'squash', label: 'Squash', hint: 'One commit on the base branch.' },
-  { value: 'merge', label: 'Merge commit', hint: 'Every commit, plus a merge commit.' },
-  { value: 'rebase', label: 'Rebase', hint: 'Every commit, without a merge commit.' },
-]
-
-const TAB_ICONS = { github: GithubMark, review: Eye, files: FolderTree, appearance: Palette, ai: Sparkles, about: BrandIcon }
-
-const hintOf = <T extends string>(options: { value: T; hint: string }[], value: T) => options.find((o) => o.value === value)?.hint ?? ''
-
 const { section, files, layout = 'tabs' } = defineProps<{ section?: SettingsSectionId; files?: PrFile[]; layout?: 'tabs' | 'page' }>()
-const tab = shallowRef<SettingsTab>(section ? TAB_OF[section] : SHEET_TABS[0]!.id)
+const tab = defineModel<SettingsTab>('tab', { default: 'general' })
+if (section) tab.value = TAB_OF[section]
 const shows = (id: SettingsTab) => layout === 'page' || tab.value === id
 
 const {
@@ -86,7 +67,6 @@ const {
   setCodeSize,
 } = useAppearance()
 const { settings, load, update, reset } = useSettingsState()
-const { isNew, markSeen } = useNewMarks()
 const root = useTemplateRef<HTMLElement>('root')
 const confirmReset = shallowRef(false)
 const notice = shallowRef('')
@@ -156,12 +136,6 @@ async function scrollToSection(id: SettingsSectionId) {
   target.querySelector<HTMLElement>('h2, h3')?.focus({ preventScroll: true })
 }
 
-function openTab(id: SettingsTab) {
-  if (tab.value === id) return
-  tab.value = id
-  void nextTick(() => root.value?.scrollIntoView({ block: 'start' }))
-}
-
 watch(
   () => section,
   (id) => id && scrollToSection(id),
@@ -187,67 +161,32 @@ defineExpose({ scrollToSection })
 
 <template>
   <div ref="root" class="flex flex-col" :class="layout === 'page' ? 'gap-6' : 'gap-3'">
-    <nav
-      v-if="layout === 'tabs'"
-      aria-label="Settings"
-      role="tablist"
-      class="sticky top-0 z-10 -mx-4 -mb-2 flex gap-5 overflow-x-auto border-b bg-background px-4"
-    >
-      <button
-        v-for="t in SHEET_TABS"
-        :key="t.id"
-        type="button"
-        role="tab"
-        :aria-selected="tab === t.id"
-        class="-mb-px flex items-center gap-1.5 border-b-2 py-2.5 text-sm whitespace-nowrap outline-none focus-visible:text-foreground [&_svg]:size-4 [&_svg]:shrink-0"
-        :class="
-          tab === t.id ? 'border-foreground font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
-        "
-        @click="openTab(t.id)"
-      >
-        <component :is="TAB_ICONS[t.id]" />{{ t.label }}<Badge v-if="t.beta" variant="outline" class="h-4 px-1.5 text-[10px]">Beta</Badge>
-      </button>
-    </nav>
-
-    <AboutSection v-show="shows('about')" :framed="layout === 'page'" />
-
     <SettingsSection
-      v-show="shows('github')"
-      id="github"
+      v-show="shows('general')"
+      id="general"
       :framed="layout === 'page'"
       :headless="layout === 'tabs'"
-      title="GitHub"
-      description="Comment, review and merge without leaving the review."
+      title="General"
+      description="Your GitHub account, and how PR Sift opens and merges."
     >
-      <template #icon><GithubMark class="size-6" /></template>
-      <SettingsGroup id="token" title="Connection">
+      <template #icon><Settings2 class="size-6" /></template>
+      <SettingsGroup id="token" title="GitHub">
+        <template #icon><GithubMark class="size-4" /></template>
         <ConnectionRow :token-entry="layout === 'page'" />
       </SettingsGroup>
+      <SettingsRow
+        label="Open PR Sift automatically"
+        description="Pull requests and their list open straight in PR Sift. Close it to see GitHub's page."
+        control-id="settings-auto-open"
+      >
+        <Switch id="settings-auto-open" :model-value="settings.autoOpen" @update:model-value="(v) => update('autoOpen', v)" />
+      </SettingsRow>
       <SettingsGroup id="merging" title="Merging" hide-title>
-        <SettingsRow label="Merge method" description="Your last choice in the review becomes the default." class="border-b">
-          <SegmentedControl
-            :model-value="settings.mergeMethod"
-            :options="MERGE_METHODS"
-            name="settings-merge"
-            label="Merge method"
-            @update:model-value="(v) => update('mergeMethod', v)"
-          />
-        </SettingsRow>
-        <SettingsRow
-          label="Leave out AI co-authors"
-          :description="coAuthorSummary"
-          control-id="settings-leave-out"
-          :is-new="isNew('co-authors')"
-        >
+        <SettingsRow label="Leave out AI co-authors" :description="coAuthorSummary" control-id="settings-leave-out">
           <Switch
             id="settings-leave-out"
             :model-value="settings.leaveOutCoAuthors"
-            @update:model-value="
-              (v) => {
-                update('leaveOutCoAuthors', v)
-                markSeen('co-authors')
-              }
-            "
+            @update:model-value="(v) => update('leaveOutCoAuthors', v)"
           />
         </SettingsRow>
         <Collapsible v-if="settings.leaveOutCoAuthors" :default-open="section === 'merging'" class="-mt-1 pb-3">
@@ -269,57 +208,15 @@ defineExpose({ scrollToSection })
     </SettingsSection>
 
     <SettingsSection
-      v-show="shows('review')"
-      id="review"
-      :framed="layout === 'page'"
-      :headless="layout === 'tabs'"
-      title="Reviewing"
-      description="How each review starts."
-      area="files"
-    >
-      <SettingsRow
-        label="Open PR Sift automatically"
-        description="Pull requests and their list open straight in PR Sift. Close it to see GitHub's page."
-        control-id="settings-auto-open"
-        :is-new="isNew('auto-open')"
-      >
-        <Switch
-          id="settings-auto-open"
-          :model-value="settings.autoOpen"
-          @update:model-value="
-            (v) => {
-              update('autoOpen', v)
-              markSeen('auto-open')
-            }
-          "
-        />
-      </SettingsRow>
-      <SettingsRow label="Hide files once viewed" description="The list gets shorter as you go." control-id="settings-review-mode">
-        <Switch id="settings-review-mode" :model-value="settings.reviewMode" @update:model-value="(v) => update('reviewMode', v)" />
-      </SettingsRow>
-      <SettingsRow label="Diff view" :description="hintOf(DIFF_VIEWS, settings.diffView)">
-        <SegmentedControl
-          :model-value="settings.diffView"
-          :options="DIFF_VIEWS"
-          name="settings-diff"
-          label="Diff view"
-          @update:model-value="(v) => update('diffView', v)"
-        />
-      </SettingsRow>
-      <SettingsRow label="Show resolved notes" description="They stay in the diff, dimmed." control-id="settings-show-resolved">
-        <Switch id="settings-show-resolved" :model-value="settings.showResolved" @update:model-value="(v) => update('showResolved', v)" />
-      </SettingsRow>
-    </SettingsSection>
-
-    <SettingsSection
       v-show="shows('files')"
       id="files"
       :framed="layout === 'page'"
       :headless="layout === 'tabs'"
-      title="Files"
-      description="What the list leaves out, and your own filters."
+      title="Filters"
+      description="Your own filters, and what every review leaves out."
       area="sidebar"
     >
+      <SavedFiltersSection :model-value="settings.presets" :files="files" @update:model-value="(v) => update('presets', v)" />
       <SettingsGroup id="hidden" title="Always hidden" :description="hiddenSummary">
         <PatternList
           :model-value="settings.hide"
@@ -339,7 +236,6 @@ defineExpose({ scrollToSection })
           </div>
         </div>
       </SettingsGroup>
-      <SavedFiltersSection :model-value="settings.presets" :files="files" @update:model-value="(v) => update('presets', v)" />
     </SettingsSection>
 
     <SettingsSection
@@ -425,8 +321,8 @@ defineExpose({ scrollToSection })
       @update:model-value="(v) => update('assistantAccess', v)"
     />
 
-    <div v-show="shows('about')" data-reset :class="layout === 'page' ? 'rounded-lg border px-4' : 'border-t'">
-      <BackupRow class="border-b" />
+    <AboutSection v-show="shows('about')" :framed="layout === 'page'">
+      <BackupRow />
       <SettingsRow label="Reset settings">
         <template #description>
           <span aria-live="polite" class="inline-flex items-center gap-1.5">
@@ -438,6 +334,6 @@ defineExpose({ scrollToSection })
           <RotateCcw /> {{ confirmReset ? 'Click again to reset' : 'Reset' }}
         </Button>
       </SettingsRow>
-    </div>
+    </AboutSection>
   </div>
 </template>

@@ -29,7 +29,6 @@ import { whenIdle } from '../../lib/idle'
 import { DEFAULTS, getSettings, onSettingsChange, saveSetting } from '../../lib/settings'
 import type { PullListRef, Settings } from '../../lib/types'
 import { usePane } from '../nav/pane'
-import AutoOpenTip from '../review/AutoOpenTip.vue'
 import LoadProblem from '../review/LoadProblem.vue'
 import { watchToken } from '../review/github'
 import { clock as clockOf } from '../review/problem'
@@ -355,7 +354,6 @@ watch(at, () => (now.value = Date.now()))
       />
     </div>
 
-    <AutoOpenTip v-if="connected && page" :enabled="settings.autoOpen" />
     <NoticeBar v-if="page && notice" :title="notice.title">
       <template #icon><component :is="notice.icon" :class="notice.tone" /></template>
       {{ notice.text }}

@@ -4,6 +4,13 @@ export function openOptions(section?: string) {
   if (alive()) chrome.runtime.sendMessage({ type: 'options', section })
 }
 
+export type OwnPage = 'welcome' | 'whats-new'
+
+/** Opens one of PR Sift's own pages in a new tab. Only the service worker can, when asked from GitHub's page. */
+export function openPage(page: OwnPage) {
+  if (alive()) chrome.runtime.sendMessage({ type: 'page', page })
+}
+
 export async function storageGet<T>(key: string): Promise<T | undefined> {
   if (!alive()) return undefined
   try {
@@ -48,6 +55,19 @@ export function onStorageKey<T>(key: string, callback: (value: T | undefined) =>
       return
     }
   }
+}
+
+/** Calls back with the stored value now and after every change. */
+export function watchStorage<T>(key: string, callback: (value: T | undefined) => void): () => void {
+  let changed = false
+  const stop = onStorageKey<T>(key, (value) => {
+    changed = true
+    callback(value)
+  })
+  void storageGet<T>(key).then((value) => {
+    if (!changed) callback(value)
+  })
+  return stop
 }
 
 export function ignoreInvalidatedContext() {

@@ -1,19 +1,13 @@
-import { alive, onStorageKey, storageGet, storageRemove } from './extension'
+import { alive, watchStorage } from './extension'
 
 const STORE_URL = 'https://chromewebstore.google.com/detail/pr-sift/kdbgdnoafohnnojmoaaabdomgfigdhln'
 export const REVIEWS_URL = `${STORE_URL}/reviews`
-export const CHANGELOG_URL = 'https://pr-sift.haythamasalama.me/changelog/'
 
 export type UpdateStatus = 'update_available' | 'no_update' | 'throttled' | 'error'
 
 export interface UpdateCheck {
   status: UpdateStatus
   version?: string
-}
-
-export interface UpdatedInfo {
-  version: string
-  previous?: string
 }
 
 const CHECK_RESULTS: UpdateStatus[] = ['update_available', 'no_update', 'throttled']
@@ -53,20 +47,4 @@ export function applyUpdate() {
   chrome.runtime.sendMessage({ type: 'apply-update' }, () => void chrome.runtime.lastError)
 }
 
-function watchKey<T>(key: string, callback: (value: T | undefined) => void): () => void {
-  let changed = false
-  const stop = onStorageKey<T>(key, (value) => {
-    changed = true
-    callback(value)
-  })
-  void storageGet<T>(key).then((value) => {
-    if (!changed) callback(value)
-  })
-  return stop
-}
-
-export const watchUpdateReady = (callback: (version: string | undefined) => void) => watchKey('updateReady', callback)
-
-export const watchUpdated = (callback: (info: UpdatedInfo | undefined) => void) => watchKey('updated', callback)
-
-export const dismissUpdated = () => storageRemove('updated')
+export const watchUpdateReady = (callback: (version: string | undefined) => void) => watchStorage('updateReady', callback)

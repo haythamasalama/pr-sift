@@ -36,7 +36,7 @@ every pull request. The ring shows how much is left.
 ### Ask your AI on the side (beta)
 
 Connect Claude Code, Codex, Cursor, Copilot CLI, Antigravity or any other MCP client to the pull request you have open,
-from **Settings › AI**. Then ask:
+from **Settings › MCP**. Then ask:
 
 - _"Mark every file where only an import path changed as viewed."_
 - _"What changed here, and which files changed most?"_
@@ -107,7 +107,7 @@ browsers such as Edge, Brave, Arc, Dia, Opera and Vivaldi.
 ## Connect GitHub (optional)
 
 Filtering, viewed files and notes work without a token. To approve, comment, post notes, merge and see your pull request lists, open
-Settings › GitHub and press **Create a token**. GitHub opens a classic token named PR Sift with the `repo` scope checked.
+Settings › General and press **Create a token**. GitHub opens a classic token named PR Sift with the `repo` scope checked.
 Create it and paste it back in PR Sift.
 
 ## Privacy

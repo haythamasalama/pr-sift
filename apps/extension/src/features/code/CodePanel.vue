@@ -21,7 +21,6 @@ import { useFileFilter } from '../filters/useFileFilter'
 import LoadProblem from '../review/LoadProblem.vue'
 import { tokenRejected, watchToken } from '../review/github'
 import { useConnection } from '../review/useConnection'
-import UpdateNotice from '../updates/UpdateNotice.vue'
 import BranchMenu from './BranchMenu.vue'
 import CodeCard from './CodeCard.vue'
 import CodeFilter from './CodeFilter.vue'
@@ -214,7 +213,6 @@ onMounted(async () => {
       <template #icon><Hourglass class="text-attention" /></template>
       GitHub is taking longer than usual to answer.
     </NoticeBar>
-    <UpdateNotice />
 
     <Empty v-if="isEmptyRepo" class="mx-auto mt-16 max-w-sm flex-none border-0">
       <EmptyHeader>

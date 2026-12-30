@@ -2,7 +2,7 @@ import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/t
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SettingsForm from '../../../src/features/settings/SettingsForm.vue'
 import ThemeSelect from '../../../src/features/settings/ThemeSelect.vue'
-import type { SettingsSectionId } from '../../../src/features/settings/sections'
+import type { SettingsSectionId, SettingsTab } from '../../../src/features/settings/sections'
 import { SAVE_DELAY } from '../../../src/features/settings/useDraft'
 import type { PrFile, Settings } from '../../../src/lib/types'
 import { file } from '@pr-sift/core/testing'
@@ -15,7 +15,7 @@ let store: Record<string, unknown>
 
 async function mountForm(
   stored: Record<string, unknown> = {},
-  props: { section?: SettingsSectionId; files?: PrFile[]; layout?: 'tabs' | 'page' } = {},
+  props: { section?: SettingsSectionId; files?: PrFile[]; layout?: 'tabs' | 'page'; tab?: SettingsTab } = {},
   responder?: Responder,
 ) {
   store = installChrome(responder).store
@@ -47,53 +47,32 @@ afterEach(() => {
 })
 
 describe('SettingsForm', () => {
-  it('groups settings by what you want to do, starts on GitHub and keeps About last', async () => {
+  it('shows one tab at a time, starting with the general settings', async () => {
     const wrapper = await mountForm()
-    expect(wrapper.findAll('[role="tab"]').map((b) => b.text())).toEqual(['GitHub', 'Reviewing', 'Files', 'Appearance', 'AIBeta', 'About'])
     const visible = () =>
       wrapper
         .findAll('section[data-section]')
         .filter((s) => s.isVisible())
         .map((s) => s.attributes('data-section'))
-    expect(visible()).toEqual(['github'])
-    await wrapper.findAll('[role="tab"]')[1]!.trigger('click')
-    expect(visible()).toEqual(['review'])
-    expect(wrapper.findAll('[role="tab"]')[1]!.attributes('aria-selected')).toBe('true')
+    expect(visible()).toEqual(['general'])
+    await wrapper.setProps({ tab: 'files' })
+    expect(visible()).toEqual(['files'])
     expect(wrapper.find('[data-slot="card"]').exists()).toBe(false)
   })
 
-  it('marks new settings until each is used once', async () => {
+  it('leaves out what the review itself already lets you change', async () => {
     const wrapper = await mountForm()
-    const marked = () => wrapper.findAll('[data-new-dot]').length
-    expect(marked()).toBe(4)
-    await wrapper.find('#settings-auto-open').trigger('click')
-    await flushPromises()
-    expect(marked()).toBe(3)
-    expect(store.seenNew).toEqual(['auto-open'])
-
-    const again = await mountForm({ seenNew: ['auto-open', 'co-authors'] })
-    expect(again.findAll('[data-new-dot]').length).toBe(2)
+    for (const id of ['#settings-review-mode', '#settings-diff-split', '#settings-merge-rebase', '#settings-show-resolved'])
+      expect(wrapper.find(id).exists()).toBe(false)
   })
 
   it('saves switches, choices and checkboxes as soon as they change', async () => {
     const wrapper = await mountForm()
     await wrapper.find('#settings-auto-open').trigger('click')
-    await wrapper.find('#settings-review-mode').trigger('click')
-    await wrapper.find('#settings-diff-split').trigger('click')
-    await wrapper.find('#settings-merge-rebase').trigger('click')
-    await wrapper.find('#settings-show-resolved').trigger('click')
     await wrapper.find('#settings-tree-guides').trigger('click')
     await wrapper.find('#settings-status-removed').trigger('click')
     await flushPromises()
-    expect(saved()).toMatchObject({
-      autoOpen: true,
-      reviewMode: false,
-      diffView: 'split',
-      mergeMethod: 'rebase',
-      showResolved: true,
-      treeGuides: false,
-      hideStatuses: ['removed'],
-    })
+    expect(saved()).toMatchObject({ autoOpen: true, treeGuides: false, hideStatuses: ['removed'] })
   })
 
   it('picks the mode from a segmented control', async () => {
@@ -186,8 +165,8 @@ describe('SettingsForm', () => {
   })
 
   it('resets every setting only on the second click', async () => {
-    const wrapper = await mountForm({ settings: { reviewMode: false, hide: [] } })
-    const reset = () => wrapper.findAll('button').find((b) => /reset/i.test(b.text()))!
+    const wrapper = await mountForm({ settings: { autoOpen: true, hide: [] } })
+    const reset = () => wrapper.findAll('[data-reset] button').find((b) => /reset/i.test(b.text()))!
     await reset().trigger('click')
     expect(reset().text()).toContain('Click again to reset')
     expect('settings' in store).toBe(true)
@@ -195,7 +174,7 @@ describe('SettingsForm', () => {
     await flushPromises()
     expect('settings' in store).toBe(false)
     expect(wrapper.text()).toContain('Settings reset to defaults')
-    expect(wrapper.find('#settings-review-mode').attributes('data-state')).toBe('checked')
+    expect(wrapper.find('#settings-auto-open').attributes('data-state')).toBe('unchecked')
   })
 })
 
@@ -320,7 +299,8 @@ describe('SettingsForm saved filters', () => {
 
   it('adds an example in one click and stops offering it', async () => {
     const wrapper = await mountForm()
-    for (const name of ['Backend', 'Frontend', 'Tests', 'Docs', 'AI']) expect(example(wrapper, name)).toBeDefined()
+    for (const name of ['Backend', 'Frontend', 'Tests', 'Docs', 'AI', 'JavaScript', 'Python', 'PHP', 'Go', 'Java'])
+      expect(example(wrapper, name)).toBeDefined()
     await example(wrapper, 'AI')!.trigger('click')
     await flushPromises()
     expect(saved().presets).toEqual([
@@ -373,7 +353,7 @@ describe('SettingsForm sections', () => {
     expect(scrolled).toEqual([])
     await wrapper.vm.scrollToSection('hidden')
     expect(section(wrapper, 'files').isVisible()).toBe(true)
-    expect(section(wrapper, 'github').isVisible()).toBe(false)
+    expect(section(wrapper, 'general').isVisible()).toBe(false)
     expect(scrolled).toEqual([section(wrapper, 'hidden').element])
     await wrapper.setProps({ section: 'tree' })
     await flushPromises()

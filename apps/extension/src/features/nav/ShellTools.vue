@@ -2,6 +2,7 @@
 import { Settings } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import McpMark from '../../components/McpMark.vue'
+import NewsButton from '../news/NewsButton.vue'
 import { useSettingsOpener } from '../settings/useSettingsOpener'
 import { useUpdates } from '../updates/useUpdates'
 import AppearanceMenu from './AppearanceMenu.vue'
@@ -19,6 +20,7 @@ const openSettings = useSettingsOpener()
 </script>
 
 <template>
+  <NewsButton :narrow="narrow" :side="side ? 'top' : 'bottom'" />
   <Button
     variant="ghost"
     class="h-8 gap-2 text-[13px] font-normal [&_svg:not([class*=size-])]:size-4"

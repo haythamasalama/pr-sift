@@ -48,8 +48,6 @@ import ReviewActions from './ReviewActions.vue'
 import SmartFiltersMenu from '../filters/SmartFiltersMenu.vue'
 import Toolbar from './Toolbar.vue'
 import { openOptions } from '../../lib/extension'
-import UpdateNotice from '../updates/UpdateNotice.vue'
-import AutoOpenTip from './AutoOpenTip.vue'
 import FilesSkeleton from '../../components/FilesSkeleton.vue'
 import NoticeBar from '../../components/NoticeBar.vue'
 import SearchField from '../../components/SearchField.vue'
@@ -58,7 +56,6 @@ import { freshnessKey, type Freshness } from './freshness'
 import { UPDATED_CHIP } from '../filters/useFileFilter'
 import { REVIEWS_URL } from '../../lib/updates'
 import AssistantNotice from '../assistant/AssistantNotice.vue'
-import McpTip from '../assistant/McpTip.vue'
 import { useAssistant } from '../assistant/useAssistant'
 import SidePane from '../nav/SidePane.vue'
 import { usePane } from '../nav/pane'
@@ -822,10 +819,6 @@ watch(
       <template #icon><Hourglass class="text-attention" /></template>
       GitHub is taking longer than usual to answer.
     </NoticeBar>
-
-    <UpdateNotice />
-    <AutoOpenTip v-if="status === 'ready'" :enabled="settings.autoOpen" />
-    <McpTip v-if="status === 'ready'" :connected="settings.assistantAccess" :auto-open="settings.autoOpen" />
 
     <LoadProblem
       v-if="status === 'error' && problem"

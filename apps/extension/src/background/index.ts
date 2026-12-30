@@ -1,4 +1,6 @@
+import type { OwnPage } from '../lib/extension'
 import { ConnectionError, readText } from '../lib/net'
+import { FRESH_START, START_KEY } from '../features/start/startState'
 import { BADGE_KEYS, refreshBadge } from './badge'
 import { startBridge } from './bridge'
 
@@ -21,6 +23,7 @@ type Message =
   | ApiMessage
   | TextMessage
   | { type: 'options'; section?: string }
+  | { type: 'page'; page: OwnPage }
   | { type: 'update-check' }
   | { type: 'apply-update' }
   | { type: 'extensions-page' }
@@ -109,12 +112,19 @@ async function fetchText(url: string, fresh = false) {
   }
 }
 
+const OWN_PAGES: readonly OwnPage[] = ['welcome', 'whats-new']
+const showPage = (page: OwnPage) => chrome.tabs.create({ url: chrome.runtime.getURL(`dist/${page}.html`) })
+
 chrome.runtime.onMessage.addListener((msg: Message, sender, send) => {
   if (sender.id !== chrome.runtime.id) return
   if (msg.type === 'options') {
     if (msg.section && /^[a-z]+$/.test(msg.section))
       void chrome.tabs.create({ url: chrome.runtime.getURL(`dist/options.html#${msg.section}`) })
     else void chrome.runtime.openOptionsPage()
+    return
+  }
+  if (msg.type === 'page') {
+    if (OWN_PAGES.includes(msg.page)) void showPage(msg.page)
     return
   }
   if (msg.type === 'apply-update') {
@@ -141,10 +151,6 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, send) => {
 
 startBridge()
 
-chrome.action.onClicked.addListener(() => {
-  void chrome.runtime.openOptionsPage()
-})
-
 chrome.runtime.onUpdateAvailable.addListener((details) => {
   void chrome.storage.local.set({ updateReady: details.version })
 })
@@ -157,10 +163,26 @@ chrome.runtime.onStartup.addListener(() => void refreshBadge())
 
 void refreshBadge()
 
-chrome.runtime.onInstalled.addListener((details) => {
-  if (details.reason !== 'update') return
-  void chrome.storage.local.remove('updateReady')
-  const version = chrome.runtime.getManifest().version
-  // Reloading an unpacked build also reports an update, with the version unchanged.
-  if (details.previousVersion !== version) void chrome.storage.local.set({ updated: { version, previous: details.previousVersion } })
+// Chrome adds a new extension only to pages opened after it, so the tabs already on GitHub would show no button.
+async function showInOpenTabs() {
+  const tabs = await chrome.tabs.query({ url: 'https://github.com/*' })
+  await Promise.allSettled(
+    tabs.map(({ id }) => id !== undefined && chrome.scripting.executeScript({ target: { tabId: id }, files: ['dist/content.js'] })),
+  )
+}
+
+async function onUpdated(previousVersion: string | undefined) {
+  await chrome.storage.local.remove(['updateReady', 'updated'])
+  const { newsFrom } = await chrome.storage.local.get('newsFrom')
+  if (!newsFrom && previousVersion) await chrome.storage.local.set({ newsFrom: previousVersion })
+}
+
+chrome.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
+  if (reason === 'install') {
+    void chrome.storage.local.set({ newsFrom: chrome.runtime.getManifest().version, [START_KEY]: FRESH_START })
+    void showInOpenTabs()
+    // The only page PR Sift ever opens by itself: right after the install, when nothing else says what it is or where.
+    void showPage('welcome')
+  }
+  if (reason === 'update') void onUpdated(previousVersion)
 })

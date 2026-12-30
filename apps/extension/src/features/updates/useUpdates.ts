@@ -1,15 +1,5 @@
 import { computed, onScopeDispose, shallowRef } from 'vue'
-import {
-  applyUpdate,
-  checkForUpdate,
-  currentVersion,
-  dismissUpdated,
-  openExtensionsPage,
-  watchUpdated,
-  watchUpdateReady,
-  type UpdateCheck,
-  type UpdatedInfo,
-} from '../../lib/updates'
+import { applyUpdate, checkForUpdate, currentVersion, openExtensionsPage, watchUpdateReady, type UpdateCheck } from '../../lib/updates'
 
 export function checkMessage(check: UpdateCheck): string {
   switch (check.status) {
@@ -27,12 +17,10 @@ export function checkMessage(check: UpdateCheck): string {
 export function useUpdates() {
   const version = currentVersion()
   const ready = shallowRef('')
-  const updated = shallowRef<UpdatedInfo | null>(null)
   const checking = shallowRef(false)
   const lastCheck = shallowRef<UpdateCheck | null>(null)
 
-  const stops = [watchUpdateReady((value) => (ready.value = value ?? '')), watchUpdated((value) => (updated.value = value ?? null))]
-  onScopeDispose(() => stops.forEach((stop) => stop()))
+  onScopeDispose(watchUpdateReady((value) => (ready.value = value ?? '')))
 
   /** Chrome refused the last check: the wait grows after each check that found nothing, up to hours. */
   const throttled = computed(() => !ready.value && lastCheck.value?.status === 'throttled')
@@ -53,10 +41,5 @@ export function useUpdates() {
     }
   }
 
-  async function dismiss() {
-    updated.value = null
-    await dismissUpdated()
-  }
-
-  return { version, ready, updated, checking, status, throttled, check, restart: applyUpdate, dismiss, openExtensionsPage }
+  return { version, ready, checking, status, throttled, check, restart: applyUpdate, openExtensionsPage }
 }

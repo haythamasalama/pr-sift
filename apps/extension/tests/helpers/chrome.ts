@@ -32,8 +32,8 @@ export function installChrome(responder: Responder = () => ({ ok: false, status:
     set: vi.fn(async (values: Record<string, unknown>) => {
       Object.assign(store, values)
     }),
-    remove: vi.fn(async (key: string) => {
-      delete store[key]
+    remove: vi.fn(async (key: string | string[]) => {
+      for (const k of typeof key === 'string' ? [key] : key) delete store[k]
     }),
   }
 
@@ -65,11 +65,12 @@ export function installChrome(responder: Responder = () => ({ ok: false, status:
         sent.push(message)
         callback?.(responder(message))
       }),
-      getManifest: vi.fn(() => ({ version: '1.1.0', action: { default_title: 'PR Sift settings' } })),
+      getManifest: vi.fn(() => ({ version: '1.1.0', action: { default_title: 'PR Sift' } })),
       requestUpdateCheck: vi.fn(async (): Promise<{ status: string; version?: string }> => ({ status: 'no_update' })),
       reload: vi.fn(),
       getPlatformInfo: vi.fn(async () => ({ os: 'mac' })),
       openOptionsPage: vi.fn(async () => {}),
+      getURL: vi.fn((path: string) => `chrome-extension://test-extension/${path}`),
       onMessage:
         event<
           (
@@ -86,11 +87,15 @@ export function installChrome(responder: Responder = () => ({ ok: false, status:
     },
     tabs: {
       create: vi.fn(async (_properties: { url: string }) => ({})),
+      query: vi.fn(async (_query: object): Promise<{ id?: number; url?: string }[]> => []),
+      update: vi.fn(async (_id: number, _properties: { url?: string }) => ({})),
+      reload: vi.fn(async (_id: number) => {}),
+      sendMessage: vi.fn(async (_id: number, _message: { type: string }): Promise<unknown> => undefined),
     },
     action: {
-      onClicked: event<() => void>(),
       setBadgeText: vi.fn(async (_details: { text: string }) => {}),
       setBadgeBackgroundColor: vi.fn(async (_details: { color: string }) => {}),
+      getUserSettings: vi.fn(async () => ({ isOnToolbar: false })),
       setTitle: vi.fn(async (_details: { title: string }) => {}),
     },
     scripting: {

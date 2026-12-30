@@ -83,27 +83,39 @@ describe('App launcher', () => {
     wrapper.unmount()
   })
 
-  it('marks the launcher with an amber dot while an update is ready to restart', async () => {
+  it('says on the launcher that an update is ready to restart', async () => {
     const { store } = installChrome()
     store.updateReady = '1.2.0'
     const wrapper = mount(App, { attachTo: document.body })
-    await vi.waitFor(() => expect(launcher(wrapper)?.attributes('title')).toBe('PR Sift 1.2.0 is ready'))
-    const dot = launcher(wrapper)!.find('[data-update-dot]')
-    expect(dot.classes()).toContain('bg-attention')
-    expect(dot.text()).toBe('PR Sift 1.2.0 is ready')
-    expect(launcher(wrapper)!.find('[data-update-badge]').exists()).toBe(false)
+    await vi.waitFor(() => expect(wrapper.find('[data-launcher-update]').exists()).toBe(true))
+    expect(wrapper.find('.launcher-tip').text()).toBe('PR Sift 1.2.0 is ready')
     wrapper.unmount()
   })
 
-  it('shows the new version as a green badge, not a dot, right after an update', async () => {
+  it('shows on any GitHub page only until a new user has pressed it once', async () => {
+    history.pushState({}, '', '/notifications')
     const { store } = installChrome()
-    store.updated = { version: '1.2.0', previous: '1.1.0' }
+    const known = mount(App, { attachTo: document.body })
+    await new Promise((done) => setTimeout(done, 50))
+    expect(launcher(known)).toBeUndefined()
+    known.unmount()
+
+    store.start = { fresh: true, opens: 0 }
+    const fresh = mount(App, { attachTo: document.body })
+    await vi.waitFor(() => expect(launcher(fresh)).toBeDefined())
+    await launcher(fresh)!.trigger('click')
+    expect(closeButton(fresh).exists()).toBe(false)
+    expect(fresh.find('.launcher-tip').attributes('data-pinned')).toBe('true')
+    fresh.unmount()
+  })
+
+  it('counts each press, and opens for a page the toolbar menu sent here', async () => {
+    const { store } = installChrome()
+    history.pushState({}, '', '/o/r/pull/1/files#pr-sift')
     const wrapper = mount(App, { attachTo: document.body })
-    await vi.waitFor(() => expect(launcher(wrapper)?.attributes('title')).toBe('PR Sift was updated to 1.2.0'))
-    const badge = launcher(wrapper)!.find('[data-update-badge]')
-    expect(badge.classes()).toContain('text-success-fg')
-    expect(badge.text()).toContain('1.2.0')
-    expect(launcher(wrapper)!.find('[data-update-dot]').exists()).toBe(false)
+    await vi.waitFor(() => expect(closeButton(wrapper).exists()).toBe(true), { timeout: 2000 })
+    expect(location.hash).toBe('')
+    await vi.waitFor(() => expect(store.start).toMatchObject({ opens: 1 }))
     wrapper.unmount()
   })
 

@@ -15,6 +15,6 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: false,
-    rollupOptions: { input: 'options.html' },
+    rollupOptions: { input: ['options.html', 'welcome.html', 'whats-new.html'] },
   },
 })

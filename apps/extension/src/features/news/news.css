@@ -1,0 +1,80 @@
+/* What an update brought, in PR Sift's bar: the one filled button there, so it reads as marked in every theme. */
+.news-button {
+  cursor: pointer;
+  transition: opacity 0.16s;
+}
+.news-button:hover {
+  opacity: 0.85;
+}
+.news-button:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+/* What the new thing is, in a few flat shapes on the color its film has. Own colors: it also stands on GitHub's page. */
+.news-art {
+  --field: #9cc8ff;
+  --tile: #ffffff;
+  --mark: #0a0a0a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 116px;
+  border-radius: 14px;
+  background: var(--field);
+}
+.news-art[data-art='pulls'] {
+  --field: #ffd04a;
+  flex-direction: column;
+  gap: 7px;
+}
+.news-tile,
+.news-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+.news-tile {
+  display: grid;
+  place-items: center;
+  background: var(--tile);
+  color: var(--mark);
+}
+.news-tile svg {
+  width: 22px;
+  height: 22px;
+}
+.news-art > i {
+  width: 26px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--mark);
+}
+.news-logo .fill-logo-tile {
+  fill: var(--mark);
+}
+.news-logo .stroke-logo-mark {
+  stroke: var(--tile);
+}
+.news-line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 226px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: var(--tile);
+}
+.news-line b {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mark);
+}
+.news-line i {
+  height: 5px;
+  border-radius: 3px;
+  background: #c9c9c9;
+}

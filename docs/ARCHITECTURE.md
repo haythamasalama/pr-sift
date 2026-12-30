@@ -58,8 +58,13 @@ updates) and `apps/extension/src/background` (network), so everything else can b
   `drawings.json` from the two icon sets: run it after adding a kind. They are built as `dist/icons.js` and injected the first
   time a tree shows, as the highlighter is (`lib/injected.ts`). Until then a row keeps an empty space of the same size.
 - `background/` is the service worker that talks to the GitHub API, reads cross-origin text and sets the toolbar
-  badge while an update is ready or was just installed.
-- `options/` is the settings page, a thin page around `features/settings/SettingsForm.vue`.
+  badge while an update is ready or brought something new. On a new install it opens the welcome and adds PR Sift to the
+  GitHub tabs that are already open, because Chrome only does so for pages opened later. Nothing opens by itself after that.
+- `popup/` is the menu of the toolbar icon. It asks the page behind it to open PR Sift with a message, and a page it opens
+  itself with the `#pr-sift` hash (`features/launcher/useOpenRequests.ts`).
+- `options/` is the settings page, a thin page around `features/settings/SettingsForm.vue`. `welcome/` and `whats-new/` are
+  the same around `features/welcome` and `features/news/NewsPage.vue`. `vite.pages.config.ts` builds the three together.
+  They share `lib/ownPage.css`, `components/OwnPageTop.vue` and the clips, and the review asks the service worker to open them (`openPage` in `lib/extension.ts`).
 - `features/` holds one folder per feature. A feature owns its components, state (`use*.ts`) and tests:
   `diff`, `tree`, `filters`, `notes`, `review`, `code`, `quick-merge`, `appearance`, `updates`, `settings`, `assistant`.
 - `features/code` reads a repository in the review's own view: the same filters and search over every file, one file or a

@@ -1,8 +1,7 @@
-import type { UpdatedInfo } from '../lib/updates'
+import { NEWS_KEYS, newsFor, type NewsState } from '../features/news/news'
 
-export interface UpdateState {
+export interface BadgeState extends NewsState {
   updateReady?: string
-  updated?: UpdatedInfo
 }
 
 export interface Badge {
@@ -11,23 +10,24 @@ export interface Badge {
   title: string
 }
 
-export const BADGE_KEYS = ['updateReady', 'updated'] as const
+export const BADGE_KEYS = ['updateReady', ...NEWS_KEYS] as const
 
-// The toolbar badge is drawn by Chrome outside the page, so it takes GitHub's blue and green as plain colours.
-export function badgeFor({ updateReady, updated }: UpdateState): Badge | null {
-  if (updateReady) return { text: '↑', color: '#1f6feb', title: `PR Sift ${updateReady} is ready. Open settings to restart.` }
-  if (updated?.version) return { text: 'NEW', color: '#1f883d', title: `PR Sift was updated to ${updated.version}` }
+// The toolbar badge is drawn by Chrome outside the page, so it takes GitHub's blue and PR Sift's amber as plain colours.
+export function badgeFor(state: BadgeState, version: string): Badge | null {
+  if (state.updateReady) return { text: '↑', color: '#1f6feb', title: `PR Sift ${state.updateReady} is ready` }
+  const news = newsFor(state, version)
+  if (news.length) return { text: 'NEW', color: '#e5a000', title: `New in PR Sift: ${news.map((item) => item.name).join(', ')}` }
   return null
 }
 
 export async function refreshBadge(): Promise<void> {
   try {
-    const state = (await chrome.storage.local.get([...BADGE_KEYS])) as UpdateState
-    const badge = badgeFor(state)
-    const title = badge?.title ?? chrome.runtime.getManifest().action?.default_title ?? 'PR Sift'
+    const state = (await chrome.storage.local.get([...BADGE_KEYS])) as BadgeState
+    const { version, action } = chrome.runtime.getManifest()
+    const badge = badgeFor(state, version)
     await chrome.action.setBadgeText({ text: badge?.text ?? '' })
     if (badge) await chrome.action.setBadgeBackgroundColor({ color: badge.color })
-    await chrome.action.setTitle({ title })
+    await chrome.action.setTitle({ title: badge?.title ?? action?.default_title ?? 'PR Sift' })
   } catch {
     return
   }
