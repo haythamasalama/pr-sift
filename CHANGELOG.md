@@ -12,8 +12,8 @@ goes under `## Unreleased` until the next release moves it under its version and
   Rest the pointer on one for its title, branch and state. The corner names the repository you are in. Back and Forward work
   between them, and the address is always GitHub's own.
 - Review: Open in Code, on every file of a review, shows the whole file in the Code tab, on the pull request's branch.
-- Appearance: Pick the theme, the code colors and the place of the tabs from one menu at the top of PR Sift. Each theme shows
-  a sample beside its name, and moving through the code colors shows each set on the code behind it.
+- Appearance: Pick the theme, the file icons, the code colors and the place of the tabs from one menu at the top of PR Sift.
+  Each choice shows a sample beside its name, and moving through the code colors shows each set on the code behind it.
 - Code: The PR Sift button now shows on a repository's code too, and opens it in the same view as a review: the file tree
   and the file types and saved filters, behind one Filter button. Click a file to read it alone, or a folder to read its
   files one under the other. One search box finds files by name and words inside the code. Switch branches, and see pictures as

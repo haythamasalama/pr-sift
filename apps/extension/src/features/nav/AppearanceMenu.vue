@@ -10,10 +10,11 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import type { TabPlace, ThemeStyle } from '../../lib/types'
+import type { FileIcons, TabPlace, ThemeStyle } from '../../lib/types'
 import CodeThemeDots from '../appearance/CodeThemeDots.vue'
 import ThemeSwatch from '../appearance/ThemeSwatch.vue'
-import { CODE_THEMES, THEME_STYLES, useAppearance } from '../appearance/useAppearance'
+import { CODE_THEMES, FILE_ICONS, THEME_STYLES, useAppearance } from '../appearance/useAppearance'
+import FileIcon from '../icons/FileIcon.vue'
 import PlacePicture from './PlacePicture.vue'
 
 const { side = 'bottom', places = true } = defineProps<{
@@ -22,7 +23,8 @@ const { side = 'bottom', places = true } = defineProps<{
   places?: boolean
 }>()
 const open = shallowRef(false)
-const { dark, themeStyle, setThemeStyle, codeTheme, setCodeTheme, tryCodeTheme, tabPlace, setTabPlace } = useAppearance()
+const { dark, themeStyle, setThemeStyle, codeTheme, setCodeTheme, tryCodeTheme, fileIcons, setFileIcons, tabPlace, setTabPlace } =
+  useAppearance()
 
 const PLACES: { value: TabPlace; label: string }[] = [
   { value: 'top', label: 'Top bar' },
@@ -104,6 +106,28 @@ const PLAIN = '[&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden'
             @select.prevent
           >
             <ThemeSwatch large :name="t.value" :dark="dark" /> <span class="truncate">{{ t.label }}</span>
+          </DropdownMenuRadioItem>
+        </div>
+      </DropdownMenuRadioGroup>
+      <DropdownMenuRadioGroup
+        class="flex flex-col gap-1.5"
+        :model-value="fileIcons"
+        @update:model-value="(v) => setFileIcons(v as FileIcons)"
+      >
+        <DropdownMenuLabel :class="HEADING">File icons</DropdownMenuLabel>
+        <div class="grid grid-cols-3 gap-x-1">
+          <DropdownMenuRadioItem
+            v-for="i in FILE_ICONS"
+            :key="i.value"
+            :value="i.value"
+            :class="[PLAIN, CHOSEN, 'h-9 gap-2.5 rounded-lg px-2 py-0 text-[13px]']"
+            @focus="stopTrying"
+            @select.prevent
+          >
+            <span class="flex shrink-0 items-center gap-1.5"
+              ><FileIcon path="app" folder :set="i.value" /><FileIcon path="Cart.vue" :set="i.value"
+            /></span>
+            <span class="truncate">{{ i.label }}</span>
           </DropdownMenuRadioItem>
         </div>
       </DropdownMenuRadioGroup>

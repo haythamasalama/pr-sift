@@ -238,7 +238,7 @@ describe('Moving between tabs', () => {
     expect(wrapper.get('h1').attributes('title')).toBe('acme/shop')
   })
 
-  it('changes the theme and the code colors from one menu, which stays open for both', async () => {
+  it('changes the theme, the file icons and the code colors from one menu, which stays open for all', async () => {
     const { wrapper, store } = await openOn('/acme/shop')
     const choice = await openLooks(wrapper)
     const root = () => wrapper.get('.ps-root').attributes()
@@ -255,7 +255,9 @@ describe('Moving between tabs', () => {
     await flushPromises()
     await choice('Nord', 'Code colors').trigger('click')
     await flushPromises()
-    expect(store.settings).toMatchObject({ themeStyle: 'mono', codeTheme: 'nord' })
+    await choice('Material', 'File icons').trigger('click')
+    await flushPromises()
+    expect(store.settings).toMatchObject({ themeStyle: 'mono', codeTheme: 'nord', fileIcons: 'material' })
     expect(root()).toMatchObject({ 'data-code': 'nord-light', 'data-style': 'mono' })
     expect(wrapper.find('[role="menu"]').exists()).toBe(true)
   })
