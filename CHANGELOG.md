@@ -29,7 +29,8 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 - Settings: The gear moved to the top of PR Sift, beside the tabs, and works from the pull requests and the code as well.
 - Appearance: A calmer look in every theme. The page is plain white with one soft grey for the bar, buttons and lines are
-  quieter, and corners are rounder. Dark keeps each theme's own ground.
+  quieter, and corners are rounder. Dark keeps each theme's own ground. Text is darker, or lighter in dark mode, so names,
+  numbers and labels are easy to read in every theme.
 - Filters: The filters over a review stand in two tidy rows. File types and changes come first, with the less common ones
   behind "+N more". Your saved filters are one switch below them, each with its number of files.
 - Views: The pull request list has more air. The groups have quiet titles, thin lines stand between the pull requests, and

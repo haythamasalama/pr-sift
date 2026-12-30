@@ -27,9 +27,9 @@ const emit = defineEmits<{ pick: [tab: FixedTab]; near: [tab: FixedTab] }>()
       :title="bare ? tab.label : undefined"
       :aria-label="bare ? tab.label : undefined"
       :aria-current="tab.key === current ? 'page' : undefined"
-      class="relative flex h-7 min-w-0 items-center gap-[9px] rounded-lg px-3 text-[13px] no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+      class="relative flex h-7 min-w-0 items-center gap-[9px] rounded-lg px-3 text-[13px] font-medium no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
       :class="[
-        tab.key === current ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
+        tab.key === current ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
         side && i === tabs.length - 1 ? 'flex-1' : 'shrink-0',
       ]"
       @click="plainClick($event, () => emit('pick', tab))"

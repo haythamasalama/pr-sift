@@ -151,7 +151,7 @@ function clearAll(e: Event) {
         :class="CHIP"
         @click="emit('toggleQuick', q.key)"
       >
-        {{ q.label }} <span class="tabular-nums opacity-65">{{ q.count }}</span>
+        {{ q.label }} <span class="tabular-nums opacity-80">{{ q.count }}</span>
       </Button>
       <Popover v-if="folded">
         <PopoverTrigger as-child>
@@ -184,7 +184,7 @@ function clearAll(e: Event) {
                 :class="CHIP"
                 @click="emit('toggleQuick', q.key)"
               >
-                {{ q.label }} <span class="tabular-nums opacity-65">{{ q.count }}</span>
+                {{ q.label }} <span class="tabular-nums opacity-80">{{ q.count }}</span>
               </Button>
             </div>
           </section>
@@ -209,7 +209,7 @@ function clearAll(e: Event) {
             title="Show every file"
             @click="activePreset && emit('selectPreset', activePreset)"
           >
-            All <span v-if="presetCounts" class="tabular-nums opacity-65">{{ presetCounts.get('') }}</span>
+            All <span v-if="presetCounts" class="tabular-nums opacity-80">{{ presetCounts.get('') }}</span>
           </Button>
           <Button
             v-for="p in presets"
@@ -222,7 +222,7 @@ function clearAll(e: Event) {
             @click="(e: MouseEvent) => (isHideGesture(e) ? emit('hidePreset', p.name) : emit('selectPreset', p.name))"
             @contextmenu.prevent="emit('hidePreset', p.name)"
           >
-            {{ p.name }} <span v-if="presetCounts" class="tabular-nums opacity-65">{{ presetCounts.get(p.name) }}</span>
+            {{ p.name }} <span v-if="presetCounts" class="tabular-nums opacity-80">{{ presetCounts.get(p.name) }}</span>
           </Button>
         </div>
         <Button

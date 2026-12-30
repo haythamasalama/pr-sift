@@ -102,7 +102,7 @@ const purposes = computed(() => {
             :title="quickSelected.includes(q.key) ? 'Showing only these files. Click to undo' : `Show only ${q.label} files`"
             @click="emit('toggleQuick', q.key)"
           >
-            {{ q.label }} <span class="tabular-nums opacity-65">{{ q.count }}</span>
+            {{ q.label }} <span class="tabular-nums opacity-80">{{ q.count }}</span>
           </Button>
         </div>
       </section>

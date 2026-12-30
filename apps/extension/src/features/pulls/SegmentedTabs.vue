@@ -17,7 +17,7 @@ const model = defineModel<T>({ required: true })
     @update:model-value="(v) => v && (model = v as T)"
   >
     <ToggleGroupItem v-for="o in options" :key="o.value" :value="o.value" :class="[TRACK_ITEM, 'h-[30px] gap-1.5 px-3 text-[13px]']">
-      {{ o.label }} <span v-if="o.count !== undefined" class="tabular-nums opacity-65">{{ o.count }}</span>
+      {{ o.label }} <span v-if="o.count !== undefined" class="tabular-nums opacity-80">{{ o.count }}</span>
     </ToggleGroupItem>
   </ToggleGroup>
 </template>

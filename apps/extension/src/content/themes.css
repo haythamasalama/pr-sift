@@ -173,9 +173,10 @@
   --hunk: var(--background);
 }
 
-/* On the grey of the bar and the sidebar it is white that stands out. */
+/* On the grey of the bar and the sidebar it is white that stands out, and words need more ink than on the page. */
 .ps-root .ps-bar {
   --sidebar: var(--toolbar);
+  --muted-foreground: color-mix(in srgb, var(--foreground) 82%, var(--toolbar));
 }
 .ps-root:not(.dark) .ps-bar {
   --accent: rgb(0 0 0 / 0.045);
@@ -191,6 +192,7 @@
   --primary: #0969da;
   --primary-foreground: #ffffff;
   /* A shade under Primer's, whose amber is too light for words on the grey. */
+  --muted-foreground: #454c54;
   --attention: #926100;
   /* Primer attention.emphasis: filled warning surfaces such as the Refresh button. */
   --attention-emphasis: #9a6700;
@@ -207,6 +209,7 @@
   --chosen: rgb(177 191 214 / 0.13);
   --primary: #1f6feb;
   --primary-foreground: #ffffff;
+  --muted-foreground: #b1bac4;
   --attention: #d29922;
   --attention-emphasis: #9e6a03;
   --attention-emphasis-foreground: #ffffff;
@@ -219,8 +222,8 @@
   --radius: 10px;
   /* Dots that mark something new or active. Green from the brand's diff headline, since PR Sift has no blue. */
   --dot: #1a7f37;
-  --foreground: #1c1c1c;
-  --muted-foreground: #646464;
+  --foreground: #111111;
+  --muted-foreground: #4a4a4a;
   --tooltip: #2a2a2a;
   --tooltip-foreground: #ffffff;
   --primary: #1c1c1c;
@@ -245,8 +248,8 @@
   --background: #1a1b1d;
   --popover: #222326;
   --muted: #252628;
-  --foreground: #f0f0f0;
-  --muted-foreground: #a3a3a3;
+  --foreground: #f5f5f5;
+  --muted-foreground: #bdbdbd;
   --tooltip: #f0f0f0;
   --tooltip-foreground: #1c1c1c;
   --primary: #f0f0f0;
@@ -298,8 +301,8 @@
 .ps-root[data-style='minimal'] {
   --radius: 0.625rem;
   --app-font: var(--font-sans);
-  --foreground: #171717;
-  --muted-foreground: #666666;
+  --foreground: #111111;
+  --muted-foreground: #4d4d4d;
   --tooltip: #262626;
   --tooltip-foreground: #ffffff;
   --primary: #171717;
@@ -313,7 +316,7 @@
   --popover: #212121;
   --muted: #242424;
   --foreground: #f5f5f5;
-  --muted-foreground: #a1a1a1;
+  --muted-foreground: #bababa;
   --tooltip: #f5f5f5;
   --tooltip-foreground: #171717;
   --primary: #ededed;
@@ -325,8 +328,8 @@
 .ps-root[data-style='soft'] {
   --radius: 13px;
   --app-font: var(--font-sans);
-  --foreground: #1d2230;
-  --muted-foreground: #5b6374;
+  --foreground: #141824;
+  --muted-foreground: #434b5c;
   --tooltip: #2b3245;
   --tooltip-foreground: #ffffff;
   --primary: #2b3245;
@@ -341,7 +344,7 @@
   --muted: #262a32;
   --chosen: rgb(190 205 240 / 0.13);
   --foreground: #edf0f6;
-  --muted-foreground: #a1a9b8;
+  --muted-foreground: #c2c9d6;
   --tooltip: #edf0f6;
   --tooltip-foreground: #1d2230;
   --primary: #e6eaf2;
@@ -356,8 +359,8 @@
   --tab-radius: 0px;
   --tab-ear: 0px;
   --app-font: 'JetBrains Mono', var(--font-mono);
-  --foreground: #171717;
-  --muted-foreground: #636363;
+  --foreground: #111111;
+  --muted-foreground: #4a4a4a;
   --tooltip: #262626;
   --tooltip-foreground: #ffffff;
   --primary: #171717;
@@ -371,7 +374,7 @@
   --popover: #212121;
   --muted: #242424;
   --foreground: #f5f5f5;
-  --muted-foreground: #a1a1a1;
+  --muted-foreground: #bababa;
   --tooltip: #f5f5f5;
   --tooltip-foreground: #171717;
   --primary: #ededed;

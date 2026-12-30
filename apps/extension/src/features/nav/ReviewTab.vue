@@ -60,8 +60,8 @@ const TONE: Record<StatusTone, string> = {
           :href="tab.href"
           :aria-label="`${tab.number} ${tab.title}`"
           :aria-current="on ? 'page' : undefined"
-          class="relative flex h-full min-w-0 flex-1 items-center gap-2 rounded-lg pl-3 text-[13px] text-inherit no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
-          :class="[on ? 'font-medium' : '', on || side ? '' : 'pr-3']"
+          class="relative flex h-full min-w-0 flex-1 items-center gap-2 rounded-lg pl-3 text-[13px] font-medium text-inherit no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+          :class="on || side ? '' : 'pr-3'"
           @click="plainClick($event, pick)"
           @auxclick.middle.prevent="emit('close')"
         >

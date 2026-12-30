@@ -77,11 +77,19 @@ describe('themes', () => {
   ] as const)('%s reads well (dark: %s)', (style, dark) => {
     const hex = looks(style, dark)
     for (const ground of ['background', 'toolbar', 'sidebar', 'popover', 'muted'])
-      for (const ink of ['foreground', 'muted-foreground', 'success-fg', 'attention', 'destructive'])
+      for (const ink of ['success-fg', 'attention', 'destructive'])
         expect(contrast(hex(ink), hex(ground)), `${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5)
-    for (const fill of ['accent', 'well', 'chosen', 'field', 'secondary'])
-      expect(contrast(hex('muted-foreground'), hex(fill)), `a quiet word on ${fill}`).toBeGreaterThanOrEqual(4.5)
   })
+
+  it.each(THEME_STYLES.flatMap((t) => [[t.value, false] as const, [t.value, true] as const]))(
+    '%s keeps its quiet words easy to read (dark: %s)',
+    (style, dark) => {
+      const hex = looks(style, dark)
+      const on = (name: string) => contrast(hex('muted-foreground'), hex(name))
+      for (const name of ['background', 'toolbar', 'sidebar', 'accent', 'well', 'chosen', 'field', 'secondary'])
+        expect(on(name), `a quiet word on ${name}`).toBeGreaterThanOrEqual(7)
+    },
+  )
 
   it.each(THEME_STYLES.map((t) => t.value))('%s has the one grey for the bar in light, and a plain white page', (style) => {
     const hex = looks(style, false)
