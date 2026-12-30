@@ -7,7 +7,7 @@ export interface FixedTab {
   icon: Component
   href: string
   count?: number
-  /** The code of another repository than the one GitHub's page is about, so the tab has its name. */
+  /** The code of another repository than the one named in the corner, so the tab has its name. */
   elsewhere?: boolean
 }
 
@@ -19,7 +19,7 @@ export interface OpenTab extends ReviewTab {
 }
 
 export interface TabsProps {
-  /** Missing on github.com/pulls. */
+  /** The repository of the tab on screen. Missing on the list of all repositories. */
   repo: { owner: string; repo: string } | null
   fixed: FixedTab[]
   open: OpenTab[]

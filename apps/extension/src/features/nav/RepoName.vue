@@ -1,15 +1,31 @@
 <script setup lang="ts">
-import RepoIcon from './RepoIcon.vue'
+import { useTemplateRef, watch } from 'vue'
+import RepoMark from '../../components/RepoMark.vue'
+import { canAnimate, EASE, FADE } from '../../lib/motion'
+import { repoKey, type RepoRef } from '../code/source'
+import OwnerIcon from '../pulls/OwnerIcon.vue'
 
-const { repo, short = false } = defineProps<{ repo: { owner: string; repo: string } | null; short?: boolean }>()
+/** Where you are: the repository of the tab on screen, or all of them on their list. */
+const { repo, short = false } = defineProps<{ repo: RepoRef | null; short?: boolean }>()
+
+const name = useTemplateRef<HTMLElement>('name')
+watch(
+  () => repoKey(repo),
+  () => {
+    if (name.value && canAnimate(name.value)) name.value.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: FADE, easing: EASE })
+  },
+  { flush: 'post' },
+)
 </script>
 
 <template>
   <h1
-    class="flex min-w-0 items-center gap-2.5 text-[15px] leading-5 font-semibold tracking-[-0.01em]"
+    ref="name"
+    class="flex min-w-0 items-center gap-2 text-sm leading-5 font-semibold"
     :title="repo ? `${repo.owner}/${repo.repo}` : undefined"
   >
-    <RepoIcon :owner="repo?.owner" class="size-[26px] rounded-[min(var(--radius),7px)]" />
+    <OwnerIcon v-if="repo" :key="repo.owner" :owner="repo.owner" class="size-5 shrink-0 rounded-[min(var(--radius),5px)]" />
+    <span v-else class="flex size-5 shrink-0 items-center justify-center text-muted-foreground"><RepoMark class="size-4" /></span>
     <span class="truncate" :class="short ? 'sr-only' : ''">{{ repo ? repo.repo : 'All repositories' }}</span>
   </h1>
 </template>

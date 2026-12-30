@@ -80,6 +80,11 @@ const total = shallowRef<number>()
 const order = shallowRef<PullItem[]>([])
 
 const codeRepo = computed(() => nav.spot.value?.page ?? base.repo)
+/** The repository of the tab on screen. The list of all repositories opens tabs of any of them. */
+const repoOnScreen = computed(() => {
+  const view = nav.view.value
+  return view?.kind === 'review' ? view.pr : view?.kind === 'code' ? codeRepo.value : base.repo
+})
 const fixed = computed<FixedTab[]>(() => {
   const pulls: FixedTab = {
     key: 'pulls',
@@ -90,7 +95,7 @@ const fixed = computed<FixedTab[]>(() => {
   }
   const repo = codeRepo.value
   if (!repo) return [pulls]
-  const elsewhere = !sameRepo(repo, base.repo)
+  const elsewhere = !sameRepo(repo, repoOnScreen.value)
   const label = elsewhere ? repo.repo : 'Code'
   return [{ key: 'code', label, elsewhere, icon: CodeMark, href: `/${repo.owner}/${repo.repo}` }, pulls]
 })
@@ -190,7 +195,7 @@ onBeforeUnmount(() => uncover())
   >
     <component
       :is="side ? SideBar : TabStrip"
-      :repo="base.repo"
+      :repo="repoOnScreen"
       :fixed="fixed"
       :open="openTabs"
       :current="current"

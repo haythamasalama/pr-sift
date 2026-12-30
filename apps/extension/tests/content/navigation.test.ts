@@ -45,7 +45,7 @@ async function moveTabs(wrapper: VueWrapper, place: string) {
 
 /** Opens PR Sift from its button on a page of acme/shop, which has two pull requests. */
 async function openOn(path: string, settings = {}) {
-  const pulls = githubPulls([pullItem(1, { title: 'Cart drawer' }), pullItem(2, { title: 'Coupons' })])
+  const pulls = githubPulls([pullItem(1, { title: 'Cart drawer', waiting: true }), pullItem(2, { title: 'Coupons' })])
   const github = fakeGithub(
     { main: SHOP, next: SHOP },
     { first: (m) => ('path' in m && m.path === '/graphql' ? pulls.respond(m) : undefined) },
@@ -216,6 +216,26 @@ describe('Moving between tabs', () => {
     expect(reviews()).toEqual(['#1', '#2Coupons'])
     await pickTab(wrapper, 'Code')
     expect(reviews()).toEqual(['#1', '#2'])
+  })
+
+  it('names the repository of the tab on screen, and all of them on their list', async () => {
+    const { wrapper } = await openOn('/pulls')
+    const corner = () => wrapper.get('h1').text()
+    await vi.waitFor(() => expect(wrapper.find('a[href="/acme/shop"]').exists()).toBe(true))
+    expect(corner()).toBe('All repositories')
+
+    await wrapper.get('a[href="/acme/shop"]').trigger('click')
+    expect(corner()).toMatch(/shop$/)
+    expect(wrapper.get('h1').attributes('title')).toBe('acme/shop')
+    expect(tab(wrapper).text()).toBe('Code')
+
+    // Back on the list the corner is about all of them again, so the tab says whose code it holds.
+    await pickTab(wrapper, 'Pull requests')
+    expect(corner()).toBe('All repositories')
+    expect(tabs(wrapper)[0]!.text()).toBe('shop')
+
+    await wrapper.get('li a[href$="/pull/1"]').trigger('click')
+    expect(wrapper.get('h1').attributes('title')).toBe('acme/shop')
   })
 
   it('changes the theme and the code colors from one menu, which stays open for both', async () => {
