@@ -3,6 +3,13 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## Unreleased
+
+### Changed
+
+- Tree: The viewed boxes are smaller and grey, and viewed files keep a readable name, so the names stand out and not the
+  boxes.
+
 ## 1.10.0 - 2026-12-30
 
 ### Added
