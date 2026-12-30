@@ -170,19 +170,22 @@ body {
   background: var(--well-hover);
 }
 
-/* Menu: a line across the page. The page you are on, or point at, reads as an added line. */
+/* Menu: short and flat, with a line under it once the page moves. The page you are on, or point at, reads as an added line. */
 .top-bar {
   position: fixed;
   inset: 0 0 auto;
   z-index: 40;
   background: var(--paper);
+  transition: box-shadow 0.16s;
+}
+.top-bar.is-moved {
   box-shadow: 0 1px 0 var(--line);
 }
 .menu {
   display: flex;
   align-items: center;
-  max-width: 1248px;
-  height: 60px;
+  max-width: 808px;
+  height: 52px;
   margin-inline: auto;
   padding-inline: 24px;
   font-size: 15px;
@@ -200,8 +203,8 @@ body {
   letter-spacing: -0.01em;
 }
 .menu-home svg {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
 }
 .menu-links {
   display: flex;
@@ -235,9 +238,9 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 38px;
-  padding: 0 15px;
-  border-radius: 10px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9px;
   background: var(--ink);
   color: var(--paper);
   transition: opacity 0.16s;
@@ -264,7 +267,7 @@ body {
 }
 @media (max-width: 640px) {
   .menu {
-    height: 54px;
+    height: 50px;
     padding-inline: 16px;
   }
   .menu-links {
@@ -278,6 +281,14 @@ body {
 @media (max-width: 460px) {
   .menu-features {
     display: none;
+  }
+}
+@media (max-width: 340px) {
+  .menu-links a {
+    padding-left: 20px;
+  }
+  .menu-links a::before {
+    left: 6px;
   }
 }
 

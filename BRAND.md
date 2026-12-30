@@ -279,7 +279,7 @@ The same window on the same field, so a post and the site look like one thing.
 
 ### Menu
 
-One line across the page that stays while it scrolls: the logo with the name PR Sift, then What's new, Changelog, Features, and Add to
+A short, flat bar (760 px wide, 52 px high) that stays while the page scrolls, with a thin line under it once the page moves: the logo with the name PR Sift, then What's new, Changelog, Features, and Add to
 Chrome as the only black button. Nothing else goes in it. The page you are on, or the link you point at, reads as an added line:
 `add-bg` behind it and a `+` in front. On phones Add to Chrome leaves the bar and stays in the hero.
 

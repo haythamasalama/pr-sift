@@ -1,6 +1,11 @@
 const html = document.documentElement
 const systemDark = matchMedia('(prefers-color-scheme: dark)')
 
+const topBar = document.querySelector('.top-bar')
+const markMoved = () => topBar.classList.toggle('is-moved', scrollY > 8)
+addEventListener('scroll', markMoved, { passive: true })
+markMoved()
+
 const themeToggle = document.querySelector('[data-theme-toggle]')
 const themeColors = document.querySelectorAll('meta[name="theme-color"]')
 const deviceMode = () => (systemDark.matches ? 'dark' : 'light')
