@@ -3,6 +3,25 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## Unreleased
+
+### Added
+
+- Review: PR Sift now opens on GitHub's pull requests pages too. One repository's list, or every repository on
+  github.com/pulls, with what waits for you first. Search, filter by author, label, review and checks, or click one of
+  them on a row to filter by it. Group by author, status, owner or repository, and approve, merge or close from the row.
+  Tick several to approve them with one comment, merge or close them at once, where you are allowed to.
+  Add, remove or create labels from a row, or on every ticked one, and filter by them. Opening one shows its review
+  with Back, Previous and Next, under its own address to copy or share. Needs a GitHub token. It opens from the PR
+  Sift button, or by itself when Open PR Sift automatically is on in settings and a token is saved.
+- Settings: Backup, in About. Export your notes, viewed files and settings to one file, and import it on another computer
+  or after a reinstall. Your token stays out of the file, and importing keeps the notes you already have.
+
+### Changed
+
+- Appearance: In the PR Sift theme, a focused search box or field has a soft grey outline instead of a black one.
+- Appearance: The preview in settings no longer shows an Approve button that looked like something to press.
+
 ## 1.9.0 - 2026-12-29
 
 ### Added

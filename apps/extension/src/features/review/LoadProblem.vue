@@ -22,7 +22,19 @@ import { openOptions } from '../../lib/extension'
 import { CREATE_TOKEN_URL, GITHUB_STATUS_URL, TOKENS_URL } from '../../lib/links'
 import { clock, type Problem } from './problem'
 
-const { problem, owner, repo, url } = defineProps<{ problem: Problem; owner: string; repo: string; url: string }>()
+const {
+  problem,
+  owner = '',
+  repo = '',
+  what = 'review',
+} = defineProps<{
+  problem: Problem
+  /** Left out for a list of every repository. */
+  owner?: string
+  repo?: string
+  url: string
+  what?: 'review' | 'list'
+}>()
 const emit = defineEmits<{ retry: [] }>()
 
 interface Screen {
@@ -43,7 +55,7 @@ const minutes = computed(() => Math.max(1, Math.ceil(((problem.until ?? 0) - now
 const screen = computed<Screen>(() => {
   switch (problem.kind) {
     case 'offline':
-      return { icon: WifiOff, tone: WAIT, title: 'No internet connection', text: 'The review opens by itself once you are back online.' }
+      return { icon: WifiOff, tone: WAIT, title: 'No internet connection', text: `The ${what} opens by itself once you are back online.` }
     case 'timeout':
       return {
         icon: Hourglass,
@@ -71,7 +83,7 @@ const screen = computed<Screen>(() => {
         icon: Timer,
         tone: WAIT,
         title: 'GitHub asked PR Sift to wait',
-        text: `${hourly ? 'Your token used all its requests for this hour.' : 'It got many requests in a short time.'} The review opens by itself at ${clock(problem.until ?? 0)}.`,
+        text: `${hourly ? 'Your token used all its requests for this hour.' : 'It got many requests in a short time.'} The ${what} opens by itself at ${clock(problem.until ?? 0)}.`,
       }
     }
     case 'token':
@@ -79,7 +91,7 @@ const screen = computed<Screen>(() => {
         icon: KeyRound,
         tone: STOP,
         title: 'Your GitHub token stopped working',
-        text: 'It expired or was deleted on GitHub. Add a new one and the review opens by itself.',
+        text: `It expired or was deleted on GitHub. Add a new one and the ${what} opens by itself.`,
       }
     case 'connect':
       return {
@@ -92,15 +104,15 @@ const screen = computed<Screen>(() => {
       return {
         icon: LockKeyhole,
         tone: STOP,
-        title: `Your token can’t see ${owner}/${repo}`,
-        text: 'Use a classic token with the repo scope, from an account that can open this repository.',
+        title: owner ? `Your token can’t see ${owner}/${repo}` : 'Your token can’t see your pull requests',
+        text: 'Use a classic token with the repo scope, from an account that can open ' + (owner ? 'this repository.' : 'them.'),
       }
     case 'sso':
       return {
         icon: ShieldExclamationPoint,
         tone: STOP,
-        title: `${owner} uses single sign-on`,
-        text: `On GitHub, find your token, choose Configure SSO and authorize ${owner}. Then try again.`,
+        title: `${owner || 'Your organization'} uses single sign-on`,
+        text: `On GitHub, find your token, choose Configure SSO and authorize ${owner || 'it'}. Then try again.`,
       }
     case 'missing':
       return {
@@ -120,7 +132,7 @@ const screen = computed<Screen>(() => {
       return {
         icon: CircleAlert,
         tone: STOP,
-        title: 'Could not load this pull request',
+        title: what === 'list' ? 'Could not load the pull requests' : 'Could not load this pull request',
         text: problem.status ? `GitHub said: “${problem.detail}”` : problem.detail,
       }
   }

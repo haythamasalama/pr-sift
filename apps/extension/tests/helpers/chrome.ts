@@ -24,7 +24,8 @@ export function installChrome(responder: Responder = () => ({ ok: false, status:
   const sent: { type: string; [key: string]: unknown }[] = []
 
   const local = {
-    get: vi.fn(async (key: string | string[]) => {
+    get: vi.fn(async (key: string | string[] | null) => {
+      if (key === null) return { ...store }
       if (typeof key === 'string') return key in store ? { [key]: store[key] } : {}
       return Object.fromEntries(key.filter((k) => k in store).map((k) => [k, store[k]]))
     }),

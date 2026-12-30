@@ -153,7 +153,7 @@
   --accent-foreground: #000000;
   --border: #e5e5e5;
   --input: #e5e5e5;
-  --ring: #000000;
+  --ring: #8f8f8f;
   --emphasis: #000000;
   --emphasis-foreground: #ffffff;
   --destructive: #cf222e;
@@ -191,7 +191,7 @@
   --accent-foreground: #f5f5f5;
   --border: #262626;
   --input: #262626;
-  --ring: #f5f5f5;
+  --ring: #737373;
   --emphasis: #f5f5f5;
   --emphasis-foreground: #000000;
   --destructive: #ff6b6b;

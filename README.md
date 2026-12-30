@@ -83,6 +83,7 @@ Five themes (GitHub, PR Sift, Minimal, Soft, Mono) and seven code color schemes,
 - 🔀 One commit or a range of commits, picked from the title
 - 🔖 Saved filters as buttons beside the file types
 - ⚙️ Settings in a floating sheet: the gear opens it right where you need it
+- 📥 Your pull request lists on GitHub, with filters, grouping, Approve and Merge from the row
 - ⚡ Pull requests that open straight in PR Sift, if you want
 - 🔎 Interface size and code size, each on its own
 
@@ -96,7 +97,7 @@ browsers such as Edge, Brave, Arc, Dia, Opera and Vivaldi.
 
 ## Connect GitHub (optional)
 
-Filtering, viewed files and notes work without a token. To approve, comment, post notes and merge from the review, open
+Filtering, viewed files and notes work without a token. To approve, comment, post notes, merge and see your pull request lists, open
 Settings › GitHub and press **Create a token**. GitHub opens a classic token named PR Sift with the `repo` scope checked.
 Create it and paste it back in PR Sift.
 

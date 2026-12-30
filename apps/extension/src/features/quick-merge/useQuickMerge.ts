@@ -13,6 +13,25 @@ import { loadMergeContext, merge, type MergeContext } from '../review/actions'
 import { explain, type ActionProblem } from '../review/problem'
 import { pollMergeState, type MergeState } from '../review/mergeState'
 
+/** The merge a pull request gets with these settings: the method, the commit's words and who stays in it. */
+export function planMerge(pr: PrRef, ctx: MergeContext, s: Settings) {
+  const method = chooseMergeMethod(s.mergeMethod, ctx.allowed)
+  const { title, body } = defaultMergeMessage(method, pr.number, ctx)
+  const choices = coAuthorChoices(ctx.commits, ctx.author, {
+    leaveOut: s.leaveOutCoAuthors,
+    removed: s.removedCoAuthors,
+    kept: s.keptCoAuthors,
+  })
+  return {
+    method,
+    title,
+    message: mergeCommitMessage(method, body, choices),
+    leftOut: method === 'squash' ? choices.filter((c) => !c.keep).map((c) => c.person) : [],
+    kept: choices.filter((c) => method !== 'squash' || c.keep).map((c) => c.person),
+    withoutAi: method === 'squash' && s.leaveOutCoAuthors,
+  }
+}
+
 const UNMERGEABLE: MergeReadiness[] = ['conflicts', 'blocked', 'behind', 'draft']
 
 // GitHub re-renders the pull request page often and the button mounts again each time, so the last context per pull
@@ -55,26 +74,7 @@ export function useQuickMerge(pr: PrRef, githubReady: Ref<boolean> = shallowRef(
     window.clearTimeout(retryTimer)
   })
 
-  const plan = computed(() => {
-    const ctx = context.value
-    if (!ctx) return null
-    const s = settings.value
-    const method = chooseMergeMethod(s.mergeMethod, ctx.allowed)
-    const { title, body } = defaultMergeMessage(method, pr.number, ctx)
-    const choices = coAuthorChoices(ctx.commits, ctx.author, {
-      leaveOut: s.leaveOutCoAuthors,
-      removed: s.removedCoAuthors,
-      kept: s.keptCoAuthors,
-    })
-    return {
-      method,
-      title,
-      message: mergeCommitMessage(method, body, choices),
-      leftOut: method === 'squash' ? choices.filter((c) => !c.keep).map((c) => c.person) : [],
-      kept: choices.filter((c) => method !== 'squash' || c.keep).map((c) => c.person),
-      withoutAi: method === 'squash' && s.leaveOutCoAuthors,
-    }
-  })
+  const plan = computed(() => (context.value ? planMerge(pr, context.value, settings.value) : null))
 
   const mergeable = computed(() => {
     if (!context.value) return false

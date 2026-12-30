@@ -19,6 +19,7 @@ import SizeStepper from './SizeStepper.vue'
 import { DEFAULTS } from '../../lib/settings'
 import AboutSection from './AboutSection.vue'
 import AssistantSection from './AssistantSection.vue'
+import BackupRow from './BackupRow.vue'
 import ConnectionRow from './ConnectionRow.vue'
 import PatternList from './PatternList.vue'
 import SavedFiltersSection from './SavedFiltersSection.vue'
@@ -262,7 +263,7 @@ defineExpose({ scrollToSection })
     >
       <SettingsRow
         label="Open PR Sift automatically"
-        description="Pull requests open straight in PR Sift. Close it to see GitHub's page."
+        description="Pull requests and their list open straight in PR Sift. Close it to see GitHub's page."
         control-id="settings-auto-open"
         :is-new="isNew('auto-open')"
       >
@@ -397,6 +398,7 @@ defineExpose({ scrollToSection })
     />
 
     <div v-show="shows('about')" data-reset :class="layout === 'page' ? 'rounded-lg border px-4' : 'border-t'">
+      <BackupRow class="border-b" />
       <SettingsRow label="Reset settings">
         <template #description>
           <span aria-live="polite" class="inline-flex items-center gap-1.5">

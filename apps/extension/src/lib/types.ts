@@ -2,6 +2,11 @@ export * from '@pr-sift/core'
 
 import type { MergeMethod } from '@pr-sift/core'
 
+export type PullListRef = { scope: 'repo'; owner: string; repo: string } | { scope: 'all' }
+
+export const pullListKey = (list: PullListRef | null) =>
+  !list ? '' : list.scope === 'all' ? 'all' : `${list.owner}/${list.repo}`.toLowerCase()
+
 export type DiffMode = 'unified' | 'split'
 
 export type ExtState = 'include' | 'exclude'

@@ -14,21 +14,21 @@ Everything is stored locally with `chrome.storage.local`:
 
 Uninstalling the extension deletes all of it.
 
-To open a pull request again faster, the last four you opened are kept in `chrome.storage.session`. That is memory
+To open a pull request again faster, the last four you opened, and the last five pull request lists, are kept in `chrome.storage.session`. That is memory
 only: the extension alone can read it, and Chrome clears it when it closes.
 
 ## Network access
 
-| Host                               | Why                                                                           |
-| ---------------------------------- | ----------------------------------------------------------------------------- |
-| `github.com`                       | Read the pull request's diff, title and description with your login           |
-| `patch-diff.githubusercontent.com` | GitHub redirects some `.diff` downloads here                                  |
-| `api.github.com`                   | Only with a token: fallback reading, comments, posting, approving and merging |
-| `avatars.githubusercontent.com`    | Profile pictures of the author and commenters, as GitHub shows them           |
+| Host                               | Why                                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `github.com`                       | Read the pull request's diff, title and description with your login                               |
+| `patch-diff.githubusercontent.com` | GitHub redirects some `.diff` downloads here                                                      |
+| `api.github.com`                   | Only with a token: fallback reading, comments, posting, approving, merging and pull request lists |
+| `avatars.githubusercontent.com`    | Profile pictures of the author and commenters, as GitHub shows them                               |
 
 Unless you connect an assistant, PR Sift never sends your notes or code anywhere else. Your token only ever goes to GitHub. Notes are posted to GitHub only when you press
 **Post to GitHub** and confirm. A pull request is approved or merged only when you press **Approve** or the merge button
-in its dialog.
+in its dialog, and closed only when you confirm **Close pull request**.
 
 **Copy for …** puts your notes on the clipboard. For Claude or ChatGPT it also opens the site in a new tab. You paste
 the notes yourself.
