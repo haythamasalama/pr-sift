@@ -65,6 +65,7 @@ describe('ClipStage', () => {
     }))
     const wrapper = clip()
     await show(true)
+    await wrapper.find('video').trigger('loadeddata')
     expect(play).not.toHaveBeenCalled()
     await wrapper.find('button[aria-label="Play"]').trigger('click')
     expect(play).toHaveBeenCalledOnce()
@@ -76,5 +77,36 @@ describe('ClipStage', () => {
     await show(true)
     await wrapper.setProps({ dark: true })
     expect(wrapper.find('video').attributes('src')).toContain('hide-dark')
+  })
+
+  it('comes from one commit on GitHub, so an older version keeps its own films', async () => {
+    const wrapper = clip()
+    await show(true)
+    expect(wrapper.find('video').attributes('src')).toMatch(
+      /^https:\/\/raw\.githubusercontent\.com\/haythamasalama\/pr-sift\/[0-9a-f]{40}\/media\/clips\/hide-light\.webm$/,
+    )
+  })
+
+  it('shows its still when GitHub can’t be reached', async () => {
+    const wrapper = clip()
+    await show(true)
+    await wrapper.find('video').trigger('error')
+    expect(wrapper.find('.clip-still').attributes()).toMatchObject({ alt: 'Hide a folder' })
+    expect(wrapper.find('.clip-still').attributes('src')).toContain('hide-light')
+    expect(wrapper.find('.clip-bones').exists()).toBe(false)
+    expect(wrapper.find('button').exists()).toBe(false)
+  })
+
+  it('shows its still while the clip is slow, and the clip once it is there', async () => {
+    vi.useFakeTimers()
+    const wrapper = clip()
+    await show(true)
+    expect(wrapper.find('.clip-still').exists()).toBe(false)
+    vi.advanceTimersByTime(2500)
+    await nextTick()
+    expect(wrapper.find('.clip-still').exists()).toBe(true)
+    await wrapper.find('video').trigger('loadeddata')
+    expect(wrapper.find('.clip-still').exists()).toBe(false)
+    vi.useRealTimers()
   })
 })

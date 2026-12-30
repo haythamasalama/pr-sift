@@ -22,6 +22,10 @@ const line = shallowRef(0)
 const progress = shallowRef(0)
 const step = computed(() => STEPS[index.value]!)
 const last = STEPS.length - 1
+const nextClip = computed(() => {
+  const id = STEPS[index.value + 1]?.id
+  return id === 'looks' ? undefined : id
+})
 const clip = useTemplateRef<{ seek: (seconds: number) => void }>('clip')
 
 function go(next: number) {
@@ -89,6 +93,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           :key="step.id"
           :field="step.field"
           :dark="dark"
+          :next="nextClip"
           :label="step.lines.map((l) => l.text).join(' ')"
           @time="onTime"
         />

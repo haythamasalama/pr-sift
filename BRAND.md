@@ -19,7 +19,8 @@ Principles:
    as one flat field behind each core feature on the home page.
 3. **Feels like GitHub, is not GitHub.** The extension uses GitHub's own colours so it sits naturally on github.com.
    The site is quieter and its own. Every listing says "Not affiliated with GitHub".
-4. **Private by default, in the design too.** No remote fonts, no CDNs, no analytics. Every font and icon is bundled.
+4. **Private by default, in the design too.** No remote fonts, no CDNs, no analytics. Every font and icon is bundled. The one thing read from
+   outside is the clips of the welcome and What's new pages, from this repository on GitHub, with a bundled still of each.
 5. **Show, don't tell.** Real screenshots and short videos of a real pull request, not illustrations.
 
 ## Name

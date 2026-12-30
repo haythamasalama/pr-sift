@@ -25,6 +25,7 @@ only: the extension alone can read it, and Chrome clears it when it closes.
 | `patch-diff.githubusercontent.com` | GitHub redirects some `.diff` downloads here                                                      |
 | `api.github.com`                   | Only with a token: fallback reading, comments, posting, approving, merging and pull request lists |
 | `avatars.githubusercontent.com`    | Profile pictures of the author and commenters, as GitHub shows them                               |
+| `raw.githubusercontent.com`        | The short clips of the welcome and What’s new pages, from PR Sift’s own public repository         |
 
 Unless you connect an assistant, PR Sift never sends your notes or code anywhere else. Your token only ever goes to GitHub. Notes are posted to GitHub only when you press
 **Post to GitHub** and confirm. A pull request is approved or merged only when you press **Approve** or the merge button
@@ -38,7 +39,8 @@ the file is not sent anywhere.
 the notes yourself.
 
 **Check for updates** asks Chrome to look for a new version, as Chrome already does on its own every few hours.
-**What’s new** and **Rate PR Sift** only open a page in a new tab.
+**What’s new** and **Rate PR Sift** only open a page in a new tab. The clips there and in the welcome are read from GitHub
+like any public file, with nothing about you or your pull requests.
 
 ## Connecting an assistant (beta)
 

@@ -57,13 +57,16 @@ describe('the changelog in short', () => {
     expect(short.length - released.length).toBeLessThanOrEqual(1)
   })
 
-  it('has the file of every film that is shown', () => {
+  it('has the film and the still of everything that is shown', () => {
     const clips = [
       ...STEPS.map((s) => s.id).filter((id) => id !== 'looks'),
       ...STORIES.flatMap((s) => s.features.map((f) => f.clip)),
       ...RELEASES.flatMap((r) => (r.clip ? [r.clip.id] : [])),
     ]
-    const missing = [...new Set(clips)].filter((id) => !['light', 'dark'].every((t) => existsSync(`src/assets/clips/${id}-${t}.webm`)))
+    const missing = [...new Set(clips)].filter(
+      (id) =>
+        !['light', 'dark'].every((t) => existsSync(`../../media/clips/${id}-${t}.webm`) && existsSync(`src/assets/stills/${id}-${t}.webp`)),
+    )
     expect(missing).toEqual([])
   })
 })
