@@ -229,10 +229,10 @@ describe('Moving between tabs', () => {
     expect(wrapper.get('h1').attributes('title')).toBe('acme/shop')
     expect(tab(wrapper).text()).toBe('Code')
 
-    // Back on the list the corner is about all of them again, so the tab says whose code it holds.
     await pickTab(wrapper, 'Pull requests')
     expect(corner()).toBe('All repositories')
-    expect(tabs(wrapper)[0]!.text()).toBe('shop')
+    expect(tabs(wrapper)[0]!.text()).toBe('Code')
+    expect(tabs(wrapper)[0]!.attributes('title')).toBe('acme/shop')
 
     await wrapper.get('li a[href$="/pull/1"]').trigger('click')
     expect(wrapper.get('h1').attributes('title')).toBe('acme/shop')

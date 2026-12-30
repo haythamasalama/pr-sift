@@ -95,9 +95,9 @@ const fixed = computed<FixedTab[]>(() => {
   }
   const repo = codeRepo.value
   if (!repo) return [pulls]
-  const elsewhere = !sameRepo(repo, repoOnScreen.value)
-  const label = elsewhere ? repo.repo : 'Code'
-  return [{ key: 'code', label, elsewhere, icon: CodeMark, href: `/${repo.owner}/${repo.repo}` }, pulls]
+  const name = `${repo.owner}/${repo.repo}`
+  const title = sameRepo(repo, repoOnScreen.value) ? undefined : name
+  return [{ key: 'code', label: 'Code', title, icon: CodeMark, href: `/${name}` }, pulls]
 })
 const openTabs = computed<OpenTab[]>(() =>
   nav.shown.value.map((tab) => {

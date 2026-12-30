@@ -27,14 +27,14 @@ const emit = defineEmits<{ pick: [tab: FixedTab]; near: [tab: FixedTab] }>()
         v-for="tab in tabs"
         :key="tab.key"
         :href="tab.href"
-        :title="bare ? tab.label : undefined"
+        :title="tab.title ?? (bare ? tab.label : undefined)"
         :aria-label="bare ? tab.label : undefined"
         :aria-current="tab.key === current ? 'page' : undefined"
         class="relative flex h-7 min-w-0 items-center rounded-lg text-(length:--tab-text) font-medium text-foreground no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
         :class="[
           tab.key === current ? '' : 'hover:bg-accent',
           side ? 'gap-2 px-2.5 @max-[250px]:px-2' : 'gap-[9px] px-3',
-          tab.key === 'code' ? (tab.elsewhere ? 'shrink-[99]' : 'shrink-0') : '',
+          tab.key === 'code' ? 'shrink-0' : '',
         ]"
         @click="plainClick($event, () => emit('pick', tab))"
         @pointerenter="emit('near', tab)"
