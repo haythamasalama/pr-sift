@@ -10,7 +10,8 @@ import { SETTINGS_TABS, type SettingsTab } from './sections'
 
 const ICONS = { general: Settings2, files: FolderTree, appearance: Palette, ai: McpMark, about: BrandIcon }
 
-const { current } = defineProps<{ current: SettingsTab }>()
+// On the settings page the bar at the top already has What's new.
+const { current, page = false } = defineProps<{ current: SettingsTab; page?: boolean }>()
 const emit = defineEmits<{ pick: [id: SettingsTab] }>()
 </script>
 
@@ -29,7 +30,7 @@ const emit = defineEmits<{ pick: [id: SettingsTab] }>()
       }}<Badge v-if="t.beta" variant="outline" class="h-4 px-1.5 text-[10px]">Beta</Badge>
     </Button>
     <div class="flex shrink-0 gap-1 sm:mt-auto sm:flex-col sm:pt-6">
-      <Button variant="ghost" class="justify-start gap-2.5 px-2.5 text-muted-foreground" @click="openPage('whats-new')">
+      <Button v-if="!page" variant="ghost" class="justify-start gap-2.5 px-2.5 text-muted-foreground" @click="openPage('whats-new')">
         <Sparkles class="size-4" /> What’s new
       </Button>
       <Button as-child variant="ghost" class="justify-start gap-2.5 px-2.5 text-muted-foreground">

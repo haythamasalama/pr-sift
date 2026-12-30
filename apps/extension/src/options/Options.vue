@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef } from 'vue'
-import BrandLogo from '../components/BrandLogo.vue'
+import OwnPageTop from '../components/OwnPageTop.vue'
 import { useAppearance } from '../features/appearance/useAppearance'
 import { portalTargetKey } from '../lib/portal'
 import SettingsForm from '../features/settings/SettingsForm.vue'
@@ -39,23 +39,24 @@ onBeforeUnmount(() => window.removeEventListener('scroll', track))
 </script>
 
 <template>
-  <div class="ps-root min-h-screen bg-background text-foreground" :class="{ dark }" v-bind="rootAttrs" :style="zoomStyle">
-    <div class="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-10">
-      <header class="flex items-center gap-3">
-        <BrandLogo class="size-9 shrink-0" />
-        <div class="flex flex-col">
-          <h1 class="text-lg leading-6 font-semibold">PR Sift settings</h1>
+  <div class="ps-root min-h-screen bg-background text-foreground" :class="{ dark }" v-bind="rootAttrs">
+    <OwnPageTop tab="settings" />
+    <!-- The interface size changes the settings, not the bar, which is the same on every page. -->
+    <div :style="zoomStyle">
+      <div class="mx-auto flex max-w-5xl flex-col gap-8 px-6 pt-8 pb-10">
+        <header>
+          <h1 class="text-lg leading-6 font-semibold">Settings</h1>
           <p class="text-sm text-muted-foreground">Changes apply right away, here and in open reviews.</p>
-        </div>
-      </header>
+        </header>
 
-      <div class="grid items-start gap-8 md:grid-cols-[11rem_minmax(0,1fr)]">
-        <SettingsNav :current="current" class="md:sticky md:top-10" @pick="go" />
-        <main class="min-w-0">
-          <SettingsForm ref="form" layout="page" :section="section" />
-        </main>
+        <div class="grid items-start gap-8 md:grid-cols-[11rem_minmax(0,1fr)]">
+          <SettingsNav page :current="current" class="md:sticky md:top-24" @pick="go" />
+          <main class="min-w-0">
+            <SettingsForm ref="form" layout="page" :section="section" />
+          </main>
+        </div>
       </div>
+      <div ref="portal" />
     </div>
-    <div ref="portal" />
   </div>
 </template>

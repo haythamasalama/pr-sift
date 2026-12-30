@@ -37,10 +37,10 @@ describe('Options page', () => {
     expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
     expect(
       wrapper
-        .find('nav')
+        .find('nav[aria-label="Settings"]')
         .findAll('button')
         .map((b) => b.text()),
-    ).toEqual(['General', 'Filters', 'Appearance', 'MCPBeta', 'About', 'What’s new'])
+    ).toEqual(['General', 'Filters', 'Appearance', 'MCPBeta', 'About'])
     expect(wrapper.find('[data-slot="card"]').exists()).toBe(false)
     const connect = wrapper.findAll('button').filter((b) => b.text() === 'Connect')
     expect(connect).toHaveLength(1)
@@ -59,7 +59,7 @@ describe('Options page', () => {
     expect([...menu!.querySelectorAll('[role="menuitemradio"]')].map((i) => i.textContent?.trim())).toContain('Gruvbox')
   })
 
-  it('keeps the website and what is new beside every group', async () => {
+  it('keeps the website beside every group, and what is new in the bar at the top', async () => {
     const { sent } = installChrome()
     const wrapper = mount(Options, { attachTo: document.body })
     await flushPromises()
@@ -68,17 +68,13 @@ describe('Options page', () => {
     expect(card.text()).toContain('Chrome updates it on its own.')
     expect(card.findAll('a').map((a) => a.attributes('href'))).toContain(REVIEWS_URL)
     const links = wrapper
-      .find('nav')
+      .find('nav[aria-label="Settings"]')
       .findAll('a')
       .map((a) => [a.text(), a.attributes('href')])
     expect(links).toEqual([['Website', WEBSITE_URL]])
-    await wrapper
-      .find('nav')
-      .findAll('button')
-      .find((b) => b.text() === 'What’s new')!
-      .trigger('click')
+    expect(wrapper.find('nav[aria-label="Pages"] [aria-current]').text()).toBe('Settings')
     await button(wrapper, 'How PR Sift works')!.trigger('click')
-    expect(sent.filter((m) => m.type === 'page').map((m) => m.page)).toEqual(['whats-new', 'welcome'])
+    expect(sent.filter((m) => m.type === 'page').map((m) => m.page)).toEqual(['welcome'])
     expect(button(wrapper, 'Restart to update')).toBeUndefined()
   })
 
