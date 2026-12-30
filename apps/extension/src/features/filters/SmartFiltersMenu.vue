@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Sparkles } from '@lucide/vue'
+import { ListFilter } from '@lucide/vue'
 import type { SmartScopes } from '@pr-sift/core'
 import { TOOL_ICON } from '@/components/controls'
 import { Button } from '@/components/ui/button'
@@ -21,7 +21,7 @@ const emit = defineEmits<{ toggle: [key: string]; clear: [] }>()
         :title="selected.length ? `Smart filters: ${selected.length} on` : 'Smart filters'"
         :aria-label="selected.length ? `Smart filters, ${selected.length} on` : 'Smart filters'"
       >
-        <Sparkles />
+        <ListFilter />
         <span v-if="selected.length" class="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-foreground ring-2 ring-background" />
       </Button>
     </PopoverTrigger>

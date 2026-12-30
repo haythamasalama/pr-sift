@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
 import { ChevronRight, Search, X } from '@lucide/vue'
+import { CHIP, CHIP_ON, SEARCH } from '@/components/controls'
 import CountBadge from '@/components/CountBadge.vue'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
@@ -40,8 +40,8 @@ const prefix = (path: string) => (path.includes('/') ? path.slice(0, path.lastIn
 <template>
   <div class="flex h-full flex-col gap-5 overflow-auto p-3 text-xs">
     <div class="relative flex items-center">
-      <Search class="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground" />
-      <Input v-model="query" type="search" placeholder="Search folders…" class="h-8 pl-8 text-xs md:text-xs" />
+      <Search class="pointer-events-none absolute left-3 size-3.5 text-muted-foreground" />
+      <Input v-model="query" type="search" placeholder="Search folders…" :class="SEARCH" />
     </div>
 
     <div v-if="selected.length" class="flex flex-col gap-1.5 rounded-md ps-chosen p-2">
@@ -50,14 +50,22 @@ const prefix = (path: string) => (path.includes('/') ? path.slice(0, path.lastIn
         <Button variant="ghost" size="xs" @click="emit('clear')">Clear</Button>
       </div>
       <div class="flex flex-wrap gap-1">
-        <Badge v-for="key in selected" :key="key" as="button" class="cursor-pointer gap-1" @click="emit('toggle', key)">
-          {{ scopeLabel(key) }} <X />
-        </Badge>
+        <Button
+          v-for="key in selected"
+          :key="key"
+          variant="outline"
+          size="xs"
+          :class="[CHIP, CHIP_ON, 'max-w-full']"
+          :title="`Stop showing only ${scopeLabel(key)}`"
+          @click="emit('toggle', key)"
+        >
+          <span class="truncate">{{ scopeLabel(key) }}</span> <X />
+        </Button>
       </div>
     </div>
 
     <section v-if="categories.length" class="flex flex-col gap-1.5">
-      <h3 class="px-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Quick</h3>
+      <h3 class="px-1 text-xs text-muted-foreground">Quick</h3>
       <div class="flex flex-wrap gap-1">
         <ScopeChip
           v-for="c in categories"
@@ -71,7 +79,7 @@ const prefix = (path: string) => (path.includes('/') ? path.slice(0, path.lastIn
     </section>
 
     <section v-if="recurring.length" class="flex flex-col gap-0.5">
-      <h3 class="mb-1 px-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Recurring folders</h3>
+      <h3 class="mb-1 px-1 text-xs text-muted-foreground">Recurring folders</h3>
       <ScopeRow
         v-for="c in recurring"
         :key="c.key"
@@ -85,7 +93,7 @@ const prefix = (path: string) => (path.includes('/') ? path.slice(0, path.lastIn
     </section>
 
     <section v-if="shownGroups.length" class="flex flex-col gap-1.5">
-      <h3 class="px-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">By parent folder</h3>
+      <h3 class="px-1 text-xs text-muted-foreground">By parent folder</h3>
       <Collapsible
         v-for="(g, index) in shownGroups"
         :key="g.parent"

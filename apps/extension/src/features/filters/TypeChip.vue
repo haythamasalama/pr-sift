@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Folder, MessageSquareText, X } from '@lucide/vue'
+import { EyeOff, Folder, MessageSquareText, X } from '@lucide/vue'
 import { FOLDER_CHIP, NOTES_CHIP } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
-import { CHIP } from '@/components/controls'
+import { CHIP, CHIP_HIDDEN, CHIP_ON } from '@/components/controls'
 import CountBadge from '@/components/CountBadge.vue'
 import { isHideGesture } from '@/lib/hideGesture'
 import type { ExtChip } from '../../lib/types'
@@ -15,6 +15,18 @@ const { chip } = defineProps<{ chip: ExtChip }>()
 const emit = defineEmits<{ toggle: [hide: boolean]; remove: [] }>()
 
 const isType = computed(() => !chip.ext.includes(':'))
+/** A kind of change keeps the colour of its icon when it is chosen. The rest are ink. */
+const HUES: Record<string, string> = {
+  'status:added': '[--hue:var(--add-fg)]',
+  'status:modified': '[--hue:var(--attention)]',
+  'status:removed': '[--hue:var(--del-fg)]',
+  [UPDATED_CHIP]: '[--hue:var(--attention)]',
+  [NOTES_CHIP]: '[--hue:var(--attention)]',
+}
+const look = computed(() => {
+  if (chip.state === 'include') return [CHIP_ON, HUES[chip.ext]]
+  return chip.state === 'exclude' ? CHIP_HIDDEN : ''
+})
 const title = computed(() => {
   if (chip.ext === UPDATED_CHIP && !chip.state) return 'Changed since you viewed them, or new. Click to show only these'
   const kind = chip.ext.startsWith(FOLDER_CHIP) ? 'folder' : 'type'
@@ -30,21 +42,22 @@ const title = computed(() => {
   <span class="inline-flex items-center">
     <Button
       size="xs"
-      :variant="chip.state === 'include' ? 'default' : 'outline'"
+      variant="outline"
       :aria-pressed="chip.state === 'include'"
       :title="title"
-      :class="[CHIP, isType ? 'font-mono' : '', chip.state === 'exclude' ? 'text-muted-foreground' : '']"
+      :class="[CHIP, isType ? 'font-mono' : '', look]"
       @click="(e: MouseEvent) => emit('toggle', isHideGesture(e))"
       @contextmenu.prevent="emit('toggle', true)"
     >
-      <template v-if="!isType">
+      <EyeOff v-if="chip.state === 'exclude'" class="size-3" aria-hidden="true" />
+      <template v-else-if="!isType">
         <span v-if="chip.ext === UPDATED_CHIP" class="size-1.5 rounded-full bg-attention" aria-hidden="true" />
         <MessageSquareText v-else-if="chip.ext === NOTES_CHIP" class="size-3 text-attention" />
         <Folder v-else-if="chip.ext.startsWith(FOLDER_CHIP)" class="size-3.5 text-muted-foreground" />
         <FileStatusIcon v-else :status="chip.ext.slice(7)" decorative class="size-3.5" />
       </template>
       <span :class="chip.state === 'exclude' ? 'line-through' : ''">{{ chip.label }}</span>
-      <CountBadge :count="chip.count" :filled="chip.state === 'include'" />
+      <CountBadge :count="chip.count" :hued="chip.state === 'include'" />
     </Button>
     <Button v-if="chip.custom" variant="ghost" size="icon-xs" class="size-5" aria-label="Remove custom type" @click="emit('remove')">
       <X />

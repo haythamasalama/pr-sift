@@ -15,7 +15,7 @@ import {
   Undo2,
 } from '@lucide/vue'
 import { FOLDER_CHIP, type ScopeItem } from '@pr-sift/core'
-import { CHIP, ROW, TOOL, TOOL_ICON, TRACK, TRACK_ITEM } from '@/components/controls'
+import { CHIP, CHIP_ON, ROW, TOOL, TOOL_ICON, TRACK, TRACK_ITEM } from '@/components/controls'
 import CountBadge from '@/components/CountBadge.vue'
 import DiffSplitIcon from '@/components/DiffSplitIcon.vue'
 import DiffUnifiedIcon from '@/components/DiffUnifiedIcon.vue'
@@ -154,13 +154,14 @@ function clearAll(e: Event) {
       <Button
         v-for="q in shownExtra"
         :key="q.key"
+        variant="outline"
         size="xs"
         aria-pressed="true"
         title="Showing only these files. Click to undo"
-        :class="CHIP"
+        :class="[CHIP, CHIP_ON]"
         @click="emit('toggleQuick', q.key)"
       >
-        {{ q.label }} <CountBadge :count="q.count" filled />
+        {{ q.label }} <CountBadge :count="q.count" hued />
       </Button>
       <Popover v-if="folded">
         <PopoverTrigger as-child>
@@ -226,7 +227,8 @@ function clearAll(e: Event) {
             @click="(e: MouseEvent) => (isHideGesture(e) ? emit('hidePreset', p.name) : emit('selectPreset', p.name))"
             @contextmenu.prevent="emit('hidePreset', p.name)"
           >
-            <span :class="hiddenPresets.includes(p.name) ? 'line-through' : ''">{{ p.name }}</span>
+            <EyeOff v-if="hiddenPresets.includes(p.name)" class="size-3 text-destructive" aria-hidden="true" />
+            <span :class="hiddenPresets.includes(p.name) ? 'text-destructive line-through' : ''">{{ p.name }}</span>
             {{ ' ' }}<CountBadge v-if="presetCounts" :count="presetCounts.get(p.name) ?? 0" :on="p.name === activePreset" />
           </Button>
         </div>

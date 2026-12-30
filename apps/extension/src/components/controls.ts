@@ -4,8 +4,16 @@
 export const TRACK = 'gap-0.5 rounded-lg bg-well p-[3px] inset-ring inset-ring-(--edge) data-[size=sm]:rounded-lg'
 export const TRACK_ITEM =
   'h-[26px] min-w-0 rounded-md px-[11px] text-xs font-normal text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground aria-pressed:border-(--edge) aria-pressed:bg-raised aria-pressed:font-medium aria-pressed:text-foreground data-[state=on]:border-(--edge) data-[state=on]:bg-raised data-[state=on]:font-medium data-[state=on]:text-foreground [&_svg:not([class*=size-])]:size-3.5'
-/** Something that filters when clicked. Its line is softer than the one round a button. */
-export const CHIP = '[--outline:var(--chip)] h-6 gap-1.5 rounded-md px-2 text-[11px] font-normal shadow-none has-data-count:pr-1'
+/**
+ * Something that filters when clicked. Its line is softer than the one round a button. `--hue` is its own colour, the theme's unless it
+ * has one: it colours the line, the name and the count of a chip that is on, and the ground stays the page's.
+ */
+export const CHIP =
+  '[--hue:var(--link,var(--primary))] [--outline:var(--chip)] h-6 gap-1.5 rounded-md px-2 text-[11px] font-normal shadow-none has-data-count:pr-1'
+export const CHIP_ON =
+  'border-(--hue)/55 bg-background text-(--hue) font-medium hover:border-(--hue) hover:bg-background hover:text-(--hue) dark:bg-transparent'
+/** What a filter always hides: crossed out in the colour of what is taken away, so it never looks switched off. */
+export const CHIP_HIDDEN = '[--hue:var(--destructive)] border-(--hue)/40 text-(--hue) hover:border-(--hue) hover:text-(--hue)'
 /** A quiet button in a bar of filters. */
 export const TOOL =
   'h-7 gap-1.5 rounded-md px-[9px] text-xs font-normal text-muted-foreground shadow-none hover:text-foreground [&_svg:not([class*=size-])]:size-3.5'

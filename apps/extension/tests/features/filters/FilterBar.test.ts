@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { shallowRef } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import FilterBar from '../../../src/features/filters/FilterBar.vue'
+import TypeChip from '../../../src/features/filters/TypeChip.vue'
 import { portalTargetKey } from '../../../src/lib/portal'
 import type { ExtChip } from '../../../src/lib/types'
 import { file } from '@pr-sift/core/testing'
@@ -131,9 +132,17 @@ describe('FilterBar', () => {
     expect(reset).toBeGreaterThan(lastChip)
   })
 
-  it('shows the include state with the primary variant', () => {
-    expect(button(mountBar(), '.ts').attributes('data-variant')).toBe('default')
-    expect(button(mountBar(), '.php').attributes('data-variant')).toBe('outline')
+  it('marks a chosen chip in its own colour and a hidden one as taken away', () => {
+    const chip = (over: Partial<ExtChip>) =>
+      mount(TypeChip, { props: { chip: { ext: '.ts', label: '.ts', count: 3, custom: false, ...over } } }).get('button')
+    expect(chip({ state: 'include' }).attributes('aria-pressed')).toBe('true')
+    expect(chip({ ext: 'status:added', label: 'added', state: 'include' }).classes()).toContain('[--hue:var(--add-fg)]')
+    expect(chip({ ext: 'status:modified', label: 'modified', state: 'include' }).classes()).toContain('[--hue:var(--attention)]')
+    const hidden = chip({ state: 'exclude' })
+    expect(hidden.attributes('aria-pressed')).toBe('false')
+    expect(hidden.find('svg').exists()).toBe(true)
+    expect(hidden.get('.line-through').text()).toBe('.ts')
+    expect(chip({}).find('svg').exists()).toBe(false)
   })
 
   it('lets custom types be removed', async () => {
