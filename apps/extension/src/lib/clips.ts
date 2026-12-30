@@ -7,7 +7,7 @@ export type ClipField = 'pink' | 'yellow' | 'purple' | 'coral' | 'blue' | 'sand'
 
 // The films are in media/clips of this repository and play from there, so the extension stays small. A commit and not a
 // branch: an older version keeps the films that match it, whatever is changed later.
-const CLIPS_AT = '2da5b0f501fb5b106da04c1f22d0ab5130dcb19c'
+const CLIPS_AT = 'e0c5b393bac00a6be6578ae6fcc1915dea7dac2b'
 
 const name = (id: ClipId, dark: boolean) => `${id}-${dark ? 'dark' : 'light'}`
 
