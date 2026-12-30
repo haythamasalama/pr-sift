@@ -309,7 +309,7 @@
 .ps-root:is([data-style='prsift'], [data-style='minimal'], [data-style='mono']) {
   --viewed: var(--success-fg);
 }
-.ps-root:is([data-style='minimal'], [data-style='soft'], [data-style='mono']) {
+.ps-root[data-style]:where(:not([data-style='prsift'], [data-style='github'])) {
   --emphasis: oklch(0.546 0.245 262.881);
   --emphasis-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.577 0.245 27.325);
@@ -326,7 +326,7 @@
   --selected-edge: oklch(0.769 0.188 70.08);
 }
 
-.ps-root.dark:is([data-style='minimal'], [data-style='soft'], [data-style='mono']) {
+.ps-root.dark[data-style]:where(:not([data-style='prsift'], [data-style='github'])) {
   --emphasis: oklch(0.623 0.214 259.815);
   --destructive: oklch(0.704 0.191 22.216);
   --success-fg: oklch(0.792 0.209 151.711);
@@ -371,8 +371,6 @@
 
 /* Soft: violet ink on lavender, and round corners. */
 .ps-root[data-style='soft'] {
-  --radius: 13px;
-  --app-font: var(--font-sans);
   --toolbar: #f0edf9;
   --muted: #f3f1fa;
   --secondary: #ece9f6;
@@ -408,6 +406,259 @@
 }
 
 /* Mono: black ink on a firm grey, or a black screen, with square corners and a monospace font. */
+/* Soft in the colours of well-known editor themes: its shape and its lightness, turned to another hue in light, and each
+   palette's own ground in dark. Named after what they come from, and each goes well with the code colours of that name. */
+.ps-root:is(
+  [data-style='soft'],
+  [data-style='catppuccin'],
+  [data-style='rose-pine'],
+  [data-style='tokyo-night'],
+  [data-style='nord'],
+  [data-style='everforest'],
+  [data-style='gruvbox'],
+  [data-style='solarized']
+) {
+  --radius: 13px;
+  --app-font: var(--font-sans);
+}
+/* Mauve on lilac. In dark, Mocha's mantle and surfaces. */
+.ps-root[data-style='catppuccin'] {
+  --toolbar: #f5ebf7;
+  --muted: #f7f0f8;
+  --secondary: #f2e7f3;
+  --accent: #f9f4fa;
+  --well: #f2e7f3;
+  --chosen: #f2e7f3;
+  --field: #f7f0f8;
+  --border: #ede1ef;
+  --input: #e1cde3;
+  --popover-ring: #ede1ef;
+  --foreground: #221324;
+  --muted-foreground: #523a56;
+  --tooltip: #402644;
+  --ring: #a27fa7;
+  --tooltip-foreground: #ffffff;
+  --primary: #7a2fd6;
+  --primary-foreground: #ffffff;
+}
+.ps-root.dark[data-style='catppuccin'] {
+  --toolbar: #11111b;
+  --background: #181825;
+  --popover: #242537;
+  --muted: #24253a;
+  --chosen: rgb(197 204 232 / 0.14);
+  --foreground: #e6ebfb;
+  --muted-foreground: #c5cce8;
+  --tooltip: #e6ebfb;
+  --tooltip-foreground: #11111b;
+  --primary: #cba6f7;
+  --primary-foreground: #1e1e2e;
+  --ring: #7f849c;
+}
+/* Rose on a warm cream. In dark, Rosé Pine's own base and surface. */
+.ps-root[data-style='rose-pine'] {
+  --toolbar: #f9ece7;
+  --muted: #faf0ec;
+  --secondary: #f6e8e2;
+  --accent: #fbf4f2;
+  --well: #f6e8e2;
+  --chosen: #f6e8e2;
+  --field: #faf0ec;
+  --border: #f2e2db;
+  --input: #e7cfc5;
+  --popover-ring: #f2e2db;
+  --foreground: #26140c;
+  --muted-foreground: #593c2f;
+  --tooltip: #47291b;
+  --ring: #ad8270;
+  --tooltip-foreground: #ffffff;
+  --primary: #96405b;
+  --primary-foreground: #ffffff;
+}
+.ps-root.dark[data-style='rose-pine'] {
+  --toolbar: #13111d;
+  --background: #191724;
+  --popover: #26233a;
+  --muted: #25223a;
+  --chosen: rgb(195 191 220 / 0.14);
+  --foreground: #ece9f9;
+  --muted-foreground: #c3bfdc;
+  --tooltip: #ece9f9;
+  --tooltip-foreground: #13111d;
+  --primary: #ebbcba;
+  --primary-foreground: #26182a;
+  --ring: #6e6a86;
+}
+/* Night blue. In dark, the storm under the city lights. */
+.ps-root[data-style='tokyo-night'] {
+  --toolbar: #e8effe;
+  --muted: #edf3fe;
+  --secondary: #e3ecfc;
+  --accent: #f2f6fe;
+  --well: #e3ecfc;
+  --chosen: #e3ecfc;
+  --field: #edf3fe;
+  --border: #dce6f9;
+  --input: #c7d5f2;
+  --popover-ring: #dce6f9;
+  --foreground: #0f192d;
+  --muted-foreground: #344364;
+  --tooltip: #203052;
+  --ring: #768dbc;
+  --tooltip-foreground: #ffffff;
+  --primary: #2f4f9e;
+  --primary-foreground: #ffffff;
+}
+.ps-root.dark[data-style='tokyo-night'] {
+  --toolbar: #16161e;
+  --background: #1a1b26;
+  --popover: #24283b;
+  --muted: #25293c;
+  --chosen: rgb(188 196 232 / 0.14);
+  --foreground: #d5dcfa;
+  --muted-foreground: #bcc4e8;
+  --tooltip: #d5dcfa;
+  --tooltip-foreground: #16161e;
+  --primary: #7aa2f7;
+  --primary-foreground: #16161e;
+  --ring: #565f89;
+}
+/* Ice blue. In dark, the polar greys a shade deeper. */
+.ps-root[data-style='nord'] {
+  --toolbar: #e2f2f8;
+  --muted: #e9f5f9;
+  --secondary: #ddeff4;
+  --accent: #f0f8fa;
+  --well: #ddeff4;
+  --chosen: #ddeff4;
+  --field: #e9f5f9;
+  --border: #d5eaf0;
+  --input: #bbdbe5;
+  --popover-ring: #d5eaf0;
+  --foreground: #001e26;
+  --muted-foreground: #194b58;
+  --tooltip: #003844;
+  --ring: #5798aa;
+  --tooltip-foreground: #ffffff;
+  --primary: #2c5f78;
+  --primary-foreground: #ffffff;
+}
+.ps-root.dark[data-style='nord'] {
+  --toolbar: #181c23;
+  --background: #1f242c;
+  --popover: #2e3440;
+  --muted: #2b313c;
+  --chosen: rgb(201 210 224 / 0.14);
+  --foreground: #eceff4;
+  --muted-foreground: #c9d2e0;
+  --tooltip: #eceff4;
+  --tooltip-foreground: #181c23;
+  --primary: #88c0d0;
+  --primary-foreground: #1f242c;
+  --ring: #7b88a1;
+}
+/* Moss green, and a forest at night in dark. */
+.ps-root[data-style='everforest'] {
+  --toolbar: #e8f3e4;
+  --muted: #edf6ea;
+  --secondary: #e3f0df;
+  --accent: #f2f8f0;
+  --well: #e3f0df;
+  --chosen: #e3f0df;
+  --field: #edf6ea;
+  --border: #dcebd8;
+  --input: #c6ddbf;
+  --popover-ring: #dcebd8;
+  --foreground: #0f1e0a;
+  --muted-foreground: #344b2c;
+  --tooltip: #203917;
+  --ring: #77986b;
+  --tooltip-foreground: #ffffff;
+  --primary: #3c6636;
+  --primary-foreground: #ffffff;
+}
+.ps-root.dark[data-style='everforest'] {
+  --toolbar: #171b1d;
+  --background: #1e2326;
+  --popover: #2d353b;
+  --muted: #2b3338;
+  --chosen: rgb(214 206 183 / 0.14);
+  --foreground: #efe8d3;
+  --muted-foreground: #d6ceb7;
+  --tooltip: #efe8d3;
+  --tooltip-foreground: #171b1d;
+  --primary: #a7c080;
+  --primary-foreground: #1e2326;
+  --ring: #859289;
+}
+/* Burnt orange on yellowed paper. In dark, the hard charcoal. */
+.ps-root[data-style='gruvbox'] {
+  --toolbar: #f9eed6;
+  --muted: #faf2e0;
+  --secondary: #f6ead0;
+  --accent: #fbf6ea;
+  --well: #f6ead0;
+  --chosen: #f6ead0;
+  --field: #faf2e0;
+  --border: #f2e5c6;
+  --input: #e7d3a3;
+  --popover-ring: #f2e5c6;
+  --foreground: #211801;
+  --muted-foreground: #51421c;
+  --tooltip: #3f2f00;
+  --ring: #a08b56;
+  --tooltip-foreground: #ffffff;
+  --primary: #944010;
+  --primary-foreground: #ffffff;
+}
+.ps-root.dark[data-style='gruvbox'] {
+  --toolbar: #141617;
+  --background: #1d2021;
+  --popover: #302d2a;
+  --muted: #2d2a27;
+  --chosen: rgb(217 201 167 / 0.14);
+  --foreground: #fbf1c7;
+  --muted-foreground: #d9c9a7;
+  --tooltip: #fbf1c7;
+  --tooltip-foreground: #141617;
+  --primary: #fe8019;
+  --primary-foreground: #1d2021;
+  --ring: #928374;
+}
+/* Blue on cream paper. In dark, Solarized's deep teal. */
+.ps-root[data-style='solarized'] {
+  --toolbar: #f4efe1;
+  --muted: #f6f2e8;
+  --secondary: #f1ebdc;
+  --accent: #f8f6ef;
+  --well: #f1ebdc;
+  --chosen: #f1ebdc;
+  --field: #f6f2e8;
+  --border: #ece5d4;
+  --input: #dfd4ba;
+  --popover-ring: #ece5d4;
+  --foreground: #211802;
+  --muted-foreground: #51421e;
+  --tooltip: #3e2f03;
+  --ring: #9f8b59;
+  --tooltip-foreground: #ffffff;
+  --primary: #12658f;
+  --primary-foreground: #ffffff;
+}
+.ps-root.dark[data-style='solarized'] {
+  --toolbar: #001820;
+  --background: #00202a;
+  --popover: #073642;
+  --muted: #06303b;
+  --chosen: rgb(182 198 198 / 0.14);
+  --foreground: #eee8d5;
+  --muted-foreground: #b6c6c6;
+  --tooltip: #eee8d5;
+  --tooltip-foreground: #001820;
+  --primary: #35b5aa;
+  --primary-foreground: #00202a;
+  --ring: #586e75;
+}
 .ps-root[data-style='mono'] {
   --radius: 0px;
   --radius-step: 0px;

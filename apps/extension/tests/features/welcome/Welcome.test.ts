@@ -1,6 +1,7 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { lineAt, STEPS } from '../../../src/features/welcome/steps'
+import { THEME_STYLES } from '../../../src/features/appearance/useAppearance'
 import Welcome from '../../../src/features/welcome/Welcome.vue'
 import { PULLS_PAGE, SAMPLE_PR_PAGE } from '../../../src/lib/links'
 import { installChrome } from '../../helpers/chrome'
@@ -85,7 +86,7 @@ describe('Welcome', () => {
   it('applies a theme on the press, with PR Sift first, and keeps its own look', async () => {
     const { wrapper, press } = open()
     await press('Skip')
-    expect(wrapper.findAll('.look-tile .look-name').map((t) => t.text())).toEqual(['PR Sift', 'GitHub', 'Minimal', 'Soft', 'Mono'])
+    expect(wrapper.findAll('.look-tile .look-name').map((t) => t.text())).toEqual(THEME_STYLES.map((t) => t.label))
     const line = () => wrapper.find('.welcome-lines [aria-current]').text()
     expect(line()).toBe('Press the look you like.')
     await wrapper.find('[data-theme-style="mono"]').trigger('click')

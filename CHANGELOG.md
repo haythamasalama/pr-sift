@@ -14,6 +14,9 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Review: Open in Code, on every file of a review, shows the whole file in the Code tab, on the pull request's branch.
 - Appearance: Pick the theme, the file icons, the code colors and the place of the tabs from one menu at the top of PR Sift.
   Each choice shows a sample beside its name, and moving through the code colors shows each set on the code behind it.
+- Appearance: Seven more themes in the shape of Soft, in the colors of well-known editor themes: Catppuccin, Rosé Pine, Tokyo
+  Night, Nord, Everforest, Gruvbox and Solarized. Each has a light and a dark version, and its own name among the code colors
+  too, except Everforest.
 - Code: The PR Sift button now shows on a repository's code too, and opens it in the same view as a review: the file tree
   and the file types and saved filters, behind one Filter button. Click a file to read it alone, or a folder to read its
   files one under the other. One search box finds files by name and words inside the code. Switch branches, and see pictures as

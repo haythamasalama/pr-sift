@@ -62,7 +62,7 @@ const PLAIN = '[&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden'
       :side="side"
       align="end"
       :collision-padding="8"
-      class="flex w-[392px] max-w-[calc(100vw-1rem)] flex-col gap-0 divide-y rounded-xl p-0 *:p-3"
+      class="flex w-[568px] max-w-[calc(100vw-1rem)] flex-col gap-0 divide-y rounded-xl p-0 *:p-3"
       @pointerleave="stopTrying"
     >
       <DropdownMenuRadioGroup
@@ -95,8 +95,8 @@ const PLAIN = '[&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden'
         @update:model-value="(v) => setThemeStyle(v as ThemeStyle)"
       >
         <DropdownMenuLabel :class="HEADING">Theme</DropdownMenuLabel>
-        <!-- Two columns, each read from top to bottom, as the arrow keys go. -->
-        <div class="grid grid-flow-col grid-cols-2 grid-rows-3 gap-x-1 gap-y-0.5">
+        <!-- Columns, each read from top to bottom, as the arrow keys go: three where there is room, so the menu stays short. -->
+        <div class="grid grid-flow-col grid-cols-2 grid-rows-6 gap-x-1 gap-y-0.5 min-[600px]:grid-cols-3 min-[600px]:grid-rows-4">
           <DropdownMenuRadioItem
             v-for="t in THEME_STYLES"
             :key="t.value"
@@ -133,7 +133,7 @@ const PLAIN = '[&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden'
       </DropdownMenuRadioGroup>
       <DropdownMenuRadioGroup class="flex flex-col gap-1.5" :model-value="codeTheme" @update:model-value="(v) => setCodeTheme(v as string)">
         <DropdownMenuLabel :class="HEADING">Code colors</DropdownMenuLabel>
-        <div class="grid grid-flow-col grid-cols-2 grid-rows-7 gap-x-1">
+        <div class="grid grid-flow-col grid-cols-2 grid-rows-7 gap-x-1 min-[600px]:grid-cols-3 min-[600px]:grid-rows-5">
           <DropdownMenuRadioItem
             v-for="o in CODE_THEMES"
             :key="o.value"

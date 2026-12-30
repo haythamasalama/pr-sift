@@ -63,6 +63,11 @@ describe('code colours', () => {
     expect(set.length).toBeGreaterThan(6)
     // The ground that leaves each set the least contrast.
     for (const [key, value] of set) expect(contrast(value, name.endsWith('-dark') ? '#1b1b1a' : '#ffffff'), key).toBeGreaterThanOrEqual(4.5)
+    // Any set can be on any theme, and some of their dark pages are a little lighter.
+    if (!name.endsWith('-dark')) return
+    for (const { value: style } of THEME_STYLES)
+      for (const [key, value] of set)
+        expect(contrast(value, looks(style, true)('background')), `${key} on ${style}`).toBeGreaterThanOrEqual(4.1)
   })
 })
 
@@ -94,6 +99,15 @@ describe('themes', () => {
     expect(new Set(styles.map((style) => looks(style, dark)('toolbar'))).size).toBe(styles.length)
   })
 
+  it.each(THEME_STYLES.flatMap((t) => [[t.value, false] as const, [t.value, true] as const]))(
+    '%s keeps its main colour easy to read, as a button and as words (dark: %s)',
+    (style, dark) => {
+      const hex = looks(style, dark)
+      expect(contrast(hex('primary-foreground'), hex('primary')), 'words on it').toBeGreaterThanOrEqual(4.5)
+      if (!dark || style !== 'github') expect(contrast(hex('primary'), hex('background')), 'on the page').toBeGreaterThanOrEqual(4.5)
+    },
+  )
+
   // A pale grey with nothing round it is hard to tell from the page, so in PR Sift a line has to carry it.
   it('PR Sift draws a line round its greys', () => {
     const hex = looks('prsift', false)
@@ -116,16 +130,24 @@ describe('saved looks', () => {
     return { store, theme: appearance.themeStyle.value, code: appearance.codeTheme.value, appearance }
   }
 
-  it('offers five themes, and code colours apart from them', async () => {
-    expect(THEME_STYLES.map((t) => t.value)).toEqual(['prsift', 'github', 'minimal', 'soft', 'mono'])
+  it('offers PR Sift first, then Soft and its colours, and code colours apart from them', async () => {
+    const names = THEME_STYLES.map((t) => t.value)
+    expect(names[0]).toBe('prsift')
+    expect(names.slice(names.indexOf('soft'))).toHaveLength(8)
+    // A colour that is both a theme and a set of code colours has one name in the two lists.
+    for (const t of THEME_STYLES) {
+      const code = CODE_THEMES.find((c) => c.value === t.value)
+      if (code) expect(code.label).toBe(t.label)
+    }
     const { store, appearance } = await load({ themeStyle: 'github', codeTheme: 'one' })
     await appearance.setThemeStyle('mono')
     expect(store.settings).toMatchObject({ themeStyle: 'mono', codeTheme: 'one' })
   })
 
   it('keeps the code colours of a colour theme that is gone', async () => {
-    expect(await load({ themeStyle: 'nord', codeTheme: 'theme' })).toMatchObject({ theme: 'prsift', code: 'nord' })
-    expect(await load({ themeStyle: 'nord', codeTheme: 'one' })).toMatchObject({ theme: 'prsift', code: 'one' })
+    expect(await load({ themeStyle: 'vitesse', codeTheme: 'theme' })).toMatchObject({ theme: 'prsift', code: 'vitesse' })
+    expect(await load({ themeStyle: 'vitesse', codeTheme: 'one' })).toMatchObject({ theme: 'prsift', code: 'one' })
+    expect(await load({ themeStyle: 'nord', codeTheme: 'theme' })).toMatchObject({ theme: 'nord', code: 'nord' })
     expect(await load({ themeStyle: 'github', codeTheme: 'theme' })).toMatchObject({ theme: 'github', code: 'github' })
   })
 })
