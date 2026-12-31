@@ -1,41 +1,22 @@
 <script setup lang="ts">
-import { onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import { onMounted, useTemplateRef } from 'vue'
 import { ExternalLink } from '@lucide/vue'
 import { TOOL_ICON } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import type { LineRange } from '@pr-sift/core'
-import type { DiffRow, Note } from '../../lib/types'
+import { describeLines, type LineRange } from '@pr-sift/core'
 import CodeQuote from './CodeQuote.vue'
-import NoteLines from './NoteLines.vue'
 import { NOTE_CARD, NOTE_GROUND, NOTE_QUOTE, NOTE_SAVE } from './noteShape'
 
-const {
-  file = '',
-  quote = '',
-  rows,
-  side,
-  range,
-} = defineProps<{ file?: string; quote?: string; rows?: DiffRow[]; side?: Note['side']; range?: LineRange }>()
-const emit = defineEmits<{ save: [text: string, range: LineRange | undefined]; cancel: []; openGithub: []; range: [range: LineRange] }>()
+const { file = '', quote = '', range } = defineProps<{ file?: string; quote?: string; range?: LineRange }>()
+const emit = defineEmits<{ save: [text: string]; cancel: []; openGithub: [] }>()
 const text = defineModel<string>('text', { default: '' })
 
-const current = shallowRef<LineRange | undefined>(range)
-watch(
-  () => range,
-  (now) => (current.value = now),
-)
 const area = useTemplateRef<{ $el: HTMLTextAreaElement }>('area')
-const focus = () => area.value?.$el.focus()
-onMounted(focus)
-
-function move(to: LineRange) {
-  current.value = to
-  emit('range', to)
-}
+onMounted(() => area.value?.$el.focus())
 
 function save() {
-  if (text.value.trim()) emit('save', text.value.trim(), current.value)
+  if (text.value.trim()) emit('save', text.value.trim())
 }
 </script>
 
@@ -56,14 +37,9 @@ function save() {
         @keydown.esc.stop="emit('cancel')"
       />
       <div class="flex items-center gap-1.5 p-2">
-        <NoteLines
-          v-if="rows && side && current"
-          :model-value="current"
-          :rows="rows"
-          :side="side"
-          @update:model-value="move"
-          @closed="focus"
-        />
+        <span v-if="range" class="pl-1.5 text-xs text-muted-foreground tabular-nums">{{
+          describeLines({ line: range.end, startLine: range.start })
+        }}</span>
         <span class="flex-1" />
         <Button
           variant="ghost"

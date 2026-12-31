@@ -74,7 +74,7 @@ goes under `## Unreleased` until the next release moves it under its version and
   its own clear button, and Escape empties it before it closes anything.
 - Notes: Writing a private note looks like the rest of PR Sift. The + beside a line is a small round button in the blue of
   a branch's name, and side by side it shows wherever the pointer is on that half. The lines you chose go one shade deeper and stay green or red. The note is one
-  white card with its lines, Cancel and Save in one row, and it looks the same once saved. Press the lines to change them.
+  white card with its lines, Cancel and Save in one row, and it looks the same once saved.
 - Notes: Pressing + on another line while you write takes the note there with its words.
 - Notes: A note in Arabic or Hebrew reads from the right.
 - Notes: The numbers of a saved note's lines stand on a darker ground, and pointing at the note makes the whole lines stand out.

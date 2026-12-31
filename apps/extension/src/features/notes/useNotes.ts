@@ -4,7 +4,7 @@ import type { Note } from '../../lib/types'
 
 export type NewNote = Omit<Note, 'id' | 'createdAt'>
 
-export type NotePatch = Partial<Pick<Note, 'text' | 'line' | 'startLine' | 'lineText' | 'resolved'>>
+export type NotePatch = Partial<Pick<Note, 'text' | 'resolved'>>
 
 export interface NotesContext {
   notes: Ref<Note[]>

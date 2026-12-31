@@ -24,8 +24,8 @@ describe('useNotes', () => {
     const id = notes.notes.value[0]!.id
     await notes.update(id, { text: 'changed' })
     expect(notes.notes.value[0]!.text).toBe('changed')
-    await notes.update(id, { line: 9, startLine: 7 })
-    expect(notes.notes.value[0]).toMatchObject({ text: 'changed', line: 9, startLine: 7 })
+    await notes.update(id, { resolved: true })
+    expect(notes.notes.value[0]).toMatchObject({ text: 'changed', resolved: true })
     await notes.markPosted(id, 'https://github.com/x')
     expect(notes.notes.value[0]!.postedUrl).toBe('https://github.com/x')
     await notes.remove(id)

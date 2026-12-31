@@ -4,7 +4,7 @@ import { CircleCheck, Lock, Pencil, RotateCcw, Send, Trash2 } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { useNotesContext } from './useNotes'
-import { describeLines, lineText, startOf, type LineRange } from '@pr-sift/core'
+import { describeLines, startOf, type LineRange } from '@pr-sift/core'
 import type { DiffRow, Note } from '../../lib/types'
 import { reason } from '../review/github'
 import NoteEditor from './NoteEditor.vue'
@@ -13,7 +13,7 @@ import { NOTE_ACTION, NOTE_CARD, NOTE_GROUND, NOTE_QUOTE } from './noteShape'
 
 const { note, rows } = defineProps<{ note: Note; rows?: DiffRow[] }>()
 const emit = defineEmits<{
-  /** The lines while they are being changed. */
+  /** The lines while the note is being written again. */
   range: [range: LineRange | null]
   /** The pointer or the keyboard is on the note, so its lines can stand out. */
   point: [on: boolean]
@@ -33,16 +33,8 @@ function stopEditing() {
   emit('range', null)
 }
 
-async function save(text: string, range?: LineRange) {
-  const patch = range
-    ? {
-        text,
-        line: range.end,
-        startLine: range.start < range.end ? range.start : undefined,
-        lineText: rows ? lineText(rows, note.side, range.end) : note.lineText,
-      }
-    : { text }
-  await ctx.update(note.id, patch)
+async function save(text: string) {
+  await ctx.update(note.id, { text })
   stopEditing()
 }
 
@@ -74,10 +66,7 @@ async function post() {
     :quote="note.quote"
     :file="note.file"
     :text="note.text"
-    :rows="rows"
-    :side="note.side"
     :range="{ start: startOf(note), end: note.line }"
-    @range="emit('range', $event)"
     @save="save"
     @cancel="stopEditing"
     @open-github="ctx.openOnGithub(note)"

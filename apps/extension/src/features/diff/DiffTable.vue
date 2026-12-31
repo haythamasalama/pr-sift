@@ -230,16 +230,15 @@ function startDrag(index: number) {
   document.addEventListener('mouseup', finish, { once: true })
 }
 
-async function saveDraft(text: string, range?: { start: number; end: number }) {
+async function saveDraft(text: string) {
   const d = draft.value
   if (!d) return
-  const r = range ?? d
   await ctx.add({
     file: filename,
     side: d.side,
-    line: r.end,
-    ...(r.start < r.end ? { startLine: r.start } : {}),
-    lineText: lineText(rows.value, d.side, r.end),
+    line: d.end,
+    ...(d.start < d.end ? { startLine: d.start } : {}),
+    lineText: lineText(rows.value, d.side, d.end),
     quote: d.quote,
     text,
   })
@@ -359,10 +358,7 @@ function cellClass(index: number | null, side: 'left' | 'right') {
                   v-model:text="words"
                   :file="filename"
                   :quote="draft.quote"
-                  :rows="rows"
-                  :side="draft.side"
                   :range="{ start: draft.start, end: draft.end }"
-                  @range="active = { side: draft.side, ...$event }"
                   @save="saveDraft"
                   @cancel="closeDraft"
                   @open-github="draftAnchor() && ctx.openOnGithub(draftAnchor()!)"
@@ -475,10 +471,7 @@ function cellClass(index: number | null, side: 'left' | 'right') {
                   v-model:text="words"
                   :file="filename"
                   :quote="draft.quote"
-                  :rows="rows"
-                  :side="draft.side"
                   :range="{ start: draft.start, end: draft.end }"
-                  @range="active = { side: draft.side, ...$event }"
                   @save="saveDraft"
                   @cancel="closeDraft"
                   @open-github="draftAnchor() && ctx.openOnGithub(draftAnchor()!)"
