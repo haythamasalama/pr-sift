@@ -63,5 +63,4 @@ export interface Settings {
   sidebarCollapsed: boolean
   /** Lets an assistant on this computer read the open review and mark files, through the PR Sift MCP server. */
   assistantAccess: boolean
-  assistant: 'claude-code' | 'codex' | 'cursor' | 'copilot' | 'claude' | 'chatgpt' | 'clipboard'
 }

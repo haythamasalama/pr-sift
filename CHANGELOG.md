@@ -58,8 +58,10 @@ goes under `## Unreleased` until the next release moves it under its version and
   line round everything you press.
 - Appearance: Rest the pointer on an icon and its name shows right away, in PR Sift's own look, and at once on the next one.
 - Settings: The gear moved to the foot of the sidebar, or to the top of PR Sift when the tabs are there, and works from the pull
-  requests and the code as well. **What's new** is beside it by name in the sidebar. The bar on top keeps only Appearance,
-  Settings and Close, and shows what is new when an update brings something.
+  requests and the code as well. **What's new** is beside it by name in the sidebar. The bar on top keeps only MCP,
+  Appearance, Settings and Close, and shows what is new when an update brings something.
+- MCP: Its button is in the bar, with a green dot while your AI is connected and a red one when it is not. There is no dot until you
+  turn it on. Press it for its settings.
 - Settings: A new look for the settings, the same in the review and on their own page. General has the updates, your account, a
   backup and a reset, each in one row. Appearance shows your code and your files, with what changes them right below. What's new
   is at the foot with the version. The other links are gone.
@@ -81,7 +83,8 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Notes: A note in Arabic or Hebrew reads from the right.
 - Notes: The numbers of a saved note's lines stand on a darker ground, and pointing at the note makes the whole lines stand out.
 - Notes: The window with all your notes has tabs for Open, Resolved and All, each with its count. The note comes first and its
-  code under it, and pressing its lines takes you there in the code. Delete takes away only what the tab shows.
+  code under it, and pressing its lines takes you there in the code. Delete takes away only what the tab shows. **Copy prompt**
+  copies the open notes for any AI. It used to ask which one, and the copied text was the same.
 - Filters: Your saved filters come first in the row and nothing you press moves any more. Notes has a button of its own beside
   them, there whenever the pull request has a note, and it shows files you have viewed too.
 - Appearance: Every small button, menu and switch takes its corners from the theme you picked. They were the same in all of them.

@@ -341,16 +341,8 @@ export const guides = [
     sections: [
       ['notebook-pen', 'Write notes', 'Drag from the + next to a line to cover several lines, then write your question.'],
       ['message-square-text', 'Open Notes', 'Every open note, by file. Resolved notes stay out of the prompt.'],
-      [
-        'bot',
-        'Pick the assistant',
-        'Use the arrow next to Copy: a coding agent (Claude Code, Codex, Cursor, GitHub Copilot), a chat (Claude, ChatGPT) or clipboard only.',
-      ],
-      [
-        'clipboard-check',
-        'Paste',
-        'The prompt is copied with file, lines and code. Paste it into your agent; Claude and ChatGPT open in a new tab.',
-      ],
+      ['bot', 'Copy the prompt', 'Press Copy prompt. It has the file, the lines and the code of each note.'],
+      ['clipboard-check', 'Paste', 'Paste it into Claude Code, Codex, Cursor, ChatGPT or any other AI.'],
     ],
   },
 ]

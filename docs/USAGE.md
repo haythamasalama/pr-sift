@@ -2,30 +2,30 @@
 
 ## Everyday actions
 
-| Action                       | How                                                                                                                    |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Show only one type           | Click its chip over the files, e.g. `.php`                                                                             |
-| Combine type and change      | Click `.php`, then `added`: only new PHP files                                                                         |
-| Always hide a type           | Shift-click or right-click its chip. Remembered across pull requests                                                   |
-| Use a saved filter           | Click it in the switch under the types. **All** leaves it. The pencil edits them                                       |
-| Hide a saved filter          | Shift-click or right-click it; click it again to bring its files back                                                  |
-| Always hide a folder         | Shift-click or right-click it in the tree, or the eye button on hover                                                  |
-| Add your own type            | **+ type**, e.g. `.blade.php`, `.test.ts`                                                                              |
-| Undo every filter            | **Reset**                                                                                                              |
-| Jump to a folder or file     | Click it in the tree; search above the tree opens matching folders                                                     |
-| Use a smart filter           | The sparkle button over the tree: categories, recurring folders and parent folders                                     |
-| Expand or collapse a subtree | The two icons that show when you hover a folder row; the ones beside **All folders** do the whole tree                 |
-| Mark a folder as viewed      | The box before the folder's name                                                                                       |
-| Hide what you have read      | **Hide viewed**; the ring shows what is left                                                                           |
-| Split one file               | The split icon on the file header                                                                                      |
-| Review one commit or a range | The commits menu under the title; shift-click a second commit for a range                                              |
-| Hide the sidebar             | The panel button at the top left. It stays there to bring the sidebar back                                             |
-| Open or close every file     | The two chevron buttons beside the diff view toggle                                                                    |
-| Copy name, path, diff, lines | The copy icon on the file header                                                                                       |
-| Write a note on many lines   | Drag from the `+` next to a line, or select code and press **Add note**                                                |
-| Resolve, edit or post a note | The icons on the note, or in **Notes**                                                                                 |
-| Send notes to an assistant   | **Notes** → **Copy for Claude Code**; the arrow picks Codex, Cursor, GitHub Copilot, Claude, ChatGPT or clipboard only |
-| Theme                        | The palette icon at the top; **Settings → Appearance** has light, dark and the sizes too                               |
+| Action                       | How                                                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Show only one type           | Click its chip over the files, e.g. `.php`                                                             |
+| Combine type and change      | Click `.php`, then `added`: only new PHP files                                                         |
+| Always hide a type           | Shift-click or right-click its chip. Remembered across pull requests                                   |
+| Use a saved filter           | Click it in the switch under the types. **All** leaves it. The pencil edits them                       |
+| Hide a saved filter          | Shift-click or right-click it; click it again to bring its files back                                  |
+| Always hide a folder         | Shift-click or right-click it in the tree, or the eye button on hover                                  |
+| Add your own type            | **+ type**, e.g. `.blade.php`, `.test.ts`                                                              |
+| Undo every filter            | **Reset**                                                                                              |
+| Jump to a folder or file     | Click it in the tree; search above the tree opens matching folders                                     |
+| Use a smart filter           | The sparkle button over the tree: categories, recurring folders and parent folders                     |
+| Expand or collapse a subtree | The two icons that show when you hover a folder row; the ones beside **All folders** do the whole tree |
+| Mark a folder as viewed      | The box before the folder's name                                                                       |
+| Hide what you have read      | **Hide viewed**; the ring shows what is left                                                           |
+| Split one file               | The split icon on the file header                                                                      |
+| Review one commit or a range | The commits menu under the title; shift-click a second commit for a range                              |
+| Hide the sidebar             | The panel button at the top left. It stays there to bring the sidebar back                             |
+| Open or close every file     | The two chevron buttons beside the diff view toggle                                                    |
+| Copy name, path, diff, lines | The copy icon on the file header                                                                       |
+| Write a note on many lines   | Drag from the `+` next to a line, or select code and press **Add note**                                |
+| Resolve, edit or post a note | The icons on the note, or in **Notes**                                                                 |
+| Send notes to an assistant   | **Notes** → **Copy prompt**, then paste it in Claude Code, Codex, ChatGPT or any other                 |
+| Theme                        | The palette icon at the top; **Settings → Appearance** has light, dark and the sizes too               |
 
 ## Tabs
 
@@ -87,7 +87,8 @@ review they are behind the gear. Every change applies at once.
 - **Filters.** Saved filters are named sets of path patterns, such as `src/**`, shown as buttons in the review. Press one to
   edit it, or press **Add** for a new one or an example. **Always hidden** has the paths (`**/*.lock`) and the kinds of
   change that stay out of the review until you show them.
-- **MCP.** Connect your AI, so it can read the pull request on screen and mark files as viewed.
+- **MCP.** Connect your AI, so it can read the pull request on screen and mark files as viewed. The MCP button on top of PR
+  Sift has a green dot while it is connected and a red one when it is not.
 
 ## Limitations
 

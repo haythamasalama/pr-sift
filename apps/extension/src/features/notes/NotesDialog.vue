@@ -1,18 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, shallowRef, useTemplateRef } from 'vue'
-import { Check, ChevronDown, CircleCheck, ClipboardCopy, Pencil, RotateCcw, Trash2 } from '@lucide/vue'
+import { computed, nextTick, shallowRef, useTemplateRef } from 'vue'
+import { Check, CircleCheck, ClipboardCopy, Pencil, RotateCcw, Trash2 } from '@lucide/vue'
 import { TRACK, TRACK_ITEM } from '@/components/controls'
 import CountBadge from '@/components/CountBadge.vue'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -25,8 +16,6 @@ import Modal from '../../components/Modal.vue'
 import FileIcon from '../icons/FileIcon.vue'
 import CodeQuote from './CodeQuote.vue'
 import { NOTE_ACTION, NOTE_CARD, NOTE_SAVE } from './noteShape'
-import { getSettings, saveSetting } from '../../lib/settings'
-import { assistantById, assistantsOfKind, type AssistantId } from './assistants'
 
 const { pr, title, notes, files } = defineProps<{ pr: PrRef; title: string; notes: Note[]; files: PrFile[] }>()
 const emit = defineEmits<{
@@ -102,22 +91,10 @@ const grouped = computed(() => {
   return [...map]
 })
 
-const assistant = shallowRef(assistantById(undefined))
-const idleLabel = computed(() => (assistant.value.kind === 'clipboard' ? 'Copy prompt' : `Copy for ${assistant.value.label}`))
-const copiedLabel = computed(() => (assistant.value.kind === 'clipboard' ? 'Copied' : `Paste in ${assistant.value.label}`))
-const clipboardOnly = assistantById('clipboard')
-onMounted(async () => (assistant.value = assistantById((await getSettings()).assistant)))
-
-function chooseAssistant(id: AssistantId) {
-  assistant.value = assistantById(id)
-  return saveSetting('assistant', id)
-}
-
 async function copy() {
   await navigator.clipboard.writeText(buildReviewPrompt(pr, title, notes, files))
   copied.value = true
   setTimeout(() => (copied.value = false), 2500)
-  if (assistant.value.url) window.open(assistant.value.url, '_blank', 'noopener')
 }
 
 function clear() {
@@ -268,42 +245,21 @@ const clearLabel = computed(() => {
         >
           <Trash2 /> {{ confirmClear ? `${clearLabel}?` : 'Delete' }}
         </Button>
-        <div v-if="tab !== 'resolved'" class="flex shrink-0">
-          <Button
-            size="sm"
-            class="rounded-r-none"
-            :disabled="!counts.open"
-            :title="assistant.url ? `Copies the open notes and opens ${assistant.label}` : 'Copies the open notes'"
-            @click="copy"
-          >
-            <Check v-if="copied" />
-            <ClipboardCopy v-else />
-            <span class="grid">
-              <span class="col-start-1 row-start-1" :class="{ invisible: copied }">{{ idleLabel }}</span>
-              <span class="col-start-1 row-start-1" :class="{ invisible: !copied }" :aria-hidden="!copied">{{ copiedLabel }}</span>
-            </span>
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger as-child>
-              <Button size="icon-sm" class="rounded-l-none border-l border-primary-foreground/20" aria-label="Choose the assistant">
-                <ChevronDown />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" class="w-48">
-              <DropdownMenuRadioGroup :model-value="assistant.id" @update:model-value="(v) => chooseAssistant(v as AssistantId)">
-                <DropdownMenuLabel>Coding agents</DropdownMenuLabel>
-                <DropdownMenuRadioItem v-for="a in assistantsOfKind('agent')" :key="a.id" :value="a.id">{{
-                  a.label
-                }}</DropdownMenuRadioItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuLabel>Chat</DropdownMenuLabel>
-                <DropdownMenuRadioItem v-for="a in assistantsOfKind('chat')" :key="a.id" :value="a.id">{{ a.label }}</DropdownMenuRadioItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuRadioItem :value="clipboardOnly.id">{{ clipboardOnly.label }}</DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <Button
+          v-if="tab !== 'resolved'"
+          size="sm"
+          class="shrink-0"
+          :disabled="!counts.open"
+          title="Copies the open notes for your AI"
+          @click="copy"
+        >
+          <Check v-if="copied" />
+          <ClipboardCopy v-else />
+          <span class="grid justify-items-start">
+            <span class="col-start-1 row-start-1" :class="{ invisible: copied }">Copy prompt</span>
+            <span class="col-start-1 row-start-1" :class="{ invisible: !copied }">Copied</span>
+          </span>
+        </Button>
       </div>
     </template>
   </Modal>

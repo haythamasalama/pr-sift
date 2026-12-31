@@ -23,6 +23,7 @@ function mountNotes(notes: Note[]) {
   const buttons = () => [...document.querySelectorAll('button')]
   return {
     wrapper,
+    buttons,
     tab: (name: string) => buttons().find((b) => b.dataset.slot === 'toggle-group-item' && b.textContent?.trim().startsWith(name))!,
     button: (name: string) => buttons().find((b) => b.textContent?.trim() === name),
     texts: () => [...document.querySelectorAll('article p')].map((p) => p.textContent),
@@ -135,5 +136,15 @@ describe('NotesDialog', () => {
     expect(document.querySelector('#show-resolved')).toBeNull()
     tab('Resolved').click()
     await vi.waitFor(() => expect(document.querySelector('#show-resolved')).not.toBeNull())
+  })
+
+  it('copies the open notes as one prompt, for whichever AI', async () => {
+    const { buttons } = mountNotes([note, { ...note, id: 'n2', text: 'done already', resolved: true }])
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    const copy = await vi.waitUntil(() => buttons().find((b) => b.textContent?.includes('Copy prompt')))
+    copy!.click()
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledOnce())
+    expect(writeText.mock.calls[0]![0]).toContain('old text')
+    expect(writeText.mock.calls[0]![0]).not.toContain('done already')
   })
 })
