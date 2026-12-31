@@ -31,9 +31,10 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Separator } from '@/components/ui/separator'
-import { Toggle } from '@/components/ui/toggle'
+import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { isHideGesture } from '@/lib/hideGesture'
 import type { DiffMode, ExtChip, PrFile, Preset } from '../../lib/types'
@@ -391,17 +392,6 @@ function clearAll(e: Event) {
         <span class="sr-only">{{ showHidden ? 'Showing hidden files' : 'Hidden files' }}</span>
         <CountBadge :count="hiddenCount" :on="showHidden" />
       </Button>
-      <Toggle
-        v-model="reviewMode"
-        size="sm"
-        :class="[
-          ICON_TOOL,
-          'min-w-0 data-[state=off]:text-foreground data-[state=on]:text-foreground data-[state=on]:[&_svg]:text-success-fg',
-        ]"
-        title="Hide viewed: files disappear from the list and the tree as soon as you mark them viewed"
-      >
-        <CheckCheck /><span class="sr-only">Hide viewed</span>
-      </Toggle>
       <!-- The viewed list only matters while viewed files are hidden: it is the way back to one. -->
       <DropdownMenu v-if="reviewMode" @update:open="(open) => !open && (confirmClear = false)">
         <DropdownMenuTrigger as-child>
@@ -447,6 +437,13 @@ function clearAll(e: Event) {
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
+      <!-- Last, so what comes and goes with it never moves it. -->
+      <Label
+        class="h-7 cursor-pointer gap-2 rounded-md px-2 text-xs font-normal whitespace-nowrap"
+        title="Files leave the list and the tree once you mark them viewed"
+      >
+        Hide viewed <Switch v-model="reviewMode" aria-label="Hide viewed" />
+      </Label>
     </div>
   </div>
 </template>

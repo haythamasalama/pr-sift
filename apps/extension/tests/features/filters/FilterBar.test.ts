@@ -300,6 +300,15 @@ describe('FilterBar', () => {
     wrapper.unmount()
   })
 
+  it('hides viewed files with a switch that has its name beside it', async () => {
+    const wrapper = mountBar()
+    const toggle = wrapper.get('[role=switch]')
+    expect(toggle.attributes('aria-checked')).toBe('true')
+    expect(toggle.element.closest('label')!.textContent!.trim()).toBe('Hide viewed')
+    await toggle.trigger('click')
+    expect(wrapper.emitted('update:reviewMode')).toEqual([[false]])
+  })
+
   it('offers the viewed list only while viewed files are hidden', async () => {
     const wrapper = mountBar()
     expect(wrapper.text()).toContain('Viewed')

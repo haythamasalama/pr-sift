@@ -11,6 +11,6 @@ defineProps<{ saved: boolean }>()
     <Skeleton v-for="i in 2" :key="i" class="h-6 w-10 shrink-0 rounded-md" />
     <Skeleton v-if="saved" class="h-7 w-72 shrink-0 rounded-lg" />
     <Skeleton class="ml-auto h-7 w-[70px] shrink-0 rounded-lg" />
-    <Skeleton class="h-7 w-20 shrink-0 rounded-md" />
+    <Skeleton class="h-7 w-28 shrink-0 rounded-md" />
   </div>
 </template>

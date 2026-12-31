@@ -100,6 +100,8 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Review: **Skip** closes **Get started** for good, and the circle beside each step marks it as done without trying it. The X
   still puts the list away beside the Settings gear.
 - Review: A file's header keeps its round corners while it stays at the top and its code moves under it.
+- Review: **Hide viewed** is a switch at the end of the filters, so you can tell at a glance whether it is on. It no longer moves
+  when you press it.
 - Notes: Moving the pointer fast over the lines shows one + at a time, not a trail of them.
 
 ### Removed

@@ -94,7 +94,7 @@ function markup({ files, lines }) {
 
   // Only what the styles read stays: it is a picture, and nothing in it can be pressed.
   const keep =
-    /^(class|style|data-(state|slot|size|variant|orientation|side)|viewBox|d|cx|cy|r|rx|ry|x|y|x1|x2|y1|y2|width|height|fill|stroke.*|points|colspan|placeholder|transform|aria-(pressed|checked|current|expanded|selected))$/
+    /^(class|style|data-(state|closed|slot|size|variant|orientation|side)|viewBox|d|cx|cy|r|rx|ry|x|y|x1|x2|y1|y2|width|height|fill|stroke.*|points|colspan|placeholder|transform|aria-(pressed|checked|current|expanded|selected))$/
   for (const el of root.querySelectorAll('*')) for (const { name } of [...el.attributes]) if (!keep.test(name)) el.removeAttribute(name)
   return root.innerHTML
 }

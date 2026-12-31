@@ -16,7 +16,7 @@
 | Use a smart filter           | The sparkle button over the tree: categories, recurring folders and parent folders                     |
 | Expand or collapse a subtree | The two icons that show when you hover a folder row; the ones beside **All folders** do the whole tree |
 | Mark a folder as viewed      | The box before the folder's name                                                                       |
-| Hide what you have read      | **Hide viewed**; the ring shows what is left                                                           |
+| Hide what you have read      | The **Hide viewed** switch; the ring shows what is left                                                |
 | Split one file               | The split icon on the file header                                                                      |
 | Review one commit or a range | The commits menu under the title; shift-click a second commit for a range                              |
 | Hide the sidebar             | The panel button at the top left. It stays there to bring the sidebar back                             |
