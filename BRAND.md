@@ -324,7 +324,7 @@ The same window on the same field, so a post and the site look like one thing.
 | Share image `media/og.png`                       | 1200 × 630 at 2×                                                                         | Open Graph and X cards | `cards.mjs`                  |
 | README images `media/product-hunt/*.jpg`         | 2540 × 1520, one colour, one short headline and one enlarged piece of the real UI each   | README, Product Hunt   | By hand                      |
 | Store promo tiles `media/store/promo-*.png`      | 440 × 280 and 1400 × 560                                                                 | Chrome Web Store       | By hand                      |
-| Store screenshots `media/store/screenshot-*.png` | 1280 × 800, a headline of a few words on a flat field and one large piece of the real UI | Chrome Web Store       | By hand                      |
+| Store screenshots `media/store/screenshot-*.png` | 1280 × 800, a headline of a few words on calm grey `#f5f5f5`, one large piece of real UI | Chrome Web Store       | By hand                      |
 
 - Browser logos on the site are monochrome (Simple Icons), so no brand colour competes with the diff.
 
