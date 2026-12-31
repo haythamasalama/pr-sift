@@ -25,6 +25,8 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Review: Every state of a pull request has its name under the title: also Needs your review, Needs review, Approved and In
   merge queue. It is one button that shows the state that matters most, and how many more hold with it. Press it to read them
   all, each with what settles it, such as Resolve, Update branch or Ready for review.
+- Review: See who approved a pull request, and who asked for changes. Press its state: each person is there with when they said
+  it, and pressing a name opens their review on GitHub.
 - Review: Close a pull request without leaving the review. Press its state, then Close pull request. PR Sift asks first, and
   can delete the branch too.
 - Appearance: Pick the theme, the file icons, the code colors and the place of the tabs from one menu at the foot of the sidebar,

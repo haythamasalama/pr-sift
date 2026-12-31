@@ -20,7 +20,7 @@ const conversation = (overrides: Partial<Conversation> = {}): Conversation => ({
   threads: new Map(),
   discussion: [],
   viewer: 'lee',
-  reviews: { approvals: 0, changesRequested: 0, mine: null },
+  reviews: { approvals: 0, changesRequested: 0, mine: null, people: [] },
   readiness: 'ready',
   ...overrides,
 })
@@ -52,7 +52,9 @@ describe('ReviewActions', () => {
     expect(before.text()).toContain('Approve')
     expect(mergeButton(before).attributes('data-variant')).toBe('secondary')
 
-    const after = mountActions({ conversation: conversation({ reviews: { approvals: 1, changesRequested: 0, mine: 'approved' } }) })
+    const after = mountActions({
+      conversation: conversation({ reviews: { approvals: 1, changesRequested: 0, mine: 'approved', people: [] } }),
+    })
     expect(after.text()).toContain('Approved')
     expect(mergeButton(after).attributes('data-variant')).toBe('success')
   })

@@ -4,26 +4,42 @@ export type ReviewVerdict = 'approved' | 'changes_requested'
 export interface ReviewEntry {
   login: string
   state: string
+  avatar?: string
+  at?: string
+  url?: string
+}
+
+/** Someone whose word on a pull request still stands. */
+export interface Reviewer {
+  login: string
+  verdict: ReviewVerdict
+  avatar?: string
+  at?: string
+  url?: string
 }
 
 export interface ReviewSummary {
   approvals: number
   changesRequested: number
   mine: ReviewVerdict | null
+  /** Who gave each verdict, the newest first. */
+  people: Reviewer[]
 }
 
 export function summarizeReviews(reviews: ReviewEntry[], viewer?: string): ReviewSummary {
-  const latest = new Map<string, ReviewVerdict | null>()
-  for (const review of reviews) {
-    const login = review.login.toLowerCase()
-    if (review.state === 'APPROVED') latest.set(login, 'approved')
-    else if (review.state === 'CHANGES_REQUESTED') latest.set(login, 'changes_requested')
-    else if (review.state === 'DISMISSED') latest.set(login, null)
+  const latest = new Map<string, Reviewer>()
+  for (const { login, state, avatar, at, url } of reviews) {
+    const key = login.toLowerCase()
+    const verdict = state === 'APPROVED' ? 'approved' : state === 'CHANGES_REQUESTED' ? 'changes_requested' : null
+    if (verdict || state === 'DISMISSED') latest.delete(key)
+    if (verdict) latest.set(key, { login, verdict, avatar, at, url })
   }
-  const verdicts = [...latest.values()]
+  const people = [...latest.values()].reverse()
+  const count = (verdict: ReviewVerdict) => people.filter((person) => person.verdict === verdict).length
   return {
-    approvals: verdicts.filter((v) => v === 'approved').length,
-    changesRequested: verdicts.filter((v) => v === 'changes_requested').length,
-    mine: viewer ? (latest.get(viewer.toLowerCase()) ?? null) : null,
+    approvals: count('approved'),
+    changesRequested: count('changes_requested'),
+    mine: (viewer && latest.get(viewer.toLowerCase())?.verdict) || null,
+    people,
   }
 }

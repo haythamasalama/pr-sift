@@ -89,6 +89,17 @@ function comment(c: ApiIssueComment | ApiReviewComment): GithubComment {
   }
 }
 
+/** Every review, the oldest first, so that the newest word of each person is never missed. */
+async function fetchReviews(base: string): Promise<ApiReview[]> {
+  const all: ApiReview[] = []
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const list = await gh<ApiReview[]>(`${base}/reviews?per_page=100&page=${page}`, undefined, undefined, HTML)
+    all.push(...list)
+    if (list.length < 100) break
+  }
+  return all
+}
+
 const VERDICTS: Record<string, ReviewVerdict> = { APPROVED: 'approved', CHANGES_REQUESTED: 'changes_requested' }
 
 export async function fetchConversation(pr: PrRef): Promise<Conversation> {
@@ -98,7 +109,7 @@ export async function fetchConversation(pr: PrRef): Promise<Conversation> {
     gh<ApiUser>('/user')
       .then((u) => u.login)
       .catch(pageViewer),
-    gh<ApiReview[]>(`${base}/reviews?per_page=100`, undefined, undefined, HTML).catch((): ApiReview[] => []),
+    fetchReviews(base).catch((): ApiReview[] => []),
     gh<ApiIssueComment[]>(`/repos/${pr.owner}/${pr.repo}/issues/${pr.number}/comments?per_page=100`, undefined, undefined, HTML).catch(
       (): ApiIssueComment[] => [],
     ),
@@ -146,7 +157,13 @@ export async function fetchConversation(pr: PrRef): Promise<Conversation> {
     discussion,
     viewer,
     reviews: summarizeReviews(
-      reviews.map((r) => ({ login: r.user?.login ?? '', state: r.state })),
+      reviews.map((r) => ({
+        login: r.user?.login ?? 'ghost',
+        state: r.state,
+        avatar: avatarUrl(r.user?.avatar_url),
+        at: r.submitted_at,
+        url: r.html_url,
+      })),
       viewer,
     ),
     readiness: mergeReadiness(pull.mergeable_state),

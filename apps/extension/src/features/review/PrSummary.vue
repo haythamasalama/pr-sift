@@ -94,7 +94,15 @@ const hasComments = computed(() => !!conversation || reading || !canAct)
         class="h-2.5 w-[92px] shrink-0 rounded-[min(var(--radius),5px)]"
         aria-label="Checking the merge status"
       />
-      <StatePill :pills="pills" :pr="pr" :can-act="canAct" :can-close="canAct && status?.canClose" @act="act" />
+      <StatePill
+        :pills="pills"
+        :pr="pr"
+        :people="conversation?.reviews.people"
+        :reading="reading && !conversation"
+        :can-act="canAct"
+        :can-close="canAct && status?.canClose"
+        @act="act"
+      />
 
       <span
         v-if="info?.base && info.head"

@@ -331,7 +331,7 @@ function statusOf(input: StatusInput): Pick<PrStatus, 'pills' | 'mergeBlocked'> 
         kind: 'ready',
         tone: 'success',
         label: 'Ready to merge',
-        hint: `${review?.kind === 'approved' ? `${review.hint} ` : ''}Nothing stands in the way.`,
+        hint: 'Nothing stands in the way.',
       }
       return { pills: present([!review || review.kind === 'approved' ? ready : review, auto]), mergeBlocked: noPush }
     }
