@@ -108,7 +108,7 @@ const compact = computed(() => compactTree(tree))
     </div>
     <nav
       aria-label="Files"
-      class="-mx-1 -mt-1.5 min-h-0 flex-1 overflow-auto mask-t-from-[calc(100%-8px)] mask-b-from-[calc(100%-16px)] px-1 pt-2 pb-4"
+      class="-mr-3 -ml-1 -mt-1.5 min-h-0 flex-1 overflow-auto mask-t-from-[calc(100%-8px)] mask-b-from-[calc(100%-16px)] pt-2 pr-3 pb-4 pl-1 [scrollbar-width:thin]"
     >
       <TransitionGroup :css="false" @leave="fadeOut">
         <TreeNodeView
