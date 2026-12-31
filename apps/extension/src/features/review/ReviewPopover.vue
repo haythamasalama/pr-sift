@@ -97,12 +97,13 @@ async function submit() {
 
 <template>
   <Popover v-model:open="open">
-    <PopoverTrigger v-if="mine && !blocked" as-child>
+    <!-- What you said stays after the merge too. -->
+    <PopoverTrigger v-if="mine" as-child>
       <Button
         v-if="mine === 'approved'"
         variant="outline"
         class="shrink-0 border-success-fg/45 h-[34px] px-3.5 text-[13px] text-success-fg hover:border-success-fg hover:text-success-fg"
-        title="You approved this pull request. Review it again."
+        :title="`You approved this pull request. ${blocked || 'Review it again.'}`"
       >
         <CheckCheck /><span class="hidden sm:inline">Approved</span>
       </Button>
@@ -110,12 +111,12 @@ async function submit() {
         v-else-if="mine === 'changes_requested'"
         variant="outline"
         class="shrink-0 h-[34px] px-3.5 text-[13px] text-destructive hover:text-destructive"
-        title="You requested changes. Review it again."
+        :title="`You requested changes. ${blocked || 'Review it again.'}`"
       >
         <FileDiff /><span class="hidden sm:inline">Changes requested</span>
       </Button>
     </PopoverTrigger>
-    <div v-if="blocked" class="flex shrink-0">
+    <div v-else-if="blocked" class="flex shrink-0">
       <span class="flex cursor-not-allowed" :title="blocked" tabindex="0" :aria-label="`Approve: ${blocked}`">
         <Button variant="success" class="rounded-r-none border-r-0 h-[34px] px-3.5 text-[13px]" disabled>
           <Check /><span class="hidden sm:inline">Approve</span>
@@ -133,7 +134,7 @@ async function submit() {
         </Button>
       </PopoverTrigger>
     </div>
-    <div v-else-if="!mine" class="flex shrink-0">
+    <div v-else class="flex shrink-0">
       <Button
         variant="success"
         class="rounded-r-none border-r-0 h-[34px] px-3.5 text-[13px]"
