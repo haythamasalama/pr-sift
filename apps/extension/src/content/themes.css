@@ -637,7 +637,7 @@
   --add-bg: #ebf4ed;
   --add-fg: #2f6f45;
   --foreground: #121513;
-  --muted-foreground: #4b534e;
+  --muted-foreground: #48504b;
   --tooltip: #262626;
   --tooltip-foreground: #ffffff;
   --primary: #171717;
@@ -667,7 +667,7 @@
   --add-bg: rgb(120 200 145 / 0.17);
   --add-fg: #8cc9a0;
   --foreground: #eaeeeb;
-  --muted-foreground: #aeb6b1;
+  --muted-foreground: #b5bdb8;
   --tooltip: #f5f5f5;
   --tooltip-foreground: #171717;
   --primary: #ededed;
