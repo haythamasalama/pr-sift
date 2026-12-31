@@ -28,6 +28,9 @@ Code review for large diffs, all in one place: filter the files, track what you 
 SEE ONLY THE FILES THAT MATTER
 Filter changed files by type, folder or status. Hide tests, docs, translations and lock files, and save the filters you use every day.
 
+OPEN ANY REPOSITORY
+Browse and search its code in the same view, and keep several reviews open in tabs.
+
 READ EVERY FILE ONCE
 Mark a file as viewed and it stays out of your way. After a new push, only what changed comes back.
 
@@ -82,7 +85,7 @@ Helps people review large GitHub pull requests: filter changed files, track view
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `storage`                                    | Saves settings, viewed files and private notes locally in the browser.                                               |
 | `scripting`                                  | Loads the packaged code highlighter and file icons into a GitHub tab only when PR Sift opens there.                  |
-| `https://github.com/*`                       | Shows the review on pull request pages and reads the pull request diff with the user's login.                        |
+| `https://github.com/*`                       | Shows PR Sift on GitHub pages and reads the pull request diff and the repository's code with the user's login.       |
 | `https://patch-diff.githubusercontent.com/*` | GitHub redirects some diff downloads to this host.                                                                   |
 | `https://api.github.com/*`                   | Only with a user-added token: lists pull requests, reads large diffs and comments, approves, merges and posts notes. |
 
