@@ -106,14 +106,10 @@ const compact = computed(() => compactTree(tree))
         ><ChevronsDownUp
       /></Button>
     </div>
-    <!-- How far you are, right under its number, and the edge that the files scroll away under. -->
-    <span aria-hidden="true" class="-mt-0.5 h-[3px] shrink-0 overflow-hidden rounded-full bg-(--skeleton)">
-      <span
-        class="block h-full rounded-full bg-success-fg transition-[width] duration-300 ease-out"
-        :style="{ width: `${progress.total ? (100 * progress.done) / progress.total : 0}%` }"
-      />
-    </span>
-    <nav aria-label="Files" class="-mx-1 min-h-0 flex-1 overflow-auto mask-b-from-[calc(100%-16px)] px-1 pb-4">
+    <nav
+      aria-label="Files"
+      class="-mx-1 -mt-1.5 min-h-0 flex-1 overflow-auto mask-t-from-[calc(100%-8px)] mask-b-from-[calc(100%-16px)] px-1 pt-2 pb-4"
+    >
       <TransitionGroup :css="false" @leave="fadeOut">
         <TreeNodeView
           v-for="d in compact.dirs"

@@ -40,7 +40,6 @@ describe('FileTree', () => {
   it('counts the files the tree leaves out once they are viewed', () => {
     const button = mountTree().get('[title="1 of 5 files viewed"]')
     expect(button.text()).toContain('1/5')
-    expect(button.element.parentElement!.nextElementSibling!.firstElementChild!.getAttribute('style')).toContain('width: 20%')
   })
 
   it('expands every folder at once and collapses them again', async () => {

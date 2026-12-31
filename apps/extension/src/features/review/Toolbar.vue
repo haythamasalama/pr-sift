@@ -59,7 +59,10 @@ const emit = defineEmits<{ openNotes: []; toggleSidebar: [] }>()
         :title="`${done} of ${total} files viewed · ${total - done} left${overall && overall.total !== total ? ` · ${overall.done} of ${overall.total} in the whole pull request` : ''}`"
       >
         <ProgressRing :done="done" :total="total" />
-        <CountBadge :count="`${done}/${total}`" />
+        <span class="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <CountBadge :count="`${done}/${total}`" />
+          <span class="hidden @min-[820px]:inline">viewed</span>
+        </span>
       </div>
 
       <div class="order-3 flex-1 @min-[640px]:hidden" />
