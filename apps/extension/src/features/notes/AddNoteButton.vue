@@ -8,7 +8,7 @@ const emit = defineEmits<{ drag: []; open: [] }>()
 
 <template>
   <Button
-    variant="emphasis"
+    variant="default"
     size="icon-xs"
     class="absolute z-10 size-5 rounded-[6px] border-0 active:not-aria-[haspopup]:translate-y-0 data-guided:visible"
     title="Add a private note"

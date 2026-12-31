@@ -376,7 +376,7 @@ function cellClass(index: number | null, side: 'left' | 'right') {
             <td
               :data-i="row.left ?? undefined"
               data-code="left"
-              class="border-r border-border pr-2 pl-1 whitespace-pre-wrap break-all"
+              class="border-r border-border pr-2 pl-1 align-top whitespace-pre-wrap break-all"
               :class="cellClass(row.left, 'left')"
             >
               <span v-if="row.left !== null" class="mr-1 text-del-fg select-none">{{
@@ -402,7 +402,7 @@ function cellClass(index: number | null, side: 'left' | 'right') {
             <td
               :data-i="row.right ?? undefined"
               data-code="right"
-              class="pr-2 pl-1 whitespace-pre-wrap break-all"
+              class="pr-2 pl-1 align-top whitespace-pre-wrap break-all"
               :class="cellClass(row.right, 'right')"
             >
               <span v-if="row.right !== null" class="mr-1 text-add-fg select-none">{{
