@@ -78,13 +78,16 @@ review.
 The PR Sift icon in the browser's toolbar always opens the settings, with What's new and the Changelog above them. In a
 review they are behind the gear. Every change applies at once.
 
-- **GitHub token (optional).** Used only to post a note as a review comment, and as a fallback when GitHub refuses to
-  load a very large diff. Use a classic token with the **repo** scope. **Create a token** in PR Sift opens
-  GitHub with the name and scope filled in.
-- **Hidden files.** Path patterns (`**/*.lock`) and change types hidden until you turn on **Hidden**.
-- **Defaults.** Hide viewed files, unified or split view.
-- **Presets.** Named sets of path patterns shown as buttons in the review, for example
-  `[{ "name": "Backend", "include": ["src/**"] }]`.
+- **General.** Check for updates, your GitHub account, whether PR Sift opens by itself, the AI co-authors a squash leaves
+  out, and a backup or a reset. The account is optional: it lets you approve, comment and merge, and helps when GitHub
+  refuses to load a very large diff. Use a classic token with the **repo** scope. **Create a token** opens GitHub with the
+  name and scope filled in.
+- **Appearance.** Mode, theme and interface size, then your code (colors and size) and your files (icons, indent and guide
+  lines), each with a sample of what you pick.
+- **Filters.** Saved filters are named sets of path patterns, such as `src/**`, shown as buttons in the review. Press one to
+  edit it, or press **Add** for a new one or an example. **Always hidden** has the paths (`**/*.lock`) and the kinds of
+  change that stay out of the review until you show them.
+- **MCP.** Connect your AI, so it can read the pull request on screen and mark files as viewed.
 
 ## Limitations
 
