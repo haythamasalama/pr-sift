@@ -8,6 +8,7 @@ import { SAMPLE_PR_URL } from '../lib/links'
 import { portalTargetKey } from '../lib/portal'
 import LookPreview from '../features/settings/LookPreview.vue'
 import SettingsForm from '../features/settings/SettingsForm.vue'
+import SettingsLinks from '../features/settings/SettingsLinks.vue'
 import { SECTION_ICONS } from '../features/settings/sectionIcons'
 import { SETTINGS_TABS, TAB_OF, type SettingsSectionId, type SettingsTab } from '../features/settings/sections'
 
@@ -50,6 +51,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
             <component :is="SECTION_ICONS[t.id]" aria-hidden="true" />{{ t.label }}<Badge v-if="t.beta" variant="outline">Beta</Badge>
           </button>
         </nav>
+        <SettingsLinks page class="settings-links" />
       </div>
       <main>
         <!-- The browser's icon leads here, so someone who has not opened a review yet finds the way to one. -->

@@ -7,7 +7,7 @@ import { WEBSITE_URL } from '../lib/links'
 import BrandLogo from './BrandLogo.vue'
 
 // The same menu as on the PR Sift website, with the pages of the extension in it. Settings are an icon, here as in the review.
-// The welcome is not in it: it opens once after the install, and About leads back to it.
+// The welcome is not in it: it opens once after the install, and the settings lead back to it.
 export type OwnPageTab = 'whats-new' | 'changelog' | 'settings'
 const { tab } = defineProps<{ tab?: OwnPageTab }>()
 

@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { Info, ListFilter, Palette, Settings2 } from '@lucide/vue'
+import { ListFilter, Palette, Settings2 } from '@lucide/vue'
 import McpMark from '../../components/McpMark.vue'
 import type { SettingsTab } from './sections'
 
@@ -9,5 +9,4 @@ export const SECTION_ICONS: Record<SettingsTab, Component> = {
   appearance: Palette,
   files: ListFilter,
   ai: McpMark,
-  about: Info,
 }

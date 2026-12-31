@@ -61,7 +61,7 @@ function importData(event: Event) {
           <CircleCheck v-else class="mt-px size-3.5 shrink-0 text-success-fg" />
           {{ notice.text }}
         </template>
-        <template v-else>Notes, viewed files and settings in one file, without your token. Importing adds to what you have.</template>
+        <template v-else>Notes, viewed files and settings.</template>
       </span>
     </template>
     <div class="flex gap-2">

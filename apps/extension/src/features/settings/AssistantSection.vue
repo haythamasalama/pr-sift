@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
+import { onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
 import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { TRACK, TRACK_ITEM } from '@/components/controls'
@@ -9,6 +9,7 @@ import { onStorageKey, storageGet, storageRemove } from '../../lib/extension'
 import { getSettings } from '../../lib/settings'
 import { MCP_CLIENTS, type McpClient } from '../assistant/mcpClients'
 import CopyLine from './CopyLine.vue'
+import SettingsFold from './SettingsFold.vue'
 import SettingsRow from './SettingsRow.vue'
 import SettingsSection from './SettingsSection.vue'
 
@@ -17,16 +18,26 @@ const enabled = defineModel<boolean>({ required: true })
 
 const client = shallowRef<McpClient>(MCP_CLIENTS[0]!)
 const links = shallowRef(0)
-let stop = () => {}
+/** An assistant connected here before, so the setup is done even while none is running. */
+const known = shallowRef(false)
+const setupOpen = shallowRef(false)
+const stops: (() => void)[] = []
 
 onMounted(async () => {
-  stop = onStorageKey<number>(LINK_COUNT, (n) => (links.value = n ?? 0))
+  stops.push(
+    onStorageKey<number>(LINK_COUNT, (n) => (links.value = n ?? 0)),
+    onStorageKey<string>(LINK_KEY, (key) => (known.value = Boolean(key))),
+  )
   links.value = (await storageGet<number>(LINK_COUNT)) ?? 0
+  known.value = Boolean(await storageGet<string>(LINK_KEY))
+  setupOpen.value = !known.value && !links.value
   // Whoever notes are already copied for is the likely one here too.
   const { assistant } = await getSettings()
   choose(assistant)
 })
-onBeforeUnmount(() => stop())
+onBeforeUnmount(() => stops.forEach((stop) => stop()))
+// The steps are over once it connects, so they fold away. Turned off and on, it starts from them again.
+watch([known, () => links.value > 0], ([before, linked]) => (setupOpen.value = !before && !linked))
 
 function toggle(on: boolean) {
   // Off also forgets the server it trusted, so turning it on again pairs from the start.
@@ -47,47 +58,46 @@ const QUESTIONS = [
 
 <template>
   <SettingsSection id="ai" :page="page" title="MCP" description="Claude, Codex, Cursor and others can read the pull request you have open.">
-    <SettingsRow control-id="settings-assistant-access" label="Connect your AI">
-      <template #description>
-        The code you ask about goes to that assistant. It can tick files, add private notes and open the merge window, and can never
-        comment, approve or merge.
-      </template>
-      <Switch id="settings-assistant-access" :model-value="enabled" @update:model-value="toggle" />
-    </SettingsRow>
-    <template v-if="enabled">
-      <SettingsRow label="1. Add it to your AI" :description="client.hint" stacked>
-        <ToggleGroup
-          type="single"
-          size="sm"
-          :spacing="0.5"
-          :class="[TRACK, 'w-fit flex-wrap']"
-          aria-label="Your assistant"
-          :model-value="client.id"
-          @update:model-value="(v) => v && choose(String(v))"
+    <SettingsRow
+      control-id="settings-assistant-access"
+      label="Connect your AI"
+      description="It reads the code you ask about, and can never comment, approve or merge."
+    >
+      <template v-if="enabled" #mark>
+        <Badge
+          variant="outline"
+          class="-my-0.5"
+          data-link-status
+          :title="links ? undefined : 'Open a pull request in PR Sift and start your AI. It connects within a few seconds.'"
         >
-          <ToggleGroupItem v-for="c in MCP_CLIENTS" :key="c.id" :value="c.id" :class="[TRACK_ITEM, 'gap-1.5 text-[13px]']">
-            <svg v-if="c.logo" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" class="size-3.5" aria-hidden="true">
-              <path :d="c.logo" />
-            </svg>
-            {{ c.label }}
-          </ToggleGroupItem>
-        </ToggleGroup>
-        <CopyLine mono class="mt-1" :text="client.setup" label="Copy the setup" data-mcp-setup />
-      </SettingsRow>
-      <SettingsRow
-        label="Status"
-        :description="links ? undefined : 'Open a pull request in PR Sift and start your assistant. It connects within a few seconds.'"
-      >
-        <Badge variant="outline" data-link-status>
           <span class="size-1.5 rounded-full" :class="links ? 'bg-success' : 'bg-muted-foreground/50'" aria-hidden="true" />
           {{ links ? 'Connected' : 'Not connected' }}
         </Badge>
-      </SettingsRow>
-    </template>
-    <SettingsRow :label="enabled ? '2. Ask it about the pull request' : 'What you can ask'" stacked>
-      <div class="flex flex-col gap-1.5">
-        <CopyLine v-for="question in QUESTIONS" :key="question" :text="question" label="Copy the question" data-mcp-question />
-      </div>
+      </template>
+      <Switch id="settings-assistant-access" :model-value="enabled" @update:model-value="toggle" />
     </SettingsRow>
+    <SettingsFold v-if="enabled" v-model:open="setupOpen" :label="known || links ? 'Add another AI' : 'Add it to your AI'">
+      <ToggleGroup
+        type="single"
+        size="sm"
+        :spacing="0.5"
+        :class="[TRACK, 'w-fit flex-wrap']"
+        aria-label="Your assistant"
+        :model-value="client.id"
+        @update:model-value="(v) => v && choose(String(v))"
+      >
+        <ToggleGroupItem v-for="c in MCP_CLIENTS" :key="c.id" :value="c.id" :class="[TRACK_ITEM, 'gap-1.5 text-[13px]']">
+          <svg v-if="c.logo" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" class="size-3.5" aria-hidden="true">
+            <path :d="c.logo" />
+          </svg>
+          {{ c.label }}
+        </ToggleGroupItem>
+      </ToggleGroup>
+      <CopyLine mono :text="client.setup" label="Copy the setup" data-mcp-setup />
+      <p class="text-xs text-muted-foreground">{{ client.hint }} Then open a pull request here and start your AI.</p>
+    </SettingsFold>
+    <SettingsFold label="What you can ask">
+      <CopyLine v-for="question in QUESTIONS" :key="question" :text="question" label="Copy the question" data-mcp-question />
+    </SettingsFold>
   </SettingsSection>
 </template>

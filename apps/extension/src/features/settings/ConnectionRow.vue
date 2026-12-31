@@ -5,7 +5,7 @@ import { avatarUrl } from '@pr-sift/core'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
-import { Spinner } from '@/components/ui/spinner'
+import { Skeleton } from '@/components/ui/skeleton'
 import { onStorageKey, openOptions, storageGet, storageRemove, storageSet } from '../../lib/extension'
 import { CREATE_TOKEN_URL } from '../../lib/links'
 import { GhError, gh, reason } from '../review/github'
@@ -97,7 +97,7 @@ onMounted(async () => adopt(await storageGet<string>('token')))
       </Avatar>
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
         <p class="flex items-center gap-1.5 text-sm font-medium">
-          <template v-if="checking"><Spinner class="size-3.5" /> Checking your token…</template>
+          <Skeleton v-if="checking" class="h-4 w-44" />
           <template v-else-if="account">Connected as @{{ account.login }}</template>
           <template v-else
             ><CircleAlert class="size-3.5 text-destructive" />

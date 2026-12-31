@@ -7,9 +7,9 @@ import { installChrome } from '../helpers/chrome'
 
 type Wrapper = ReturnType<typeof mount>
 
-const about = (wrapper: Wrapper) => wrapper.find('[data-section="about"]')
+const updates = (wrapper: Wrapper) => wrapper.find('[data-section="updates"]')
 const button = (wrapper: Wrapper, label: string) =>
-  about(wrapper)
+  updates(wrapper)
     .findAll('button')
     .find((b) => b.text().includes(label))
 
@@ -39,7 +39,7 @@ describe('Options page', () => {
         .filter((s) => s.isVisible())
         .map((s) => s.attributes('data-section'))
     const nav = wrapper.find('nav[aria-label="Settings"]')
-    expect(nav.findAll('button').map((b) => b.text())).toEqual(['General', 'Appearance', 'Filters', 'MCPBeta', 'About'])
+    expect(nav.findAll('button').map((b) => b.text())).toEqual(['General', 'Appearance', 'Filters', 'MCPBeta'])
     expect(shown()).toEqual(['general'])
     const connect = wrapper.findAll('button').filter((b) => b.text() === 'Connect')
     expect(connect).toHaveLength(1)
@@ -53,14 +53,14 @@ describe('Options page', () => {
 
   it('opens on the part its address asks for, also while it is open already', async () => {
     installChrome()
-    location.hash = '#about'
+    location.hash = '#ai'
     const wrapper = mount(Options, { attachTo: document.body })
     await flushPromises()
-    expect(about(wrapper).isVisible()).toBe(true)
+    expect(updates(wrapper).isVisible()).toBe(false)
     location.hash = '#token'
     window.dispatchEvent(new Event('hashchange'))
     await flushPromises()
-    expect(about(wrapper).isVisible()).toBe(false)
+    expect(updates(wrapper).isVisible()).toBe(true)
     expect(wrapper.find('[data-section="general"]').isVisible()).toBe(true)
   })
 
@@ -108,17 +108,17 @@ describe('Options page', () => {
     expect(store.settings).toMatchObject({ treeIndent: 8, treeGuides: false })
   })
 
-  it('keeps a few quiet links in About, and what is new in the bar at the top', async () => {
+  it('keeps a few quiet links under its parts, and what is new in the bar at the top', async () => {
     const { sent } = installChrome()
     const wrapper = mount(Options, { attachTo: document.body })
     await flushPromises()
-    const card = about(wrapper)
-    expect(card.text()).toContain('Version 1.1.0')
-    expect(card.text()).toContain('Chrome updates it on its own.')
-    expect(card.findAll('a').map((a) => a.attributes('href'))).toEqual([FEEDBACK_URL, WEBSITE_URL, REVIEWS_URL])
+    expect(updates(wrapper).text()).toBe('PR Sift 1.1.0 Check for updates')
+    const links = wrapper.find('[data-settings-links]')
+    expect(links.findAll('a').map((a) => a.attributes('href'))).toEqual([WEBSITE_URL, FEEDBACK_URL, REVIEWS_URL])
+    expect(links.text()).not.toContain('What’s new')
     expect(wrapper.find('nav[aria-label="Settings"]').findAll('a')).toHaveLength(0)
     expect(wrapper.find('nav[aria-label="Pages"] [aria-current]').attributes('aria-label')).toBe('Settings')
-    await button(wrapper, 'See the welcome again')!.trigger('click')
+    await links.find('button').trigger('click')
     expect(sent.filter((m) => m.type === 'page').map((m) => m.page)).toEqual(['welcome'])
     expect(button(wrapper, 'Restart to update')).toBeUndefined()
   })
@@ -130,7 +130,7 @@ describe('Options page', () => {
     [{ status: 'error' }, 'Could not check for updates'],
   ])('reports %o from a check', async (answer, text) => {
     const wrapper = await checkWith(answer)
-    expect(about(wrapper).text()).toContain(text)
+    expect(updates(wrapper).text()).toContain(text)
   })
 
   it('offers the Chrome extensions page when Chrome limits the check', async () => {
@@ -151,8 +151,7 @@ describe('Options page', () => {
     store.updateReady = '1.2.0'
     const wrapper = mount(Options, { attachTo: document.body })
     await flushPromises()
-    expect(about(wrapper).text()).toContain('Update ready')
-    expect(about(wrapper).text()).toContain('Reload open GitHub tabs afterwards.')
+    expect(updates(wrapper).text()).toContain('Reload open GitHub tabs afterwards.')
     expect(button(wrapper, 'Check for updates')).toBeUndefined()
     await button(wrapper, 'Restart to update to 1.2.0')!.trigger('click')
     expect(sent).toContainEqual({ type: 'apply-update' })

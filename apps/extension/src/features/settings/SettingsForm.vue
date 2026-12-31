@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, type Component, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
-import { ChevronRight, CircleCheck, Monitor, Moon, RotateCcw, Sun } from '@lucide/vue'
+import { computed, nextTick, type Component, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
+import { ChevronRight, Monitor, Moon, RotateCcw, Sun } from '@lucide/vue'
 import { DEFAULT_REMOVED_CO_AUTHORS } from '@pr-sift/core'
 import { matcher } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
@@ -13,12 +13,12 @@ import type { PrFile, ThemeMode } from '../../lib/types'
 import { FILE_ICONS, useAppearance } from '../appearance/useAppearance'
 import FileIcon from '../icons/FileIcon.vue'
 import { DEFAULTS } from '../../lib/settings'
-import AboutSection from './AboutSection.vue'
 import AssistantSection from './AssistantSection.vue'
 import BackupRow from './BackupRow.vue'
 import ConnectionRow from './ConnectionRow.vue'
 import LookPreview from './LookPreview.vue'
 import PatternList from './PatternList.vue'
+import ResetRow from './ResetRow.vue'
 import SavedFiltersSection from './SavedFiltersSection.vue'
 import SettingsGroup from './SettingsGroup.vue'
 import SettingsRow from './SettingsRow.vue'
@@ -27,6 +27,7 @@ import SizeRows from './SizeRows.vue'
 import CodeThemeSelect from './CodeThemeSelect.vue'
 import SegmentedControl from './SegmentedControl.vue'
 import ThemeSelect from './ThemeSelect.vue'
+import UpdateRow from './UpdateRow.vue'
 import { TAB_OF, sectionElementId, type SettingsSectionId, type SettingsTab } from './sections'
 import { useSettingsState } from './useSettingsState'
 
@@ -66,9 +67,6 @@ const {
 } = useAppearance()
 const { settings, load, update, reset } = useSettingsState()
 const root = useTemplateRef<HTMLElement>('root')
-const confirmReset = shallowRef(false)
-const notice = shallowRef('')
-let resetTimer: ReturnType<typeof setTimeout> | undefined
 
 const appearanceIsDefault = computed(
   () =>
@@ -96,8 +94,8 @@ function resetAppearance() {
 const coAuthorSummary = computed(() => {
   const list = settings.value.removedCoAuthors
   const isDefault = list.length === DEFAULT_REMOVED_CO_AUTHORS.length && list.every((p, i) => p === DEFAULT_REMOVED_CO_AUTHORS[i])
-  if (isDefault) return 'Claude, ChatGPT, Gemini, Copilot and other AI tools start unchecked when you squash.'
-  return `${list.length} name${list.length === 1 ? '' : 's'} or email${list.length === 1 ? '' : 's'} on your list start unchecked when you squash.`
+  if (isDefault) return 'AI tools start unchecked when you squash.'
+  return `${list.length} name${list.length === 1 ? '' : 's'} or email${list.length === 1 ? '' : 's'} start unchecked when you squash.`
 })
 
 const hiddenSummary = computed(() => {
@@ -110,19 +108,6 @@ const hiddenSummary = computed(() => {
 function toggleStatus(status: string, on: boolean) {
   const current = settings.value.hideStatuses.filter((s) => s !== status)
   void update('hideStatuses', on ? [...current, status] : current)
-}
-
-async function resetAll() {
-  clearTimeout(resetTimer)
-  if (!confirmReset.value) {
-    confirmReset.value = true
-    resetTimer = setTimeout(() => (confirmReset.value = false), 3000)
-    return
-  }
-  confirmReset.value = false
-  await reset()
-  notice.value = 'Settings reset to defaults'
-  resetTimer = setTimeout(() => (notice.value = ''), 3000)
 }
 
 async function scrollToSection(id: SettingsSectionId) {
@@ -151,11 +136,10 @@ onMounted(async () => {
   settleTimer = setTimeout(() => void scrollToSection(section), 400)
 })
 onBeforeUnmount(() => {
-  clearTimeout(resetTimer)
   clearTimeout(settleTimer)
 })
 
-defineExpose({ scrollToSection })
+defineExpose({ scrollToSection, appearanceIsDefault, resetAppearance })
 </script>
 
 <template>
@@ -165,15 +149,16 @@ defineExpose({ scrollToSection })
       id="general"
       :page="page"
       title="General"
-      description="Your GitHub account, and how PR Sift opens and merges."
+      description="Your GitHub account, updates and backup."
     >
-      <SettingsGroup id="token" title="GitHub">
+      <SettingsGroup id="token" title="GitHub" :hide-title="!page">
         <template #icon><GithubMark class="size-4" /></template>
         <ConnectionRow :token-entry="page" />
       </SettingsGroup>
+      <UpdateRow />
       <SettingsRow
         label="Open PR Sift automatically"
-        description="Pull requests and their list open straight in PR Sift. Close it to see GitHub's page."
+        description="Pull requests and their list open straight in it."
         control-id="settings-auto-open"
       >
         <Switch id="settings-auto-open" :model-value="settings.autoOpen" @update:model-value="(v) => update('autoOpen', v)" />
@@ -202,6 +187,8 @@ defineExpose({ scrollToSection })
           </CollapsibleContent>
         </Collapsible>
       </SettingsGroup>
+      <BackupRow />
+      <ResetRow :reset="reset" />
     </SettingsSection>
 
     <SettingsSection
@@ -249,6 +236,7 @@ defineExpose({ scrollToSection })
       </SettingsGroup>
       <SizeRows
         v-else
+        beside
         :indent="settings.treeIndent"
         :guides="settings.treeGuides"
         @update:indent="(v) => update('treeIndent', v)"
@@ -256,18 +244,19 @@ defineExpose({ scrollToSection })
       />
       <div class="flex flex-col gap-2 pt-5 pb-1">
         <slot name="look" :indent="settings.treeIndent" :guides="settings.treeGuides">
-          <LookPreview class="rounded-lg border" :indent="settings.treeIndent" :guides="settings.treeGuides" />
+          <LookPreview short class="rounded-lg border" :indent="settings.treeIndent" :guides="settings.treeGuides" />
         </slot>
+        <!-- The window has it in its head, beside the name of this part. -->
         <Button
+          v-if="page"
           variant="ghost"
-          :size="page ? 'sm' : 'icon-sm'"
+          size="sm"
           class="self-end text-muted-foreground hover:text-foreground"
-          :title="page ? undefined : 'Reset appearance'"
           aria-label="Reset appearance"
           :disabled="appearanceIsDefault"
           @click="resetAppearance"
         >
-          <RotateCcw /><template v-if="page"> Reset appearance</template>
+          <RotateCcw /> Reset appearance
         </Button>
       </div>
     </SettingsSection>
@@ -307,20 +296,5 @@ defineExpose({ scrollToSection })
       :model-value="settings.assistantAccess"
       @update:model-value="(v) => update('assistantAccess', v)"
     />
-
-    <AboutSection v-show="shows('about')" :page="page">
-      <BackupRow />
-      <SettingsRow label="Reset settings">
-        <template #description>
-          <span aria-live="polite" class="inline-flex items-center gap-1.5">
-            <template v-if="notice"><CircleCheck class="size-3.5 text-success-fg" /> {{ notice }}</template>
-            <template v-else>Your token, notes and viewed files stay.</template>
-          </span>
-        </template>
-        <Button :variant="confirmReset ? 'destructive' : 'outline'" size="sm" @click="resetAll">
-          <RotateCcw /> {{ confirmReset ? 'Click again to reset' : 'Reset' }}
-        </Button>
-      </SettingsRow>
-    </AboutSection>
   </div>
 </template>

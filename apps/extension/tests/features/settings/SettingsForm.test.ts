@@ -99,7 +99,7 @@ describe('SettingsForm', () => {
   })
 
   it('picks the file icons, each shown on its own choice', async () => {
-    const wrapper = await mountForm()
+    const wrapper = await mountForm({}, { layout: 'page' })
     const row = section(wrapper, 'file-icons')
     expect(row.findAll('button').map((b) => b.text())).toEqual(['Soft', 'Material', 'Plain'])
     await vi.waitFor(() => expect(row.findAll('button svg')).toHaveLength(3))
@@ -137,7 +137,7 @@ describe('SettingsForm', () => {
 
   it('turns AI co-authors off with one switch, with the list closed below it', async () => {
     const wrapper = await mountForm()
-    expect(section(wrapper, 'merging').text()).toContain('Claude, ChatGPT, Gemini, Copilot and other AI tools start unchecked')
+    expect(section(wrapper, 'merging').text()).toContain('AI tools start unchecked when you squash.')
     const listInput = () => wrapper.find('input[aria-label="Add to co-authors to leave out"]')
     expect(listInput().exists()).toBe(false)
     await buttonIn(wrapper, 'merging', 'Edit the list')!.trigger('click')
@@ -170,7 +170,10 @@ describe('SettingsForm', () => {
 
   it('resets every setting only on the second click', async () => {
     const wrapper = await mountForm({ settings: { autoOpen: true, hide: [] } })
-    const reset = () => wrapper.findAll('[data-reset] button').find((b) => /reset/i.test(b.text()))!
+    const reset = () =>
+      section(wrapper, 'general')
+        .findAll('button')
+        .find((b) => /reset/i.test(b.text()))!
     await reset().trigger('click')
     expect(reset().text()).toContain('Click again to reset')
     expect('settings' in store).toBe(true)

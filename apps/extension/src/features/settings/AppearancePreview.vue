@@ -1,5 +1,9 @@
 <script setup lang="ts">
-const { bare = false } = defineProps<{ bare?: boolean }>()
+const { bare = false, short = false } = defineProps<{
+  bare?: boolean
+  /** Without the comment and the closing bracket, where there is little height. */
+  short?: boolean
+}>()
 
 type Token = [text: string, tone?: string]
 const LINES: { sign: string; tone: string; tokens: Token[] }[] = [
@@ -52,7 +56,7 @@ const LINES: { sign: string; tone: string; tokens: Token[] }[] = [
       >
     </div>
     <div class="py-1.5 font-mono text-[length:var(--ps-code-size,12px)] leading-[1.6]" aria-hidden="true">
-      <div v-for="(line, i) in LINES" :key="i" class="flex px-3 whitespace-pre" :class="line.tone">
+      <div v-for="(line, i) in short ? LINES.slice(1, -1) : LINES" :key="i" class="flex px-3 whitespace-pre" :class="line.tone">
         <span class="sign w-4 shrink-0 text-muted-foreground">{{ line.sign }}</span>
         <span
           ><span v-for="(t, j) in line.tokens" :key="j" :class="t[1]">{{ t[0] }}</span></span

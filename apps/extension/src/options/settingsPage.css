@@ -71,6 +71,24 @@
   box-shadow: var(--rim);
   color: var(--word);
 }
+.settings-side .settings-links {
+  flex-direction: column;
+  margin-top: 28px;
+}
+.settings-side .settings-links > * {
+  height: 32px;
+  padding: 0 12px;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 400;
+}
+.settings-side .settings-links > :hover {
+  color: var(--word);
+}
+.settings-side .settings-links svg {
+  width: 14px;
+  height: 14px;
+}
 .settings-side svg {
   flex: none;
   width: 18px;
