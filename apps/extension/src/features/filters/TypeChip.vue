@@ -34,6 +34,7 @@ const look = computed(() => {
   return chip.state === 'exclude' ? CHIP_HIDDEN : ''
 })
 const title = computed(() => {
+  if (chip.ext === NOTES_CHIP) return chip.state ? 'Showing only files with your notes. Click to undo' : 'Show only files with your notes'
   if (chip.ext === UPDATED_CHIP && !chip.state) return 'Changed since you viewed them, or new. Click to show only these'
   const [kind, it] = isStatus.value
     ? [`${chip.label} files`, 'them']
@@ -61,7 +62,7 @@ const title = computed(() => {
       <EyeOff v-if="chip.state === 'exclude'" class="size-3" aria-hidden="true" />
       <template v-else-if="!isType">
         <span v-if="chip.ext === UPDATED_CHIP" class="size-1.5 rounded-full bg-attention" aria-hidden="true" />
-        <MessageSquareText v-else-if="chip.ext === NOTES_CHIP" class="size-3" />
+        <MessageSquareText v-else-if="chip.ext === NOTES_CHIP" class="size-3.5" />
         <Folder v-else-if="chip.ext.startsWith(FOLDER_CHIP)" class="size-3.5 text-muted-foreground" />
         <FileStatusIcon v-else :status="chip.ext.slice(7)" decorative class="size-3.5" />
       </template>

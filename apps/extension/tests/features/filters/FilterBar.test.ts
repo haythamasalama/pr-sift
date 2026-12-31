@@ -164,7 +164,7 @@ describe('FilterBar', () => {
     expect(button(mountBar(), 'Viewed').text()).toContain('2')
   })
 
-  it('lists saved filters after the types and hides one on right-click', async () => {
+  it('lists saved filters before the types, so they keep their place, and hides one on right-click', async () => {
     const wrapper = mount(FilterBar, {
       props: {
         chips,
@@ -181,7 +181,7 @@ describe('FilterBar', () => {
       global: { provide: { [portalTargetKey as symbol]: shallowRef(document.createElement('div')) } },
     })
     const texts = wrapper.findAll('button').map((b) => b.text())
-    expect(texts.findIndex((t) => t.startsWith('.php'))).toBeLessThan(texts.indexOf('Tests'))
+    expect(texts.findIndex((t) => t.startsWith('.php'))).toBeGreaterThan(texts.indexOf('Tests'))
     const button = wrapper.findAll('button').find((b) => b.text() === 'Tests')!
     expect(button.get('.line-through').text()).toBe('Tests')
     await button.trigger('contextmenu')
