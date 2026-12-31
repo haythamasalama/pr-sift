@@ -63,22 +63,25 @@ A rounded square tile with a funnel drawn as one stroke.
 
 ### Site
 
-| Token            | Light                 | Dark                                 | Use                              |
-| :--------------- | :-------------------- | :----------------------------------- | :------------------------------- |
-| `paper`          | `#ffffff`             | `#000000`                            | Page                             |
-| `well` / hover   | `#f3f3f3` / `#e8e8e8` | `#1a1a1a` / `#2a2a2a`                | Panels, grey buttons, the footer |
-| `ink`            | `#1b1b1a`             | `#f5f5f5`                            | Headings, body, the black button |
-| `muted`          | `#5c5c59`             | `#bdbdbd`                            | Descriptions, footer links       |
-| `line`           | `#e6e6e6`             | `#2a2a2a`                            | Dividers inside tables and lists |
-| `window-bar`     | `#ececec`             | `#262626`                            | The browser bar of a window      |
-| `add` / `add-bg` | `#1a7f37` / `#e4f6e8` | `#4ade80` / `rgb(74 222 128 / .13)`  | Added lines                      |
-| `del` / `del-bg` | `#cf222e` / `#fdeceb` | `#ff7b72` / `rgb(255 123 114 / .14)` | Removed lines                    |
+| Token            | Light                 | Dark                                 | Use                                                 |
+| :--------------- | :-------------------- | :----------------------------------- | :-------------------------------------------------- |
+| `paper`          | `#ffffff`             | `#1a1b1d`                            | Page                                                |
+| `bar`            | `#f9f9f9`             | `#131416`                            | The menu, the footer and the bands between sections |
+| `well` / hover   | `#fbfbfb` / `#f6f6f6` | `#222325` / `#2a2b2d`                | Cards and panels, always with a `line` round them   |
+| `badge`          | `#f2f2f2`             | `#2a2b2d`                            | Counts and small round buttons                      |
+| `ink`            | `#000000`             | `#f5f5f5`                            | Headings, body, the black button                    |
+| `muted`          | `#4a4a4a`             | `#bdbdbd`                            | Descriptions, footer links                          |
+| `line`           | `#ebebeb`             | `#29292b`                            | Lines round panels and inside tables                |
+| `edge`           | `#e6e6e6`             | `#2d2e30`                            | The line round a button                             |
+| `window-bar`     | `#efefef`             | `#2c2d2f`                            | The browser bar of a window                         |
+| `add` / `add-bg` | `#1a7f37` / `#e6f6ea` | `#4ade80` / `rgb(74 222 128 / .13)`  | Added lines                                         |
+| `del` / `del-bg` | `#c8252f` / `#fdeced` | `#ff7b72` / `rgb(255 123 114 / .14)` | Removed lines                                       |
 
-- The browser `theme-color` is `#ffffff` in light and `#000000` in dark, and follows the page when the visitor picks a mode.
-- Greys are neutral, with no blue, brown or green in them. Dark is true black with grey panels, the same as the
-  extension's own pages, never a warm charcoal.
-- One black (white in dark) button on a screen: `ink` with `paper` text. Every other button is `well` with no border.
-- A change of grey tells areas apart, not a border.
+- The browser `theme-color` is `#f9f9f9` in light and `#131416` in dark, and follows the page when the visitor picks a mode.
+- Greys are neutral, with no blue, brown or green in them. Dark is a deep grey page on a darker bar, never a warm charcoal.
+- One black (white in dark) button on a screen: `ink` with `paper` text. Every other button is `paper` with an `edge` line, so
+  it always looks like something to press.
+- A thin line tells areas apart, with only a hint of grey.
 
 ### Fields
 
@@ -296,17 +299,17 @@ The same window on the same field, so a post and the site look like one thing.
 
 One short bar in the middle, about as wide as the headline: 50 px high, 16 px below the top edge (12 px on phones), with
 clear space between it and the page. It stays there while the page scrolls. In it: the logo with the name PR Sift, then
-What's new, Changelog, Features, and Add to Chrome as the only black button. Nothing else goes in it, and no lines
+What's new, Changelog, and Add to Chrome as the only black button. Nothing else goes in it, and no lines
 between its items.
 
-- Corner 14 px, 9 px for what is inside it, `well` as its colour and a thin edge (`#e2e2e2` / `#333333`), no shadow. It is
-  light in light and dark in dark, never a dark bar on a light page.
-- One quiet mark (`#ffffff` / `#333333`) sits on the page you are on and slides to the link you point at or press. No
+- Corner 14 px, 10 px for what is inside it, `bar` as its colour, and a faint shade in place of a line. It is light in light
+  and dark in dark, never a dark bar on a light page.
+- One quiet mark (`#ffffff` / `#292a2d`) sits on the page you are on and slides to the link you point at or press. No
   green or other colour in the menu.
 - On phones Add to Chrome leaves the bar and stays in the hero.
 
-The light and dark button is in the footer. A first visit follows the device. Picking the device's own mode again goes back to
-following it. The live demo and other open tabs follow the choice.
+The theme switch is in the footer, under Project: device, light and dark, as three icons on a grey track with white under the
+choice. A first visit follows the device. The live demo and other open tabs follow the choice.
 
 ### Home page
 
@@ -326,8 +329,8 @@ following it. The live demo and other open tabs follow the choice.
 ### Footer
 
 - One rounded grey panel: a last Add to Chrome, then four short columns, Product, Guides, Compare and Project.
-- Bottom row: "Copyright © year Haytham A. Salama. MIT license.", then the light and dark button, Privacy Policy, License, X, and
-  the author's signature.
+- Bottom row: "Copyright © year Haytham A. Salama. MIT license.", then Privacy Policy, License, X, and the author's
+  signature.
 - The signature is pure black `#000` in light and pure white `#fff` in dark, 44 × 22 px, linking to
   [haythamasalama.me](https://haythamasalama.me/). It never takes the theme's ink colour or a hover colour.
 

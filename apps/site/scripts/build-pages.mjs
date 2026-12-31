@@ -5,6 +5,7 @@ import { CHECKED, FEATURES, compare, prSift } from './compare.mjs'
 import { DEMO_URL, buildDemo } from './demo.mjs'
 import { FILMS, makeWindows } from './films.mjs'
 import { AUTHOR, INSTALL_URL, LAST_STORE_RATING, REPO_URL, SITE_URL, brand, guides, home, storeLink } from './content.mjs'
+import { smallArt } from './small-things.mjs'
 import { EARLIER, HIGHLIGHTS, RELEASES, STORIES } from './releases.mjs'
 
 const here = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url))
@@ -62,7 +63,7 @@ const logoFile = (bg, fg) =>
 
 const BUTTON = {
   primary: 'bg-ink text-paper hover:opacity-85',
-  secondary: 'bg-well text-ink hover:bg-well-hover',
+  secondary: 'bg-paper shadow-[inset_0_0_0_1px_var(--edge)] text-ink hover:bg-well-hover',
 }
 
 const button = (href, text, variant = 'primary', size = 'md') =>
@@ -100,7 +101,7 @@ const rating = () => {
 const { frame, film, still, steps } = makeWindows({ media, esc, logo })
 
 const iconBox = (name, cls = 'size-9') =>
-  `<span class="flex ${cls} shrink-0 items-center justify-center rounded-xl bg-well">${icon(name, 'size-[18px]')}</span>`
+  `<span class="flex ${cls} shrink-0 items-center justify-center rounded-xl panel">${icon(name, 'size-[18px]')}</span>`
 
 const BROWSERS = [
   ['googlechrome', 'Chrome'],
@@ -120,15 +121,12 @@ const browsers = (cls = '') =>
 const NAV = [
   ['What’s new', 'whats-new/'],
   ['Changelog', 'changelog/'],
-  ['Features', '#features'],
 ]
 
 const header = (path) => `<header class="top-bar">
-    <nav class="menu" aria-label="Main">
+    <nav class="menu" aria-label="Main"><i class="menu-mark"></i>
       <a href="${link()}" class="menu-home" aria-label="PR Sift, home">${logo('')}<b>PR Sift</b></a>
-      <span class="menu-links"><i class="menu-mark"></i>
-        ${NAV.map(([label, href]) => `<a href="${href.startsWith('#') ? link() + href : link(href)}"${href === path ? ' aria-current="page"' : ''}${href.startsWith('#') ? ' class="menu-features"' : ''}>${label}</a>`).join('\n        ')}
-      </span>
+      ${NAV.map(([label, href]) => `<a href="${link(href)}"${href === path ? ' aria-current="page"' : ''} class="menu-link">${label}</a>`).join('\n      ')}
       <a href="${storeLink('header')}" class="menu-add">${brandIcon('googlechrome', '')}${esc(home.hero.cta)}</a>
     </nav>
   </header>`
@@ -175,6 +173,16 @@ const FOOTER = [
 
 function footer() {
   const legal = 'px-3 leading-none text-ink/80 hover:text-ink'
+  const theme = `<div class="foot-theme" role="group" aria-label="Theme">${[
+    ['system', 'monitor', 'Same as my device'],
+    ['light', 'sun', 'Light'],
+    ['dark', 'moon', 'Dark'],
+  ]
+    .map(
+      ([mode, name, label]) =>
+        `<button type="button" data-theme-choice="${mode}" title="${label}" aria-label="${label}">${icon(name, 'size-4')}</button>`,
+    )
+    .join('')}</div>`
   return `<footer class="foot">
     <div class="foot-cta">
       <h2>Make your next big<br />review the easy one.</h2>
@@ -182,15 +190,14 @@ function footer() {
     </div>
     <div class="foot-columns">
       <a href="${link()}" class="foot-brand" aria-label="PR Sift, home">${logo('')}<b>PR Sift</b></a>
-      ${FOOTER.map(([title, items]) => `<div><p>${title}</p><ul>${items.map(([label, href]) => `<li><a href="${link(href)}">${esc(label)}</a></li>`).join('')}</ul></div>`).join('\n      ')}
+      ${FOOTER.map(([title, items]) => `<div><p>${title}</p><ul>${items.map(([label, href]) => `<li><a href="${link(href)}">${esc(label)}</a></li>`).join('')}</ul>${title === 'Project' ? theme : ''}</div>`).join('\n      ')}
     </div>
     <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-line pt-5 text-sm">
       <p class="text-muted">Copyright © ${YEAR} ${AUTHOR.name}. MIT license.</p>
-      <nav aria-label="Legal" class="-ml-3 flex items-center">
-        <button type="button" data-theme-toggle class="foot-theme" aria-label="Switch between light and dark" title="Switch between light and dark">${icon('moon', 'size-4 dark:hidden')}${icon('sun', 'hidden size-4 dark:block')}</button>
+      <nav aria-label="Legal" class="-ml-3 flex flex-wrap items-center gap-y-3">
         <a href="${link('privacy/')}" class="${legal}">Privacy Policy</a>
         <a href="${REPO_URL}/blob/main/LICENSE" class="border-l border-line ${legal}">License</a>
-        <a href="${AUTHOR.x}" aria-label="${AUTHOR.name} on X" title="X" class="ml-2 flex size-8 items-center justify-center rounded-full bg-well-hover text-ink/80 hover:text-ink">${brandIcon('x', 'size-3.5')}</a>
+        <a href="${AUTHOR.x}" aria-label="${AUTHOR.name} on X" title="X" class="ml-2 flex size-8 items-center justify-center rounded-full bg-badge text-ink/80 hover:text-ink">${brandIcon('x', 'size-3.5')}</a>
         <a href="${AUTHOR.url}" rel="author" aria-label="${AUTHOR.name}" title="${AUTHOR.name}" class="signature ml-4">${SIGNATURE}</a>
       </nav>
     </div>
@@ -218,8 +225,8 @@ function layout({ path, title, description, body, jsonLd = [], type = 'website',
     <link rel="alternate" type="application/atom+xml" title="PR Sift changelog" href="${SITE_URL}changelog/feed.xml" />
     ${path.endsWith('.html') || path === 'brand/' ? '' : `<link rel="alternate" type="text/markdown" title="This page as Markdown" href="${SITE_URL}${path ? path.replace(/\/$/, '.md') : 'index.md'}" />`}
     ${alternates.map(([type, href, label]) => `<link rel="alternate" type="${type}" title="${esc(label)}" href="${href}" />`).join('\n    ')}
-    <meta name="theme-color" content="#ffffff" data-light="#ffffff" data-dark="#000000" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#000000" data-light="#ffffff" data-dark="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f9f9f9" data-light="#f9f9f9" data-dark="#131416" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#131416" data-light="#f9f9f9" data-dark="#131416" media="(prefers-color-scheme: dark)" />
     <meta name="author" content="${AUTHOR.name}" />
     <meta property="og:type" content="${type}" />
     <meta property="og:site_name" content="PR Sift" />
@@ -237,7 +244,7 @@ function layout({ path, title, description, body, jsonLd = [], type = 'website',
     <link rel="stylesheet" href="/src/style.css" />
     <script type="module" src="/src/main.js"></script>
   </head>
-  <body class="bg-paper font-sans text-ink antialiased">
+  <body class="font-sans text-ink antialiased">
     ${header(path)}
     <main>${body}</main>
     ${footer()}
@@ -309,13 +316,17 @@ function matrix() {
     `<th scope="col">${avatar ? icon(avatar, '') : logo('')}${slug ? `<a href="${link(`compare/${slug}/`)}">${esc(name)}</a>` : esc(name)}</th>`
   const cell = ([state, note]) =>
     `<td title="${esc(`${STATE[state][2]}: ${note}`)}">${mark(state)}<span class="sr-only">${esc(`${STATE[state][2]}: ${note}`)}</span></td>`
-  return `<div class="versus-scroll" tabindex="0" role="region" aria-label="Comparison"><table class="versus">
+  // On a phone the table shows PR Sift next to one tool, and these pick the tool.
+  const tools = compare
+    .map((c, i) => `<button type="button" data-tool="${i + 1}" aria-pressed="${i === 0}">${icon(c.avatar, '')}${esc(c.name)}</button>`)
+    .join('')
+  return `<div class="versus-tools" role="group" aria-label="Compare PR Sift with">${tools}</div>
+      <div class="versus-box"><table class="versus" data-shown="1">
         <thead><tr><td></td>${columns.map(head).join('')}</tr></thead>
         <tbody>
-          ${rows.map(([key, , label], i) => `<tr${i < main.length ? '' : ' data-more hidden'}><th scope="row">${esc(label)}</th>${columns.map((c) => cell(c.values[key])).join('')}</tr>`).join('\n          ')}
+          ${rows.map(([key, ic, label], i) => `<tr${i < main.length ? '' : ' data-more hidden'}><th scope="row"><span>${icon(ic, '')}${esc(label)}</span></th>${columns.map((c) => cell(c.values[key])).join('')}</tr>`).join('\n          ')}
         </tbody>
-      </table></div>
-      <div class="versus-key"><button type="button" class="soft-button" data-all-rows>Show all ${rows.length} rows</button><p>${mark('yes')}Yes${mark('partial')}Partly${mark('no')}No, or not listed</p></div>`
+      </table><div class="versus-key"><button type="button" class="soft-button" data-all-rows>Show all ${rows.length} rows</button><p>${mark('yes')}Yes${mark('partial')}Partly${mark('no')}No, or not listed</p></div></div>`
 }
 const checkedDates = () => {
   const dates = [...new Set([CHECKED, ...compare.map((c) => c.checked).filter(Boolean)])]
@@ -334,7 +345,7 @@ const liveDemo = () => `<div id="try" class="demo" data-live-demo>
       </div>`
 
 const mcpTabs = () => `<div role="group" aria-label="Your assistant" class="flex flex-wrap gap-2">
-          ${MCP_CLIENTS.map(([slug, name], i) => `<button type="button" data-mcp-tab="${i}" aria-pressed="${i === 0}" class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-well px-4 py-2.5 text-[15px] font-medium transition-colors hover:bg-well-hover aria-pressed:bg-ink aria-pressed:text-paper">${brandIcon(slug, 'size-[18px]')}${esc(name)}</button>`).join('\n          ')}
+          ${MCP_CLIENTS.map(([slug, name], i) => `<button type="button" data-mcp-tab="${i}" aria-pressed="${i === 0}" class="inline-flex cursor-pointer items-center gap-2 rounded-xl panel px-4 py-2.5 text-[15px] font-medium transition-colors hover:bg-well-hover aria-pressed:bg-ink aria-pressed:text-paper">${brandIcon(slug, 'size-[18px]')}${esc(name)}</button>`).join('\n          ')}
         </div>`
 
 const mcpCommands = (setup) =>
@@ -348,7 +359,7 @@ const mcpCommands = (setup) =>
             </div>`,
   ).join('\n            ')
 
-const mcpSetup = (setup) => `<div data-mcp>${mcpTabs()}<div class="mt-4 rounded-3xl bg-well p-5 sm:p-6">${mcpCommands(setup)}</div></div>`
+const mcpSetup = (setup) => `<div data-mcp>${mcpTabs()}<div class="mt-4 rounded-3xl panel p-5 sm:p-6">${mcpCommands(setup)}</div></div>`
 
 const releaseOf = (version) => RELEASES.find((r) => r.version === version)
 const fold = (q, a) =>
@@ -357,10 +368,12 @@ const fold = (q, a) =>
 function newsSection() {
   const [latest] = STORIES
   const [first] = HIGHLIGHTS
+  const also = releaseOf(latest.version).items.filter(([, name]) => !HIGHLIGHTS.some((h) => h.item === name))
   return `<section class="news wrap" id="new"><span id="mcp"></span>
       <div class="news-head"><div><h2>What’s new</h2><p class="version-line"><span class="version">${latest.version}</span><b>${esc(latest.title)}</b></p></div><a class="soft-button" href="${link('whats-new/')}">Read the full story</a></div>
-      ${film(first.film, first.field, first)}
+      <div class="deck"><i></i><i></i>${film(first.film, first.field, first)}</div>
       <ol class="steps">${HIGHLIGHTS.map((h) => `<li><button type="button" data-film="${h.film}" data-field="${h.field}"><i></i><b>${esc(h.title)}</b><span>${esc(h.text)}</span></button></li>`).join('')}</ol>
+      ${also.length ? `<ul class="also" aria-label="Also in this version">${also.map(([ic, name]) => `<li>${icon(ic, '')}${esc(name)}</li>`).join('')}</ul>` : ''}
       <ul class="earlier">${EARLIER.map(({ version, still: name, field }) => {
         const { title, text, items } = releaseOf(version)
         return `<li><a href="${link('changelog/')}#${releaseId(version)}"><figure style="--field:var(--${field})">${still(`past-${name}`, '', [840, 498])}</figure><div><em>${longDate(dateOf(version))}, version ${version}</em><b>${esc(title)}</b><p>${esc(text ?? items[0][2])}</p></div></a></li>`
@@ -383,7 +396,7 @@ function homePage() {
     </section>`
   const body = `<section class="hero wrap">
       <div class="@container mx-auto flex max-w-3xl flex-col items-center text-center">
-        <a href="${link('whats-new/')}" class="inline-flex items-center gap-2 rounded-full bg-well py-1 ps-1 pe-3 text-sm hover:bg-well-hover"><span class="rounded-full bg-ink px-2 py-0.5 font-mono text-xs font-medium text-paper">v${VERSION}</span>See what’s new${icon('chevron-right', 'size-3.5 text-muted')}</a>
+        <a href="${link('whats-new/')}" class="inline-flex items-center gap-2 rounded-full panel py-1 ps-1 pe-3 text-sm hover:bg-well-hover"><span class="rounded-full bg-ink px-2 py-0.5 font-mono text-xs font-medium text-paper">v${VERSION}</span>See what’s new${icon('chevron-right', 'size-3.5 text-muted')}</a>
         <h1 class="hero-diff mt-7 font-mono leading-[1.25] font-medium tracking-tight whitespace-nowrap">
           <span class="flex gap-3 rounded-t-[10px] bg-del-bg px-3 py-2"><span class="select-none text-del" aria-hidden="true">−</span><span>Scroll 214 changed files.</span></span>
           <span class="flex gap-3 rounded-b-[10px] bg-add-bg px-3 py-2"><span class="select-none text-add" aria-hidden="true">+</span><span>Review the 12 that matter.</span></span>
@@ -406,7 +419,7 @@ function homePage() {
     ${split(note, 'split-flip')}
     ${looks}
     </div>
-    <section class="small-things"><div class="wrap"><h2>${esc(h.small.title)}</h2><dl>${h.small.items.map(([name, text]) => `<div><dt>${esc(name)}</dt><dd>${esc(text)}</dd></div>`).join('')}</dl></div></section>
+    <section class="small-things"><div class="wrap"><h2>${esc(h.small.title)}</h2><dl>${h.small.items.map(([name, text, art]) => `<div>${smallArt(icon)[art]}<dt>${esc(name)}</dt><dd>${esc(text)}</dd></div>`).join('')}</dl></div></section>
     <section class="feature wrap" id="compare"><h2>PR Sift and the tools you know</h2><p class="lead">From each tool’s official pages, checked ${checkedDates()}.</p>${matrix()}</section>
     <section class="feature wrap" id="source-code">
       <div class="grid gap-12 lg:grid-cols-12">
@@ -415,7 +428,7 @@ function homePage() {
           <p class="mt-8 flex gap-3">${icon('shield-check', 'mt-0.5 size-5 shrink-0')}<span><span class="block font-medium">${esc(h.privacy.title)}</span><span class="text-muted">${esc(h.privacy.text)}</span></span></p>
         </div>
         <ul class="grid gap-3 self-start sm:grid-cols-2 lg:col-span-7">
-          ${h.openSource.links.map(([ic, label, href]) => `<li><a href="${link(href)}" class="flex items-center gap-3 rounded-2xl bg-well p-5 hover:bg-well-hover">${icon(ic, 'size-5')}<span class="font-medium">${esc(label)}</span>${icon('arrow-up-right', 'ms-auto size-4 text-muted')}</a></li>`).join('\n          ')}
+          ${h.openSource.links.map(([ic, label, href]) => `<li><a href="${link(href)}" class="flex items-center gap-3 rounded-2xl panel p-5 hover:bg-well-hover">${icon(ic, 'size-5')}<span class="font-medium">${esc(label)}</span>${icon('arrow-up-right', 'ms-auto size-4 text-muted')}</a></li>`).join('\n          ')}
         </ul>
       </div>
     </section>
@@ -554,16 +567,16 @@ function comparePage(c) {
   const bar = (name, avatarHtml, value) =>
     `<div class="flex items-center gap-4">${avatarHtml}<div class="flex-1"><div class="flex justify-between text-sm"><span class="font-medium">${esc(name)}</span><span class="font-mono text-muted">${value}/${FEATURES.length}</span></div><div class="mt-2 h-2 overflow-hidden rounded-full bg-well-hover"><div class="h-full rounded-full bg-ink" style="width:${(value / FEATURES.length) * 100}%"></div></div></div></div>`
   const choose = (title, items, ic) =>
-    `<div class="rounded-3xl bg-well p-6"><h2 class="flex items-center gap-2.5 text-xl font-semibold tracking-tight">${icon(ic, 'size-5')}${esc(title)}</h2><ul class="mt-4 flex flex-col gap-2.5 text-muted">${items.map((t) => `<li class="flex gap-2">${icon('check', 'mt-1 size-4 shrink-0 text-ink')}<span>${esc(t)}</span></li>`).join('')}</ul></div>`
+    `<div class="rounded-3xl panel p-6"><h2 class="flex items-center gap-2.5 text-xl font-semibold tracking-tight">${icon(ic, 'size-5')}${esc(title)}</h2><ul class="mt-4 flex flex-col gap-2.5 text-muted">${items.map((t) => `<li class="flex gap-2">${icon('check', 'mt-1 size-4 shrink-0 text-ink')}<span>${esc(t)}</span></li>`).join('')}</ul></div>`
   const body = `
-      <div class="mt-10 grid gap-5 rounded-3xl bg-well p-6 sm:p-8">
+      <div class="mt-10 grid gap-5 rounded-3xl panel p-6 sm:p-8">
         ${bar('PR Sift', logo('size-10 shrink-0'), ours)}
         ${bar(c.name, iconBox(c.avatar, 'size-10'), theirs)}
         <p class="text-sm text-muted">Features below with full support count as 1, partial as ½. Checked ${esc(c.checked ?? CHECKED)}.</p>
       </div>
       <div class="relative mt-10 overflow-x-auto rounded-3xl border border-line">
         <table class="w-full min-w-[620px] text-left text-[15px]">
-          <thead class="bg-well text-sm"><tr><th class="px-4 py-3 font-medium">Feature</th><th class="px-4 py-3 font-medium"><span class="flex items-center gap-2">${logo('size-5')}PR Sift</span></th><th class="px-4 py-3 font-medium"><span class="flex items-center gap-2">${icon(c.avatar, 'size-5')}${esc(c.name)}</span></th></tr></thead>
+          <thead class="panel text-sm"><tr><th class="px-4 py-3 font-medium">Feature</th><th class="px-4 py-3 font-medium"><span class="flex items-center gap-2">${logo('size-5')}PR Sift</span></th><th class="px-4 py-3 font-medium"><span class="flex items-center gap-2">${icon(c.avatar, 'size-5')}${esc(c.name)}</span></th></tr></thead>
           <tbody class="divide-y divide-line">
             ${FEATURES.map(([key, ic, label]) => `<tr><th scope="row" class="px-4 py-3 align-top font-normal"><span class="flex items-center gap-2.5">${icon(ic, 'size-4 shrink-0 text-muted')}${esc(label)}</span></th>${[prSift.values[key], c.values[key]].map((v) => `<td class="px-4 py-3 align-top"><span class="flex items-start gap-2">${stateIcon(v, 'mt-0.5 size-4 shrink-0')}<span class="${v[0] === 'unknown' ? 'text-muted' : ''}">${esc(v[1])}</span></span></td>`).join('')}</tr>`).join('\n            ')}
             ${(c.extra ?? []).map(([label, ic, ours2, theirs2]) => `<tr><th scope="row" class="px-4 py-3 align-top font-normal"><span class="flex items-center gap-2.5">${icon(ic, 'size-4 shrink-0 text-muted')}${esc(label)}</span></th><td class="px-4 py-3 align-top">${esc(ours2)}</td><td class="px-4 py-3 align-top">${esc(theirs2)}</td></tr>`).join('')}
@@ -574,7 +587,7 @@ function comparePage(c) {
       <h2 class="mt-14 text-2xl font-semibold tracking-tight">See it in PR Sift</h2>
       <div class="mt-5 flex flex-col gap-6">${c.showcase.map((id, i) => film(id, ['yellow', 'coral'][i])).join('')}</div>
       <div class="mt-14 grid gap-4 sm:grid-cols-2">${choose('Choose PR Sift if', c.choosePrSift, 'funnel')}${choose(`Choose ${c.name} if`, c.chooseThem, c.avatar)}</div>
-      ${c.together ? `<p class="mt-5 flex gap-3 rounded-3xl bg-well p-6">${icon('info', 'mt-0.5 size-5 shrink-0')}<span>${esc(c.together)}</span></p>` : ''}
+      ${c.together ? `<p class="mt-5 flex gap-3 rounded-3xl panel p-6">${icon('info', 'mt-0.5 size-5 shrink-0')}<span>${esc(c.together)}</span></p>` : ''}
       <h2 class="mt-14 text-2xl font-semibold tracking-tight">Questions</h2>
       <div class="mt-4 divide-y divide-line border-y border-line">
         ${c.faq.map(([q, a]) => `<details class="group py-4"><summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">${esc(q)}<span class="text-muted transition-transform group-open:rotate-45">${icon('plus', 'size-4')}</span></summary><p class="mt-2 leading-relaxed text-muted">${esc(a)}</p></details>`).join('')}
@@ -761,7 +774,7 @@ function brandPage() {
       )}
       ${section('A window on a color', `<div class="mt-6">${film('hide', 'yellow')}</div>${note('Show the whole window, all four sides, with nothing cut or zoomed. One picture, one idea, few words.')}`)}
       ${section('Type', `<p class="mt-6 text-5xl font-semibold tracking-[-0.04em] sm:text-7xl">IBM Plex Sans</p><p class="mt-3 font-mono text-2xl">IBM Plex Mono</p>${note('Headings are semibold with tight spacing. Mono is for code and for the red and green headline.')}`)}
-      ${section('Descriptions', `<dl class="mt-6 grid gap-5">${brand.descriptions.map(([k, v]) => `<div class="rounded-3xl bg-well p-6"><dt class="text-muted">${k}</dt><dd class="mt-2 text-lg">${esc(v)}</dd></div>`).join('')}</dl>`)}
+      ${section('Descriptions', `<dl class="mt-6 grid gap-5">${brand.descriptions.map(([k, v]) => `<div class="rounded-3xl panel p-6"><dt class="text-muted">${k}</dt><dd class="mt-2 text-lg">${esc(v)}</dd></div>`).join('')}</dl>`)}
       ${section(
         'Pictures and films',
         `<div class="mt-6 grid gap-5 sm:grid-cols-2">${home.themes.looks
@@ -795,7 +808,7 @@ function brandPage() {
 function privacyPage() {
   const inline = (text) =>
     esc(text.replace(/\s*\n\s*/g, ' '))
-      .replace(/`([^`]+)`/g, '<code class="rounded bg-well px-1">$1</code>')
+      .replace(/`([^`]+)`/g, '<code class="rounded bg-badge px-1">$1</code>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-medium">$1</strong>')
   const table = (rows) => {
     const [head, , ...lines] = rows.split('\n').map((row) =>
