@@ -110,6 +110,8 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Review: **Hide viewed** is a switch at the end of the filters, so you can tell at a glance whether it is on. It no longer moves
   when you press it.
 - Notes: Moving the pointer fast over the lines shows one + at a time, not a trail of them.
+- What's new: The menu on the What's new, Changelog and Settings pages is the one of the new website: only words at the top, and a
+  clear sheet of glass under them once you scroll.
 
 ### Removed
 

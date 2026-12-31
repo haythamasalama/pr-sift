@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Settings } from '@lucide/vue'
-import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useNews } from '../features/news/useNews'
 import { installFonts } from '../lib/fonts'
 import { WEBSITE_URL } from '../lib/links'
@@ -18,36 +18,35 @@ const TABS: readonly { id: OwnPageTab; label: string; href: string }[] = [
 const { news } = useNews()
 installFonts()
 
-// One quiet mark for the whole menu: it rests on the page you are on and slides to the link you point at or press.
-const links = useTemplateRef('links')
+// One quiet mark for the whole menu: it comes under the link you point at, and slides with you to the next one.
 const mark = ref({ x: 0, width: 0, on: false, still: true })
 function moveMark(link?: HTMLElement | null) {
   // From nowhere it appears in place. Only between two links does it slide.
   const still = !mark.value.on
   mark.value = link ? { x: link.offsetLeft, width: link.offsetWidth, on: true, still } : { ...mark.value, on: false }
 }
-const rest = () => moveMark(links.value?.querySelector<HTMLElement>('[aria-current]'))
-const follow = (event: Event) => {
+const onPoint = (event: PointerEvent) => {
   const link = (event.target as HTMLElement).closest<HTMLElement>('a')
-  if (link) moveMark(link)
+  if (link && event.pointerType === 'mouse') moveMark(link)
 }
-const onPoint = (event: PointerEvent) => event.pointerType === 'mouse' && follow(event)
+
+// The glass under the words comes only once the page has moved.
+const afloat = ref(false)
+const onScroll = () => (afloat.value = window.scrollY > 12)
 onMounted(() => {
-  rest()
-  void document.fonts?.ready.then(rest)
-  window.addEventListener('resize', rest)
+  onScroll()
+  window.addEventListener('scroll', onScroll, { passive: true })
 })
-onBeforeUnmount(() => window.removeEventListener('resize', rest))
-watch([() => tab, news], () => void nextTick(rest))
+onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 </script>
 
 <template>
   <header class="own-top">
-    <nav class="own-bar" aria-label="Pages">
+    <nav class="own-bar" :class="{ 'is-afloat': afloat }" aria-label="Pages">
       <a :href="WEBSITE_URL" target="_blank" rel="noopener" class="own-bar-logo" aria-label="PR Sift website"
         ><BrandLogo /><b>PR Sift</b></a
       >
-      <span ref="links" class="own-bar-links" @pointerover="onPoint" @pointerleave="rest" @click="follow">
+      <span class="own-bar-links" @pointerover="onPoint" @pointerleave="moveMark()">
         <i
           class="own-bar-mark"
           :class="{ 'is-on': mark.on, 'is-still': mark.still }"

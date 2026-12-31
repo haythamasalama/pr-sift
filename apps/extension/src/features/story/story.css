@@ -82,7 +82,7 @@
 /* The story: one window in its place, and the scroll plays it. */
 .story {
   position: relative;
-  margin-top: -72px;
+  margin-top: -80px;
 }
 .story-stage {
   --w: min(1180px, 100vw - 64px, max((100vh - 262px) * 1.6, 60vw));

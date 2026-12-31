@@ -133,13 +133,13 @@
   text-decoration-color: currentColor;
 }
 
-/* The top of every one of them, settings too: the menu of the PR Sift website. A panel grey with a thin edge, light in light
-   and dark in dark, clear of the top of the page. What scrolls passes under it. */
+/* The top of every one of them, settings too: the menu of the PR Sift website. At the top of the page it is only words. Once
+   the page moves, a clear sheet of glass comes under them, with a soft shade and no line. */
 .own-top {
-  --bar: #f3f3f3;
   --bar-word: #0a0a0a;
-  --bar-edge: #e2e2e2;
-  --bar-mark: #ffffff;
+  --glass: rgb(255 255 255 / 0.8);
+  --glass-shade: 0 1px 2px rgb(0 0 0 / 0.05), 0 6px 16px -4px rgb(0 0 0 / 0.08), 0 22px 44px -16px rgb(0 0 0 / 0.2);
+  --glass-mark: rgb(0 0 0 / 0.055);
   position: sticky;
   z-index: 5;
   top: 0;
@@ -149,69 +149,97 @@
   pointer-events: none;
 }
 .dark .own-top {
-  --bar: #1a1a1a;
   --bar-word: #f5f5f5;
-  --bar-edge: #333333;
-  --bar-mark: #333333;
+  --glass: rgb(44 45 49 / 0.78);
+  --glass-shade: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 20px -4px rgb(0 0 0 / 0.35), 0 24px 48px -14px rgb(0 0 0 / 0.6);
+  --glass-mark: rgb(255 255 255 / 0.09);
 }
 .own-bar {
+  position: relative;
   display: flex;
   align-items: center;
-  height: 50px;
-  padding: 5px;
-  border-radius: 14px;
-  background: var(--bar);
-  box-shadow: 0 0 0 1px var(--bar-edge);
+  gap: 2px;
+  padding: 8px;
+  border-radius: 26px;
+  corner-shape: squircle;
   pointer-events: auto;
 }
+.own-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  corner-shape: inherit;
+  background: var(--glass);
+  box-shadow: var(--glass-shade);
+  backdrop-filter: blur(22px) saturate(1.7);
+  opacity: 0;
+  transform: scale(0.97, 0.9);
+  transition:
+    opacity 0.28s,
+    transform 0.42s cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+.own-bar.is-afloat::before {
+  opacity: 1;
+  transform: none;
+}
 .own-bar a {
+  position: relative;
   display: flex;
   align-items: center;
-  height: 40px;
-  border-radius: 9px;
+  height: 42px;
+  padding: 0 15px;
+  border-radius: 18px;
+  corner-shape: squircle;
   color: var(--bar-word);
   font:
-    500 15px/1.5 'PR Sift Plex Sans',
+    500 15.5px/1.5 'PR Sift Plex Sans',
     -apple-system,
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   text-decoration: none;
 }
 .own-bar a:focus-visible {
   outline: 3px solid var(--bar-word);
-  outline-offset: 2px;
+  outline-offset: -1px;
 }
 .own-bar .own-bar-logo {
-  gap: 9px;
-  padding: 0 12px 0 8px;
+  gap: 10px;
+  padding: 0 14px 0 8px;
   font-size: 17px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
 }
 .own-bar-logo svg {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
 }
 .own-bar-links {
   position: relative;
   display: flex;
-  margin-left: 4px;
+  gap: 2px;
 }
+/* The page you are on is in full ink. The mark is only for what you point at. */
 .own-bar-links a {
-  position: relative;
-  padding: 0 14px;
+  color: color-mix(in srgb, var(--bar-word) 74%, transparent);
+  transition: color 0.18s;
+}
+.own-bar-links a:is(:hover, [aria-current]) {
+  color: var(--bar-word);
 }
 .own-bar-mark {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 9px;
-  background: var(--bar-mark);
+  border-radius: 18px;
+  corner-shape: squircle;
+  background: var(--glass-mark);
   opacity: 0;
   transition:
-    translate 0.28s cubic-bezier(0.2, 0, 0, 1),
-    width 0.28s cubic-bezier(0.2, 0, 0, 1),
+    translate 0.32s cubic-bezier(0.2, 0.7, 0.1, 1),
+    width 0.32s cubic-bezier(0.2, 0.7, 0.1, 1),
     opacity 0.16s;
 }
 .own-bar-mark.is-on {
@@ -231,12 +259,12 @@
 }
 .own-bar .own-bar-icon {
   justify-content: center;
-  width: 40px;
+  width: 42px;
   padding: 0;
 }
 .own-bar-icon svg {
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
 }
 
 /* One choice of a few. */
