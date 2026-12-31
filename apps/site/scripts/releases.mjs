@@ -3,6 +3,11 @@
 // room; fewer are a fix or two and take one row.
 export const RELEASES = [
   {
+    version: '1.12.1',
+    title: 'A clear file tree',
+    items: [['', 'Scrollbar', 'It no longer covers the icons of added, changed and deleted files.']],
+  },
+  {
     version: '1.12.0',
     title: 'Everything in one place',
     text: 'A repository’s code, its pull requests and every review you open are tabs now.',

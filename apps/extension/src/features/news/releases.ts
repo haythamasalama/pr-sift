@@ -48,6 +48,11 @@ export interface Release {
 // from that file.
 export const RELEASES: readonly Release[] = [
   {
+    version: '1.12.1',
+    title: 'A clear file tree',
+    items: [{ name: 'Scrollbar', text: 'It no longer covers the icons of added, changed and deleted files.' }],
+  },
+  {
     version: '1.12.0',
     title: 'Everything in one place',
     text: 'The code, the pull requests and every review you open, side by side.',
