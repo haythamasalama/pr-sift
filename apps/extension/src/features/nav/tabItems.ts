@@ -23,6 +23,8 @@ export interface OpenTab extends ReviewTab {
 export interface TabsProps {
   /** The repository of the tab on screen. Missing on the list of all repositories. */
   repo: { owner: string; repo: string } | null
+  /** PR Sift was opened on the list of all repositories, so one of them has a way back to it. */
+  ofAll?: boolean
   fixed: FixedTab[]
   open: OpenTab[]
   current: string
@@ -31,6 +33,7 @@ export interface TabsProps {
 export type TabsEmits = {
   pick: [tab: FixedTab | OpenTab]
   close: [tab: OpenTab]
+  all: []
   /** The pointer is on the tab, so its page can start loading. */
   near: [tab: FixedTab]
 }

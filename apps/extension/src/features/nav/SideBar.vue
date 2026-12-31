@@ -6,19 +6,16 @@ import RepoName from './RepoName.vue'
 import ReviewTab from './ReviewTab.vue'
 import { usePane } from './pane'
 import type { TabsEmits, TabsProps } from './tabItems'
-import { useSlide } from './useSlide'
 import { useTabInView } from './useTabInView'
 
 /** The tabs on the side, in one column with the files of the tab on screen. */
-const { repo, fixed, open, current } = defineProps<TabsProps>()
+const { repo, ofAll = false, fixed, open, current } = defineProps<TabsProps>()
 const emit = defineEmits<TabsEmits>()
 
 const pane = usePane()
 const host = useTemplateRef<HTMLElement>('host')
 onMounted(() => (pane.host.value = host.value))
 onBeforeUnmount(() => (pane.host.value = null))
-
-useSlide(useTemplateRef<HTMLElement>('bar'), () => current)
 
 // Past this many the open reviews scroll, so the files keep their room.
 const ROWS = 6
@@ -29,14 +26,13 @@ useTabInView(useTemplateRef<HTMLElement>('row'), () => [current, open.length])
 <template>
   <header
     v-show="!pane.hidden.value"
-    ref="bar"
     class="ps-bar relative z-1 flex shrink-0 flex-col gap-3 bg-toolbar px-3 pb-2"
     :style="{ width: `${pane.width.value}px` }"
   >
     <PaneResizer :pane="pane" />
     <!-- The button that hides the column stands before the name. It belongs to the shell, so it stays when the column goes. -->
     <div class="-mb-2.5 flex h-[52px] shrink-0 items-center gap-2 pl-[38px]">
-      <RepoName :repo="repo" class="flex-1" />
+      <RepoName :repo="repo" :of-all="ofAll" class="flex-1" @all="emit('all')" />
       <slot name="close" />
     </div>
     <nav class="flex shrink-0 flex-col" aria-label="PR Sift">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, shallowReactive, shallowRef, useTemplateRef, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { ChevronDown, ChevronUp, X } from '@lucide/vue'
 import type { PullItem } from '@pr-sift/core'
@@ -8,8 +8,9 @@ import CodeMark from '../../components/CodeMark.vue'
 import PullRequestMark from '../../components/PullRequestMark.vue'
 import { coverPage } from '../../lib/coverPage'
 import { openOptions } from '../../lib/extension'
+import { afterPaint } from '../../lib/idle'
 import { canAnimate, EASE, FADE } from '../../lib/motion'
-import { prKey, type PrFile, type PrRef } from '../../lib/types'
+import { prKey, pullListKey, type PrFile, type PrRef, type PullListRef } from '../../lib/types'
 import { useAppearance } from '../appearance/useAppearance'
 import CodePanel from '../code/CodePanel.vue'
 import { repoKey } from '../code/source'
@@ -35,16 +36,27 @@ const { nav, externalUpdate = false } = defineProps<{ nav: Navigation; externalU
 const emit = defineEmits<{ refreshed: [] }>()
 
 const base = nav.base.value!
-const list = listOf(base.repo)
 const current = computed(() => tabKey(nav.view.value))
 const kind = computed(() => nav.view.value?.kind)
+
+/** The list the Pull requests tab shows, or leads to from the other tabs. */
+const list = computed(() => listOf(nav.pullsRepo.value))
+const listKey = computed(() => pullListKey(list.value))
+
+/**
+ * What the page under the tabs shows. It follows them one frame later: a press marks its tab at once, also where a big
+ * review needs a moment to come back.
+ */
+const at = computed(() => (kind.value === 'pulls' ? `list:${listKey.value}` : current.value))
+const shownAt = shallowRef(at.value)
+watch(at, (next) => void afterPaint(() => at.value === next && (shownAt.value = next)), { flush: 'post' })
 
 // The tab that comes on screen fades in, so a move reads as one place turning into another and not as a jump.
 const panel = useTemplateRef<HTMLElement>('panel')
 watch(
-  current,
+  shownAt,
   () => {
-    const shown = [...(panel.value?.children ?? [])].find((el) => (el as HTMLElement).style.display !== 'none')
+    const shown = [...(panel.value?.children ?? [])].find((el) => (el as HTMLElement).style.contentVisibility !== 'hidden')
     if (shown && canAnimate(shown)) shown.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: FADE, easing: EASE })
   },
   { flush: 'post' },
@@ -75,26 +87,24 @@ watch(
 const files = shallowRef<PrFile[]>()
 provide(shellKey, { files, openCode: nav.openCode })
 
-const pulls = usePullCount(list)
-/** The list as it is shown, which Previous and Next walk. */
-const order = shallowRef<PullItem[]>([])
+const pulls = usePullCount(() => list.value)
+/** Each list as it is shown. Previous and Next walk the one that was on screen last. */
+const orders = shallowReactive(new Map<string, PullItem[]>())
+const walked = shallowRef('')
+const order = computed(() => orders.get(walked.value) ?? [])
 
-const codeRepo = computed(() => nav.spot.value?.page ?? base.repo)
 /** The repository of the tab on screen. The list of all repositories opens tabs of any of them. */
-const repoOnScreen = computed(() => {
-  const view = nav.view.value
-  return view?.kind === 'review' ? view.pr : view?.kind === 'code' ? codeRepo.value : base.repo
-})
+const repoOnScreen = computed(() => (kind.value === 'pulls' ? nav.pullsRepo.value : nav.codeRepo.value))
 const fixed = computed<FixedTab[]>(() => {
   const all: FixedTab = {
     key: 'pulls',
     label: 'Pull requests',
     icon: PullRequestMark,
-    href: addressOf({ kind: 'pulls' }, base.repo),
+    href: addressOf(nav.pullsView.value, base.repo),
     count: pulls.count.value,
     counting: pulls.counting.value,
   }
-  const repo = codeRepo.value
+  const repo = nav.codeRepo.value
   if (!repo) return [all]
   const name = `${repo.owner}/${repo.repo}`
   const title = sameRepo(repo, repoOnScreen.value) ? undefined : name
@@ -115,24 +125,34 @@ const openTabs = computed<OpenTab[]>(() =>
 function pick(tab: FixedTab | OpenTab) {
   if (tab.key === 'code') nav.toCode()
   else if ('pr' in tab) nav.go({ kind: 'review', pr: tab.pr })
-  else nav.go({ kind: 'pulls' })
+  else nav.toPulls()
 }
 async function near(tab: FixedTab) {
-  if (tab.key === 'pulls' && !visited.value.pulls && (await hasToken())) prefetchPulls(list)
+  const to = list.value
+  if (tab.key === 'pulls' && !lists.value.some((l) => pullListKey(l) === pullListKey(to)) && (await hasToken())) prefetchPulls(to)
 }
+
+/**
+ * A tab that is not on screen keeps its layout, so a review of hundreds of files is back at once. `display: none` would
+ * have the browser lay all of it out again on every move, and `visibility`, which passes down, style all of it again.
+ */
+const behind = (away: boolean) => (away ? { contentVisibility: 'hidden', opacity: 0, zIndex: -1 } : undefined)
 
 // A tab keeps its place, scroll and filters while another is on screen. Only the last few reviews do: each can hold
 // thousands of lines.
 const KEEP = 4
-const visited = shallowRef({ code: false, pulls: false })
+const codeSeen = shallowRef(false)
+const lists = shallowRef<PullListRef[]>([])
 const alive = shallowRef<PrRef[]>([])
 let recent: string[] = []
 watch(
   () => nav.view.value,
   (view) => {
     if (!view) return
-    if (view.kind !== 'review') {
-      if (!visited.value[view.kind]) visited.value = { ...visited.value, [view.kind]: true }
+    if (view.kind === 'code') return void (codeSeen.value = true)
+    if (view.kind === 'pulls') {
+      walked.value = listKey.value
+      if (!lists.value.some((l) => pullListKey(l) === walked.value)) lists.value = [...lists.value, list.value]
       return
     }
     const key = prKey(view.pr)
@@ -206,12 +226,14 @@ onBeforeUnmount(() => uncover())
     <component
       :is="side ? SideBar : TabStrip"
       :repo="repoOnScreen"
+      :of-all="!base.repo"
       :fixed="fixed"
       :open="openTabs"
       :current="current"
       v-bind="side ? {} : { narrow }"
       @pick="pick"
       @close="(tab: OpenTab) => nav.closeReview(tab.pr)"
+      @all="nav.toAll"
       @near="near"
     >
       <template #tools>
@@ -220,7 +242,7 @@ onBeforeUnmount(() => uncover())
           v-if="!side"
           variant="ghost"
           size="icon"
-          class="size-8 text-muted-foreground"
+          class="ml-1.5 size-8 text-muted-foreground"
           aria-label="Close"
           title="Close · Esc"
           @click="nav.close"
@@ -245,32 +267,33 @@ onBeforeUnmount(() => uncover())
     <div class="flex min-h-0 min-w-0 flex-1" :class="beside ? 'bg-toolbar' : ''">
       <div
         ref="panel"
-        class="relative min-w-0 flex-1 overflow-clip bg-background"
+        class="relative isolate min-w-0 flex-1 overflow-clip bg-background"
         :class="beside ? 'rounded-l-(--tab-radius) border-l border-(--tab-line)' : ''"
       >
         <CodePanel
-          v-if="visited.code && nav.spot.value"
-          v-show="kind === 'code'"
+          v-if="codeSeen && nav.spot.value"
           :key="repoKey(nav.spot.value.page)"
+          :style="behind(shownAt !== 'code')"
           :spot="nav.spot.value"
-          :active="kind === 'code'"
+          :active="shownAt === 'code'"
           @moved="nav.codeMoved"
         />
         <PullListPanel
-          v-if="visited.pulls"
-          v-show="kind === 'pulls'"
-          :list="list"
-          :active="kind === 'pulls'"
+          v-for="l in lists"
+          :key="pullListKey(l)"
+          :style="behind(shownAt !== `list:${pullListKey(l)}`)"
+          :list="l"
+          :active="shownAt === `list:${pullListKey(l)}`"
           @open="openPull"
-          @total="pulls.set"
-          @order="order = $event"
+          @total="pulls.set($event, pullListKey(l))"
+          @order="orders.set(pullListKey(l), $event)"
         />
         <ReviewPanel
           v-for="pr in alive"
-          v-show="current === tabKey({ kind: 'review', pr })"
           :key="prKey(pr)"
+          :style="behind(shownAt !== tabKey({ kind: 'review', pr }))"
           :pr="pr"
-          :active="current === tabKey({ kind: 'review', pr })"
+          :active="shownAt === tabKey({ kind: 'review', pr })"
           :external-update="externalUpdate && isBase(pr)"
           @refreshed="isBase(pr) && emit('refreshed')"
           @facts="nav.reviews.update(pr, $event)"

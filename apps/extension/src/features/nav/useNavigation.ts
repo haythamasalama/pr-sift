@@ -1,7 +1,10 @@
 import { computed, shallowRef, triggerRef } from 'vue'
 import type { PrRef } from '../../lib/types'
 import { useReviewTabs } from './reviewTabs'
-import { addressOf, baseAt, sameRepo, tabKey, type Base, type CodeSpot, type View } from './views'
+import type { RepoRef } from '../code/source'
+import { addressOf, baseAt, samePlace, sameRepo, tabKey, type Base, type CodeSpot, type View } from './views'
+
+const ownerAndName = ({ owner, repo }: RepoRef): RepoRef => ({ owner, repo })
 
 /** What PR Sift keeps in a history entry it adds. */
 interface Entry {
@@ -34,6 +37,8 @@ export function useNavigation() {
   const spot = shallowRef<CodeSpot | null>(null)
   const ours = new Map<string, Entry>()
   let codeAt: CodeSpot | null = null
+  /** Whose list was on screen last. Null is the list of all repositories. */
+  const listed = shallowRef<RepoRef | null>(null)
   let closing = false
   /** The address GitHub's own page stands on, behind PR Sift, and whether the entry on screen is one of PR Sift's. */
   let under = location.href
@@ -66,12 +71,36 @@ export function useNavigation() {
       // Going back to a place told before must move the tab too.
       triggerRef(spot)
     }
+    if (next.kind === 'pulls') listed.value = listRepo(next)
     view.value = next
   }
 
+  const listRepo = (at: View & { kind: 'pulls' }) => at.repo ?? base.value?.repo ?? null
+
+  /** Whose pull requests the tab leads to: the ones of the code on screen. A review goes back to the list it came from. */
+  const pullsRepo = computed<RepoRef | null>(() => {
+    const at = view.value
+    if (at?.kind === 'pulls') return listRepo(at)
+    if (at?.kind === 'code') return ownerAndName(at.spot.page)
+    return at && sameRepo(at.pr, listed.value) ? listed.value : (base.value?.repo ?? null)
+  })
+  /** Whose code the tab beside it leads to. The list of all repositories keeps the one that was opened last. */
+  const codeRepo = computed<RepoRef | null>(() => {
+    const at = view.value
+    const own = at?.kind === 'review' ? ownerAndName(at.pr) : at?.kind === 'pulls' ? listRepo(at) : null
+    return own ?? (spot.value ? ownerAndName(spot.value.page) : (base.value?.repo ?? null))
+  })
+  const pullsView = computed<View>(() => {
+    const repo = pullsRepo.value
+    return !repo || sameRepo(repo, base.value?.repo ?? null) ? { kind: 'pulls' } : { kind: 'pulls', repo }
+  })
+  const toPulls = () => go(pullsView.value)
+  /** The list of all repositories, for a PR Sift opened on it. */
+  const toAll = () => go({ kind: 'pulls' })
+
   /** `replace` takes the place of the entry on screen, so Back skips it. */
   function go(next: View, { replace = false } = {}) {
-    if (tabKey(next) === tabKey(view.value) && next.kind !== 'code') return
+    if (samePlace(next, view.value) && next.kind !== 'code') return
     write(next, replace)
     show(next)
   }
@@ -81,8 +110,9 @@ export function useNavigation() {
   /** The Code tab, where it was left. */
   function toCode() {
     if (view.value?.kind === 'code') return
-    if (!codeAt) {
-      if (base.value?.repo) openCode({ page: { ...base.value.repo, kind: 'root', rest: '' } })
+    const repo = codeRepo.value
+    if (!codeAt || !sameRepo(codeAt.page, repo)) {
+      if (repo) openCode({ page: { ...repo, kind: 'root', rest: '' } })
       return
     }
     const next: View = { kind: 'code', spot: codeAt }
@@ -111,7 +141,7 @@ export function useNavigation() {
     const at = shown.value.findIndex((tab) => tabKey({ kind: 'review', pr: tab.pr }) === key)
     if (tabKey(view.value) === key) {
       const beside = shown.value[at + 1] ?? shown.value[at - 1]
-      go(beside ? { kind: 'review', pr: beside.pr } : { kind: 'pulls' })
+      go(beside ? { kind: 'review', pr: beside.pr } : pullsView.value)
     }
     reviews.close(pr)
   }
@@ -126,6 +156,7 @@ export function useNavigation() {
     if (!base.value) return
     spot.value = null
     codeAt = null
+    listed.value = base.value.repo
     show(base.value.view)
     open.value = true
   }
@@ -142,7 +173,7 @@ export function useNavigation() {
   /** One step out: from a review to where it was opened, from another tab to GitHub's page's own, and then out. */
   function escape() {
     const steps = depth()
-    const away = steps > 0 && tabKey(view.value) !== tabKey(base.value?.view ?? null)
+    const away = steps > 0 && !samePlace(view.value, base.value?.view ?? null)
     if (!away) close()
     else if (view.value?.kind === 'review') history.back()
     else history.go(-steps)
@@ -201,7 +232,12 @@ export function useNavigation() {
     spot,
     reviews,
     shown,
+    pullsRepo,
+    codeRepo,
+    pullsView,
     go,
+    toPulls,
+    toAll,
     toCode,
     openCode,
     openReview,

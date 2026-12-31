@@ -131,6 +131,22 @@ describe('Moving between tabs', () => {
     expect(address()).toBe('/acme/shop/pulls')
   })
 
+  it('marks a tab at once, and lets the last press win over the page that follows it', async () => {
+    const { wrapper } = await openOn('/acme/shop/pulls')
+    await vi.waitFor(() => expect(wrapper.find('li a').exists()).toBe(true))
+    await wait(40)
+    void pickTab(wrapper, 'Code')
+    await wrapper.vm.$nextTick()
+    expect(tab(wrapper).text()).toBe('Code')
+    expect(wrapper.get('li a').isVisible()).toBe(true)
+    await pickTab(wrapper, 'Pull requests')
+    expect(tab(wrapper).text()).toBe('Pull requests2')
+    await wait(40)
+    expect(wrapper.get('li a').isVisible()).toBe(true)
+    await pickTab(wrapper, 'Code')
+    await vi.waitFor(() => expect(wrapper.get('li a').isVisible()).toBe(false))
+  })
+
   it('walks the list with Previous and Next in one tab, one step away from the list', async () => {
     const { wrapper } = await openOn('/acme/shop/pulls')
     await vi.waitFor(() => expect(wrapper.find('li a').exists()).toBe(true))
@@ -152,9 +168,9 @@ describe('Moving between tabs', () => {
     await wrapper.get('[aria-label="Search pull requests"]').setValue('coupons')
     await pickTab(wrapper, 'Code')
     await vi.waitFor(() => expect(file(wrapper)).toBe('README.md'))
-    expect(shown(wrapper, 'li a')).toBe(false)
+    await vi.waitFor(() => expect(shown(wrapper, 'li a')).toBe(false))
     await pickTab(wrapper, 'Pull requests')
-    expect(shown(wrapper, 'li a')).toBe(true)
+    await vi.waitFor(() => expect(shown(wrapper, 'li a')).toBe(true))
     expect(wrapper.get<HTMLInputElement>('[aria-label="Search pull requests"]').element.value).toBe('coupons')
   })
 
@@ -230,13 +246,72 @@ describe('Moving between tabs', () => {
     expect(wrapper.get('h1').attributes('title')).toBe('acme/shop')
     expect(tab(wrapper).text()).toBe('Code')
 
-    await pickTab(wrapper, 'Pull requests')
-    expect(corner()).toBe('All repositories')
+    history.back()
+    await vi.waitFor(() => expect(corner()).toBe('All repositories'))
     expect(tabs(wrapper)[0]!.text()).toBe('Code')
     expect(tabs(wrapper)[0]!.attributes('title')).toBe('acme/shop')
 
     await wrapper.get('li a[href$="/pull/1"]').trigger('click')
     expect(wrapper.get('h1').attributes('title')).toBe('acme/shop')
+  })
+
+  it('leads from the code of a repository to its own pull requests, and back to all of them', async () => {
+    const { wrapper } = await openOn('/pulls')
+    const corner = () => wrapper.get('h1').text()
+    const all = () =>
+      wrapper.find('nav[aria-label="PR Sift"]').element.parentElement!.querySelector<HTMLElement>('a[title="All repositories"]')
+    await vi.waitFor(() => expect(wrapper.find('a[href="/acme/shop"]').exists()).toBe(true))
+    // One of the two waits for a review, so the list of all has one and the repository's own has both.
+    expect(tab(wrapper).text()).toBe('Pull requests1')
+    expect(all()).toBeNull()
+
+    await wrapper.get('a[href="/acme/shop"]').trigger('click')
+    const pulls = () => tabs(wrapper).find((a) => a.text().startsWith('Pull requests'))!
+    expect(pulls().attributes('href')).toBe('/acme/shop/pulls')
+    await vi.waitFor(() => expect(pulls().text()).toBe('Pull requests2'))
+    await pickTab(wrapper, 'Pull requests')
+    expect(address()).toBe('/acme/shop/pulls')
+    expect(corner()).toMatch(/shop$/)
+    const rows = () => wrapper.findAll('li a').filter((a) => a.isVisible() && a.attributes('href')!.includes('/pull/'))
+    await vi.waitFor(() => expect(rows()).toHaveLength(2))
+
+    // A review opened there goes back there.
+    await rows()[1]!.trigger('click')
+    expect(tab(wrapper).attributes('aria-label')).toBe('shop#2 Coupons')
+    expect(pulls().attributes('href')).toBe('/acme/shop/pulls')
+    await pickTab(wrapper, 'Pull requests')
+    expect(address()).toBe('/acme/shop/pulls')
+
+    all()!.click()
+    await vi.waitFor(() => expect(corner()).toBe('All repositories'))
+    expect(address()).toBe('/pulls')
+    expect(tab(wrapper).text()).toBe('Pull requests1')
+    await vi.waitFor(() => expect(rows()).toHaveLength(1))
+
+    // One opened from the list of all goes back to all, and its code is its own repository's.
+    await rows()[0]!.trigger('click')
+    expect(pulls().attributes('href')).toBe('/pulls')
+    await pickTab(wrapper, 'Pull requests')
+    expect(corner()).toBe('All repositories')
+    history.back()
+    await vi.waitFor(() => expect(tab(wrapper).attributes('aria-label')).toBe('shop#1 Cart drawer'))
+    await pickTab(wrapper, 'Code')
+    expect(corner()).toMatch(/shop$/)
+    const escape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    escape()
+    await vi.waitFor(() => expect(corner()).toBe('All repositories'))
+    expect(launcher(wrapper)).toBeUndefined()
+  })
+
+  it('steps out with Escape from the list of one repository to the list of all', async () => {
+    const { wrapper } = await openOn('/pulls')
+    await vi.waitFor(() => expect(wrapper.find('a[href="/acme/shop"]').exists()).toBe(true))
+    await wrapper.get('a[href="/acme/shop"]').trigger('click')
+    await pickTab(wrapper, 'Pull requests')
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await vi.waitFor(() => expect(wrapper.get('h1').text()).toBe('All repositories'))
+    expect(launcher(wrapper)).toBeUndefined()
+    expect(address()).toBe('/pulls')
   })
 
   it('changes the theme, the file icons and the code colors from one menu, which stays open for all', async () => {

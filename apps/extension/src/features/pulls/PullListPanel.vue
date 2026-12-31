@@ -39,6 +39,7 @@ import { pullListKey } from './context'
 import { TOOL_ICON } from './controls'
 import ActOnPullsDialog from './ActOnPullsDialog.vue'
 import ClosePullDialog from './ClosePullDialog.vue'
+import DensityToggle from './DensityToggle.vue'
 import PullFilterBar from './PullFilterBar.vue'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import PullFilterMenu from './PullFilterMenu.vue'
@@ -127,12 +128,6 @@ function clear() {
   text.value = ''
   show.value = 'all'
   filters.value = NO_PULL_FILTERS
-}
-// Escape empties the search first, and only then closes the list.
-function onSearchEscape(e: KeyboardEvent) {
-  if (!text.value) return
-  e.stopPropagation()
-  text.value = ''
 }
 const narrowed = computed(() => !!text.value.trim() || show.value !== 'all' || pullFilterCount(filters.value) > 0)
 // The tabs show what they narrow themselves.
@@ -276,7 +271,7 @@ watch(at, () => (now.value = Date.now()))
   <div ref="root" tabindex="-1" class="absolute inset-0 flex flex-col bg-background text-foreground outline-none" @keydown.esc="onEscape">
     <Teleport v-if="pane.host.value && connected !== false && status !== 'error'" :to="pane.host.value">
       <div v-show="active" class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-        <SearchField v-model="text" label="Search pull requests" :disabled="!page" class="shrink-0" @keydown.esc="onSearchEscape" />
+        <SearchField v-model="text" label="Search pull requests" :disabled="!page" class="shrink-0" />
         <div v-if="page" role="group" aria-label="Show" class="flex flex-col gap-0.5">
           <button
             v-for="o in shows"
@@ -302,13 +297,7 @@ watch(at, () => (now.value = Date.now()))
       >
         <h2 v-if="inColumn" class="pl-1 text-[15px] font-medium">{{ showing }}</h2>
         <template v-else>
-          <SearchField
-            v-model="text"
-            label="Search pull requests"
-            :disabled="!page"
-            class="w-[280px] max-w-full"
-            @keydown.esc="onSearchEscape"
-          />
+          <SearchField v-model="text" label="Search pull requests" :disabled="!page" class="w-[280px] max-w-full" />
           <SegmentedTabs v-if="page" v-model="show" :options="shows" label="Show" />
           <Skeleton v-else class="h-9 w-80 max-w-full rounded-lg" />
         </template>
@@ -340,6 +329,7 @@ watch(at, () => (now.value = Date.now()))
           </template>
           <PullGroupMenu :model-value="how" :scope="list.scope" @update:model-value="(v) => store.groupBy(list.scope, v)" />
           <PullViewMenu :store="store" :ci="ci" />
+          <DensityToggle class="ml-1.5" :model-value="view.density" @update:model-value="store.setDensity" />
         </span>
       </div>
 

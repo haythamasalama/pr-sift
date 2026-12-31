@@ -5,13 +5,10 @@ import PageBox from './PageBox.vue'
 import RepoName from './RepoName.vue'
 import ReviewTab from './ReviewTab.vue'
 import type { TabsEmits, TabsProps } from './tabItems'
-import { useSlide } from './useSlide'
 import { useTabInView } from './useTabInView'
 
-const { repo, fixed, open, current, narrow } = defineProps<TabsProps & { narrow: boolean }>()
+const { repo, ofAll = false, fixed, open, current, narrow } = defineProps<TabsProps & { narrow: boolean }>()
 const emit = defineEmits<TabsEmits>()
-
-useSlide(useTemplateRef<HTMLElement>('bar'), () => current)
 
 // The row of tabs scrolls once they no longer fit. Before that nothing cuts the curves of the chosen one.
 const row = useTemplateRef<HTMLElement>('row')
@@ -27,8 +24,15 @@ useTabInView(row, () => [current, open.length, crowded.value])
 </script>
 
 <template>
-  <header ref="bar" class="ps-bar ps-bar-top relative flex h-[46px] shrink-0 items-end bg-toolbar pr-2.5 pl-3 sm:pl-4">
-    <RepoName :repo="repo" :short="narrow" class="h-[46px] max-w-64 shrink-0 pt-0.5" :class="narrow ? 'mr-3' : 'mr-5'" />
+  <header class="ps-bar ps-bar-top relative flex h-[46px] shrink-0 items-end bg-toolbar pr-2.5 pl-3 sm:pl-4">
+    <RepoName
+      :repo="repo"
+      :of-all="ofAll"
+      :short="narrow"
+      class="h-[46px] max-w-64 shrink-0 pt-0.5"
+      :class="narrow ? 'mr-3' : 'mr-5'"
+      @all="emit('all')"
+    />
     <nav class="flex min-w-0 flex-1 items-end" aria-label="PR Sift">
       <PageBox
         :tabs="fixed"

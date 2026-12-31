@@ -16,7 +16,7 @@ const scopes: ReturnType<typeof effectScope>[] = []
 function counter(list: PullListRef = SHOP) {
   const scope = effectScope()
   scopes.push(scope)
-  return scope.run(() => usePullCount(list))!
+  return scope.run(() => usePullCount(() => list))!
 }
 afterEach(() => scopes.splice(0).forEach((scope) => scope.stop()))
 
