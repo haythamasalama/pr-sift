@@ -1,14 +1,40 @@
 @import 'tailwindcss';
-@import '@fontsource/ibm-plex-sans/400.css';
-@import '@fontsource/ibm-plex-sans/500.css';
-@import '@fontsource/ibm-plex-sans/600.css';
-@import '@fontsource/ibm-plex-mono/400.css';
-@import '@fontsource/ibm-plex-mono/500.css';
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-500.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+
+/* Arial with the measures of Plex, so nothing on the page moves when the real font arrives. */
+@font-face {
+  font-family: 'Plex Stand-in';
+  font-weight: 400;
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 100.4%;
+  ascent-override: 102.6%;
+  descent-override: 27.9%;
+}
+@font-face {
+  font-family: 'Plex Stand-in';
+  font-weight: 500;
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 102.5%;
+  ascent-override: 100.5%;
+  descent-override: 27.3%;
+}
+@font-face {
+  font-family: 'Plex Stand-in';
+  font-weight: 600;
+  src: local('Arial Bold'), local('Liberation Sans Bold');
+  size-adjust: 96.8%;
+  ascent-override: 106.4%;
+  descent-override: 28.9%;
+}
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-sans: 'IBM Plex Sans', ui-sans-serif, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'IBM Plex Sans', 'Plex Stand-in', ui-sans-serif, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --color-paper: var(--paper);
   --color-ink: var(--ink);
@@ -423,7 +449,8 @@ body {
   margin-top: 26px;
 }
 .steps button {
-  display: block;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   height: 100%;
   text-align: start;
@@ -439,6 +466,7 @@ body {
 }
 .steps i {
   display: block;
+  flex: none;
   height: 3px;
   margin-bottom: 15px;
   border-radius: 3px;
@@ -987,7 +1015,7 @@ body {
   gap: 12px 56px;
   margin-top: 30px;
 }
-.scene h3 {
+.scene :is(h2, h3) {
   font-size: clamp(26px, 2.9vw, 38px);
   font-weight: 600;
   line-height: 1.08;
@@ -1043,6 +1071,12 @@ body {
 /* Changelog */
 .log {
   padding-top: clamp(120px, 12vw, 170px);
+}
+/* On a phone the two buttons keep one row in any font. */
+@media (max-width: 480px) {
+  .log header .soft-button {
+    padding-inline: 15px;
+  }
 }
 .log > header {
   padding-bottom: clamp(20px, 3vw, 40px);

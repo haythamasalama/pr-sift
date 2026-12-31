@@ -172,6 +172,19 @@ class Film {
     this.load()
     if (this.paused) this.video.pause()
     else this.video.play().catch(() => undefined)
+    this.tick()
+  }
+
+  // The bars over the steps move only while their film runs, so a page nobody looks at does no work.
+  tick() {
+    if (!this.steps.length || this.ticking) return
+    this.ticking = true
+    const frame = () => {
+      this.progress()
+      this.ticking = this.visible && !this.paused
+      if (this.ticking) requestAnimationFrame(frame)
+    }
+    frame()
   }
 
   pick(index) {
@@ -211,12 +224,6 @@ if (films.size) {
   new MutationObserver(() => {
     for (const film of films.values()) if (film.visible) film.update()
   }).observe(html, { attributes: true, attributeFilter: ['class'] })
-  const withSteps = [...films.values()].filter((film) => film.steps.length)
-  const tick = () => {
-    for (const film of withSteps) if (film.visible) film.progress()
-    requestAnimationFrame(tick)
-  }
-  if (withSteps.length) tick()
 }
 
 for (const button of document.querySelectorAll('[data-look]')) {
@@ -289,8 +296,12 @@ for (const demo of document.querySelectorAll('[data-live-demo]')) {
     (entries, observer) => {
       if (!entries.some((entry) => entry.isIntersecting)) return
       observer.disconnect()
-      start()
+      // The demo is the heaviest part of the page, so the words, the fonts and the menu come before it.
+      const whenIdle = () => (window.requestIdleCallback ? requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 200))
+      if (document.readyState === 'complete') whenIdle()
+      else addEventListener('load', whenIdle, { once: true })
     },
-    { rootMargin: '300px' },
+    // On a phone only its edge shows at first, and many visitors never scroll to it, so it waits until they do.
+    innerWidth < 700 ? { threshold: 0.4 } : { rootMargin: '300px' },
   ).observe(frame)
 }

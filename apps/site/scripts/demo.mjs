@@ -3,7 +3,7 @@ import { DIFF, TITLE } from '../../../tools/capture/demo-pr.mjs'
 import { INSTALL_URL } from './content.mjs'
 
 // The content script finds the pull request in the path, so the demo lives at /demo/<repo>/pull/<number>.
-export const DEMO_PR = { owner: 'demo', repo: 'storefront', number: 482 }
+const DEMO_PR = { owner: 'demo', repo: 'storefront', number: 482 }
 const PR_BASE = `/${DEMO_PR.owner}/${DEMO_PR.repo}/pull/${DEMO_PR.number}`
 export const DEMO_URL = `${PR_BASE}/files/`
 
