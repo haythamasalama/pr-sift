@@ -6,7 +6,8 @@ import { DEMO_URL, buildDemo } from './demo.mjs'
 import { FILMS, makeWindows } from './films.mjs'
 import { AUTHOR, INSTALL_URL, LAST_STORE_RATING, REPO_URL, SITE_URL, brand, guides, home, storeLink } from './content.mjs'
 import { smallArt } from './small-things.mjs'
-import { EARLIER, HIGHLIGHTS, RELEASES, STORIES } from './releases.mjs'
+import { CHAPTERS, namesSection, reviewSection, storySection } from './story.mjs'
+import { EARLIER, RELEASES, STORIES } from './releases.mjs'
 
 const here = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url))
 const BASE = process.env.SITE_BASE ?? '/'
@@ -98,7 +99,7 @@ const rating = () => {
   return `<a href="${INSTALL_URL}/reviews" class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted hover:text-ink"><span class="inline-flex text-ink">${stars}</span><span><span class="font-semibold text-ink">${STORE_RATING.toFixed(1)}</span> out of 5 on the Chrome Web Store</span></a>`
 }
 
-const { frame, film, still, steps } = makeWindows({ media, esc, logo })
+const { film, still } = makeWindows({ media, esc, logo })
 
 const iconBox = (name, cls = 'size-9') =>
   `<span class="flex ${cls} shrink-0 items-center justify-center rounded-xl panel">${icon(name, 'size-[18px]')}</span>`
@@ -123,9 +124,12 @@ const NAV = [
   ['Changelog', 'changelog/'],
 ]
 
+// The name with the released version under it.
+const NAME = `<span class="name"><b>PR Sift</b><small>v${VERSION}</small></span>`
+
 const header = (path) => `<header class="top-bar">
     <nav class="menu" aria-label="Main"><i class="menu-mark"></i>
-      <a href="${link()}" class="menu-home" aria-label="PR Sift, home">${logo('')}<b>PR Sift</b></a>
+      <a href="${link()}" class="menu-home" aria-label="PR Sift, home">${logo('')}${NAME}</a>
       ${NAV.map(([label, href]) => `<a href="${link(href)}"${href === path ? ' aria-current="page"' : ''} class="menu-link">${label}</a>`).join('\n      ')}
       <a href="${storeLink('header')}" class="menu-add">${brandIcon('googlechrome', '')}${esc(home.hero.cta)}</a>
     </nav>
@@ -183,13 +187,10 @@ function footer() {
         `<button type="button" data-theme-choice="${mode}" title="${label}" aria-label="${label}">${icon(name, 'size-4')}</button>`,
     )
     .join('')}</div>`
-  return `<footer class="foot">
-    <div class="foot-cta">
-      <h2>Make your next big<br />review the easy one.</h2>
-      <div>${installButton('footer')}${rating()}</div>
-    </div>
+  return `<section class="last" data-ground style="--field:var(--yellow)"><h2>Make your next big review the easy one.</h2><div>${installButton('footer')}${rating()}</div></section>
+  <footer class="foot">
     <div class="foot-columns">
-      <a href="${link()}" class="foot-brand" aria-label="PR Sift, home">${logo('')}<b>PR Sift</b></a>
+      <a href="${link()}" class="foot-brand" aria-label="PR Sift, home">${logo('')}${NAME}</a>
       ${FOOTER.map(([title, items]) => `<div><p>${title}</p><ul>${items.map(([label, href]) => `<li><a href="${link(href)}">${esc(label)}</a></li>`).join('')}</ul>${title === 'Project' ? theme : ''}</div>`).join('\n      ')}
     </div>
     <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-line pt-5 text-sm">
@@ -365,37 +366,20 @@ const releaseOf = (version) => RELEASES.find((r) => r.version === version)
 const fold = (q, a) =>
   `<details class="group py-5"><summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-medium">${esc(q)}<span class="text-muted transition-transform group-open:rotate-45">${icon('plus', 'size-5')}</span></summary><p class="mt-3 max-w-prose leading-relaxed text-muted">${esc(a)}</p></details>`
 
+const story = (heading) => storySection({ esc, icon, logo, heading, title: STORIES[0].title, version: STORIES[0].version })
+
 function newsSection() {
-  const [latest] = STORIES
-  const [first] = HIGHLIGHTS
-  const also = releaseOf(latest.version).items.filter(([, name]) => !HIGHLIGHTS.some((h) => h.item === name))
-  return `<section class="news wrap" id="new"><span id="mcp"></span>
-      <div class="news-head"><div><h2>What’s new</h2><p class="version-line"><span class="version">${latest.version}</span><b>${esc(latest.title)}</b></p></div><a class="soft-button" href="${link('whats-new/')}">Read the full story</a></div>
-      <div class="deck"><i></i><i></i>${film(first.film, first.field, first)}</div>
-      <ol class="steps">${HIGHLIGHTS.map((h) => `<li><button type="button" data-film="${h.film}" data-field="${h.field}"><i></i><b>${esc(h.title)}</b><span>${esc(h.text)}</span></button></li>`).join('')}</ol>
-      ${also.length ? `<ul class="also" aria-label="Also in this version">${also.map(([ic, name]) => `<li>${icon(ic, '')}${esc(name)}</li>`).join('')}</ul>` : ''}
-      <ul class="earlier">${EARLIER.map(({ version, still: name, field }) => {
-        const { title, text, items } = releaseOf(version)
-        return `<li><a href="${link('changelog/')}#${releaseId(version)}"><figure style="--field:var(--${field})">${still(`past-${name}`, '', [840, 498])}</figure><div><em>${longDate(dateOf(version))}, version ${version}</em><b>${esc(title)}</b><p>${esc(text ?? items[0][2])}</p></div></a></li>`
-      }).join('')}</ul>
-    </section>`
+  return `${story('h2')}
+    <section class="past"><h2 class="wrap">Before that</h2><ul>${EARLIER.map(({ version, still: name, field }) => {
+      const { title, text, items } = releaseOf(version)
+      return `<li><a href="${link('changelog/')}#${releaseId(version)}" data-ground style="--field:var(--${field})"><em>${longDate(dateOf(version))}, version ${version}</em><b>${esc(title)}</b><p>${esc(text ?? items[0][2])}</p>${still(`past-${name}`, '', [840, 498])}</a></li>`
+    }).join('')}</ul></section>`
 }
 
 function homePage() {
   const h = home
-  const [list, hide, push, merge, note] = h.features
-  const wide = (f) =>
-    `<section class="feature wrap" id="${f.id}"><h2>${esc(f.title)}</h2><p class="lead">${esc(f.lead)}</p>${film(f.film, f.field, { url: 'pulls' })}</section>`
-  const split = (f, side = '') =>
-    `<section class="split wrap ${side}" id="${f.id}"><div class="split-text"><h2>${esc(f.title)}</h2><p class="lead">${esc(f.lead)}</p>${steps(f.film, f.steps)}</div>${film(f.film, f.field)}</section>`
-  const card = (f) =>
-    `<article class="card" id="${f.id}"><div class="card-text"><h2>${esc(f.title)}</h2><p>${esc(f.lead)}</p></div>${film(f.film, f.field)}</article>`
-  const looks = `<section class="feature wrap" id="themes"><h2>${esc(h.themes.title)}</h2><p class="lead">${esc(h.themes.lead)}</p>
-      <div class="looks" role="group" aria-label="Themes">${h.themes.looks.map(([id, name], i) => `<button type="button" data-look="${id}" aria-pressed="${i === 0}"><span>${still(`mini-${id}`, '', [480, 430])}</span><b>${name}</b></button>`).join('')}</div>
-      <figure class="stage" style="--field:var(--sand)">${frame('github.com/acme/storefront/pull/482/files', h.themes.looks.map(([id, name], i) => `<div data-look-view="${id}"${i ? ' hidden' : ''}>${still(`look-${id}`, `The review in the ${name} theme`, [1180, 700])}</div>`).join(''))}</figure>
-    </section>`
-  const body = `<section class="hero wrap">
-      <div class="@container mx-auto flex max-w-3xl flex-col items-center text-center">
+  const body = `<section class="hero">
+      <div class="wrap"><div class="@container mx-auto flex max-w-3xl flex-col items-center text-center">
         <a href="${link('whats-new/')}" class="inline-flex items-center gap-2 rounded-full panel py-1 ps-1 pe-3 text-sm hover:bg-well-hover"><span class="rounded-full bg-ink px-2 py-0.5 font-mono text-xs font-medium text-paper">v${VERSION}</span>See what’s new${icon('chevron-right', 'size-3.5 text-muted')}</a>
         <h1 class="hero-diff mt-7 font-mono leading-[1.25] font-medium tracking-tight whitespace-nowrap">
           <span class="flex gap-3 rounded-t-[10px] bg-del-bg px-3 py-2"><span class="select-none text-del" aria-hidden="true">−</span><span>Scroll 214 changed files.</span></span>
@@ -408,18 +392,12 @@ function homePage() {
         </div>
         <div class="mt-4">${rating()}</div>
         <div class="mt-10">${browsers('justify-center')}</div>
-      </div>
-      ${HAS_DEMO ? liveDemo() : `<div class="demo">${still('home', 'A pull request reviewed in PR Sift', [1320, 783])}</div>`}
+      </div></div>
+      <div class="hero-ground" data-ground style="--field:var(--blue)">${HAS_DEMO ? liveDemo() : `<div class="demo">${still('home', 'A pull request reviewed in PR Sift', [1320, 783])}</div>`}</div>
     </section>
     ${newsSection()}
-    <div id="features">
-    ${wide(list)}
-    ${split(hide)}
-    <section class="pair wrap">${card(push)}${card(merge)}</section>
-    ${split(note, 'split-flip')}
-    ${looks}
-    </div>
-    <section class="small-things"><div class="wrap"><h2>${esc(h.small.title)}</h2><dl>${h.small.items.map(([name, text, art]) => `<div>${smallArt(icon)[art]}<dt>${esc(name)}</dt><dd>${esc(text)}</dd></div>`).join('')}</dl></div></section>
+    ${reviewSection({ esc, logo, features: h.features })}
+    ${namesSection({ esc, title: h.small.title, items: h.small.items.map(([name, text, art, field]) => ({ name, text, field, art: smallArt(icon)[art] })) })}
     <section class="feature wrap" id="compare"><h2>PR Sift and the tools you know</h2><p class="lead">From each tool’s official pages, checked ${checkedDates()}.</p>${matrix()}</section>
     <section class="feature wrap" id="source-code">
       <div class="grid gap-12 lg:grid-cols-12">
@@ -444,13 +422,13 @@ function homePage() {
 function whatsNewPage() {
   const scene = (s, heading = 'h3') => {
     const [w, height] = FILMS[s.film].size
-    return `<section class="scene wrap${w / height < 1.5 ? ' scene-side' : ''}">${film(s.film, s.field, s)}<div class="scene-text"><${heading}>${esc(s.title)}</${heading}><div><p>${esc(s.text)}</p><p class="where">Where to find it <b>${esc(s.where)}</b></p>${s.assistants ? `<ul class="assistants">${MCP_CLIENTS.map(([slug, name]) => `<li>${brandIcon(slug, '')}${name}</li>`).join('')}</ul>` : ''}</div></div></section>`
+    return `<section class="scene${s.field === 'purple' ? ' is-purple' : ''}" data-ground style="--field:var(--${s.field});--ratio:${(w / height).toFixed(3)}"><div class="scene-text"><${heading}>${esc(s.title)}</${heading}><div><p>${esc(s.text)}</p><p class="where">Where to find it <b>${esc(s.where)}</b></p>${s.assistants ? `<ul class="assistants">${MCP_CLIENTS.map(([slug, name]) => `<li>${brandIcon(slug, '')}${name}</li>`).join('')}</ul>` : ''}</div></div>${film(s.film, s.field, s)}</section>`
   }
   const line = (version) =>
     `<p class="version-line"><span class="version">${version}</span><time datetime="${dateOf(version)}">${longDate(dateOf(version))}, ${dateOf(version).slice(0, 4)}</time></p>`
   const [latest, ...older] = STORIES
-  const body = `<div class="issue wrap" id="${releaseId(latest.version)}">${line(latest.version)}<h1>${esc(latest.title)}</h1><p class="lead">${esc(latest.lead)}</p></div>
-    ${latest.scenes.map((s) => scene(s, 'h2')).join('')}
+  const body = `${story('h1')}
+    <section class="wrap also-rows"><h2>And the small things</h2><dl>${latest.also.map(([name, text]) => `<div><dt>${esc(name)}</dt><dd>${esc(text)}</dd></div>`).join('')}</dl></section>
     ${older.map((s) => `<div class="older" id="${releaseId(s.version)}"><div class="wrap">${line(s.version)}<h2>${esc(s.title)}</h2></div>${s.scenes.map((x) => scene(x)).join('')}</div>`).join('')}
     <p class="wrap mt-24 text-center"><a class="soft-button" href="${link('changelog/')}">See every version</a></p>`
   return layout({
@@ -656,10 +634,7 @@ ${changelog
 
 function changelogPage() {
   const told = new Set(STORIES.map((s) => s.version))
-  const months = Map.groupBy(
-    RELEASES.filter((r) => dateOf(r.version)),
-    (r) => dateOf(r.version).slice(0, 7),
-  )
+  const months = Map.groupBy(RELEASES, (r) => dateOf(r.version).slice(0, 7))
   const full = (version) => {
     const { sections } = released.find((r) => r.version === version)
     return `<details class="every-change"><summary>Every change in ${version}</summary>${sections.map((s) => `<h4>${esc(s.kind)}</h4><ul>${s.items.map((i) => `<li><b>${esc(areaLabel(i))}</b> ${esc(i.text)}</li>`).join('')}</ul>`).join('')}</details>`
@@ -670,7 +645,7 @@ function changelogPage() {
     told.has(version) ? `<a class="release-more" href="${link('whats-new/')}#${releaseId(version)}">See it and where to find it</a>` : ''
   const big = (r) => `<article class="release" id="${releaseId(r.version)}">
             ${when(r)}<h3>${esc(r.title)}</h3>${r.text ? `<p class="lead">${esc(r.text)}</p>` : ''}
-            ${r.film ? film(r.film, r.field, { url: r.film === 'pulls' ? 'pulls' : 'pull' }) : ''}
+            ${r.film ? film(r.film, r.field, { url: r.film === 'pulls' || r.film === 'tabs' ? 'pulls' : 'pull' }) : ''}
             <ul class="release-items">${r.items.map(([ic, name, text]) => `<li><span>${icon(ic, '')}</span><h4>${esc(name)}</h4><p>${esc(text)}</p></li>`).join('')}</ul>
             ${more(r)}${full(r.version)}
           </article>`
@@ -688,8 +663,8 @@ function changelogPage() {
         </div>
       </section>`
   }
-  const body = `<div class="log wrap">
-      <header><h1>Changelog</h1><p class="lead">Everything new in PR Sift, newest first.</p><p class="mt-7 flex flex-wrap gap-3"><a class="soft-button" href="${SITE_URL}changelog/feed.xml">${icon('rss', 'size-4')}Subscribe</a><a class="soft-button" href="${REPO_URL}/releases">${icon('github', 'size-4')}Releases on GitHub</a></p></header>
+  const body = `<header class="log-head" data-ground style="--field:var(--coral)"><div class="wrap"><h1>Changelog</h1><p class="lead">Everything new in PR Sift, newest first.</p><p class="mt-7 flex flex-wrap gap-3"><a class="soft-button" href="${SITE_URL}changelog/feed.xml">${icon('rss', 'size-4')}Subscribe</a><a class="soft-button" href="${REPO_URL}/releases">${icon('github', 'size-4')}Releases on GitHub</a></p></div></header>
+    <div class="log wrap">
       ${[...months].map(month).join('\n      ')}
     </div>`
   return layout({
@@ -896,7 +871,7 @@ ${mdPoints(home.small.items)}
 ${mdFaq(home.faq)}
 `
 const newsMarkdown = () =>
-  `${mdHead('What’s new in PR Sift', 'The newest things in PR Sift and where to find each one.', 'whats-new/')}${STORIES.map((s) => `## ${s.version}: ${s.title}\n\nReleased ${dateOf(s.version)}.\n\n${s.scenes.map((c) => `- **${c.title}.** ${c.text} Where to find it: ${c.where}.`).join('\n')}`).join('\n\n')}\n\nEvery version: ${mdLink('changelog/')}\n`
+  `${mdHead('What’s new in PR Sift', 'The newest things in PR Sift and where to find each one.', 'whats-new/')}${STORIES.map((s) => `## ${s.version}: ${s.title}\n\nReleased ${dateOf(s.version)}.\n\n${(s.scenes ?? [...CHAPTERS.map((c) => ({ title: c.title, text: `${c.steps.join('. ')}.` })), ...s.also.map(([title, text]) => ({ title, text }))]).map((c) => `- **${c.title}.** ${c.text} Where to find it: ${c.where}.`).join('\n')}`).join('\n\n')}\n\nEvery version: ${mdLink('changelog/')}\n`
 const guideMarkdown = (g) =>
   `${mdHead(g.title, g.description, `guides/${g.slug}/`)}${g.sections.map(([, h, p], i) => `${i + 1}. **${h}.** ${p}`).join('\n')}\n${g.setup ? `\n## Commands\n\n${mcpMarkdown()}\n` : ''}`
 const compareMarkdown = (

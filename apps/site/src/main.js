@@ -1,10 +1,12 @@
+import './story/player.js'
+import './story/names.js'
+
 const html = document.documentElement
 const systemDark = matchMedia('(prefers-color-scheme: dark)')
 
 // White sits under the page you are on and slides to the link you point at or press.
 const menu = document.querySelector('.menu')
 const menuMark = menu.querySelector('.menu-mark')
-const current = menu.querySelector('[aria-current]')
 function moveMark(link) {
   // From nowhere it appears in place; only between two links does it slide.
   menuMark.classList.toggle('is-still', !menuMark.classList.contains('is-on'))
@@ -16,15 +18,17 @@ function moveMark(link) {
   menuMark.classList.toggle('is-on', Boolean(link))
 }
 menu.addEventListener('pointerover', (event) => {
-  if (event.pointerType === 'mouse') moveMark(event.target.closest('.menu-link') ?? current)
+  if (event.pointerType === 'mouse') moveMark(event.target.closest('.menu-link'))
 })
-menu.addEventListener('pointerleave', () => moveMark(current))
+menu.addEventListener('pointerleave', () => moveMark())
 menu.addEventListener('click', (event) => {
   const link = event.target.closest('.menu-link')
   if (link) moveMark(link)
 })
-document.fonts.ready.then(() => moveMark(current))
-addEventListener('resize', () => moveMark(current))
+// The current page is told by its ink; the mark comes only under what you point at or press.
+const afloat = () => menu.classList.toggle('is-afloat', scrollY > 12)
+afloat()
+addEventListener('scroll', afloat, { passive: true })
 
 const themeChoices = document.querySelectorAll('[data-theme-choice]')
 const themeColors = document.querySelectorAll('meta[name="theme-color"]')
@@ -86,56 +90,33 @@ const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches
 const PAUSE = '<path d="M4 2.5h2.8v11H4zM9.2 2.5H12v11H9.2z"/>'
 const PLAY = '<path d="M4.5 2.3v11.4c0 .5.6.8 1 .5l8-5.7a.6.6 0 0 0 0-1l-8-5.7c-.4-.3-1 0-1 .5z"/>'
 
-// A window plays one film while it is on screen. Its steps jump to a moment of it, or, in What's new, each one is its own film.
+// A window plays its film while it is on screen.
 class Film {
   constructor(stage) {
     this.stage = stage
-    this.deck = stage.closest('.deck')
-    this.steps = [...(this.deck ?? stage).parentElement.querySelectorAll('.steps button')]
-    this.playlist = this.steps.some((step) => step.dataset.film)
-    this.index = 0
-    if (this.deck) this.showNext()
     this.visible = false
     this.paused = REDUCED_MOTION
     this.bones = stage.querySelector('.bones')
     this.button = stage.querySelector('.film-play')
-    this.video = Object.assign(document.createElement('video'), {
-      muted: true,
-      loop: !this.playlist,
-      playsInline: true,
-      preload: 'none',
-    })
+    this.video = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'none' })
     this.video.setAttribute('aria-hidden', 'true')
     stage.querySelector('.window-view').append(this.video)
     this.video.addEventListener('loadeddata', () => {
       this.video.classList.add('is-ready')
       this.bones.hidden = true
     })
-    this.video.addEventListener('ended', () => this.playlist && this.pick((this.index + 1) % this.steps.length))
     this.button.addEventListener('click', () => {
       this.paused = !this.paused
       this.update()
     })
-    this.steps.forEach((step, index) =>
-      step.addEventListener('click', () => {
-        if (!REDUCED_MOTION) this.paused = false
-        if (this.playlist) this.pick(index)
-        else {
-          this.video.currentTime = Number(step.dataset.at) + 0.02
-          this.update()
-        }
-      }),
-    )
     this.update()
   }
 
-  // The film of the current theme, from the same moment when only the theme changed.
+  // The film of the current theme, from the same moment when the theme changed.
   load() {
-    const name = this.playlist ? this.steps[this.index].dataset.film : this.stage.dataset.film
-    const source = `${import.meta.env.BASE_URL}media/films/${name}-${html.classList.contains('dark') ? 'dark' : 'light'}.mp4`
+    const source = `${import.meta.env.BASE_URL}media/films/${this.stage.dataset.film}-${html.classList.contains('dark') ? 'dark' : 'light'}.mp4`
     if (this.source === source) return
-    const time = this.name === name ? this.video.currentTime : 0
-    this.name = name
+    const time = this.video.currentTime
     this.source = source
     this.video.classList.remove('is-ready')
     this.bones.hidden = false
@@ -152,64 +133,6 @@ class Film {
     this.load()
     if (this.paused) this.video.pause()
     else this.video.play().catch(() => undefined)
-    this.tick()
-  }
-
-  // The bars over the steps move only while their film runs, so a page nobody looks at does no work.
-  tick() {
-    if (!this.steps.length || this.ticking) return
-    this.ticking = true
-    const frame = () => {
-      this.progress()
-      this.ticking = this.visible && !this.paused
-      if (this.ticking) requestAnimationFrame(frame)
-    }
-    frame()
-  }
-
-  // The sheets behind the front one wear the colours of what comes next.
-  showNext() {
-    const field = (offset) => `var(--${this.steps[(this.index + offset) % this.steps.length].dataset.field})`
-    this.deck?.style.setProperty('--next', field(1))
-    this.deck?.style.setProperty('--after', field(2))
-    return field(0)
-  }
-
-  // The front sheet falls away and the one behind it comes forward.
-  deal() {
-    if (!this.deck || REDUCED_MOTION) return
-    const [near, far] = this.deck.querySelectorAll(':scope > i')
-    const timing = { duration: 460, easing: 'cubic-bezier(0.2, 0.7, 0.1, 1)' }
-    const gone = Object.assign(document.createElement('i'), { className: 'is-gone' })
-    gone.style.background = getComputedStyle(this.stage).backgroundColor
-    this.deck.append(gone)
-    gone
-      .animate({ transform: ['none', 'translateY(56px) scale(0.97)'], opacity: [1, 0] }, { ...timing, duration: 340 })
-      .finished.then(() => gone.remove())
-    this.stage.animate({ transform: ['translateY(-14px) scale(0.955)', 'none'] }, timing)
-    near.animate({ transform: ['translateY(-14px) scale(0.955)', 'none'] }, timing)
-    far.animate({ transform: ['translateY(14px) scale(0.955)', 'none'], opacity: [0, 1] }, timing)
-  }
-
-  pick(index) {
-    if (index !== this.index) this.deal()
-    this.index = index
-    this.stage.style.setProperty('--field', this.showNext())
-    this.video.currentTime = 0
-    this.update()
-  }
-
-  progress() {
-    const { currentTime, duration } = this.video
-    const end = duration || 10
-    const starts = this.steps.map((step) => Number(step.dataset.at))
-    const now = this.playlist ? this.index : starts.findLastIndex((start) => currentTime >= start - 0.05)
-    this.steps.forEach((step, i) => {
-      const [from, to] = this.playlist ? [0, end] : [starts[i], starts[i + 1] ?? end]
-      const done = i === now ? Math.min(1, (currentTime - from) / (to - from)) : Number(!this.playlist && i < now)
-      step.classList.toggle('is-now', i === now)
-      step.style.setProperty('--done', String(done))
-    })
   }
 }
 
@@ -229,13 +152,6 @@ if (films.size) {
   new MutationObserver(() => {
     for (const film of films.values()) if (film.visible) film.update()
   }).observe(html, { attributes: true, attributeFilter: ['class'] })
-}
-
-for (const button of document.querySelectorAll('[data-look]')) {
-  button.addEventListener('click', () => {
-    for (const other of document.querySelectorAll('[data-look]')) other.setAttribute('aria-pressed', String(other === button))
-    for (const view of document.querySelectorAll('[data-look-view]')) view.hidden = view.dataset.lookView !== button.dataset.look
-  })
 }
 
 const table = document.querySelector('.versus')

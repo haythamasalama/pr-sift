@@ -63,19 +63,19 @@ A rounded square tile with a funnel drawn as one stroke.
 
 ### Site
 
-| Token            | Light                 | Dark                                 | Use                                                 |
-| :--------------- | :-------------------- | :----------------------------------- | :-------------------------------------------------- |
-| `paper`          | `#ffffff`             | `#1a1b1d`                            | Page                                                |
-| `bar`            | `#f9f9f9`             | `#131416`                            | The menu, the footer and the bands between sections |
-| `well` / hover   | `#fbfbfb` / `#f6f6f6` | `#222325` / `#2a2b2d`                | Cards and panels, always with a `line` round them   |
-| `badge`          | `#f2f2f2`             | `#2a2b2d`                            | Counts and small round buttons                      |
-| `ink`            | `#000000`             | `#f5f5f5`                            | Headings, body, the black button                    |
-| `muted`          | `#4a4a4a`             | `#bdbdbd`                            | Descriptions, footer links                          |
-| `line`           | `#ebebeb`             | `#29292b`                            | Lines round panels and inside tables                |
-| `edge`           | `#e6e6e6`             | `#2d2e30`                            | The line round a button                             |
-| `window-bar`     | `#efefef`             | `#2c2d2f`                            | The browser bar of a window                         |
-| `add` / `add-bg` | `#1a7f37` / `#e6f6ea` | `#4ade80` / `rgb(74 222 128 / .13)`  | Added lines                                         |
-| `del` / `del-bg` | `#c8252f` / `#fdeced` | `#ff7b72` / `rgb(255 123 114 / .14)` | Removed lines                                       |
+| Token            | Light                 | Dark                                 | Use                                               |
+| :--------------- | :-------------------- | :----------------------------------- | :------------------------------------------------ |
+| `paper`          | `#ffffff`             | `#1a1b1d`                            | Page                                              |
+| `bar`            | `#f9f9f9`             | `#131416`                            | The footer and the bands between sections         |
+| `well` / hover   | `#fbfbfb` / `#f6f6f6` | `#222325` / `#2a2b2d`                | Cards and panels, always with a `line` round them |
+| `badge`          | `#f2f2f2`             | `#2a2b2d`                            | Counts and small round buttons                    |
+| `ink`            | `#000000`             | `#f5f5f5`                            | Headings, body, the black button                  |
+| `muted`          | `#4a4a4a`             | `#bdbdbd`                            | Descriptions, footer links                        |
+| `line`           | `#ebebeb`             | `#29292b`                            | Lines round panels and inside tables              |
+| `edge`           | `#e6e6e6`             | `#2d2e30`                            | The line round a button                           |
+| `window-bar`     | `#efefef`             | `#2c2d2f`                            | The browser bar of a window                       |
+| `add` / `add-bg` | `#1a7f37` / `#e6f6ea` | `#4ade80` / `rgb(74 222 128 / .13)`  | Added lines                                       |
+| `del` / `del-bg` | `#c8252f` / `#fdeced` | `#ff7b72` / `rgb(255 123 114 / .14)` | Removed lines                                     |
 
 - The browser `theme-color` is `#f9f9f9` in light and `#131416` in dark, and follows the page when the visitor picks a mode.
 - Greys are neutral, with no blue, brown or green in them. Dark is a deep grey page on a darker bar, never a warm charcoal.
@@ -340,16 +340,16 @@ The same window on the same field, so a post and the site look like one thing.
 
 ### Menu
 
-One short bar in the middle, about as wide as the headline: 50 px high, 16 px below the top edge (12 px on phones), with
-clear space between it and the page. It stays there while the page scrolls. In it: the logo with the name PR Sift, then
-What's new, Changelog, and Add to Chrome as the only black button. Nothing else goes in it, and no lines
-between its items.
+A short group in the middle, 16 px below the top edge (12 px on phones), with clear space between it and the page. It stays
+there while the page scrolls. In it: the logo, the name PR Sift with the version under it, then What's new, Changelog, and Add
+to Chrome as the only black button. Nothing else goes in it, and no lines between its items.
 
-- Corner 14 px, 10 px for what is inside it, `bar` as its colour, and a faint shade in place of a line. It is light in light
-  and dark in dark, never a dark bar on a light page.
-- One quiet mark (`#ffffff` / `#292a2d`) sits on the page you are on and slides to the link you point at or press. No
-  green or other colour in the menu.
-- On phones Add to Chrome leaves the bar and stays in the hero.
+- At the top of a page it has no ground of its own. Once the page moves, a clear sheet comes in under it: `--glass`, white in
+  light and dark grey in dark, with a blur behind it and a soft shade. Never a grey box, never a line around it.
+- Corner 26 px, 18 px for what is inside it, drawn as smooth corners (`corner-shape: squircle`) where the browser can.
+- One quiet mark (`--glass-mark`) sits on the page you are on and slides to the link you point at or press. No green or other
+  colour in the menu.
+- On phones Add to Chrome leaves the menu and stays in the hero.
 
 The theme switch is in the footer, under Project: device, light and dark, as three icons on a grey track with white under the
 choice. A first visit follows the device. The live demo and other open tabs follow the choice.
@@ -359,12 +359,19 @@ choice. A first visit follows the device. The live demo and other open tabs foll
 - Order: hero with the live demo, What's new, features, the small things, comparison, source code, questions.
 - **What's new is the most important section.** It shows the newest release first, then what came before it.
 - The badge above the headline is the version and "See what's new".
-- Features don't all look the same: one is full width, some have text beside the window, some are two cards side by side.
+- What's new and the features are stories told by scrolling: one window stays in view on a full band of colour, and the page
+  beside it moves it on: the pointer goes to a button, presses it, and the screen answers. The window is the real
+  extension as markup, so it is sharp at every size and follows light and dark.
+- The small things and the themes are lists of large names. The one in the middle of the screen is shown in the window.
+- Themes are never shown as tiles, and never light and dark at once: all of them take the mode of the page.
+- Comparison, source code and questions stay calm: no colour, nothing moves.
+- With reduced motion nothing moves by itself: every step stands still beside its words.
 - Each fact appears once. A feature gets one headline, one line and one window.
 
 ### What's new and Changelog
 
-- `/whats-new/` tells the releases worth a story, each with a film, what it does and where to find it.
+- `/whats-new/` tells the releases worth a story. The newest is told by scrolling, like the home page. The ones before it have a
+  film each, what it does and where to find it.
 - `/changelog/` lists every version by month. A big release gets a title, a film and short points with icons. Fixes sit
   together under Smaller changes. The words come from `CHANGELOG.md`, and are in English.
 - With every release, add its entry on top of `apps/site/scripts/releases.mjs`. The build stops when one is missing.
