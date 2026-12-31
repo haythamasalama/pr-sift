@@ -1,6 +1,7 @@
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { DIFF, TITLE } from '../../../tools/capture/demo-pr.mjs'
 import { INSTALL_URL } from './content.mjs'
+import { FILES as CODE, LABELS, MARKDOWN, PULLS } from './demo-repo.mjs'
 
 // The content script finds the pull request in the path, so the demo lives at /demo/<repo>/pull/<number>.
 const DEMO_PR = { owner: 'demo', repo: 'storefront', number: 482 }
@@ -52,6 +53,11 @@ const reviewComment = (id, path, line, user, body, hoursAgo, extra = {}) => ({
 })
 
 const API = {
+  repo: DEMO_PR,
+  code: CODE,
+  markdown: MARKDOWN,
+  labels: LABELS,
+  pulls: PULLS,
   viewer: { login: 'you' },
   pull: {
     title: TITLE,
@@ -162,7 +168,7 @@ const SEED = {
 }
 
 // Stands in for the extension's chrome.* APIs inside the page. Storage lives in memory, so every load starts from the
-// same example, and GitHub calls are answered from the fixtures above. Nothing leaves the browser.
+// same example, and GitHub calls are answered from the fixtures above and in demo-repo.mjs. Nothing leaves the browser.
 function chromeShim({ seed, api, version, installUrl }) {
   // The demo is one component on the website, so only the install link may leave it.
   const leaves = (href) => new URL(href, location.href).origin !== location.origin
@@ -177,13 +183,10 @@ function chromeShim({ seed, api, version, installUrl }) {
     },
     true,
   )
-  // The website keeps the review open and leaves settings to the installed extension. Full screen, closing goes back.
+  // The website keeps the review open and leaves the token to the installed extension. Full screen, closing goes back.
   const embedded = window.top !== window
   const leave = () => (history.length > 1 ? history.back() : location.assign('/#try'))
-  const SETTINGS_LABELS = ['Options', 'Options, update ready', 'Edit saved filters', 'Edit hidden files']
-  const SETTINGS_TEXT = ['Settings', 'Connect GitHub', 'Change token', 'Edit list']
-  const opensSettings = (button) =>
-    SETTINGS_LABELS.includes(button.getAttribute('aria-label')) || SETTINGS_TEXT.includes(button.textContent.trim())
+  const asksForToken = (button) => ['Connect GitHub', 'Change token', 'Update token'].includes(button.textContent.trim())
   const closesReview = (button) => button.getAttribute('aria-label') === 'Close' && !!button.closest('header')
   const stop = (event) => {
     event.preventDefault()
@@ -192,7 +195,7 @@ function chromeShim({ seed, api, version, installUrl }) {
   const guard = (event) => {
     const button = event.composedPath().find((el) => el instanceof HTMLButtonElement)
     if (!button) return
-    if (opensSettings(button)) stop(event)
+    if (asksForToken(button)) stop(event)
     else if (closesReview(button)) {
       stop(event)
       if (!embedded && (event.type === 'click' || event.type === 'keydown')) leave()
@@ -213,8 +216,7 @@ function chromeShim({ seed, api, version, installUrl }) {
     },
     true,
   )
-  const css = `${embedded ? 'header button[aria-label="Close"] { display: none !important; }' : ''}
-    button[aria-label^="Options"], button[aria-label="Edit saved filters"], button[aria-label="Edit hidden files"] { pointer-events: none; }`
+  const css = embedded ? 'header button[aria-label="Close"] { display: none !important; }' : ''
   const decorate = () => {
     const host = document.getElementById('pr-sift-host')
     if (!host) return false
@@ -266,12 +268,114 @@ function chromeShim({ seed, api, version, installUrl }) {
       write(next)
     },
   }
+  // The repository of the demo. What a visitor changes is kept in `store`, so it lasts until the page loads again.
+  const place = `/${api.repo.owner}/${api.repo.repo}`
+  const COMMIT = 'c0de'.repeat(10)
+  const has = (list, number) => (store[list] ?? []).includes(number)
+  const openPulls = () => api.pulls.filter((pull) => !has('demo:closed', pull.number))
+  const countLines = (diff, sign) => diff.split('\n').filter((line) => line[0] === sign && !line.startsWith(sign.repeat(3))).length
+  const labelsOf = (pull) => store['demo:labels']?.[pull.number] ?? pull.labels
+  const listed = (pull) => {
+    const approved = has('demo:approved', pull.number)
+    return {
+      number: pull.number,
+      title: pull.title,
+      url: `https://github.com${place}/pull/${pull.number}`,
+      isDraft: false,
+      isCrossRepository: false,
+      updatedAt: ago(pull.hoursAgo),
+      reviewDecision: approved ? 'APPROVED' : (pull.decision ?? 'REVIEW_REQUIRED'),
+      headRefName: pull.branch,
+      headRefOid: String(pull.number).padEnd(40, 'a'),
+      baseRefName: 'main',
+      additions: countLines(pull.diff, '+'),
+      deletions: countLines(pull.diff, '-'),
+      viewerLatestReview: approved ? { state: 'APPROVED' } : null,
+      repository: { name: api.repo.repo, viewerPermission: 'WRITE', owner: { login: api.repo.owner } },
+      author: { login: pull.author },
+      labels: { nodes: labelsOf(pull).map((name) => ({ name, color: api.labels[name] ?? '8b949e' })) },
+      comments: { totalCount: pull.comments },
+      mergeable: 'MERGEABLE',
+      mergeStateStatus: approved ? 'CLEAN' : (pull.merge ?? 'BLOCKED'),
+      commits: { nodes: [{ commit: { statusCheckRollup: { state: pull.checks ?? 'SUCCESS' } } }] },
+    }
+  }
+  const lists = () => {
+    const page = (pulls) => ({
+      nodes: pulls.map(listed),
+      totalCount: pulls.length,
+      issueCount: pulls.length,
+      pageInfo: { hasNextPage: false, endCursor: null },
+    })
+    const waits = (pull) => pull.asked && !has('demo:approved', pull.number)
+    return {
+      viewer: api.viewer,
+      repository: { pullRequests: page(openPulls()) },
+      waiting: page(openPulls().filter(waits)),
+      mine: page(openPulls().filter((pull) => !waits(pull))),
+    }
+  }
+  const base64 = (text) => btoa(String.fromCharCode(...new TextEncoder().encode(text)))
+  const branches = () => ['main', ...openPulls().map((pull) => pull.branch)]
+  const readRepository = (path, m) => {
+    if (path === '/user') return api.viewer
+    if (path === '/search/issues') return { total_count: openPulls().length }
+    if (path === '/search/code') {
+      const words = /"(.*?)"/.exec(decodeURIComponent(m.path))?.[1].toLowerCase() ?? ''
+      const items = Object.keys(api.code).filter((file) => api.code[file].toLowerCase().includes(words))
+      return { total_count: items.length, items: items.map((file) => ({ path: file })) }
+    }
+    if (!path.startsWith(`/repos${place}`)) return undefined
+    const rest = decodeURIComponent(path.slice(`/repos${place}`.length))
+    const after = (start) => (rest.startsWith(start) ? rest.slice(start.length) : undefined)
+    if (!rest) return { default_branch: 'main', allow_squash_merge: true, permissions: { push: true } }
+    if (rest === '/labels') return Object.entries(api.labels).map(([name, color]) => ({ name, color }))
+    if (rest === '/branches') return branches().map((name) => ({ name }))
+    if (rest === '/commits') return [{ sha: COMMIT }]
+    if (after('/git/matching-refs/tags/') !== undefined) return []
+    const branch = after('/git/matching-refs/heads/')
+    if (branch !== undefined)
+      return branches().flatMap((name) => (name.startsWith(branch) ? { ref: `refs/heads/${name}`, object: { sha: COMMIT } } : []))
+    if (after('/git/trees/'))
+      return {
+        truncated: false,
+        tree: Object.entries(api.code).map(([file, text], i) => ({
+          path: file,
+          type: 'blob',
+          sha: `${i}`.padStart(40, 'f'),
+          size: text.length,
+        })),
+      }
+    const file = after('/contents/')
+    if (file && m.accept?.includes('html')) return api.markdown[file]
+    if (file && file in api.code) return { encoding: 'base64', content: base64(api.code[file]) }
+    return undefined
+  }
+  const ok = (data, status = 200) => ({ ok: true, status, data })
   const gh = (m) => {
     if (!store.token) return { ok: false, status: 401, data: { message: 'No token set in the extension options.' } }
     const path = m.path.split('?')[0]
-    const reviews = store['demo:reviews'] ?? dated(api.reviews, 'submitted_at')
-    if (m.method === 'PUT' && path.endsWith('/merge')) return { ok: true, status: 200, data: { sha: '9f8e7d6c5b4a', merged: true } }
-    if (m.method === 'POST' && path.endsWith('/reviews')) {
+    const method = m.method ?? 'GET'
+    if (path === '/graphql') return ok({ data: lists() })
+    const read = method === 'GET' ? readRepository(path, m) : undefined
+    if (read !== undefined) return ok(read)
+
+    const number = Number(/\/(?:pulls|issues)\/(\d+)/.exec(path)?.[1])
+    const pull = api.pulls.find((one) => one.number === number)
+    if (!pull) return ok({})
+    // The conversation belongs to the pull request the demo opens. The others have none.
+    const main = number === api.repo.number
+    const add = (list) => write({ ...store, [list]: [...new Set([...(store[list] ?? []), number])] })
+    const reviews = store[`demo:reviews:${number}`] ?? (main ? dated(api.reviews, 'submitted_at') : [])
+    if (method === 'PUT' && path.endsWith('/merge')) {
+      add('demo:closed')
+      return ok({ sha: '9f8e7d6c5b4a', merged: true })
+    }
+    if (method === 'PATCH') {
+      if (m.body?.state === 'closed') add('demo:closed')
+      return ok({})
+    }
+    if (method === 'POST' && path.endsWith('/reviews')) {
       const state = { APPROVE: 'APPROVED', REQUEST_CHANGES: 'CHANGES_REQUESTED', COMMENT: 'COMMENTED' }[m.body.event]
       const text = String(m.body.body ?? '').replace(/[<>&]/g, '')
       const review = {
@@ -282,20 +386,46 @@ function chromeShim({ seed, api, version, installUrl }) {
         html_url: '#',
         user: api.viewer,
       }
-      const next = { ...store, 'demo:reviews': [...reviews, review] }
-      if (state === 'APPROVED') next['demo:mergeable'] = 'clean'
-      write(next)
-      return { ok: true, status: 200, data: review }
+      write({ ...store, [`demo:reviews:${number}`]: [...reviews, review] })
+      if (state === 'APPROVED') add('demo:approved')
+      return ok(review)
     }
-    if (path === '/user') return { ok: true, status: 200, data: api.viewer }
-    if (path.endsWith('/reviews')) return { ok: true, status: 200, data: reviews }
-    if (path.includes('/issues/')) return { ok: true, status: 200, data: dated(api.issueComments, 'created_at') }
-    if (m.method === 'POST' && path.endsWith('/comments')) return { ok: true, status: 201, data: { html_url: '#' } }
-    if (path.endsWith('/comments')) return { ok: true, status: 200, data: dated(api.comments, 'created_at') }
-    if (path.endsWith('/commits')) return { ok: true, status: 200, data: api.commits }
-    if (path.includes('/pulls/'))
-      return { ok: true, status: 200, data: { ...api.pull, mergeable_state: store['demo:mergeable'] ?? api.pull.mergeable_state } }
-    return { ok: true, status: 200, data: {} }
+    if (path.includes('/labels')) {
+      const removed = decodeURIComponent(/\/labels\/(.+)$/.exec(path)?.[1] ?? '')
+      const names = [...labelsOf(pull).filter((name) => name !== removed), ...(m.body?.labels ?? [])]
+      if (method !== 'GET') write({ ...store, 'demo:labels': { ...store['demo:labels'], [number]: [...new Set(names)] } })
+      return ok([])
+    }
+    if (path.endsWith('/reviews')) return ok(reviews)
+    if (path.includes('/issues/')) return ok(main ? dated(api.issueComments, 'created_at') : [])
+    if (method === 'POST' && path.endsWith('/comments')) return ok({ html_url: '#' }, 201)
+    if (path.endsWith('/comments')) return ok(main ? dated(api.comments, 'created_at') : [])
+    if (path.endsWith('/commits')) return ok(main ? api.commits : [])
+    const clean = main || pull.merge === 'CLEAN' || has('demo:approved', number)
+    return ok({
+      ...api.pull,
+      ...(main ? {} : { title: pull.title, comments: pull.comments, review_comments: 0, commits: 1, user: { login: pull.author } }),
+      state: 'open',
+      mergeable_state: clean ? 'clean' : 'blocked',
+      head: { sha: String(number).padEnd(40, 'a'), ref: pull.branch, label: `${api.repo.owner}:${pull.branch}` },
+      base: { ref: 'main', sha: COMMIT },
+      labels: labelsOf(pull).map((name) => ({ name, color: api.labels[name] ?? '8b949e' })),
+    })
+  }
+  // The review reads the diff and the whole files from github.com's own pages, which are this site's pages here.
+  const fetchPage = window.fetch.bind(window)
+  window.fetch = async (url, init) => {
+    const path = decodeURIComponent(new URL(url, location.href).pathname)
+    const [, page, number] = /\/pull\/((\d+)(?:\/.*|\.diff)?)$/.exec(path) ?? []
+    // The page of the pull request on screen is a real one of this site.
+    if (!path.startsWith(place) || (Number(number) === api.repo.number && page !== `${number}.diff`)) return fetchPage(url, init)
+    const pull = api.pulls.find((one) => one.number === Number(number))
+    const text = pull
+      ? page.endsWith('.diff')
+        ? pull.diff
+        : `<h1 class="js-issue-title">${pull.title}</h1>`
+      : api.code[/\/raw\/[^/]+\/(.+)$/.exec(path)?.[1]]
+    return new Response(text ?? '', { status: text === undefined ? 404 : 200 })
   }
   const respond = (m) => {
     if (m.type === 'gh') return gh(m)
@@ -336,6 +466,8 @@ const pullPage = ({ shim, ext }) => `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<!-- A made-up owner has no picture on GitHub, and the site loads nothing from other hosts. -->
+<meta http-equiv="Content-Security-Policy" content="img-src 'self' data: blob:">
 <title>${esc(TITLE)} · Pull Request #${DEMO_PR.number} · ${DEMO_PR.owner}/${DEMO_PR.repo}</title>
 <script>
   const theme = localStorage.getItem('theme')
@@ -360,7 +492,7 @@ const pullPage = ({ shim, ext }) => `<!doctype html>
 ${shim}
 </head>
 <body>
-<div class="top"><b>${DEMO_PR.owner} / ${DEMO_PR.repo}</b> · PR Sift demo <button type="button" onclick="location.reload()">Start over</button></div>
+<div class="top"><b>${DEMO_PR.owner} / ${DEMO_PR.repo}</b> · PR Sift demo <button type="button" onclick="location.assign('${DEMO_URL}')">Start over</button></div>
 <main>
   <h1 class="js-issue-title">${esc(TITLE)}</h1>
   <div><span class="state">Open</span> haythamasalama wants to merge 4 commits into <code>main</code></div>
@@ -383,13 +515,13 @@ export function buildDemo({ dist, pages, assets, version }) {
     return false
   }
   const ext = '/demo/ext/'
-  const shim = `<script>(${chromeShim})(${JSON.stringify({ seed: SEED, api: API, version, installUrl: INSTALL_URL })})</script>`
+  // The Vue files of the example hold script tags, which would end this one.
+  const example = JSON.stringify({ seed: SEED, api: API, version, installUrl: INSTALL_URL }).replaceAll('<', '\\u003c')
+  const shim = `<script>(${chromeShim})(${example})</script>`
   const root = `${pages}${PR_BASE}`
   mkdirSync(`${root}/files`, { recursive: true })
   mkdirSync(`${assets}/demo/ext`, { recursive: true })
-  mkdirSync(`${assets}/${DEMO_PR.owner}/${DEMO_PR.repo}/pull`, { recursive: true })
   cpSync(`${dist}/content.js`, `${assets}/demo/ext/content.js`)
-  writeFileSync(`${assets}${PR_BASE}.diff`, DIFF)
   writeFileSync(`${root}/index.html`, pullPage({ shim, ext }))
   writeFileSync(`${root}.html`, pullPage({ shim, ext }))
   writeFileSync(`${root}/files/index.html`, pullPage({ shim, ext }))

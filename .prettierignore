@@ -10,3 +10,7 @@ media
 apps/site/pages
 apps/extension/src/features/icons/drawings.json
 apps/extension/src/features/story/scenes.json
+apps/site/src/story/screens.json
+apps/site/src/story/review.json
+apps/site/src/story/window.css
+apps/site/src/story/properties.css

@@ -17,14 +17,14 @@ export const home = {
     install: 'Add to Chrome, it’s free',
     secondary: 'Star on GitHub',
   },
-  // The features in the order the home page tells them. Each one is a film (see films.mjs) on its colour. The steps follow the
-  // film. Only the Markdown copy for agents prints `more`.
+  // The features in the order the home page tells them, one review from the list to the merge (REVIEW_SHOTS in
+  // src/story/shots.js). Only the Markdown copy for agents prints `lead` and `more`.
   features: [
     {
       id: 'list',
-      film: 'list',
       field: 'pink',
       title: 'All your pull requests in one list',
+      steps: ['What waits for you comes first', 'Tick a few', 'Approve them at once'],
       lead: 'What waits for you comes first. Tick a few, and approve or label them at once.',
       more: [
         'It opens from the PR Sift button on GitHub’s pull requests pages, for one repository or for all of them.',
@@ -34,65 +34,67 @@ export const home = {
     },
     {
       id: 'hide',
-      film: 'hide',
       field: 'yellow',
       title: 'Hide the noise',
       lead: 'Most files in a big pull request are not worth your time.',
-      steps: ['208 files, and most are noise.', 'Shift-click what you don’t need.', '10 files left. Start here.'],
+      steps: ['208 files, and most are noise', 'Shift-click what you don’t need', '10 files left. Start here'],
       more: [
         'Click a file type to see only those files. Shift-click a type or a folder to hide it on every pull request.',
         'Quick filters show only tests, docs, migrations or config. Filter by added, modified, deleted or renamed too.',
       ],
     },
     {
+      id: 'ai',
+      field: 'blue',
+      title: 'Leave notes. Hand them to your AI',
+      lead: 'Keep your questions beside the code. Only you see them, until you post them.',
+      steps: ['Notes stay on their lines', 'See them all together', 'Copy one prompt for your AI'],
+      more: ['Copy every open note as one prompt for your AI, with the file, lines and code.'],
+    },
+    {
       id: 'push',
-      film: 'push',
       field: 'purple',
       title: 'Read only what changed',
+      steps: ['Mark each file as you read', 'Someone pushes two commits', 'Only three files come back'],
       lead: 'A new push should not send you back to the start.',
       more: ['PR Sift remembers every file you read. When a push lands, only the files that changed come back.'],
     },
     {
       id: 'merge',
-      film: 'merge',
       field: 'green',
       title: 'Merge without AI co-authors',
+      steps: ['Press Squash and merge', 'AI tools start unchecked', 'People stay. Merge'],
       lead: 'Your history credits the people who did the work.',
       more: [
         'Claude, ChatGPT, Gemini, Copilot and other AI tools start unchecked when you squash and merge.',
         'Merge from the review, or with Merge without AI next to GitHub’s own button. If it is blocked, the reason shows at the top.',
       ],
     },
-    {
-      id: 'ai',
-      film: 'note',
-      field: 'coral',
-      title: 'Leave a note on the line',
-      lead: 'Keep your questions beside the code, away from GitHub.',
-      steps: ['A question about some lines?', 'Drag over them and write it.', 'Only you see it, until you post it.'],
-      more: ['Copy every open note as one prompt for your AI, with the file, lines and code.'],
-    },
   ],
   themes: {
     title: 'Make it yours',
-    lead: 'Five themes and seven sets of code colors, in light and dark.',
+    lead: 'Nine themes and nine sets of code colors, in light and dark.',
     looks: [
       ['prsift', 'PR Sift'],
       ['github', 'GitHub'],
-      ['minimal', 'Minimal'],
       ['soft', 'Soft'],
+      ['catppuccin', 'Catppuccin'],
+      ['rose-pine', 'Rosé Pine'],
+      ['tokyo-night', 'Tokyo Night'],
+      ['everforest', 'Everforest'],
+      ['gruvbox', 'Gruvbox'],
       ['mono', 'Mono'],
     ],
   },
   small: {
     title: 'And the small things',
     items: [
-      ['Pictures, before and after', 'Both versions side by side, with their size.', 'pictures'],
-      ['Comments in the code', 'GitHub’s threads show under their lines.', 'comments'],
-      ['Unified or split', 'For every file, or for just one.', 'split'],
-      ['Find in page', 'Ctrl+F or Cmd+F reaches every file.', 'find'],
-      ['Saved filters', 'Keep the types and folders you picked, by name.', 'filters'],
-      ['Works on a slow connection', 'What fails to load is asked for again.', 'slow'],
+      ['Pictures, before and after', 'Both versions side by side, with their size.', 'pictures', 'sand'],
+      ['Comments in the code', 'GitHub’s threads show under their lines.', 'comments', 'coral'],
+      ['Unified or split', 'For every file, or for just one.', 'split', 'blue'],
+      ['Find in page', 'Ctrl+F or Cmd+F reaches every file.', 'find', 'yellow'],
+      ['Saved filters', 'Keep the types and folders you picked, by name.', 'filters', 'pink'],
+      ['Works on a slow connection', 'What fails to load is asked for again.', 'slow', 'green'],
     ],
   },
   mcp: {

@@ -5,11 +5,18 @@ export const RELEASES = [
   {
     version: '1.12.0',
     title: 'Everything in one place',
-    text: 'The code, the pull requests and every review you open, side by side.',
+    text: 'A repository’s code, its pull requests and every review you open are tabs now.',
+    film: 'tabs',
+    field: 'blue',
     items: [
       ['panel-top', 'Tabs', 'Each one stays where you left it. On top, or on the side.'],
-      ['search', 'Browse and search the code', 'Files, folders, branches and words, beside your reviews.'],
+      ['arrow-left', 'Back', 'One arrow takes you where you came from, and says where that is.'],
+      ['code', 'Browse the code', 'Files, folders, branches and READMEs, beside your reviews.'],
+      ['search', 'Search the code', 'One box finds files by name and words inside them.'],
+      ['circle-check', 'What it waits for', 'Every state of a pull request, with what settles it.'],
       ['palette', 'Nine themes', 'Five are new, with four new sets of code colors.'],
+      ['folder', 'File icons', 'Files and folders show what they are. Pick one of three sets.'],
+      ['notebook-pen', 'Easier notes', 'Open, Resolved and All, and one button copies them for any AI.'],
     ],
   },
   {
@@ -233,9 +240,21 @@ export const RELEASES = [
   },
 ]
 
-// What's new, told with films. The first one leads its page and the home page. With a release worth telling, add it on top
-// and give the hero of the home page its three best scenes.
+// What's new. The first one is the story that plays as you scroll (story.mjs), with `also` listed under it. The older ones are
+// told with films, each on its colour.
 export const STORIES = [
+  {
+    version: '1.12.0',
+    title: 'Everything in one place',
+    also: [
+      ['Back', 'One arrow takes you where you came from.'],
+      ['Open in Code', 'See the whole file, right from a review.'],
+      ['READMEs', 'They read as they do on GitHub.'],
+      ['File icons', 'Soft, Material or Plain.'],
+      ['Hide viewed', 'A switch now, always in the same place.'],
+      ['Copy prompt', 'One button hands your open notes to any AI.'],
+    ],
+  },
   {
     version: '1.11.0',
     title: 'Always one press away',
@@ -296,21 +315,9 @@ export const STORIES = [
   },
 ]
 
-// The What's new section of the home page: a window that goes through three scenes, and three older versions with a still. `item`
-// is the name of the scene in RELEASES; what no scene tells is listed under them.
-export const HIGHLIGHTS = [
-  { film: 'ai', field: 'blue', item: 'Ask your AI', title: 'Your AI, in the review', text: 'MCP in the top bar connects it.' },
-  {
-    film: 'filter',
-    field: 'sand',
-    item: 'Filters for your language',
-    title: 'Filters for your language',
-    text: 'JavaScript, Python, PHP, Go and Java, in one press.',
-  },
-  { film: 'pulls', field: 'green', url: 'pulls', title: 'One list for every pull request', text: 'What waits for you comes first.' },
-]
+// Three older versions under What's new on the home page, each on a colour with a still.
 export const EARLIER = [
-  { version: '1.7.0', still: 'state', field: 'yellow' },
-  { version: '1.6.0', still: 'push', field: 'purple' },
-  { version: '1.5.0', still: 'soft', field: 'coral' },
+  { version: '1.11.0', still: 'filter', field: 'green' },
+  { version: '1.10.0', still: 'pulls', field: 'blue' },
+  { version: '1.7.0', still: 'state', field: 'coral' },
 ]
