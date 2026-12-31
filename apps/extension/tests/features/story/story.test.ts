@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CHAPTERS } from '../../../src/features/news/everything'
 import { THEME_STYLES } from '../../../src/features/appearance/useAppearance'
 import { momentAt, TURN, type Act } from '../../../src/features/story/play'
@@ -62,18 +62,39 @@ describe('ScrollStory', () => {
 })
 
 describe('ThemeNames', () => {
-  it('shows one review cut in every theme, and dresses all of it in the one you point at without keeping it', async () => {
+  const shown = (wrapper: ReturnType<typeof mount>) =>
+    wrapper
+      .findAll('.wear-window > .live')
+      .filter((w) => w.attributes('data-place') === 'front')
+      .map((w) => w.find('.ps-root').attributes('data-style'))
+
+  it('dresses one whole review in the theme you point at, without keeping it', async () => {
     const wrapper = mount(ThemeNames)
     await flushPromises()
-    expect(wrapper.findAll('.wear-window .live')).toHaveLength(THEME_STYLES.length)
-    expect(wrapper.find('.wear-window > .live[data-on="true"]').exists()).toBe(false)
+    expect(shown(wrapper)).toEqual(['prsift'])
     await wrapper.find('[data-theme-style="soft"]').trigger('pointerenter')
-    expect(wrapper.findAll('.wear-window .live').map((w) => w.attributes('data-on'))).toEqual(
-      THEME_STYLES.map((t) => String(t.value === 'soft')),
-    )
+    await vi.waitFor(() => expect(shown(wrapper)).toEqual(['soft']))
     await wrapper.find('.wear-names').trigger('pointerleave')
-    expect(wrapper.find('.wear-window > .live[data-on="true"]').exists()).toBe(false)
+    await vi.waitFor(() => expect(shown(wrapper)).toEqual(['prsift']))
     expect(fake.store.settings).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('is all light or all dark, whatever theme comes on', async () => {
+    const wrapper = mount(ThemeNames)
+    await flushPromises()
+    for (const mode of ['Dark', 'Light']) {
+      await wrapper
+        .findAll('.wear-head button')
+        .find((b) => b.text() === mode)!
+        .trigger('click')
+      for (const t of THEME_STYLES) await wrapper.find(`[data-theme-style="${t.value}"]`).trigger('pointerenter')
+      await flushPromises()
+      const modes = wrapper.findAll('.wear-window > .live').map((w) => w.attributes('data-dark'))
+      expect(modes.length).toBeGreaterThan(0)
+      expect(new Set(modes)).toEqual(new Set([String(mode === 'Dark')]))
+    }
+    wrapper.unmount()
   })
 
   it('goes from name to name with the arrow keys', async () => {

@@ -60,6 +60,10 @@
 .live-sheet * {
   scrollbar-width: none;
 }
+/* A browser leaves out the lines that it takes for hidden, and a window being wiped in would show without its code. */
+.live-sheet * {
+  content-visibility: visible !important;
+}
 /* It is turned on and off here, never slid in. */
 .live-sheet [data-state] {
   animation: none !important;
@@ -293,7 +297,7 @@
   }
 }
 
-/* The themes: their names, and one review cut in nine that puts on the one you point at. */
+/* The themes: their names, and one review that puts on the one you point at. */
 .wear {
   position: relative;
 }
@@ -388,7 +392,7 @@
   gap: 18px;
   width: min(100%, (100vh - 268px) * 1.6);
 }
-/* The shade is the window's own, so a cut has none. */
+/* The shade is the place's own, so nothing that is wiped over it has one. */
 .wear-window {
   position: relative;
   width: 100%;
@@ -408,15 +412,15 @@
   overflow: hidden;
   inset: 0;
   box-shadow: none;
-  clip-path: polygon(var(--cut));
-  transition: clip-path 0.55s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
-.wear-window > .live[data-on='true'] {
+.wear-window > [data-place='front'] {
   z-index: 2;
-  clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
 }
-.wear-window > .live[data-was='true'] {
+.wear-window > [data-place='under'] {
   z-index: 1;
+}
+.wear-window > [data-place='away'] {
+  visibility: hidden;
 }
 @media (max-width: 860px) {
   .wear-stage {

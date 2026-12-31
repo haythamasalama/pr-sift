@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import type { ThemeStyle } from '../../lib/types'
 import { CODE_THEMES, THEME_STYLES, themeAttrs, useAppearance } from '../appearance/useAppearance'
 import LiveWindow from './LiveWindow.vue'
 import { loadScenes, type Scene } from './scenes'
 
 /**
- * The themes by their names, in large type, over one review cut in nine. Pointing at a name dresses the whole review and the
- * page in it, and pressing it keeps it. With `play`, the scroll of the page goes through them too, and keeps none.
+ * The themes by their names, in large type, beside one review. Pointing at a name dresses the review and the page in it,
+ * and pressing it keeps it. With `play`, the scroll of the page goes through them too, and keeps none.
  */
 const { play } = defineProps<{ play?: boolean }>()
 /** The ground and the ink of the theme that is on, for a page that puts them on everything around this. */
@@ -25,8 +25,6 @@ const passed = shallowRef<ThemeStyle | null>(null)
 /** What was pressed stays on until the scroll moves on. */
 const held = shallowRef<ThemeStyle | null>(null)
 const on = computed(() => pointed.value ?? held.value ?? passed.value)
-const was = shallowRef<ThemeStyle | null>(null)
-watch(on, (_, before) => (was.value = before))
 
 function keep(style: ThemeStyle) {
   held.value = style
@@ -43,11 +41,63 @@ const MODES = [
 ] as const
 
 const COUNT = THEME_STYLES.length
-/** How far the cuts lean, in parts of the width. */
-const LEAN = 7
-const cut = (i: number) => {
-  const at = (n: number) => (n === 0 ? -LEAN : n === COUNT ? 100 + LEAN : (n / COUNT) * 100)
-  return `${at(i) + LEAN / 2}% 0%, ${at(i + 1) + LEAN / 2}% 0%, ${at(i + 1) - LEAN / 2}% 100%, ${at(i) - LEAN / 2}% 100%`
+
+// Each theme has a window of its own, already dressed, and only the one that is on is drawn. The next one is wiped over it
+// from the side of the names. A wipe always ends before another starts, so the window is never in pieces.
+const windows = new Map<ThemeStyle, HTMLElement>()
+const holdWindow = (style: ThemeStyle, one: unknown) => {
+  const el = (one as { $el?: HTMLElement } | null)?.$el
+  if (el) windows.set(style, el)
+}
+const ready = ref(new Set<ThemeStyle>())
+const front = shallowRef<ThemeStyle>()
+const under = shallowRef<ThemeStyle>()
+const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+let wiping: Animation | undefined
+let queued: ThemeStyle | undefined
+async function wear(style: ThemeStyle) {
+  if (wiping) {
+    queued = style
+    wiping.updatePlaybackRate?.(2.5)
+    return
+  }
+  if (style === front.value) return
+  const isNew = !ready.value.has(style)
+  ready.value.add(style)
+  under.value = front.value
+  front.value = style
+  if (isNew) await nextTick()
+  const el = windows.get(style)
+  if (calm || !under.value || !el?.animate) return void (under.value = undefined)
+  const wipe = el.animate(
+    [{ clipPath: 'polygon(0% 0%, 0% 0%, -12% 100%, -12% 100%)' }, { clipPath: 'polygon(0% 0%, 112% 0%, 100% 100%, -12% 100%)' }],
+    { duration: 520, easing: 'cubic-bezier(0.5, 0, 0.15, 1)' },
+  )
+  wiping = wipe
+  wipe.onfinish = () => {
+    wiping = undefined
+    under.value = undefined
+    const next = queued
+    queued = undefined
+    if (next) void wear(next)
+  }
+}
+let later: ReturnType<typeof setTimeout> | undefined
+/** The other windows are made one at a time, so the page never stops while it scrolls to them. */
+function prepare() {
+  const next = THEME_STYLES.find((t) => !ready.value.has(t.value))
+  if (!next) return
+  ready.value.add(next.value)
+  later = setTimeout(prepare, 60)
+}
+
+/** Light, dark and the code colors change everything at once, so the page melts from one to the other. */
+function softly(change: () => unknown) {
+  if (calm || !document.startViewTransition) return void change()
+  document.startViewTransition(async () => {
+    await change()
+    await nextTick()
+  })
 }
 
 // The page takes the theme's own ground and ink. They are read from the theme, so a change there is a change here.
@@ -65,6 +115,15 @@ watch(
 
 const root = useTemplateRef<HTMLElement>('root')
 const near = shallowRef(!play)
+watch(
+  [scene, near, on, themeStyle],
+  () => {
+    if (!scene.value || !near.value) return
+    void wear(on.value ?? themeStyle.value)
+    later ??= setTimeout(prepare, 60)
+  },
+  { flush: 'post' },
+)
 const PASS = 0.3
 function onScroll() {
   const box = root.value?.getBoundingClientRect()
@@ -81,7 +140,10 @@ onMounted(() => {
   onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
 })
-onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onScroll)
+  clearTimeout(later)
+})
 </script>
 
 <template>
@@ -91,7 +153,13 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
       <header class="wear-head">
         <slot />
         <div class="wear-row" role="group" aria-label="Light or dark">
-          <button v-for="m in MODES" :key="m.value" type="button" :aria-pressed="theme === m.value" @click="setTheme(m.value)">
+          <button
+            v-for="m in MODES"
+            :key="m.value"
+            type="button"
+            :aria-pressed="theme === m.value"
+            @click="softly(() => setTheme(m.value))"
+          >
             {{ m.label }}
           </button>
         </div>
@@ -122,19 +190,18 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
         <slot name="under"><p>Press one, and it’s yours.</p></slot>
       </div>
       <div class="wear-show">
-        <div class="wear-window" role="img" :aria-label="on ? `A review in the ${on} theme` : 'A review, cut in nine themes'">
-          <template v-if="near">
+        <div class="wear-window" role="img" :aria-label="`A review in the ${front ?? themeStyle} theme`">
+          <LiveWindow v-if="!front" :dark="dark" />
+          <template v-for="t in THEME_STYLES" :key="t.value">
             <LiveWindow
-              v-for="(t, i) in THEME_STYLES"
-              :key="t.value"
+              v-if="ready.has(t.value)"
+              :ref="(one) => holdWindow(t.value, one)"
               :scene="scene"
-              :dark="on === t.value || was === t.value ? dark : i % 2 === 1"
+              :dark="dark"
               :look="t.value"
               :code="codeTheme"
               address="github.com/acme/storefront/pull/482/files"
-              :data-on="on === t.value"
-              :data-was="was === t.value"
-              :style="{ '--cut': cut(i) }"
+              :data-place="front === t.value ? 'front' : under === t.value ? 'under' : 'away'"
             />
           </template>
         </div>
@@ -146,7 +213,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
             type="button"
             :aria-pressed="codeTheme === t.value"
             :data-code-theme="t.value"
-            @click="setCodeTheme(t.value)"
+            @click="softly(() => setCodeTheme(t.value))"
           >
             {{ t.label }}
           </button>
