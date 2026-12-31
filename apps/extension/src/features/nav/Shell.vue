@@ -272,12 +272,12 @@ onBeforeUnmount(() => uncover())
     </component>
     <PaneToggle v-if="side" :shown="!away" class="absolute top-[11px] left-3 z-40" @click="pane.toggle()" />
 
-    <!-- Beside the sidebar the page has the round corners of the tabs, and the sidebar's tone shows behind them. -->
+    <!-- Beside the sidebar the page has round corners, and the sidebar's tone shows behind them. -->
     <div class="flex min-h-0 min-w-0 flex-1" :class="beside ? 'bg-toolbar' : ''">
       <div
         ref="panel"
         class="relative isolate min-w-0 flex-1 overflow-clip bg-background"
-        :class="beside ? 'rounded-l-(--tab-radius) border-l border-(--tab-line)' : ''"
+        :class="beside ? 'rounded-l-(--page-radius) border-l border-(--tab-line)' : ''"
       >
         <CodePanel
           v-if="codeSeen && nav.spot.value"

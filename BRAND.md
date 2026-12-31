@@ -149,6 +149,8 @@ Merge stays the strongest button.
 - Every corner comes from the theme's `--radius`: PR Sift 10 px, GitHub 8, Soft and its siblings 13, Mono 0. Buttons, inputs and
   cards take it whole. Small buttons (28 px high and less), chips and menu rows take it minus `--radius-step`, so PR Sift's are 8.
   Something smaller than that, such as a checkbox, takes `min(var(--radius), 4px)`, so it is square in Mono too.
+- The page beside the sidebar is the largest shape, so it has the roundest corners: `--page-radius`, the theme's `--radius` plus
+  10 px. Mono keeps it square.
 - A fixed corner never goes on a control. `tests/components/corners.test.ts` fails when one does. Only counts, dots, labels,
   avatars and switches are round.
 - Every button is `components/ui/button`, never the browser's own. A window has one filled button, the thing it is for. The rest
