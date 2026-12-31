@@ -5,7 +5,7 @@ import DiffSplitIcon from '@/components/DiffSplitIcon.vue'
 import DiffUnifiedIcon from '@/components/DiffUnifiedIcon.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { Check, ChevronDown, Copy, ExternalLink, FileDiff, FileText, FolderTree, ListPlus, MessageSquare } from '@lucide/vue'
-import { TOOL_ICON } from '@/components/controls'
+import { CARD, CARD_BODY, CARD_HEAD, CARD_TOP, TOOL_ICON } from '@/components/controls'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -133,112 +133,112 @@ defineExpose({ reveal, flash, el })
   <section
     ref="el"
     :data-file="file.filename"
-    class="mb-3 scroll-mt-3 overflow-clip rounded-xl border bg-background transition-colors"
-    :class="flashing ? 'border-primary/60 duration-150' : 'border-border duration-700'"
+    :data-closed="collapsed || undefined"
+    class="mb-3 scroll-mt-3 before:transition-colors before:duration-(--fade) after:transition-colors after:duration-(--fade)"
+    :class="[CARD, flashing ? '[--fade:150ms] [--line:color-mix(in_oklab,var(--primary)_60%,transparent)]' : '[--fade:700ms]']"
   >
-    <div
-      class="sticky top-3 z-10 flex min-h-[42px] items-center gap-2 border-(--edge) bg-muted px-2 py-1"
-      :class="collapsed ? '' : 'border-b'"
-    >
-      <Button variant="ghost" size="icon-sm" :aria-label="collapsed ? 'Expand file' : 'Collapse file'" @click="collapsed = !collapsed">
-        <ChevronDown class="transition-transform" :class="collapsed ? '-rotate-90' : ''" />
-      </Button>
-      <div class="flex items-center gap-1.5" title="Mark as viewed">
-        <Checkbox :id="`viewed-${file.filename}`" :model-value="viewed" @update:model-value="(value) => emit('viewed', value === true)" />
-        <Label :for="`viewed-${file.filename}`" class="text-xs font-normal text-muted-foreground">Viewed</Label>
+    <div class="top-3" :class="CARD_TOP">
+      <div class="gap-2 transition-colors duration-(--fade)" :class="CARD_HEAD">
+        <Button variant="ghost" size="icon-sm" :aria-label="collapsed ? 'Expand file' : 'Collapse file'" @click="collapsed = !collapsed">
+          <ChevronDown class="transition-transform" :class="collapsed ? '-rotate-90' : ''" />
+        </Button>
+        <div class="flex items-center gap-1.5" title="Mark as viewed">
+          <Checkbox :id="`viewed-${file.filename}`" :model-value="viewed" @update:model-value="(value) => emit('viewed', value === true)" />
+          <Label :for="`viewed-${file.filename}`" class="text-xs font-normal text-muted-foreground">Viewed</Label>
+        </div>
+        <FileStatusIcon :status="file.status" class="size-4" />
+        <button type="button" class="min-w-0 truncate text-left font-mono text-xs" @click="collapsed = !collapsed">
+          <span class="text-muted-foreground">{{ file.filename.slice(0, -fileName.length) }}</span><span class="font-medium">{{
+            fileName
+          }}</span>
+        </button>
+        <Badge
+          v-if="fresh === 'updated'"
+          variant="outline"
+          class="shrink-0 border-attention/50 font-semibold text-attention"
+          title="This file changed after you marked it viewed"
+        >
+          Changed since last view
+        </Badge>
+        <Badge
+          v-else-if="fresh === 'changed'"
+          variant="outline"
+          class="shrink-0 border-attention/50 font-semibold text-attention"
+          title="Changed by the latest push"
+        >
+          Updated
+        </Badge>
+        <Badge
+          v-else-if="fresh === 'new'"
+          variant="outline"
+          class="shrink-0 border-success-fg/50 font-semibold text-success-fg"
+          title="Added to the pull request since you opened it"
+        >
+          Added
+        </Badge>
+        <span class="flex-1" />
+        <button
+          v-if="commentCount"
+          type="button"
+          class="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+          :title="`${commentCount} comment${commentCount === 1 ? '' : 's'} on GitHub. Show them.`"
+          @click="showComments"
+        >
+          <MessageSquare class="size-3.5" /><CountBadge :count="commentCount" />
+        </button>
+        <span class="text-xs text-add-fg">+{{ file.additions }}</span>
+        <span class="mr-1 text-xs text-del-fg">−{{ file.deletions }}</span>
+        <Button
+          v-if="file.patch"
+          variant="ghost"
+          size="icon-sm"
+          :class="TOOL_ICON"
+          :title="mode === 'split' ? 'Show this file as unified' : 'Show this file as split'"
+          :aria-label="mode === 'split' ? 'Show this file as unified' : 'Show this file as split'"
+          @click="override = mode === 'split' ? 'unified' : 'split'"
+        >
+          <DiffUnifiedIcon v-if="mode === 'split'" />
+          <DiffSplitIcon v-else />
+        </Button>
+        <Button
+          v-if="codeHref"
+          as-child
+          variant="ghost"
+          size="icon-sm"
+          :class="TOOL_ICON"
+          title="Open the whole file in Code"
+          aria-label="Open in Code"
+        >
+          <a :href="codeHref" @click="plainClick($event, () => fileContext!.inCode!.open(file.filename))"><CodeMark /></a>
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button variant="ghost" size="icon-sm" :class="TOOL_ICON" title="Copy…" aria-label="Copy">
+              <Check v-if="copied" class="text-success-fg" />
+              <Copy v-else />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" class="w-48 text-xs">
+            <DropdownMenuItem @select="copy(fileName)"><FileText /> Copy file name</DropdownMenuItem>
+            <DropdownMenuItem @select="copy(file.filename)"><FolderTree /> Copy full path</DropdownMenuItem>
+            <DropdownMenuItem :disabled="!file.patch" @select="copy(file.patch ?? '')"><FileDiff /> Copy diff</DropdownMenuItem>
+            <DropdownMenuItem :disabled="!addedLines" @select="copy(addedLines)"><ListPlus /> Copy added lines</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          as-child
+          :class="TOOL_ICON"
+          title="Open this file in the pull request on GitHub"
+          aria-label="Open on GitHub"
+        >
+          <a :href="githubUrl" target="_blank" rel="noreferrer"><ExternalLink /></a>
+        </Button>
       </div>
-      <FileStatusIcon :status="file.status" class="size-4" />
-      <button type="button" class="min-w-0 truncate text-left font-mono text-xs" @click="collapsed = !collapsed">
-        <span class="text-muted-foreground">{{ file.filename.slice(0, -fileName.length) }}</span><span class="font-medium">{{
-          fileName
-        }}</span>
-      </button>
-      <Badge
-        v-if="fresh === 'updated'"
-        variant="outline"
-        class="shrink-0 border-attention/50 font-semibold text-attention"
-        title="This file changed after you marked it viewed"
-      >
-        Changed since last view
-      </Badge>
-      <Badge
-        v-else-if="fresh === 'changed'"
-        variant="outline"
-        class="shrink-0 border-attention/50 font-semibold text-attention"
-        title="Changed by the latest push"
-      >
-        Updated
-      </Badge>
-      <Badge
-        v-else-if="fresh === 'new'"
-        variant="outline"
-        class="shrink-0 border-success-fg/50 font-semibold text-success-fg"
-        title="Added to the pull request since you opened it"
-      >
-        Added
-      </Badge>
-      <span class="flex-1" />
-      <button
-        v-if="commentCount"
-        type="button"
-        class="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-        :title="`${commentCount} comment${commentCount === 1 ? '' : 's'} on GitHub. Show them.`"
-        @click="showComments"
-      >
-        <MessageSquare class="size-3.5" /><CountBadge :count="commentCount" />
-      </button>
-      <span class="text-xs text-add-fg">+{{ file.additions }}</span>
-      <span class="mr-1 text-xs text-del-fg">−{{ file.deletions }}</span>
-      <Button
-        v-if="file.patch"
-        variant="ghost"
-        size="icon-sm"
-        :class="TOOL_ICON"
-        :title="mode === 'split' ? 'Show this file as unified' : 'Show this file as split'"
-        :aria-label="mode === 'split' ? 'Show this file as unified' : 'Show this file as split'"
-        @click="override = mode === 'split' ? 'unified' : 'split'"
-      >
-        <DiffUnifiedIcon v-if="mode === 'split'" />
-        <DiffSplitIcon v-else />
-      </Button>
-      <Button
-        v-if="codeHref"
-        as-child
-        variant="ghost"
-        size="icon-sm"
-        :class="TOOL_ICON"
-        title="Open the whole file in Code"
-        aria-label="Open in Code"
-      >
-        <a :href="codeHref" @click="plainClick($event, () => fileContext!.inCode!.open(file.filename))"><CodeMark /></a>
-      </Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger as-child>
-          <Button variant="ghost" size="icon-sm" :class="TOOL_ICON" title="Copy…" aria-label="Copy">
-            <Check v-if="copied" class="text-success-fg" />
-            <Copy v-else />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="w-48 text-xs">
-          <DropdownMenuItem @select="copy(fileName)"><FileText /> Copy file name</DropdownMenuItem>
-          <DropdownMenuItem @select="copy(file.filename)"><FolderTree /> Copy full path</DropdownMenuItem>
-          <DropdownMenuItem :disabled="!file.patch" @select="copy(file.patch ?? '')"><FileDiff /> Copy diff</DropdownMenuItem>
-          <DropdownMenuItem :disabled="!addedLines" @select="copy(addedLines)"><ListPlus /> Copy added lines</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        as-child
-        :class="TOOL_ICON"
-        title="Open this file in the pull request on GitHub"
-        aria-label="Open on GitHub"
-      >
-        <a :href="githubUrl" target="_blank" rel="noreferrer"><ExternalLink /></a>
-      </Button>
     </div>
 
-    <div v-if="seen" :hidden.attr="collapsed ? 'until-found' : undefined" @beforematch="collapsed = false">
+    <div v-if="seen" :class="CARD_BODY" :hidden.attr="collapsed ? 'until-found' : undefined" @beforematch="collapsed = false">
       <ImageDiff v-if="isImage" :file="file" :github-url="githubUrl" />
       <div
         v-if="file.patch || !isImage"

@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
 import { Check, ChevronDown, Copy, ExternalLink, FileCode, FileText, FolderTree, RefreshCw } from '@lucide/vue'
 import type { PrFile } from '@pr-sift/core'
-import { PAGE_HEAD, TRACK, TRACK_ITEM } from '@/components/controls'
+import { CARD, CARD_BODY, CARD_HEAD, CARD_TOP, PAGE_HEAD, TRACK, TRACK_ITEM } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -118,59 +118,58 @@ async function copy(text: string) {
 </script>
 
 <template>
-  <section ref="el" :data-file="file.filename" :class="alone ? '' : 'overflow-clip rounded-xl border bg-background'">
-    <div
-      class="sticky z-10 gap-1"
-      :class="alone ? [PAGE_HEAD, 'top-0 bg-background'] : 'top-[52px] flex h-[42px] items-center border-b border-(--edge) bg-muted px-2'"
-    >
-      <Button
-        v-if="!alone"
-        variant="ghost"
-        size="icon-xs"
-        :aria-label="collapsed ? 'Expand file' : 'Collapse file'"
-        @click="collapsed = !collapsed"
-      >
-        <ChevronDown class="transition-transform" :class="collapsed ? '-rotate-90' : ''" />
-      </Button>
-      <CodePath :path="file.filename" :root="repo.repo" :under="under" @open="emit('openFolder', $event)" />
-      <span v-if="content?.kind === 'text'" class="ml-2 shrink-0 text-xs text-muted-foreground tabular-nums"
-        >{{ content.lines.length.toLocaleString() }} {{ content.lines.length === 1 ? 'line' : 'lines' }}</span
-      >
-      <Skeleton v-else-if="near && readable && !content && !failed" class="ml-2 h-2.5 w-12 shrink-0" />
-      <span class="min-w-2 flex-1" />
-      <div v-if="markdown" role="group" aria-label="Show" class="mr-1 flex shrink-0" :class="TRACK">
+  <section ref="el" :data-file="file.filename" :data-closed="collapsed || undefined" :class="alone ? '' : CARD">
+    <div :class="alone ? 'sticky top-0 z-10 bg-background' : [CARD_TOP, 'top-[52px]']">
+      <div class="gap-1" :class="alone ? PAGE_HEAD : CARD_HEAD">
         <Button
-          v-for="v in VIEWS"
-          :key="v"
+          v-if="!alone"
           variant="ghost"
-          size="xs"
-          :aria-pressed="view === v"
-          :class="[TRACK_ITEM, alone ? '' : 'h-6']"
-          @click="((view = v), (collapsed = false))"
-          >{{ v }}</Button
+          size="icon-xs"
+          :aria-label="collapsed ? 'Expand file' : 'Collapse file'"
+          @click="collapsed = !collapsed"
         >
-      </div>
-      <DropdownMenu>
-        <DropdownMenuTrigger as-child>
-          <Button variant="ghost" size="icon" :class="ACTION" title="Copy…" aria-label="Copy">
-            <Check v-if="copied" class="text-success-fg" />
-            <Copy v-else />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="w-48 text-xs">
-          <DropdownMenuItem @select="copy(name)"><FileText /> Copy file name</DropdownMenuItem>
-          <DropdownMenuItem @select="copy(file.filename)"><FolderTree /> Copy full path</DropdownMenuItem>
-          <DropdownMenuItem :disabled="content?.kind !== 'text'" @select="content?.kind === 'text' && copy(content.text)"
-            ><FileCode /> Copy code</DropdownMenuItem
+          <ChevronDown class="transition-transform" :class="collapsed ? '-rotate-90' : ''" />
+        </Button>
+        <CodePath :path="file.filename" :root="repo.repo" :under="under" @open="emit('openFolder', $event)" />
+        <span v-if="content?.kind === 'text'" class="ml-2 shrink-0 text-xs text-muted-foreground tabular-nums"
+          >{{ content.lines.length.toLocaleString() }} {{ content.lines.length === 1 ? 'line' : 'lines' }}</span
+        >
+        <Skeleton v-else-if="near && readable && !content && !failed" class="ml-2 h-2.5 w-12 shrink-0" />
+        <span class="min-w-2 flex-1" />
+        <div v-if="markdown" role="group" aria-label="Show" class="mr-1 flex shrink-0" :class="TRACK">
+          <Button
+            v-for="v in VIEWS"
+            :key="v"
+            variant="ghost"
+            size="xs"
+            :aria-pressed="view === v"
+            :class="[TRACK_ITEM, alone ? '' : 'h-6']"
+            @click="((view = v), (collapsed = false))"
+            >{{ v }}</Button
           >
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <Button variant="ghost" size="icon" :class="ACTION" as-child title="Open on GitHub" aria-label="Open on GitHub">
-        <a :href="url" target="_blank" rel="noreferrer"><ExternalLink /></a>
-      </Button>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button variant="ghost" size="icon" :class="ACTION" title="Copy…" aria-label="Copy">
+              <Check v-if="copied" class="text-success-fg" />
+              <Copy v-else />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" class="w-48 text-xs">
+            <DropdownMenuItem @select="copy(name)"><FileText /> Copy file name</DropdownMenuItem>
+            <DropdownMenuItem @select="copy(file.filename)"><FolderTree /> Copy full path</DropdownMenuItem>
+            <DropdownMenuItem :disabled="content?.kind !== 'text'" @select="content?.kind === 'text' && copy(content.text)"
+              ><FileCode /> Copy code</DropdownMenuItem
+            >
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Button variant="ghost" size="icon" :class="ACTION" as-child title="Open on GitHub" aria-label="Open on GitHub">
+          <a :href="url" target="_blank" rel="noreferrer"><ExternalLink /></a>
+        </Button>
+      </div>
     </div>
 
-    <div :hidden.attr="collapsed ? 'until-found' : undefined" @beforematch="collapsed = false">
+    <div :class="alone ? '' : CARD_BODY" :hidden.attr="collapsed ? 'until-found' : undefined" @beforematch="collapsed = false">
       <ImageDiff v-if="image && near" plain :file="file" :github-url="url" :class="readable ? 'border-b' : ''" />
       <MarkdownView
         v-if="markdown && near && view === 'Preview'"

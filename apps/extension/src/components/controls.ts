@@ -25,3 +25,14 @@ export const SEARCH =
 export const ROW = 'flex h-[30px] w-full items-center rounded-md text-left hover:bg-accent'
 /** The line at the top of a page. It leaves room for the buttons that lie over its corners while a column is away. */
 export const PAGE_HEAD = 'flex h-[52px] items-center pl-(--page-start,20px) pr-[calc(14px+var(--shell-end,0px))]'
+/**
+ * A file on a page of files. Its header stays at the top while the code moves under it and keeps its round corners there, so the line
+ * round the card is drawn in parts: the header has its own, the card has the sides and the foot. With `data-closed` it is only a header.
+ */
+export const CARD =
+  'group/card relative isolate overflow-clip rounded-xl bg-background px-px pb-px before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:bottom-(--radius-xl) before:border-x before:border-(--line,var(--border)) after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:z-10 after:h-(--radius-xl) after:rounded-b-xl after:border after:border-t-0 after:border-(--line,var(--border)) data-closed:pb-0 data-closed:before:hidden data-closed:after:hidden'
+/** Holds the header in place. Its ground is the page's, which is what shows outside the round corners. */
+export const CARD_TOP = 'sticky z-10 -mx-px bg-background'
+export const CARD_HEAD =
+  'flex min-h-[43px] items-center rounded-t-xl border border-b-0 border-(--line,var(--border)) bg-muted bg-clip-padding px-2 pt-1 pb-[5px] inset-shadow-[0_-1px_var(--edge)] group-data-closed/card:min-h-11 group-data-closed/card:rounded-xl group-data-closed/card:border-b group-data-closed/card:pb-1 group-data-closed/card:inset-shadow-none'
+export const CARD_BODY = 'overflow-clip rounded-b-[calc(var(--radius-xl)-1px)]'
