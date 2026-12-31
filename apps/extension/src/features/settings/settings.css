@@ -691,8 +691,9 @@
 }
 .set-path-in {
   flex: 0 1 auto;
-  width: 120px;
-  min-width: 0;
+  /* As wide as its words in every theme's letters. */
+  field-sizing: content;
+  min-width: 120px;
   height: 24px;
   padding: 0 8px;
   border-radius: min(var(--radius), 7px);

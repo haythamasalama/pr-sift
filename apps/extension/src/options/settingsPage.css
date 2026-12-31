@@ -110,7 +110,7 @@
   height: 32px;
 }
 .settings-body .set-path-in {
-  width: 140px;
+  min-width: 140px;
 }
 .ps-root .settings-body .set-n {
   height: 20px;
