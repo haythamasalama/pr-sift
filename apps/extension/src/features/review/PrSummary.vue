@@ -116,7 +116,8 @@ const hasComments = computed(() => !!conversation || reading || !canAct)
         </template>
       </span>
 
-      <div class="flex shrink-0 items-center @min-[720px]/meta:ml-1">
+      <!-- Two of them can have a ground at once, so they never touch. -->
+      <div class="flex shrink-0 items-center gap-1 @min-[720px]/meta:ml-1">
         <span v-if="commits" class="inline-flex items-center gap-[5px] px-[7px] text-muted-foreground">
           <GitCommitHorizontal class="size-3 shrink-0" />{{ commits }}
         </span>
