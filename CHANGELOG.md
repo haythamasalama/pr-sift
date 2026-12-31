@@ -97,8 +97,6 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Sidebar: A line sets What's new, Appearance and Settings apart from the files above them, so the last file no longer looks cut
   off. The page beside the sidebar has rounder corners.
 - Tree: Smart filters has the filter icon. The stars now always mean **What's new**.
-- Review: **Skip** closes **Get started** for good, and the circle beside each step marks it as done without trying it. The X
-  still puts the list away beside the Settings gear.
 - Review: A file's header keeps its round corners while it stays at the top and its code moves under it.
 - Review: **Hide viewed** is a switch at the end of the filters, so you can tell at a glance whether it is on. It no longer moves
   when you press it.
@@ -113,6 +111,13 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 - Appearance: The Minimal theme, and the code colors One and Night Owl, so the lists stay short. If you used one, PR Sift moves
   you to the closest: PR Sift for Minimal, Catppuccin for One and Tokyo Night for Night Owl.
+
+## 1.11.1 - 2026-12-31
+
+### Changed
+
+- Review: **Skip** closes **Get started** for good, and the circle beside each step marks it as done without trying it. The X
+  still puts the list away in the top bar.
 
 ## 1.11.0 - 2026-12-30
 

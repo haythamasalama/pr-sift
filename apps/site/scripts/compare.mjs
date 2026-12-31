@@ -111,7 +111,7 @@ export const compare = [
     title: 'PR Sift vs pulls.review',
     summary: 'A review on github.com itself next to a separate review website.',
     description:
-      'pulls.review, by Anthony Fu, regroups a pull request by scope on its own website, with AI summaries. PR Sift stays on github.com and looks like GitHub, so there is nothing new to learn and no key or token needed to start.',
+      'pulls.review, by Anthony Fu, regroups a pull request by scope on its own website, with AI summaries. PR Sift stays on github.com, with no key or token to start.',
     values: {
       price: ['yes', 'Free'],
       openSource: ['yes', 'MIT'],

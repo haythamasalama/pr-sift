@@ -1,10 +1,10 @@
 const html = document.documentElement
 const systemDark = matchMedia('(prefers-color-scheme: dark)')
 
-// The mark of the menu sits on the page you are on and slides to the link you point at or press.
-const menuLinks = document.querySelector('.menu-links')
-const menuMark = menuLinks.querySelector('.menu-mark')
-let current = menuLinks.querySelector('[aria-current]')
+// White sits under the page you are on and slides to the link you point at or press.
+const menu = document.querySelector('.menu')
+const menuMark = menu.querySelector('.menu-mark')
+const current = menu.querySelector('[aria-current]')
 function moveMark(link) {
   // From nowhere it appears in place; only between two links does it slide.
   menuMark.classList.toggle('is-still', !menuMark.classList.contains('is-on'))
@@ -13,37 +13,20 @@ function moveMark(link) {
     menuMark.style.setProperty('--w', `${link.offsetWidth}px`)
     void menuMark.offsetWidth
   }
-  menuMark.classList.toggle('is-on', Boolean(link?.offsetWidth))
+  menuMark.classList.toggle('is-on', Boolean(link))
 }
-function setCurrent(link) {
-  if (link === current) return
-  current?.removeAttribute('aria-current')
-  link?.setAttribute('aria-current', 'true')
-  current = link
-  if (!menuLinks.matches(':hover')) moveMark(current)
-}
-menuLinks.addEventListener('pointerover', (event) => {
-  const link = event.pointerType === 'mouse' && event.target.closest('a')
-  if (link) moveMark(link)
+menu.addEventListener('pointerover', (event) => {
+  if (event.pointerType === 'mouse') moveMark(event.target.closest('.menu-link') ?? current)
 })
-menuLinks.addEventListener('pointerleave', () => moveMark(current))
-menuLinks.addEventListener('click', (event) => {
-  const link = event.target.closest('a')
+menu.addEventListener('pointerleave', () => moveMark(current))
+menu.addEventListener('click', (event) => {
+  const link = event.target.closest('.menu-link')
   if (link) moveMark(link)
 })
 document.fonts.ready.then(() => moveMark(current))
 addEventListener('resize', () => moveMark(current))
 
-// On the home page the mark follows the part you are reading.
-const features = document.querySelector('#features')
-if (features) {
-  const link = menuLinks.querySelector('.menu-features')
-  new IntersectionObserver(([entry]) => setCurrent(entry.isIntersecting ? link : null), {
-    rootMargin: '-45% 0px -55% 0px',
-  }).observe(features)
-}
-
-const themeToggle = document.querySelector('[data-theme-toggle]')
+const themeChoices = document.querySelectorAll('[data-theme-choice]')
 const themeColors = document.querySelectorAll('meta[name="theme-color"]')
 const deviceMode = () => (systemDark.matches ? 'dark' : 'light')
 const readTheme = (value) => (value === 'light' || value === 'dark' ? value : 'system')
@@ -60,8 +43,7 @@ function applyTheme(mode) {
   }
   // The browser's own bar follows the page, not only the device.
   for (const meta of themeColors) meta.content = dark ? meta.dataset.dark : meta.dataset.light
-  if (themeToggle) themeToggle.title = dark ? 'Switch to light' : 'Switch to dark'
-  themeToggle?.setAttribute('aria-label', themeToggle.title)
+  for (const choice of themeChoices) choice.setAttribute('aria-pressed', String(choice.dataset.themeChoice === mode))
 }
 
 function setTheme(mode) {
@@ -82,11 +64,7 @@ systemDark.addEventListener('change', () => {
 addEventListener('storage', (event) => {
   if (event.key === 'theme' || event.key === null) applyTheme(readTheme(event.newValue))
 })
-themeToggle?.addEventListener('click', () => {
-  const next = html.classList.contains('dark') ? 'light' : 'dark'
-  // Back on the device's own mode, the site follows the device again.
-  setTheme(next === deviceMode() ? 'system' : next)
-})
+for (const choice of themeChoices) choice.addEventListener('click', () => setTheme(choice.dataset.themeChoice))
 
 // The guide shows the setup of the chosen assistant.
 const mcp = document.querySelector('[data-mcp]')
@@ -112,9 +90,11 @@ const PLAY = '<path d="M4.5 2.3v11.4c0 .5.6.8 1 .5l8-5.7a.6.6 0 0 0 0-1l-8-5.7c-
 class Film {
   constructor(stage) {
     this.stage = stage
-    this.steps = [...stage.parentElement.querySelectorAll('.steps button')]
+    this.deck = stage.closest('.deck')
+    this.steps = [...(this.deck ?? stage).parentElement.querySelectorAll('.steps button')]
     this.playlist = this.steps.some((step) => step.dataset.film)
     this.index = 0
+    if (this.deck) this.showNext()
     this.visible = false
     this.paused = REDUCED_MOTION
     this.bones = stage.querySelector('.bones')
@@ -172,11 +152,49 @@ class Film {
     this.load()
     if (this.paused) this.video.pause()
     else this.video.play().catch(() => undefined)
+    this.tick()
+  }
+
+  // The bars over the steps move only while their film runs, so a page nobody looks at does no work.
+  tick() {
+    if (!this.steps.length || this.ticking) return
+    this.ticking = true
+    const frame = () => {
+      this.progress()
+      this.ticking = this.visible && !this.paused
+      if (this.ticking) requestAnimationFrame(frame)
+    }
+    frame()
+  }
+
+  // The sheets behind the front one wear the colours of what comes next.
+  showNext() {
+    const field = (offset) => `var(--${this.steps[(this.index + offset) % this.steps.length].dataset.field})`
+    this.deck?.style.setProperty('--next', field(1))
+    this.deck?.style.setProperty('--after', field(2))
+    return field(0)
+  }
+
+  // The front sheet falls away and the one behind it comes forward.
+  deal() {
+    if (!this.deck || REDUCED_MOTION) return
+    const [near, far] = this.deck.querySelectorAll(':scope > i')
+    const timing = { duration: 460, easing: 'cubic-bezier(0.2, 0.7, 0.1, 1)' }
+    const gone = Object.assign(document.createElement('i'), { className: 'is-gone' })
+    gone.style.background = getComputedStyle(this.stage).backgroundColor
+    this.deck.append(gone)
+    gone
+      .animate({ transform: ['none', 'translateY(56px) scale(0.97)'], opacity: [1, 0] }, { ...timing, duration: 340 })
+      .finished.then(() => gone.remove())
+    this.stage.animate({ transform: ['translateY(-14px) scale(0.955)', 'none'] }, timing)
+    near.animate({ transform: ['translateY(-14px) scale(0.955)', 'none'] }, timing)
+    far.animate({ transform: ['translateY(14px) scale(0.955)', 'none'], opacity: [0, 1] }, timing)
   }
 
   pick(index) {
+    if (index !== this.index) this.deal()
     this.index = index
-    this.stage.style.setProperty('--field', `var(--${this.steps[index].dataset.field})`)
+    this.stage.style.setProperty('--field', this.showNext())
     this.video.currentTime = 0
     this.update()
   }
@@ -211,18 +229,20 @@ if (films.size) {
   new MutationObserver(() => {
     for (const film of films.values()) if (film.visible) film.update()
   }).observe(html, { attributes: true, attributeFilter: ['class'] })
-  const withSteps = [...films.values()].filter((film) => film.steps.length)
-  const tick = () => {
-    for (const film of withSteps) if (film.visible) film.progress()
-    requestAnimationFrame(tick)
-  }
-  if (withSteps.length) tick()
 }
 
 for (const button of document.querySelectorAll('[data-look]')) {
   button.addEventListener('click', () => {
     for (const other of document.querySelectorAll('[data-look]')) other.setAttribute('aria-pressed', String(other === button))
     for (const view of document.querySelectorAll('[data-look-view]')) view.hidden = view.dataset.lookView !== button.dataset.look
+  })
+}
+
+const table = document.querySelector('.versus')
+for (const button of document.querySelectorAll('[data-tool]')) {
+  button.addEventListener('click', () => {
+    for (const other of document.querySelectorAll('[data-tool]')) other.setAttribute('aria-pressed', String(other === button))
+    table.dataset.shown = button.dataset.tool
   })
 }
 
@@ -289,8 +309,12 @@ for (const demo of document.querySelectorAll('[data-live-demo]')) {
     (entries, observer) => {
       if (!entries.some((entry) => entry.isIntersecting)) return
       observer.disconnect()
-      start()
+      // The demo is the heaviest part of the page, so the words, the fonts and the menu come before it.
+      const whenIdle = () => (window.requestIdleCallback ? requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 200))
+      if (document.readyState === 'complete') whenIdle()
+      else addEventListener('load', whenIdle, { once: true })
     },
-    { rootMargin: '300px' },
+    // On a phone only its edge shows at first, and many visitors never scroll to it, so it waits until they do.
+    innerWidth < 700 ? { threshold: 0.4 } : { rootMargin: '300px' },
   ).observe(frame)
 }

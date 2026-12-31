@@ -3,6 +3,11 @@
 // room; fewer are a fix or two and take one row.
 export const RELEASES = [
   {
+    version: '1.11.1',
+    title: 'Skip the first steps',
+    items: [['', 'Get started', 'Skip closes it for good. The circle beside a step marks it as done.']],
+  },
+  {
     version: '1.11.0',
     title: 'Always one press away',
     text: 'A clear start, your AI in every review, and a filter for your language.',
@@ -276,10 +281,17 @@ export const STORIES = [
   },
 ]
 
-// The What's new section of the home page: a window that goes through three scenes, and three older versions with a still.
+// The What's new section of the home page: a window that goes through three scenes, and three older versions with a still. `item`
+// is the name of the scene in RELEASES; what no scene tells is listed under them.
 export const HIGHLIGHTS = [
-  { film: 'ai', field: 'blue', title: 'Your AI, in the review', text: 'MCP in Settings connects it.' },
-  { film: 'filter', field: 'sand', title: 'Filters for your language', text: 'JavaScript, Python, PHP, Go and Java, in one press.' },
+  { film: 'ai', field: 'blue', item: 'Ask your AI', title: 'Your AI, in the review', text: 'MCP in the top bar connects it.' },
+  {
+    film: 'filter',
+    field: 'sand',
+    item: 'Filters for your language',
+    title: 'Filters for your language',
+    text: 'JavaScript, Python, PHP, Go and Java, in one press.',
+  },
   { film: 'pulls', field: 'green', url: 'pulls', title: 'One list for every pull request', text: 'What waits for you comes first.' },
 ]
 export const EARLIER = [
