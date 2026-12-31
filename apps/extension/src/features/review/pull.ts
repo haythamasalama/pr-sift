@@ -1,5 +1,5 @@
 import { GhError, ReloadedError, backgroundText, gh, hasToken } from './github'
-import { avatarUrl, hashText, infoFromPagePayload, parseDiff, prState } from '@pr-sift/core'
+import { avatarUrl, descriptionFrom, hashText, infoFromPagePayload, parseDiff, prState } from '@pr-sift/core'
 import { takeEarlyDiff } from '../../lib/earlyDiff'
 import { ConnectionError, readBytes, readText } from '../../lib/net'
 import { prKey, type PrFile, type PrInfo, type PrRef, type Via } from '../../lib/types'
@@ -79,9 +79,11 @@ function pageInfo(doc: Document): Partial<PrInfo> {
     }
     if (Object.keys(info).length) break
   }
+  if (info.descriptionHtml !== undefined) return info
+  // GitHub serves two pull request pages. The newer one has the description in its data, the older one only in its markup.
   const body = doc.querySelector('rails-partial[data-partial-name$=".Body"] .js-comment-body') ?? doc.querySelector('.js-comment-body')
-  const descriptionHtml = body?.innerHTML.trim()
-  return descriptionHtml ? { ...info, descriptionHtml } : info
+  const descriptionHtml = descriptionFrom(body?.innerHTML)
+  return descriptionHtml === undefined ? info : { ...info, descriptionHtml }
 }
 
 async function loadViaSession(pr: PrRef): Promise<Omit<Loaded, 'via'>> {
@@ -170,7 +172,7 @@ async function loadViaApi(pr: PrRef): Promise<Omit<Loaded, 'via'>> {
     head: data.head.ref,
     commits: data.commits,
     state: prState(data.state, { merged: data.merged, draft: data.draft }),
-    descriptionHtml: data.body_html || undefined,
+    descriptionHtml: descriptionFrom(data.body_html),
   }
   return { info, files, signature: data.head.sha, headSha: data.head.sha }
 }

@@ -3,6 +3,13 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## Unreleased
+
+### Fixed
+
+- Review: The description of a pull request shows again. GitHub moved it on its new pull request page, and PR Sift now reads it
+  from there too.
+
 ## 1.11.1 - 2026-12-31
 
 ### Changed

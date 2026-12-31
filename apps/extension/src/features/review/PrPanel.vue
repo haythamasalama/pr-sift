@@ -46,7 +46,9 @@ const preview = (thread: Thread) => plainText(thread.comments[0]?.bodyHtml ?? ''
 
     <div v-if="tab === 'description'" class="min-h-0 flex-1 overflow-y-auto px-4 py-3">
       <div v-if="description" class="ps-markdown max-w-4xl" v-html="description" />
-      <p v-else class="text-xs text-muted-foreground">No description provided.</p>
+      <p v-else class="text-xs text-muted-foreground">
+        {{ html === undefined ? 'The description could not be read. Open it on GitHub.' : 'No description provided.' }}
+      </p>
     </div>
 
     <div v-else class="min-h-0 flex-1 overflow-y-auto px-4 py-3">
