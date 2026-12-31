@@ -72,12 +72,12 @@ goes under `## Unreleased` until the next release moves it under its version and
   mark and ends in a check. The line at the foot of the files is gone.
 - Appearance: What is on in a switch is white on a grey track, with no line of its own. Every search box is the same one: it has
   its own clear button, and Escape empties it before it closes anything.
-- Notes: Writing a private note looks like the rest of PR Sift. The + beside a line is bigger, and side by side it shows
-  wherever the pointer is on that half. The lines you chose go one shade deeper and stay green or red. The note is one white card
-  with its lines, Cancel and Save in one row, and it looks the same once saved. Press the lines to change them.
+- Notes: Writing a private note looks like the rest of PR Sift. The + beside a line is small with a clear sign, and side by side
+  it shows wherever the pointer is on that half. The lines you chose go one shade deeper and stay green or red. The note is one
+  white card with its lines, Cancel and Save in one row, and it looks the same once saved. Press the lines to change them.
 - Notes: Pressing + on another line while you write takes the note there with its words.
 - Notes: A note in Arabic or Hebrew reads from the right.
-- Notes: A line of ink runs along the lines of a saved note and into its card, and pointing at the note makes them stand out.
+- Notes: The numbers of a saved note's lines stand on a darker ground, and pointing at the note makes the whole lines stand out.
 - Notes: The window with all your notes has tabs for Open, Resolved and All, each with its count. The note comes first and its
   code under it, and pressing its lines takes you there in the code. Delete takes away only what the tab shows.
 - Filters: Your saved filters come first in the row and nothing you press moves any more. Notes has a button of its own beside
@@ -85,6 +85,10 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Appearance: Every small button, menu and switch takes its corners from the theme you picked. They were the same in all of them.
 - Tree: The number beside All folders keeps counting while viewed files are hidden, where it used to stay at 0.
 - Tree: The sidebar hides and comes back with one button, which stays in the same place on every page.
+- Appearance: Mono is easier on the eyes: a calmer green on the buttons and in the code, softer lines, and words a step smaller than
+  in the other themes. Your code size stays as you set it.
+- Review: What a button or an icon does, and why Merge is off, shows in PR Sift's own look under the button. It used to be the
+  browser's grey bubble, on top of the button. A name you can already read in full is not repeated.
 - Sidebar: A line sets What's new, Appearance and Settings apart from the files above them, so the last file no longer looks cut
   off. The page beside the sidebar has rounder corners.
 - Tree: Smart filters has the filter icon. The stars now always mean **What's new**.

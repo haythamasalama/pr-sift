@@ -141,8 +141,8 @@ Merge stays the strongest button.
 - `sidebar` (`#ffffff` light, `#010409` dark) is the panel chrome: the top bar, the filter bar and the sidebar. The
   file list sits on `background`, so the chrome and the content read as two layers.
 - `selected` (8% of `foreground`) marks the lines of a note while it is written or pointed at. It is painted over the diff
-  colours, never instead of them: an added line stays green, one shade deeper. A saved note keeps a 2 px line of ink along its
-  lines and into its card.
+  colours, never instead of them: an added line stays green, one shade deeper. The numbers of
+  a saved note's lines keep that ground, and the code beside them stays as it is.
 
 ### Corners and buttons
 
@@ -155,6 +155,8 @@ Merge stays the strongest button.
   avatars and switches are round.
 - Every button is `components/ui/button`, never the browser's own. A window has one filled button, the thing it is for. The rest
   are `outline`, and an icon that repeats on every row is `ghost`. One that can't be pressed yet keeps its line and goes quiet.
+- A hint is a `title`, and `components/Hints.vue` draws it under its button in the theme's `--tooltip`. It never covers the button,
+  and never repeats a name in full view. A reason goes on a second line.
 - A choice between a few views (Open, Resolved, All) is the grey track with a white piece, `TRACK` in `components/controls.ts`.
 - A window over the review is 720 by 540 px: its name and close button in a 52 px head, and its buttons at the foot.
 
@@ -164,12 +166,12 @@ Settings > Appearance picks a Mode (System, Light, Dark), a Theme and Code color
 tokens in `apps/extension/src/content/themes.css`; code colours live in `codethemes.css`. New UI uses the tokens,
 so it follows every theme.
 
-| Theme             | Behind the tabs, light / dark   | Look                                           | Radius |
-| :---------------- | :------------------------------ | :--------------------------------------------- | :----- |
-| PR Sift (default) | Pale grey `#f9f9f9` / `#131416` | Black ink, thin lines and thin icons, Inter    | 10 px  |
-| GitHub            | Cool blue `#edf2f8` / `#060a0f` | Primer's ink and GitHub blue, the system font  | 8 px   |
-| Soft              | Lavender `#f0edf9` / `#17141f`  | Violet ink and round corners                   | 13 px  |
-| Mono              | Firm grey `#e9e9e9` / `#000000` | Black ink, square corners and a monospace font | 0      |
+| Theme             | Behind the tabs, light / dark   | Look                                                                        | Radius |
+| :---------------- | :------------------------------ | :-------------------------------------------------------------------------- | :----- |
+| PR Sift (default) | Pale grey `#f9f9f9` / `#131416` | Black ink, thin lines and thin icons, Inter                                 | 10 px  |
+| GitHub            | Cool blue `#edf2f8` / `#060a0f` | Primer's ink and GitHub blue, the system font                               | 8 px   |
+| Soft              | Lavender `#f0edf9` / `#17141f`  | Violet ink and round corners                                                | 13 px  |
+| Mono              | Firm grey `#e9e9e9` / `#000000` | Black ink, square corners, a calm green and a monospace font a step smaller | 0      |
 
 Soft has five siblings: the same shape, font and lightness, turned to another hue. In light they are Soft's own values with
 their hue changed, so contrast stays the same. In dark each stands on its palette's own ground, a shade deeper where the code

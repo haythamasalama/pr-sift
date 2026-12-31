@@ -232,12 +232,22 @@
   z-index: 2147483000;
   font-family: var(--app-font, var(--font-sans));
   font-size: 13px;
+  font-size-adjust: var(--app-adjust, none);
   color: var(--foreground);
   /* What the browser draws itself, such as a scrollbar, follows PR Sift's mode and not GitHub's. */
   color-scheme: light;
 }
 .ps-root.dark {
   color-scheme: dark;
+}
+
+/* A theme can draw its words smaller, never the code. A card between two lines of code has the theme's words again. */
+.ps-root :is(.font-mono, .font-sans, code, pre) {
+  font-size-adjust: none;
+}
+.ps-root .font-app {
+  font-family: var(--app-font, var(--font-sans));
+  font-size-adjust: var(--app-adjust, none);
 }
 
 /* The lines a note is about: one shade deeper, and their numbers in ink. Painted as an image, so an added line stays green and a
@@ -251,27 +261,11 @@
   font-weight: 600;
 }
 
-/* The lines of a saved note: one line of ink from the first of them down into its card. */
+/* The lines of a saved note: their numbers in ink on a deeper ground. The code itself is left as it is. */
 .ps-root [data-noted] {
-  position: relative;
-}
-.ps-root [data-noted]::before {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  inset: 0 auto 0 0;
-  width: 2px;
-  background: var(--foreground);
-  pointer-events: none;
-}
-.ps-root [data-noted='first']::before {
-  top: 2px;
-  border-radius: 2px 2px 0 0;
-}
-.ps-root [data-noted='card']::before {
-  top: -1px;
-  bottom: 10px;
-  border-radius: 0 0 2px 2px;
+  color: var(--foreground);
+  font-weight: 600;
+  background-image: linear-gradient(var(--selected), var(--selected));
 }
 
 /* Side by side, each half shows its own +, wherever the pointer is on that half. */
