@@ -23,7 +23,7 @@ export const CLIP_FIELD: Record<ClipId, 'pink' | 'yellow' | 'purple' | 'coral' |
 
 // The films are in media/clips of this repository and play from there, so the extension stays small. A commit and not a
 // branch: an older version keeps the films that match it, whatever is changed later.
-const CLIPS_AT = 'c98908445e0ccabbc412c1b4a5aed5fafc9c5af0'
+const CLIPS_AT = '6f65e331e2b573a2c7dc818a00a70c73fe411ca5'
 
 const name = (id: ClipId, dark: boolean) => `${id}-${dark ? 'dark' : 'light'}`
 
