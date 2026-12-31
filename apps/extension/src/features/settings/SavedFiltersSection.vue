@@ -1,41 +1,45 @@
 <script setup lang="ts">
-import { computed, nextTick, shallowRef, useTemplateRef, type Ref } from 'vue'
-import { ChevronRight, Plus, Trash2, TriangleAlert } from '@lucide/vue'
-import { cleanSavedFilters, matcher, missingExamples, splitLines, type SavedFilter } from '@pr-sift/core'
+import { computed, nextTick, shallowRef, useTemplateRef, watch, type Ref } from 'vue'
+import { CircleAlert, Plus, Trash } from '@lucide/vue'
+import { cleanSavedFilters, matcher, missingExamples, type SavedFilter } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
-import { FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Switch } from '@/components/ui/switch'
-import { Textarea } from '@/components/ui/textarea'
+import CountBadge from '../../components/CountBadge.vue'
 import type { Preset, PrFile } from '../../lib/types'
-import SettingsGroup from './SettingsGroup.vue'
+import PathChips from './PathChips.vue'
+import { sectionElementId } from './sections'
 import { useDraft } from './useDraft'
 
 interface FilterDraft {
   key: number
   name: string
-  patterns: string
+  include: string[]
   includeHidden: boolean
 }
 
 const model = defineModel<Preset[]>({ required: true })
-const { files } = defineProps<{ files?: PrFile[] }>()
+const {
+  files,
+  active = true,
+  loaded = true,
+} = defineProps<{
+  files?: PrFile[]
+  /** Filters is the part on screen. */
+  active?: boolean
+  /** The stored filters are here, so none means none. */
+  loaded?: boolean
+}>()
 
 let nextKey = 0
-const blank = (): FilterDraft => ({ key: nextKey++, name: '', patterns: '', includeHidden: false })
+const blank = (): FilterDraft => ({ key: nextKey++, name: '', include: [], includeHidden: false })
 
 // Filters saved by the old JSON editor were not checked, so a stored entry may miss a field.
 const toDraft = (filter: Partial<Preset>): FilterDraft => ({
   ...blank(),
   name: typeof filter.name === 'string' ? filter.name : '',
-  patterns: Array.isArray(filter.include) ? filter.include.filter((p) => typeof p === 'string').join('\n') : '',
+  include: Array.isArray(filter.include) ? filter.include.filter((p) => typeof p === 'string') : [],
   includeHidden: filter.includeHidden === true,
-})
-
-const toFilter = (draft: FilterDraft): SavedFilter => ({
-  name: draft.name,
-  include: splitLines(draft.patterns),
-  includeHidden: draft.includeHidden,
 })
 
 let current: Ref<FilterDraft[]> | undefined
@@ -45,62 +49,80 @@ const { draft, schedule, flush, save } = useDraft({
   source: () => model.value,
   commit: (value) => (model.value = value),
   toDraft: (filters) => filters.map((filter, i) => ({ ...toDraft(filter), key: current?.value[i]?.key ?? nextKey++ })),
-  fromDraft: (drafts) => cleanSavedFilters(drafts.map(toFilter)),
+  fromDraft: (drafts) => cleanSavedFilters(drafts.map(({ name, include, includeHidden }) => ({ name, include, includeHidden }))),
 })
 current = draft
 
-const EXAMPLE_GROUPS = [
-  { id: 'part', label: 'By part' },
-  { id: 'language', label: 'By language' },
-] as const
+const missing = computed(() => missingExamples(draft.value))
+const parts = computed(() => missing.value.filter((example) => example.group === 'part'))
 
-const examples = computed(() => {
-  const missing = missingExamples(draft.value)
-  return EXAMPLE_GROUPS.map((group) => ({ ...group, filters: missing.filter((example) => example.group === group.id) })).filter(
-    (group) => group.filters.length,
-  )
-})
-const root = useTemplateRef<InstanceType<typeof SettingsGroup>>('root')
-
+/** Why a filter is not shown in the review: it lacks a part, or another one has its name. */
 const problems = computed(() => {
   const seen = new Set<string>()
   return draft.value.map((filter) => {
     const name = filter.name.trim().toLowerCase()
-    if (!name || !splitLines(filter.patterns).length) return 'Needs a name and at least one path to show in the review.'
-    if (seen.has(name)) return 'Another filter already uses this name, so this one is not shown.'
-    seen.add(name)
-    return ''
+    if (name && seen.has(name)) return 'Another filter has this name'
+    if (name) seen.add(name)
+    return name && filter.include.length ? '' : 'Needs a name and a path'
   })
 })
 
-function matches(filter: FilterDraft): string {
-  const patterns = splitLines(filter.patterns)
-  if (!files || !patterns.length) return ''
-  const inFilter = matcher(patterns)
-  const count = files.filter((f) => inFilter(f.filename)).length
-  return `Matches ${count} file${count === 1 ? '' : 's'} in this pull request`
+function count(filter: FilterDraft): number {
+  const inFilter = matcher(filter.include)
+  return filter.include.length ? files!.filter((f) => inFilter(f.filename)).length : 0
 }
 
-/** The one being edited. The rest are one line each, so the whole list is in view. */
+/** The one being edited, under the chips. */
 const editing = shallowRef<number>()
+const at = computed(() => draft.value.findIndex((filter) => filter.key === editing.value))
+const edited = computed(() => draft.value[at.value])
 const toggle = (filter: FilterDraft) => (editing.value = editing.value === filter.key ? undefined : filter.key)
+
+/** The row of examples stands while there is no filter, and stays until Filters is left, so several go in one after the other. */
+const offering = shallowRef(false)
+const offered = computed(() => loaded && (offering.value || !draft.value.length) && !edited.value && parts.value.length > 0)
+watch(
+  () => active,
+  () => (offering.value = false),
+)
+
+const menuOpen = shallowRef(false)
+const nameField = useTemplateRef<HTMLInputElement>('nameField')
+
+function put(filter: FilterDraft) {
+  if (!draft.value.length) offering.value = true
+  draft.value.push(filter)
+}
 
 async function add() {
   const filter = blank()
-  draft.value.push(filter)
+  put(filter)
   editing.value = filter.key
   await nextTick()
-  const section = root.value?.$el as HTMLElement | undefined
-  section?.querySelector<HTMLInputElement>(`[data-filter="${filter.key}"] input`)?.focus()
+  nameField.value?.focus()
+}
+
+/** The menu hands focus back to its button as it closes. A new filter has it in its name by then. */
+function afterMenu(event: Event) {
+  if (!edited.value || edited.value.name || edited.value.include.length) return
+  event.preventDefault()
+  nameField.value?.focus()
 }
 
 function addExample(example: SavedFilter) {
-  draft.value.push(toDraft(example))
+  put(toDraft(example))
+  save()
+}
+
+function setPaths(filter: FilterDraft, include: string[]) {
+  filter.include = include
   save()
 }
 
 function remove(index: number) {
+  if (draft.value.length === 1) offering.value = true
   draft.value.splice(index, 1)
+  editing.value = undefined
   save()
 }
 
@@ -111,102 +133,106 @@ function setIncludeHidden(filter: FilterDraft, value: boolean) {
 </script>
 
 <template>
-  <SettingsGroup
-    id="filters"
-    ref="root"
-    title="Saved filters"
-    description="Buttons in the review’s top bar. One click lists only their files."
-  >
-    <ul v-if="draft.length" class="flex flex-col divide-y overflow-hidden rounded-lg border">
-      <li v-for="(filter, index) in draft" :key="filter.key" :data-filter="filter.key">
-        <div class="relative flex h-10 items-center gap-2.5 pr-1.5 pl-3 text-[13px] hover:bg-accent">
-          <button
-            type="button"
-            class="absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
-            :aria-label="`Edit ${filter.name.trim() || `filter ${index + 1}`}`"
-            :aria-expanded="editing === filter.key"
-            @click="toggle(filter)"
-          />
-          <ChevronRight
-            class="size-3.5 shrink-0 text-muted-foreground transition-transform"
-            :class="editing === filter.key ? 'rotate-90' : ''"
-          />
-          <span class="max-w-[60%] shrink-0 truncate font-medium">{{ filter.name.trim() || 'New filter' }}</span>
-          <span class="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">{{
-            editing === filter.key ? '' : splitLines(filter.patterns).join('  ')
-          }}</span>
-          <TriangleAlert
-            v-if="problems[index] && editing !== filter.key"
-            class="size-3.5 shrink-0 text-attention"
-            :aria-label="problems[index]"
-          />
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            class="relative shrink-0 text-muted-foreground hover:bg-foreground/6"
-            :aria-label="`Delete ${filter.name.trim() || `filter ${index + 1}`}`"
-            title="Delete filter"
-            @click="remove(index)"
-          >
-            <Trash2 class="size-3.5" />
-          </Button>
-        </div>
-        <div v-if="editing === filter.key" class="flex flex-col gap-2 px-3 pt-1 pb-3">
-          <Input
-            v-model="filter.name"
-            :aria-label="`Name of filter ${index + 1}`"
-            placeholder="Name, such as Backend"
-            class="h-8 text-[13px] md:text-[13px]"
-            @input="schedule"
-            @blur="flush"
-          />
-          <Textarea
-            v-model="filter.patterns"
-            :aria-label="`Paths for ${filter.name.trim() || `filter ${index + 1}`}`"
-            rows="3"
-            spellcheck="false"
-            placeholder="src/**"
-            class="min-h-16 font-mono text-xs md:text-xs"
-            @input="schedule"
-            @blur="flush"
-          />
-          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-            <p class="text-xs text-muted-foreground">{{ problems[index] || matches(filter) }}</p>
-            <div class="flex items-center gap-2">
-              <Switch
-                :id="`saved-filter-hidden-${filter.key}`"
-                size="sm"
-                :model-value="filter.includeHidden"
-                @update:model-value="(value) => setIncludeHidden(filter, value)"
-              />
-              <FieldLabel :for="`saved-filter-hidden-${filter.key}`" class="text-xs font-normal">Include hidden files</FieldLabel>
+  <div :id="sectionElementId('filters')" class="contents" data-section="filters">
+    <div class="set-head">
+      <h3 class="set-h" tabindex="-1">Saved filters</h3>
+      <DropdownMenu v-model:open="menuOpen">
+        <DropdownMenuTrigger as-child>
+          <Button variant="outline" class="set-b"><Plus /> Add</Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent v-if="menuOpen" align="end" class="set-menu" @close-auto-focus="afterMenu">
+          <DropdownMenuItem class="set-item" @select="add"><Plus /> New filter</DropdownMenuItem>
+          <template v-if="missing.length">
+            <hr />
+            <div class="set-examples">
+              <DropdownMenuItem
+                v-for="example in missing"
+                :key="example.name"
+                class="set-chip"
+                :aria-label="`Add the ${example.name} example`"
+                @select="addExample(example)"
+                >{{ example.name }}</DropdownMenuItem
+              >
             </div>
-          </div>
-        </div>
-      </li>
-    </ul>
-    <div class="flex flex-col items-start gap-2.5">
-      <p v-if="!draft.length" class="text-xs text-muted-foreground">
-        No saved filters yet. Start from an example, or press Save view in the review.
-      </p>
-      <Button variant="outline" size="sm" @click="add"><Plus /> Add filter</Button>
-      <div v-for="group in examples" :key="group.id" class="flex items-start">
-        <span class="w-19 shrink-0 text-xs leading-6 text-muted-foreground">{{ group.label }}</span>
-        <div class="flex flex-wrap gap-y-1">
+          </template>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+    <div class="set-card set-card-pad">
+      <div v-if="draft.length" class="set-chips">
+        <Button
+          v-for="(filter, index) in draft"
+          :key="filter.key"
+          variant="outline"
+          class="set-chip set-chip-big"
+          :data-filter="filter.key"
+          :aria-pressed="editing === filter.key"
+          :aria-expanded="editing === filter.key"
+          @click="toggle(filter)"
+        >
+          <span class="set-chip-name" :data-name="filter.name.trim() || 'New filter'">{{ filter.name.trim() || 'New filter' }}</span>
+          <CircleAlert
+            v-if="problems[index] && editing !== filter.key"
+            class="text-attention"
+            :aria-label="problems[index]"
+            :title="problems[index]"
+          />
+          <CountBadge v-else-if="files" class="set-n" :count="count(filter)" />
+        </Button>
+      </div>
+      <div v-if="edited" :key="edited.key" class="set-edit" data-filter-editor>
+        <div class="set-edit-line">
+          <input
+            ref="nameField"
+            v-model="edited.name"
+            type="text"
+            class="set-field set-field-name"
+            aria-label="Filter name"
+            placeholder="Name"
+            spellcheck="false"
+            autocomplete="off"
+            @input="schedule"
+            @blur="flush"
+          />
           <Button
-            v-for="example in group.filters"
-            :key="example.name"
             variant="ghost"
-            size="xs"
-            class="px-1.5"
-            :title="example.include.join('  ')"
-            :aria-label="`Add the ${example.name} example`"
-            @click="addExample(example)"
+            class="set-b set-icon set-ghost"
+            :aria-label="`Delete ${edited.name.trim() || 'this filter'}`"
+            title="Delete filter"
+            @click="remove(at)"
           >
-            <Plus /> {{ example.name }}
+            <Trash />
           </Button>
+        </div>
+        <PathChips
+          :model-value="edited.include"
+          :label="`Paths of ${edited.name.trim() || 'this filter'}`"
+          add-label="Add a path"
+          @update:model-value="(paths) => setPaths(edited!, paths)"
+        />
+        <p v-if="problems[at] === 'Another filter has this name'" class="set-warn"><CircleAlert />{{ problems[at] }}</p>
+        <div class="set-edit-line">
+          <div class="set-lab"><label :for="`saved-filter-hidden-${edited.key}`">Include hidden files</label></div>
+          <Switch
+            :id="`saved-filter-hidden-${edited.key}`"
+            :model-value="edited.includeHidden"
+            @update:model-value="(value) => setIncludeHidden(edited!, value)"
+          />
         </div>
       </div>
+      <div v-if="offered" class="set-chips set-offer">
+        <span class="set-quiet">Add</span>
+        <Button
+          v-for="example in parts"
+          :key="example.name"
+          variant="outline"
+          class="set-chip set-chip-big"
+          :aria-label="`Add the ${example.name} example`"
+          @click="addExample(example)"
+        >
+          <Plus /> {{ example.name }}
+        </Button>
+      </div>
     </div>
-  </SettingsGroup>
+  </div>
 </template>

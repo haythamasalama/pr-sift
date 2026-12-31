@@ -1,43 +1,57 @@
 <script setup lang="ts">
-import { computed, onMounted, onScopeDispose, shallowRef, watch } from 'vue'
-import { CircleAlert, CircleCheck, ExternalLink, Eye, EyeOff } from '@lucide/vue'
+import { computed, nextTick, onMounted, onScopeDispose, shallowRef, useTemplateRef, watch } from 'vue'
+import { ChevronDown, CircleAlert, ExternalLink, Eye, EyeOff, KeyRound, LogOut } from '@lucide/vue'
 import { avatarUrl } from '@pr-sift/core'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
+import GithubMark from '../../components/GithubMark.vue'
 import { onStorageKey, openOptions, storageGet, storageRemove, storageSet } from '../../lib/extension'
 import { CREATE_TOKEN_URL } from '../../lib/links'
 import { GhError, gh, reason } from '../review/github'
 
 // Inside GitHub's page the token field would sit in an open shadow root that page scripts can read, so the token is typed
-// on PR Sift's own options page and the review only shows the connection.
+// on PR Sift's own options page and the review only shows the account.
 const { tokenEntry = true } = defineProps<{ tokenEntry?: boolean }>()
 
+const loaded = shallowRef(false)
 const saved = shallowRef('')
 const draft = shallowRef('')
 const editing = shallowRef(false)
 const visible = shallowRef(false)
-const notice = shallowRef('')
+const menuOpen = shallowRef(false)
 const account = shallowRef<{ login: string; avatar?: string } | null>(null)
 const problem = shallowRef('')
 const rejected = shallowRef(false)
 const checking = shallowRef(false)
-let noticeTimer: ReturnType<typeof setTimeout> | undefined
+/** Said to a screen reader only: on screen the account itself changes. */
+const said = shallowRef('')
+const field = useTemplateRef<HTMLInputElement>('field')
 
-const trimmed = computed(() => draft.value.trim())
-const showForm = computed(() => tokenEntry && (editing.value || !saved.value || rejected.value))
-const changeToken = () => (tokenEntry ? (editing.value = true) : openOptions('token'))
+const state = computed(() => {
+  if (!loaded.value || checking.value) return 'checking'
+  if (!saved.value) return 'none'
+  if (rejected.value) return 'rejected'
+  return account.value ? 'connected' : 'unknown'
+})
+const showForm = computed(() => tokenEntry && (editing.value || state.value === 'none' || state.value === 'rejected'))
+
+async function changeToken() {
+  if (!tokenEntry) return openOptions('token')
+  editing.value = true
+  await nextTick()
+  field.value?.focus()
+}
+
+/** The menu hands focus back to its button as it closes, which is gone by then: the token field is there instead. */
+function afterMenu(event: Event) {
+  if (editing.value) event.preventDefault()
+}
 
 function adopt(value: string | undefined) {
   saved.value = value ?? ''
   if (!editing.value) draft.value = ''
-}
-
-function announce(text: string) {
-  notice.value = text
-  clearTimeout(noticeTimer)
-  noticeTimer = setTimeout(() => (notice.value = ''), 3000)
 }
 
 let check = 0
@@ -55,71 +69,91 @@ async function verify(token: string) {
   } catch (e) {
     if (current !== check) return
     rejected.value = e instanceof GhError && e.status === 401
-    problem.value = rejected.value
-      ? `It expired or was deleted on GitHub. ${tokenEntry ? 'Paste a new one to replace it.' : 'Add a new one to replace it.'}`
-      : reason(e)
+    problem.value = rejected.value ? '' : reason(e)
   } finally {
     if (current === check) checking.value = false
   }
 }
 
-async function save() {
-  // Saving empties the field through the storage listener, so the token is read once.
-  const token = trimmed.value
-  if (!token) return
-  await storageSet({ token })
-  saved.value = token
-  draft.value = ''
+function closeForm() {
   editing.value = false
   visible.value = false
-  announce('Token saved')
+  draft.value = ''
+}
+
+async function save() {
+  // Saving empties the field through the storage listener, so the token is read once.
+  const token = draft.value.trim()
+  if (!token) return field.value?.focus()
+  await storageSet({ token })
+  saved.value = token
+  closeForm()
+  said.value = 'Token saved'
 }
 
 async function remove() {
   await storageRemove('token')
   saved.value = ''
   editing.value = false
-  announce('Token removed')
+  said.value = 'Token removed'
 }
 
 watch(saved, verify)
 onScopeDispose(onStorageKey<string>('token', adopt))
-onScopeDispose(() => clearTimeout(noticeTimer))
-onMounted(async () => adopt(await storageGet<string>('token')))
+onMounted(async () => {
+  adopt(await storageGet<string>('token'))
+  await nextTick()
+  loaded.value = true
+})
 </script>
 
 <template>
-  <div class="flex flex-col gap-3 py-3">
-    <div v-if="saved && !editing" class="flex flex-wrap items-center gap-3">
-      <Avatar>
-        <AvatarImage v-if="account?.avatar" :src="account.avatar" alt="" />
-        <AvatarFallback class="text-xs uppercase">{{ account?.login.slice(0, 2) ?? 'gh' }}</AvatarFallback>
-      </Avatar>
-      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p class="flex items-center gap-1.5 text-sm font-medium">
-          <Skeleton v-if="checking" class="h-4 w-44" />
-          <template v-else-if="account">Connected as @{{ account.login }}</template>
-          <template v-else
-            ><CircleAlert class="size-3.5 text-destructive" />
-            {{ rejected ? 'The saved token stopped working' : 'Could not check your token' }}</template
-          >
-        </p>
-        <p v-if="problem" class="text-xs text-muted-foreground">{{ problem }}</p>
+  <div class="set-card">
+    <template v-if="!editing">
+      <div v-if="state === 'checking'" class="set-row set-who" data-account="checking">
+        <Skeleton class="set-bone" />
+        <div class="set-lab"><Skeleton class="set-word" /></div>
       </div>
-      <div class="flex gap-2">
-        <Button v-if="!showForm" variant="outline" size="sm" @click="changeToken">Change</Button>
-        <Button variant="outline" size="sm" @click="remove">Remove</Button>
+      <div v-else class="set-row set-who" :data-account="state">
+        <Avatar v-if="state === 'connected'">
+          <AvatarImage v-if="account?.avatar" :src="account.avatar" alt="" />
+          <AvatarFallback class="text-xs uppercase">{{ account?.login.slice(0, 2) }}</AvatarFallback>
+        </Avatar>
+        <span v-else-if="state === 'none'" class="set-tile"><GithubMark /></span>
+        <span v-else class="set-tile set-tile-bad"><CircleAlert /></span>
+        <div class="set-lab">
+          <span v-if="state === 'connected'">@{{ account?.login }}</span>
+          <template v-else-if="state === 'none'">
+            <span>Connect GitHub</span>
+            <p>To approve, comment and merge.</p>
+          </template>
+          <span v-else-if="state === 'rejected'">Your token expired</span>
+          <template v-else>
+            <span>Could not check your token</span>
+            <p>{{ problem }}</p>
+          </template>
+        </div>
+        <DropdownMenu v-if="state === 'connected' || state === 'unknown'" v-model:open="menuOpen">
+          <DropdownMenuTrigger as-child>
+            <Button variant="outline" class="set-b">Manage <ChevronDown /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent v-if="menuOpen" align="end" class="set-menu" @close-auto-focus="afterMenu">
+            <DropdownMenuItem class="set-item" @select="changeToken"><KeyRound /> Change token</DropdownMenuItem>
+            <DropdownMenuItem class="set-item" @select="remove"><LogOut /> Disconnect</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Button v-else-if="!tokenEntry" class="set-b set-ink" @click="openOptions('token')">
+          <ExternalLink /> {{ state === 'none' ? 'Add a token' : 'Add a new one' }}
+        </Button>
       </div>
-    </div>
+    </template>
 
-    <form v-if="showForm" class="flex flex-col gap-2" @submit.prevent="save">
-      <p class="text-xs text-muted-foreground">
-        A classic token with the repo scope. Create a token fills in the name and scope for you. It stays on this device and goes only to
-        api.github.com.
-      </p>
-      <InputGroup>
-        <InputGroupInput
+    <form v-if="showForm" class="set-token" @submit.prevent="save" @keydown.esc="closeForm">
+      <label class="set-field">
+        <KeyRound />
+        <input
           id="settings-token"
+          ref="field"
           v-model="draft"
           aria-label="Personal access token"
           :type="visible ? 'text' : 'password'"
@@ -127,31 +161,17 @@ onMounted(async () => adopt(await storageGet<string>('token')))
           spellcheck="false"
           placeholder="ghp_…"
         />
-        <InputGroupAddon align="inline-end">
-          <InputGroupButton :aria-label="visible ? 'Hide token' : 'Show token'" size="icon-xs" @click="visible = !visible">
-            <EyeOff v-if="visible" /><Eye v-else />
-          </InputGroupButton>
-        </InputGroupAddon>
-      </InputGroup>
-      <div class="flex flex-wrap items-center gap-2">
-        <Button type="submit" size="sm" :disabled="!trimmed">Connect</Button>
-        <Button v-if="editing" type="button" variant="outline" size="sm" @click="editing = false">Cancel</Button>
-        <Button as-child variant="outline" size="sm">
-          <a :href="CREATE_TOKEN_URL" target="_blank" rel="noopener noreferrer"><ExternalLink /> Create a token</a>
-        </Button>
-      </div>
+        <button v-if="draft" type="button" class="set-eye" :aria-label="visible ? 'Hide token' : 'Show token'" @click="visible = !visible">
+          <EyeOff v-if="visible" /><Eye v-else />
+        </button>
+      </label>
+      <Button type="submit" class="set-b set-ink">Connect</Button>
+      <Button v-if="editing" type="button" variant="ghost" class="set-b set-ghost" @click="closeForm">Cancel</Button>
+      <Button as-child variant="outline" class="set-b">
+        <a :href="CREATE_TOKEN_URL" target="_blank" rel="noopener noreferrer"><ExternalLink /> Create a token</a>
+      </Button>
+      <p>A classic token with the repo scope. It stays on this device.</p>
     </form>
-
-    <div v-if="!tokenEntry && !saved" class="flex flex-col items-start gap-2">
-      <p class="text-xs text-muted-foreground">
-        Approve, comment and merge from the review with a classic GitHub token. You add it on PR Sift’s own page, which GitHub’s page can’t
-        read.
-      </p>
-      <Button size="sm" @click="openOptions('token')"><ExternalLink /> Add a token</Button>
-    </div>
-
-    <p v-if="notice" aria-live="polite" class="flex items-center gap-1.5 text-xs text-muted-foreground">
-      <CircleCheck class="size-3.5 text-success-fg" /> {{ notice }}
-    </p>
+    <span class="sr-only" role="status">{{ said }}</span>
   </div>
 </template>

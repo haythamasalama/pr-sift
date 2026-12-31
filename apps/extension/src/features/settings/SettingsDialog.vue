@@ -3,15 +3,17 @@ import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import { RotateCcw, X } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { openPage } from '../../lib/extension'
 import type { PrFile } from '../../lib/types'
+import { currentVersion } from '../../lib/updates'
 import SettingsForm from './SettingsForm.vue'
-import SettingsLinks from './SettingsLinks.vue'
 import SettingsNav from './SettingsNav.vue'
 import { SETTINGS_TABS, TAB_OF, type SettingsSectionId, type SettingsTab } from './sections'
 
 const open = defineModel<boolean>('open', { default: false })
 const { section, files } = defineProps<{ section?: SettingsSectionId; files?: PrFile[] }>()
 
+const version = currentVersion()
 const tab = shallowRef<SettingsTab>('general')
 const title = computed(() => SETTINGS_TABS.find((t) => t.id === tab.value)!.label)
 const scroller = useTemplateRef<HTMLElement>('scroller')
@@ -37,42 +39,42 @@ const stayOpen = (event: Event) => event.preventDefault()
 
 <template>
   <Dialog v-model:open="open">
-    <!-- Built like the rest of PR Sift: what to pick from on the bar's tone, and the page beside it. -->
     <DialogContent
       :show-close-button="false"
-      class="flex h-[min(540px,calc(100%-3rem))] flex-col gap-0 overflow-hidden bg-background p-0 shadow-overlay sm:max-w-[720px] sm:flex-row"
+      class="set-frame flex h-[min(540px,calc(100%-3rem))] gap-0 overflow-hidden bg-background p-0 shadow-overlay max-sm:h-[min(640px,calc(100%-3rem))] sm:max-w-[720px]"
       @open-auto-focus="keepFocusForSection"
       @focus-outside="stayOpen"
     >
-      <DialogDescription class="sr-only">Changes apply right away.</DialogDescription>
-      <div class="ps-bar flex shrink-0 flex-col bg-toolbar px-3 pb-2 max-sm:border-b sm:w-[180px] sm:border-r">
-        <DialogTitle class="flex h-[52px] shrink-0 items-center px-2.5 text-[15px] leading-5 font-semibold">Settings</DialogTitle>
-        <SettingsNav :current="tab" @pick="pick" />
-        <SettingsLinks class="mt-auto flex-col max-sm:hidden" />
-      </div>
-      <div class="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div class="flex h-[52px] shrink-0 items-center pr-3 pl-6 max-sm:absolute max-sm:top-0 max-sm:right-0">
-          <p class="flex-1 text-[15px] leading-5 font-medium max-sm:sr-only" aria-hidden="true">{{ title }}</p>
-          <Button
-            v-if="tab === 'appearance' && form && !form.appearanceIsDefault"
-            variant="ghost"
-            size="icon"
-            class="size-[30px] text-muted-foreground"
-            aria-label="Reset appearance"
-            title="Reset appearance"
-            @click="form.resetAppearance"
-            ><RotateCcw
-          /></Button>
-          <DialogClose as-child>
-            <Button variant="ghost" size="icon" class="size-[30px] text-muted-foreground" aria-label="Close" title="Close · Esc"
-              ><X
+      <!-- Built like the rest of PR Sift: what to pick from on the bar's tone, and the part beside it. -->
+      <div class="set set-window">
+        <aside class="ps-bar">
+          <DialogTitle>Settings</DialogTitle>
+          <DialogDescription class="sr-only">Changes apply right away.</DialogDescription>
+          <SettingsNav :current="tab" @pick="pick" />
+          <button type="button" class="set-foot" @click="openPage('whats-new')">
+            What’s new<span v-if="version" class="set-n">{{ version }}</span>
+          </button>
+        </aside>
+        <section>
+          <header>
+            <p class="set-title" aria-hidden="true">{{ title }}</p>
+            <Button
+              v-if="tab === 'appearance' && form && !form.appearanceIsDefault"
+              variant="ghost"
+              class="set-b set-icon set-ghost"
+              aria-label="Reset appearance"
+              title="Reset appearance"
+              @click="form.resetAppearance"
+              ><RotateCcw
             /></Button>
-          </DialogClose>
-        </div>
-        <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6">
-          <SettingsForm ref="form" v-model:tab="tab" :section="section" :files="files" />
-          <SettingsLinks class="-ml-2.5 pt-3 sm:hidden" />
-        </div>
+            <DialogClose as-child>
+              <Button variant="ghost" class="set-b set-icon set-ghost" aria-label="Close" title="Close · Esc"><X /></Button>
+            </DialogClose>
+          </header>
+          <div ref="scroller" class="set-scroll">
+            <SettingsForm ref="form" v-model:tab="tab" :section="section" :files="files" />
+          </div>
+        </section>
       </div>
     </DialogContent>
   </Dialog>

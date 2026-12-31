@@ -4,11 +4,11 @@ import { applyUpdate, checkForUpdate, currentVersion, openExtensionsPage, watchU
 export function checkMessage(check: UpdateCheck): string {
   switch (check.status) {
     case 'no_update':
-      return 'You have the latest version'
+      return 'Up to date'
     case 'update_available':
       return check.version ? `Downloading ${check.version}…` : 'Downloading the update…'
     case 'throttled':
-      return 'Chrome limits this check. It updates PR Sift on its own within a few hours.'
+      return 'Chrome updates it by itself within hours'
     default:
       return 'Could not check for updates'
   }
@@ -22,6 +22,8 @@ export function useUpdates() {
 
   onScopeDispose(watchUpdateReady((value) => (ready.value = value ?? '')))
 
+  /** What the last check found. */
+  const result = computed(() => lastCheck.value?.status)
   /** Chrome refused the last check: the wait grows after each check that found nothing, up to hours. */
   const throttled = computed(() => !ready.value && lastCheck.value?.status === 'throttled')
 
@@ -41,5 +43,5 @@ export function useUpdates() {
     }
   }
 
-  return { version, ready, checking, status, throttled, check, restart: applyUpdate, openExtensionsPage }
+  return { version, ready, checking, result, status, throttled, check, restart: applyUpdate, openExtensionsPage }
 }

@@ -10,9 +10,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { ThemeStyle } from '../../lib/types'
-import { DEFAULTS } from '../../lib/settings'
 import ThemeSwatch from '../appearance/ThemeSwatch.vue'
 import { THEME_STYLES } from '../appearance/useAppearance'
+
+// A menu has no element of its own, so what is set on this one goes to its button.
+defineOptions({ inheritAttrs: false })
 
 const { dark } = defineProps<{ dark: boolean }>()
 const model = defineModel<ThemeStyle>({ required: true })
@@ -23,19 +25,17 @@ const current = computed(() => THEME_STYLES.find((t) => t.value === model.value)
 <template>
   <DropdownMenu v-model:open="open">
     <DropdownMenuTrigger as-child>
-      <Button variant="secondary" class="w-60 justify-start text-[13px] font-normal" aria-label="Theme">
-        <ThemeSwatch :name="model" :dark="dark" />
-        <span class="flex-1 text-left">{{ current }}</span>
-        <ChevronDown class="text-muted-foreground" />
+      <Button variant="outline" class="set-b set-select" aria-label="Theme" v-bind="$attrs">
+        <ThemeSwatch :name="model" :dark="dark" class="set-swatch" />
+        <span>{{ current }}</span>
+        <ChevronDown />
       </Button>
     </DropdownMenuTrigger>
     <!-- Mounted only while open: a closed menu would leave its portal anchors in the page. -->
-    <DropdownMenuContent v-if="open" align="end" class="w-(--reka-dropdown-menu-trigger-width)">
+    <DropdownMenuContent v-if="open" align="end" class="set-menu">
       <DropdownMenuRadioGroup :model-value="model" @update:model-value="(v) => (model = v as ThemeStyle)">
-        <DropdownMenuRadioItem v-for="t in THEME_STYLES" :key="t.value" :value="t.value" :title="t.hint">
-          <ThemeSwatch :name="t.value" :dark="dark" />
-          <span class="flex-1">{{ t.label }}</span>
-          <span v-if="t.value === DEFAULTS.themeStyle" class="text-xs text-muted-foreground">Default</span>
+        <DropdownMenuRadioItem v-for="t in THEME_STYLES" :key="t.value" :value="t.value" class="set-item">
+          <ThemeSwatch :name="t.value" :dark="dark" class="set-swatch" /> {{ t.label }}
         </DropdownMenuRadioItem>
       </DropdownMenuRadioGroup>
     </DropdownMenuContent>

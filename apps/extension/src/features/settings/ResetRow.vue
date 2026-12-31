@@ -1,41 +1,42 @@
 <script setup lang="ts">
-import { onBeforeUnmount, shallowRef } from 'vue'
-import { CircleCheck, RotateCcw } from '@lucide/vue'
+import { nextTick, onBeforeUnmount, shallowRef, useTemplateRef } from 'vue'
 import { Button } from '@/components/ui/button'
+import RowNote from './RowNote.vue'
 import SettingsRow from './SettingsRow.vue'
 
 const { reset } = defineProps<{ reset: () => Promise<unknown> }>()
 
-const asked = shallowRef(false)
-const done = shallowRef(false)
+const state = shallowRef<'idle' | 'asked' | 'done'>('idle')
+const row = useTemplateRef<InstanceType<typeof SettingsRow>>('row')
 let timer: ReturnType<typeof setTimeout> | undefined
 onBeforeUnmount(() => clearTimeout(timer))
 
-async function press() {
+/** The button that was pressed goes, so the keyboard moves on to the one in its place. */
+async function show(next: 'idle' | 'asked' | 'done') {
   clearTimeout(timer)
-  if (asked.value) {
-    asked.value = false
-    await reset()
-    done.value = true
-  } else {
-    done.value = false
-    asked.value = true
-  }
-  timer = setTimeout(() => (asked.value = done.value = false), 4000)
+  state.value = next
+  await nextTick()
+  ;(row.value?.$el as HTMLElement | undefined)?.querySelector('button')?.focus()
+}
+
+async function run() {
+  await reset()
+  await show('done')
+  timer = setTimeout(() => (state.value = 'idle'), 2500)
 }
 </script>
 
 <template>
-  <SettingsRow label="Reset to defaults">
-    <!-- What it leaves alone is worth a word only at the moment it counts. -->
-    <template v-if="asked || done" #description>
-      <span role="status" class="inline-flex items-center gap-1.5">
-        <template v-if="done"><CircleCheck class="size-3.5 text-success-fg" /> Settings reset to defaults</template>
-        <template v-else>Your token, notes and viewed files stay.</template>
-      </span>
+  <SettingsRow ref="row" label="Reset to defaults">
+    <template v-if="state !== 'idle'" #note>
+      <!-- What it leaves alone is worth a word only at the moment it counts. -->
+      <p v-if="state === 'asked'" role="status">Your token, notes and viewed files stay.</p>
+      <RowNote v-else>Done</RowNote>
     </template>
-    <Button :variant="asked ? 'destructive' : 'outline'" size="sm" @click="press">
-      <RotateCcw /> {{ asked ? 'Click again to reset' : 'Reset' }}
-    </Button>
+    <template v-if="state === 'asked'">
+      <Button variant="ghost" class="set-b set-ghost" @click="show('idle')">Cancel</Button>
+      <Button variant="outline" class="set-b set-red" @click="run">Reset</Button>
+    </template>
+    <Button v-else variant="outline" class="set-b" @click="show('asked')">Reset</Button>
   </SettingsRow>
 </template>

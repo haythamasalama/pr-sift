@@ -1,21 +1,31 @@
 <script setup lang="ts">
-import { shallowRef, useTemplateRef } from 'vue'
-import { CircleCheck, Download, TriangleAlert, Upload } from '@lucide/vue'
+import { onBeforeUnmount, shallowRef, useTemplateRef } from 'vue'
+import { Download, Upload } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { createBackup, readBackup, restoreBackup, type Counts } from '../../lib/backup'
+import RowNote from './RowNote.vue'
 import SettingsRow from './SettingsRow.vue'
 
 const picker = useTemplateRef<HTMLInputElement>('picker')
 const busy = shallowRef(false)
-const notice = shallowRef<{ text: string; failed?: boolean }>()
+interface Notice {
+  text: string
+  /** What was in the file, for who rests on it. */
+  detail?: string
+  failed?: boolean
+}
+const notice = shallowRef<Notice>()
+let timer: ReturnType<typeof setTimeout> | undefined
+onBeforeUnmount(() => clearTimeout(timer))
 
 const plural = (count: number, word: string) => `${count.toLocaleString('en-US')} ${word}${count === 1 ? '' : 's'}`
 const summary = ({ notes, viewed }: Counts) => `${plural(notes, 'note')}, ${plural(viewed, 'viewed file')} and your settings`
 
-const NOT_A_BACKUP = 'Nothing was imported. Pick a file that PR Sift exported.'
+const NOT_A_BACKUP = 'Not a PR Sift backup. Nothing changed.'
 
-async function run(task: () => Promise<{ text: string; failed?: boolean }>, problem: string) {
+async function run(task: () => Promise<Notice>, problem: string) {
   if (busy.value) return
+  clearTimeout(timer)
   busy.value = true
   notice.value = undefined
   try {
@@ -25,6 +35,8 @@ async function run(task: () => Promise<{ text: string; failed?: boolean }>, prob
   } finally {
     busy.value = false
   }
+  // A failure stays to be read. What worked says so and goes.
+  if (!notice.value?.failed) timer = setTimeout(() => (notice.value = undefined), 2500)
 }
 
 const exportData = () =>
@@ -36,8 +48,8 @@ const exportData = () =>
     link.download = `pr-sift-backup-${new Date().toISOString().slice(0, 10)}.json`
     link.click()
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
-    return { text: `Exported ${summary(counts)}.` }
-  }, 'Could not export. Reload the page and try again.')
+    return { text: 'Exported', detail: summary(counts) }
+  }, 'Could not export. Reload and try again.')
 
 function importData(event: Event) {
   const input = event.target as HTMLInputElement
@@ -47,27 +59,18 @@ function importData(event: Event) {
   void run(async () => {
     const data = readBackup(await file.text())
     if (!data) return { text: NOT_A_BACKUP, failed: true }
-    return { text: `Imported ${summary(await restoreBackup(data))}.` }
-  }, 'Chrome could not save the backup. What you had is unchanged.')
+    return { text: 'Imported', detail: summary(await restoreBackup(data)) }
+  }, 'Chrome could not save it. Nothing changed.')
 }
 </script>
 
 <template>
   <SettingsRow label="Backup">
-    <template #description>
-      <span aria-live="polite" class="inline-flex items-start gap-1.5">
-        <template v-if="notice">
-          <TriangleAlert v-if="notice.failed" class="mt-px size-3.5 shrink-0 text-destructive" />
-          <CircleCheck v-else class="mt-px size-3.5 shrink-0 text-success-fg" />
-          {{ notice.text }}
-        </template>
-        <template v-else>Notes, viewed files and settings.</template>
-      </span>
-    </template>
-    <div class="flex gap-2">
-      <Button variant="outline" size="sm" :disabled="busy" @click="exportData"><Download /> Export</Button>
-      <Button variant="outline" size="sm" :disabled="busy" @click="picker?.click()"><Upload /> Import</Button>
-      <input ref="picker" type="file" accept="application/json,.json" class="hidden" aria-label="Backup file" @change="importData" />
-    </div>
+    <template v-if="notice" #note
+      ><RowNote :failed="notice.failed" :title="notice.detail">{{ notice.text }}</RowNote></template
+    >
+    <Button variant="outline" class="set-b" :disabled="busy" @click="exportData"><Download /> Export</Button>
+    <Button variant="outline" class="set-b" :disabled="busy" @click="picker?.click()"><Upload /> Import</Button>
+    <input ref="picker" type="file" accept="application/json,.json" class="hidden" aria-label="Backup file" @change="importData" />
   </SettingsRow>
 </template>

@@ -1,31 +1,46 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { ExternalLink, RefreshCw, RotateCw } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
-import { Spinner } from '@/components/ui/spinner'
+import BrandLogo from '../../components/BrandLogo.vue'
 import { useUpdates } from '../updates/useUpdates'
-import SettingsRow from './SettingsRow.vue'
-import { sectionElementId } from './sections'
+import RowNote from './RowNote.vue'
 
-const { version, ready, checking, status, throttled, check, restart, openExtensionsPage } = useUpdates()
+/** On the page the version is beside the name. In the window it is beside What's new. */
+const { page = false } = defineProps<{ page?: boolean }>()
+const { version, ready, checking, result, status, throttled, check, restart, openExtensionsPage } = useUpdates()
+const note = computed(() => (ready.value || checking.value ? '' : status.value))
 </script>
 
 <template>
-  <SettingsRow :id="sectionElementId('updates')" data-section="updates" :label="`PR Sift ${version}`">
-    <template v-if="status && !checking" #description>
-      <span role="status">{{ ready ? 'Reload open GitHub tabs afterwards.' : status }}</span>
-    </template>
-    <Button v-if="ready" size="sm" @click="restart"><RotateCw /> Restart to update to {{ ready }}</Button>
+  <div class="set-row set-brand">
+    <BrandLogo />
+    <div class="set-lab">
+      <span class="set-name"
+        >PR Sift <span v-if="page && version" class="set-n">{{ version }}</span></span
+      >
+      <RowNote v-if="note && (result === 'no_update' || result === 'error')" :failed="result === 'error'">{{ note }}</RowNote>
+      <p v-else-if="note" role="status">{{ note }}</p>
+    </div>
+    <Button
+      v-if="ready"
+      class="set-b set-ink"
+      :title="`PR Sift ${ready} is here. Reload your open GitHub tabs afterwards.`"
+      @click="restart"
+    >
+      <RotateCw /> Restart to update
+    </Button>
     <Button
       v-else-if="throttled"
       variant="outline"
-      size="sm"
+      class="set-b"
       title="Turn on Developer mode there, then press Update"
       @click="openExtensionsPage"
     >
       <ExternalLink /> Update in Chrome
     </Button>
-    <Button v-else variant="outline" size="sm" :disabled="checking" @click="check">
-      <Spinner v-if="checking" /><RefreshCw v-else /> Check for updates
+    <Button v-else variant="outline" class="set-b" :disabled="checking" @click="check">
+      <RefreshCw v-if="checking" class="set-spin" /> Check for updates
     </Button>
-  </SettingsRow>
+  </div>
 </template>
