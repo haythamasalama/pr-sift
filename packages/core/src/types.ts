@@ -26,6 +26,7 @@ export interface PrInfo {
   head?: string
   commits?: number
   state?: PrState
+  /** Empty when the pull request has no description, and absent when that could not be read. */
   descriptionHtml?: string
 }
 

@@ -31,10 +31,22 @@ interface PagePull {
 
 const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined)
 
+interface PageData {
+  payload?: { pullRequestsLayoutRoute?: { pullRequest?: PagePull }; pullRequestsOverviewIndexRoute?: { description?: unknown } }
+}
+
+/** GitHub writes a sentence where a description would be. It counts as none. */
+export function descriptionFrom(html: unknown): string | undefined {
+  if (html === null) return ''
+  if (typeof html !== 'string') return undefined
+  const words = html.replace(/<[^>]*>/g, '').trim()
+  return words === 'No description provided.' ? '' : html.trim()
+}
+
 export function infoFromPagePayload(data: unknown): Partial<PrInfo> {
-  const pull = (data as { payload?: { pullRequestsLayoutRoute?: { pullRequest?: PagePull } } } | null)?.payload?.pullRequestsLayoutRoute
-    ?.pullRequest
-  if (!pull || typeof pull !== 'object') return {}
+  const payload = (data as PageData | null)?.payload
+  const found = payload?.pullRequestsLayoutRoute?.pullRequest
+  const pull: PagePull = found && typeof found === 'object' ? found : {}
   const info: Partial<PrInfo> = {
     title: text(pull.title),
     author: text(pull.author?.login),
@@ -43,6 +55,7 @@ export function infoFromPagePayload(data: unknown): Partial<PrInfo> {
     head: text(pull.headBranch),
     commits: typeof pull.commitsCount === 'number' ? pull.commitsCount : undefined,
     state: prState(text(pull.state), { draft: pull.isDraft === true }),
+    descriptionHtml: descriptionFrom(payload?.pullRequestsOverviewIndexRoute?.description),
   }
   return Object.fromEntries(Object.entries(info).filter(([, value]) => value !== undefined))
 }

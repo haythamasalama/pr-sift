@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avatarUrl, infoFromPagePayload, prState } from '../src/overview'
+import { avatarUrl, descriptionFrom, infoFromPagePayload, prState } from '../src/overview'
 
 describe('prState', () => {
   it('maps GitHub states, with merged and draft flags winning', () => {
@@ -38,10 +38,28 @@ describe('infoFromPagePayload', () => {
     })
   })
 
+  it("reads the description that GitHub's newer page keeps in its data", () => {
+    const page = (description: unknown) => ({ payload: { pullRequestsOverviewIndexRoute: { description } } })
+    expect(infoFromPagePayload(page('<p>Why we ship</p>'))).toEqual({ descriptionHtml: '<p>Why we ship</p>' })
+    expect(infoFromPagePayload(page(null))).toEqual({ descriptionHtml: '' })
+    expect(infoFromPagePayload(page(undefined))).toEqual({})
+  })
+
   it('returns nothing it cannot read', () => {
     expect(infoFromPagePayload(null)).toEqual({})
     expect(infoFromPagePayload({ payload: {} })).toEqual({})
     expect(infoFromPagePayload({ payload: { pullRequestsLayoutRoute: { pullRequest: { title: 5 } } } })).toEqual({})
+  })
+})
+
+describe('descriptionFrom', () => {
+  it('tells an empty description from one that could not be read', () => {
+    expect(descriptionFrom(' <p>Why</p> ')).toBe('<p>Why</p>')
+    expect(descriptionFrom('<img src="a.png">')).toBe('<img src="a.png">')
+    expect(descriptionFrom('')).toBe('')
+    expect(descriptionFrom(null)).toBe('')
+    expect(descriptionFrom('<p class="color-fg-muted">\n <em> No description provided. </em></p>')).toBe('')
+    expect(descriptionFrom(undefined)).toBeUndefined()
   })
 })
 
