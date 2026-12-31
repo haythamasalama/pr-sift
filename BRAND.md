@@ -270,15 +270,15 @@ The same window on the same field, so a post and the site look like one thing.
 
 `pnpm capture` builds the extension and makes everything below that is marked generated. The scripts are in `tools/capture`.
 
-| Asset                                            | Size                                                                                   | Where                  | Made by                      |
-| :----------------------------------------------- | :------------------------------------------------------------------------------------- | :--------------------- | :--------------------------- |
-| Films `media/films/<name>-<theme>.mp4`           | The window at 2×                                                                       | Site                   | `films.mjs`, `pull-list.mjs` |
-| Stills `media/stills/<name>-<theme>.webp`        | 720 to 2640 wide                                                                       | Site, press kit        | `films.mjs stills`           |
-| README film `media/videos/pull-list.gif`         | 1200 × 884, on the pink field                                                          | README                 | `pull-list.mjs readme`       |
-| Share image `media/og.png`                       | 1200 × 630 at 2×                                                                       | Open Graph and X cards | `cards.mjs`                  |
-| README images `media/product-hunt/*.jpg`         | 2540 × 1520, one colour, one short headline and one enlarged piece of the real UI each | README, Product Hunt   | By hand                      |
-| Store promo tiles `media/store/promo-*.png`      | 440 × 280 and 1400 × 560                                                               | Chrome Web Store       | By hand                      |
-| Store screenshots `media/store/screenshot-*.png` | 1280 × 800, a two-line diff headline and one enlarged piece of the real UI             | Chrome Web Store       | By hand                      |
+| Asset                                            | Size                                                                                     | Where                  | Made by                      |
+| :----------------------------------------------- | :--------------------------------------------------------------------------------------- | :--------------------- | :--------------------------- |
+| Films `media/films/<name>-<theme>.mp4`           | The window at 2×                                                                         | Site                   | `films.mjs`, `pull-list.mjs` |
+| Stills `media/stills/<name>-<theme>.webp`        | 720 to 2640 wide                                                                         | Site, press kit        | `films.mjs stills`           |
+| README film `media/videos/pull-list.gif`         | 1200 × 884, on the pink field                                                            | README                 | `pull-list.mjs readme`       |
+| Share image `media/og.png`                       | 1200 × 630 at 2×                                                                         | Open Graph and X cards | `cards.mjs`                  |
+| README images `media/product-hunt/*.jpg`         | 2540 × 1520, one colour, one short headline and one enlarged piece of the real UI each   | README, Product Hunt   | By hand                      |
+| Store promo tiles `media/store/promo-*.png`      | 440 × 280 and 1400 × 560                                                                 | Chrome Web Store       | By hand                      |
+| Store screenshots `media/store/screenshot-*.png` | 1280 × 800, a headline of a few words on a flat field and one large piece of the real UI | Chrome Web Store       | By hand                      |
 
 - Browser logos on the site are monochrome (Simple Icons), so no brand colour competes with the diff.
 

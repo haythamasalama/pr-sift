@@ -15,55 +15,58 @@ are in `media/store/`.
 
 **Description**
 
+It says what PR Sift is, not what one version brought, so it stays right after a release. The store shows plain text, so
+each feature is a line in capitals with a sentence or two under it.
+Never list product, language or theme names, and never use one keyword more than five times: the store refuses that as
+[keyword spam](https://developer.chrome.com/docs/webstore/program-policies/listing-requirements).
+
 ```text
-Review big GitHub pull requests without the noise. PR Sift opens a focused review on top of any pull request, so a 214-file change becomes the 12 files that matter.
+Review big GitHub pull requests without the noise. PR Sift opens a focused review on top of the page, so 214 changed files become the 12 that matter.
 
-Write notes. Your AI fixes them.
-• Write private notes on any lines while you review. They stay in your browser.
-• Copy every open note as one prompt, with file, lines and code, for Claude Code, Codex, Cursor or GitHub Copilot, or open it in Claude or ChatGPT.
-• Resolve what got fixed, or post a note to GitHub as a review comment in one click.
+Code review for large diffs, all in one place: filter the files, track what you read, write notes and ask your AI.
 
-Merge without AI co-authors
-• Approve, request changes and merge from the review, with the merge method you choose.
-• When you squash, Claude, ChatGPT, Gemini, Copilot and other AI tools start unchecked, so they stay out of your history unless you keep them.
-• The people you uncheck stay unchecked next time.
+SEE ONLY THE FILES THAT MATTER
+Filter changed files by type, folder or status. Hide tests, docs, translations and lock files, and save the filters you use every day.
 
-Show only the files you want
-• Click a file type or a change to see only those files. Shift-click hides it on every pull request.
-• Open or close whole folders, or jump to tests, migrations, translations, config and CI.
-• Save the filters you use as a button in the top bar.
+READ EVERY FILE ONCE
+Mark a file as viewed and it stays out of your way. After a new push, only what changed comes back.
 
-Never read a file twice
-• Mark files or whole folders as viewed and they leave the list. The ring shows what is left.
-• When someone pushes while you review, a bar counts what changed: changed since your last view, modified, added and deleted. Refresh, then step through only those files.
-• Files changed by a new push come back on their own, labelled Changed since last view.
+WRITE NOTES ON ANY LINE
+Keep them private, post them as code review comments, or copy them all as one prompt for your AI.
 
-Everything else in one place
-• GitHub comment threads under their lines, and the conversation above the files.
-• Unified or split diffs, for every file or just one.
-• The pull request description one click away.
-• Pick commits or a range of commits to review only what changed there.
-• Themes (GitHub, PR Sift, Minimal, Soft, Mono) in light, dark or system mode, with seven code color schemes.
-• Interface size and Code size to make the whole review, or only the code, larger or smaller.
-• Open every pull request straight in PR Sift, if you want.
+BRING YOUR OWN AI, WITH MCP (BETA)
+Connect your coding assistant. It answers questions about the diff, marks files as viewed and adds private notes. It can never comment, approve or merge, and it is off until you turn it on.
 
-Private by design
-Free and open source (MIT). No account, no server, no analytics. PR Sift talks only to GitHub. A GitHub token is optional and only needed to approve, comment and merge from the review.
+ALL YOUR PULL REQUESTS IN ONE LIST
+What waits for your review comes first. Failing checks, merge conflicts, requested changes and drafts are clear at a glance.
 
-Not affiliated with GitHub.
+APPROVE AND MERGE
+Approve or request changes, then squash, merge or rebase without leaving the page. AI co-authors start unchecked, so your history stays yours.
+
+MAKE IT YOURS
+Unified or split diff, light and dark themes, syntax colors and your own code size.
+
+START IN A MINUTE
+1. Install PR Sift.
+2. Open any pull request on GitHub.
+3. Press the PR Sift button.
+
+FREE, PRIVATE AND OPEN SOURCE
+No account, no server and no analytics. PR Sift talks only to GitHub. If you connect an AI assistant, the code you ask about goes to it. A token is optional: it is for the list, and to approve, comment and merge.
+
+PR Sift is an independent project, not affiliated with or endorsed by GitHub.
 ```
 
-| Field              | Value                                                                                     |
-| ------------------ | ----------------------------------------------------------------------------------------- |
-| Category           | Developer Tools                                                                           |
-| Language           | English                                                                                   |
-| Store icon         | `apps/extension/icons/icon-128.png`                                                       |
-| Screenshots        | `media/store/screenshot-1-sift.png` to `screenshot-5-merge.png` (1280x800), in this order |
-| Small promo tile   | `media/store/promo-small-440x280.png`                                                     |
-| Marquee promo tile | `media/store/promo-marquee-1400x560.png`                                                  |
-| Promo video        | https://www.youtube.com/watch?v=qxMYc_At-fY                                               |
-| Homepage URL       | https://pr-sift.haythamasalama.me/                                                        |
-| Support URL        | https://github.com/haythamasalama/pr-sift/issues                                          |
+| Field              | Value                                                                                        |
+| ------------------ | -------------------------------------------------------------------------------------------- |
+| Category           | Developer Tools                                                                              |
+| Language           | English                                                                                      |
+| Store icon         | `apps/extension/icons/icon-128.png`                                                          |
+| Screenshots        | `media/store/screenshot-1-review.png` to `screenshot-5-ai-mcp.png` (1280x800), in this order |
+| Small promo tile   | `media/store/promo-small-440x280.png`                                                        |
+| Marquee promo tile | `media/store/promo-marquee-1400x560.png`                                                     |
+| Homepage URL       | https://pr-sift.haythamasalama.me/                                                           |
+| Support URL        | https://github.com/haythamasalama/pr-sift/issues                                             |
 
 ## Privacy tab
 
@@ -75,13 +78,13 @@ Helps people review large GitHub pull requests: filter changed files, track view
 
 **Permission justifications**
 
-| Permission                                   | Justification                                                                                   |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `storage`                                    | Saves settings, viewed files and private notes locally in the browser.                          |
-| `scripting`                                  | Loads the packaged code highlighter into a GitHub tab only when a review opens there.           |
-| `https://github.com/*`                       | Shows the review on pull request pages and reads the pull request diff with the user's login.   |
-| `https://patch-diff.githubusercontent.com/*` | GitHub redirects some diff downloads to this host.                                              |
-| `https://api.github.com/*`                   | Only with a user-added token: reads large diffs and comments, approves, merges and posts notes. |
+| Permission                                   | Justification                                                                                                        |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `storage`                                    | Saves settings, viewed files and private notes locally in the browser.                                               |
+| `scripting`                                  | Loads the packaged code highlighter into a GitHub tab only when a review opens there.                                |
+| `https://github.com/*`                       | Shows the review on pull request pages and reads the pull request diff with the user's login.                        |
+| `https://patch-diff.githubusercontent.com/*` | GitHub redirects some diff downloads to this host.                                                                   |
+| `https://api.github.com/*`                   | Only with a user-added token: lists pull requests, reads large diffs and comments, approves, merges and posts notes. |
 
 **Remote code:** No, all code is in the package.
 
