@@ -306,23 +306,11 @@ body {
   gap: 10px;
   padding-inline: 8px 14px;
 }
-/* The version sits under the name. */
 .name {
-  display: grid;
-  gap: 3px;
-  line-height: 1;
-}
-.name b {
   font-size: 17px;
   font-weight: 600;
+  line-height: 1;
   letter-spacing: -0.025em;
-}
-.name small {
-  color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 500;
-  letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
 }
 .menu-home svg {
   width: 28px;
@@ -1601,6 +1589,23 @@ html[data-theme='dark'] .foot-theme::before {
   width: max-content;
   height: max-content;
   margin-top: -4px;
+}
+.foot-brand a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* The released version: a small label, not a button. */
+.foot-version {
+  padding: 4px 7px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 .foot-brand svg {
   width: 30px;

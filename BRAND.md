@@ -341,8 +341,9 @@ The same window on the same field, so a post and the site look like one thing.
 ### Menu
 
 A short group in the middle, 16 px below the top edge (12 px on phones), with clear space between it and the page. It stays
-there while the page scrolls. In it: the logo, the name PR Sift with the version under it, then What's new, Changelog, and Add
-to Chrome as the only black button. Nothing else goes in it, and no lines between its items.
+there while the page scrolls. In it: the logo, the name PR Sift, then What's new, Changelog, and Add to Chrome as the only
+black button. Nothing else goes in it, and no lines between its items. The version is not in it: it is a small label beside
+the name in the footer.
 
 - At the top of a page it has no ground of its own. Once the page moves, a clear sheet comes in under it: `--glass`, white in
   light and dark grey in dark, with a blur behind it and a soft shade. Never a grey box, never a line around it.
