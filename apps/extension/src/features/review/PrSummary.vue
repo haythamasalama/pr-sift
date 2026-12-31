@@ -147,7 +147,11 @@ const hasComments = computed(() => !!conversation || reading || !canAct)
           <FileText /><span class="@max-[930px]/meta:sr-only">Description</span>
           <ChevronDown class="transition-transform" :class="panel === 'description' ? 'rotate-180' : ''" />
         </button>
-        <span v-else-if="info" class="inline-flex items-center gap-[5px] px-[7px] text-muted-foreground" title="No description">
+        <span
+          v-else-if="info?.descriptionHtml !== undefined"
+          class="inline-flex items-center gap-[5px] px-[7px] text-muted-foreground"
+          title="No description"
+        >
           <FileText class="size-3 shrink-0" /><span class="@max-[930px]/meta:sr-only">No description</span>
         </span>
       </div>

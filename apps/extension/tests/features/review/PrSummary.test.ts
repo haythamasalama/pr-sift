@@ -132,6 +132,11 @@ describe('PrSummary', () => {
     expect(wrapper.find('button[title="Show the pull request description"]').exists()).toBe(false)
   })
 
+  it('says nothing about a description that could not be read', () => {
+    const wrapper = mount(PrSummary, { props: { info: { ...info, descriptionHtml: undefined }, conversation } })
+    expect(wrapper.text().toLowerCase()).not.toContain('description')
+  })
+
   it('opens the conversation inside the review instead of linking to GitHub', async () => {
     const wrapper = mount(PrSummary, { props: { info, conversation } })
     const count = wrapper.get('button[aria-label^="7 comments"]')

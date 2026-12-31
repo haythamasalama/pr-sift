@@ -104,6 +104,11 @@ goes under `## Unreleased` until the next release moves it under its version and
   when you press it.
 - Notes: Moving the pointer fast over the lines shows one + at a time, not a trail of them.
 
+### Fixed
+
+- Review: The description of a pull request shows again. GitHub moved it on its new pull request page, and PR Sift now reads it
+  from there too. **No description** shows only when the pull request really has none.
+
 ### Removed
 
 - Appearance: The Minimal theme, and the code colors One and Night Owl, so the lists stay short. If you used one, PR Sift moves

@@ -54,6 +54,27 @@ describe('loadPr', () => {
     })
   })
 
+  it('reads the description from either of the two pages GitHub serves, and knows when there is none', async () => {
+    const newer = (description: unknown) =>
+      `<html><body><script type="application/json" data-target="react-app.embeddedData">${JSON.stringify({
+        payload: {
+          pullRequestsLayoutRoute: { pullRequest: { author: { login: 'sam' }, state: 'OPEN' } },
+          pullRequestsOverviewIndexRoute: { description },
+        },
+      })}</script></body></html>`
+    const older = (body: string) =>
+      `<html><body><rails-partial data-partial-name="pullRequestsConversationsRoute.Body"><div class="js-comment-body">${body}</div></rails-partial></body></html>`
+    const read = async (page: Response) => {
+      mockFetch((url) => (url.endsWith('.diff') ? new Response(SAMPLE_DIFF) : page))
+      return (await loadPr(PR)).info.descriptionHtml
+    }
+    expect(await read(new Response(newer('<p>Why we ship</p>')))).toBe('<p>Why we ship</p>')
+    expect(await read(new Response(newer('')))).toBe('')
+    expect(await read(new Response(older('<p>Why we ship</p>')))).toBe('<p>Why we ship</p>')
+    expect(await read(new Response(older('<p><em> No description provided. </em></p>')))).toBe('')
+    expect(await read(new Response('', { status: 500 }))).toBeUndefined()
+  })
+
   it('falls back to the background worker when the page fetch is blocked', async () => {
     installChrome((message) =>
       message.type === 'text' ? { ok: true, status: 200, url: 'u', text: SAMPLE_DIFF } : { ok: false, status: 401, data: {} },
