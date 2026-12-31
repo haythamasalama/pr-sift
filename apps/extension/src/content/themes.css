@@ -235,8 +235,6 @@
   --muted-foreground: #454c54;
   --attention: #926100;
   /* Primer attention.emphasis: filled warning surfaces such as the Refresh button. */
-  --attention-emphasis: #9a6700;
-  --attention-emphasis-foreground: #ffffff;
 }
 
 .ps-root.dark[data-style='github'] {
@@ -251,8 +249,6 @@
   --primary-foreground: #ffffff;
   --muted-foreground: #b1bac4;
   --attention: #d29922;
-  --attention-emphasis: #9e6a03;
-  --attention-emphasis-foreground: #ffffff;
 }
 
 /* PR Sift: our own brand. Black ink on white paper, and Inter. Its greys are pale and never stand alone: a thin line runs
@@ -284,7 +280,6 @@
   --count-ink: var(--muted-foreground);
   --count-weight: 500;
   /* Dots that mark something new or active. Green from the brand's diff headline, since PR Sift has no blue. */
-  --dot: #1a7f37;
   --foreground: #000000;
   --muted-foreground: #4a4a4a;
   --tooltip: #1c1c1c;
@@ -312,7 +307,6 @@
 }
 
 .ps-root.dark[data-style='prsift'] {
-  --dot: #4ade80;
   --toolbar: #131416;
   --edge: rgb(255 255 255 / 0.083);
   --chip: rgb(255 255 255 / 0.066);
