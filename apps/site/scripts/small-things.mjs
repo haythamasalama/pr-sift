@@ -1,11 +1,16 @@
 // A small drawing for each of the small things, in the extension's own shapes. They are drawn in HTML so they follow the theme,
 // and each one plays its own little move when you point at it.
 const lines = (rows) => rows.map(([kind, width]) => `<i class="${kind}" style="--w:${width}%"></i>`).join('')
-const picture = (cls) =>
-  `<svg viewBox="0 0 120 74" preserveAspectRatio="xMidYMid slice" class="${cls}" aria-hidden="true"><path class="sky" d="M0 0h120v74H0z"/><circle class="sun" cx="86" cy="24" r="10"/><path class="hill" d="M0 74V52l30-22 26 24 18-12 46 32z"/></svg>`
+// One banner of a made-up shop, before and after its new design. It is a picture, so it has the same colours in light and dark.
+const BANNERS = {
+  before: `<path fill="#e4e6ea" d="M-2-2h204v154H-2z"/><path fill="none" stroke="#b9bec7" d="M12.5 12.5h175v125h-175z"/><g fill="#5d6470" text-anchor="middle"><text x="100" y="58" font-size="19" letter-spacing="1.5">WINTER SALE</text><text x="100" y="80" font-size="13">Up to 40% off</text><path d="M66 95h68v24H66z"/><text x="100" y="111" font-size="12" fill="#fff">Shop now</text></g>`,
+  after: `<path fill="#6a3fd0" d="M-2-2h204v154H-2z"/><g font-weight="600" letter-spacing="-3"><text x="13" y="95" font-size="54" fill="#fff">Winter</text><text x="13" y="137" font-size="54" fill="#fff">sale</text></g><g class="off"><circle cx="165" cy="31" r="24" fill="#ffd04a"/><text x="164.5" y="36.5" font-size="16" font-weight="600" letter-spacing="-.6" text-anchor="middle" fill="#111">−40%</text></g>`,
+}
+const picture = (side, name, size) =>
+  `<figure class="${side}"><figcaption>${name}</figcaption><svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${BANNERS[side]}</svg><small>${size}</small></figure>`
 
 export const smallArt = (icon) => ({
-  pictures: `<div class="art art-pictures"><span>${picture('before')}<em>Before, 48 KB</em></span><span>${picture('after')}<em>After, 21 KB</em></span></div>`,
+  pictures: `<div class="art art-pictures">${picture('before', 'Before', '800 × 600 · 48.2 KB')}${picture('after', 'After', '800 × 600 · 21.4 KB')}</div>`,
   comments: `<div class="art art-comments"><code class="add"><u>33</u>+ 'currency' => $account->currency,</code><p><b>T</b><span><strong>taylor</strong>Should this come from the plan?</span></p></div>`,
   split: `<div class="art art-split"><div class="switch"><s></s><span>Unified</span><span>Split</span></div><div class="panes"><div>${lines(
     [

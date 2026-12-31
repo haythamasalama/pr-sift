@@ -655,46 +655,59 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* As the review shows a changed picture: a name above, a thin red or green line around it, its size below. The two lie on each
+   other until it is their turn, then they come apart. */
 .art-pictures {
   flex-direction: row;
   align-items: center;
   gap: 12px;
+  padding-bottom: 10px;
 }
-.art-pictures span {
+.art-pictures figure {
+  --side: var(--del);
+  --from: 53%;
+  --lean: -5deg;
+  display: grid;
   flex: 1;
+  gap: 6px;
   min-width: 0;
-  color: var(--muted);
-  transition: translate 0.35s cubic-bezier(0.2, 0, 0, 1);
+  max-width: 154px;
+  margin: 0;
+  text-align: center;
+  translate: var(--from);
+  rotate: var(--lean);
+  transition:
+    translate 0.6s cubic-bezier(0.2, 0.7, 0.1, 1) 0.12s,
+    rotate 0.6s cubic-bezier(0.2, 0.7, 0.1, 1) 0.12s;
+}
+.art-pictures .after {
+  --side: var(--add);
+  --from: -53%;
+  --lean: 5deg;
+}
+.show.is-now > .art-pictures figure {
+  translate: 0;
+  rotate: 0deg;
+}
+.art-pictures figcaption {
+  color: var(--side);
+  font-size: 12px;
+  font-weight: 500;
 }
 .art-pictures svg {
   width: 100%;
-  height: 92px;
-  margin-bottom: 7px;
-  border-radius: 9px;
-  box-shadow: 0 0 0 1px var(--edge);
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--side);
 }
-.art-pictures .before {
-  --sky: var(--sand);
-  --hill: var(--muted);
-  --sun: var(--paper);
+.art-pictures small {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.art-pictures .after {
-  --sky: var(--blue);
-  --hill: var(--green);
-  --sun: var(--yellow);
-}
-.art-pictures .sky {
-  fill: var(--sky);
-}
-.art-pictures .hill {
-  fill: var(--hill);
-}
-.art-pictures .sun {
-  fill: var(--sun);
-  transition: translate 0.5s cubic-bezier(0.2, 0, 0, 1);
-}
-.show.is-now > .art-pictures .sun {
-  translate: 0 -8px;
+.art-pictures .off {
+  transform-origin: 165px 31px;
+  rotate: 9deg;
 }
 .art-comments code {
   background: var(--add-bg);
