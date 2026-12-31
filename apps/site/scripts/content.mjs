@@ -87,12 +87,12 @@ export const home = {
   small: {
     title: 'And the small things',
     items: [
-      ['Pictures, before and after', 'Both versions side by side, with their size.'],
-      ['Comments in the code', 'GitHub’s threads show under their lines.'],
-      ['Unified or split', 'For every file, or for just one.'],
-      ['Find in page', 'Ctrl+F or Cmd+F reaches every file.'],
-      ['Saved filters', 'Keep the types and folders you picked, by name.'],
-      ['Works on a slow connection', 'What fails to load is asked for again.'],
+      ['Pictures, before and after', 'Both versions side by side, with their size.', 'pictures'],
+      ['Comments in the code', 'GitHub’s threads show under their lines.', 'comments'],
+      ['Unified or split', 'For every file, or for just one.', 'split'],
+      ['Find in page', 'Ctrl+F or Cmd+F reaches every file.', 'find'],
+      ['Saved filters', 'Keep the types and folders you picked, by name.', 'filters'],
+      ['Works on a slow connection', 'What fails to load is asked for again.', 'slow'],
     ],
   },
   mcp: {
