@@ -1,0 +1,434 @@
+/* A real screen of PR Sift in a browser window. */
+.live {
+  position: relative;
+  border-radius: 14px;
+  background: var(--page);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.08),
+    0 30px 70px -30px rgb(0 0 0 / 0.42);
+}
+.live[data-dark='true'] {
+  background: #101113;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.13),
+    0 30px 70px -30px rgb(0 0 0 / 0.8);
+}
+.live-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  color: #5b5b5b;
+  font-size: 12px;
+}
+.live[data-dark='true'] .live-bar {
+  color: #a8a8a8;
+}
+.live-bar i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+.live-bar i:nth-child(2) {
+  background: #febc2e;
+}
+.live-bar i:nth-child(3) {
+  background: #28c840;
+}
+.live-bar span {
+  overflow: hidden;
+  margin-left: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-view {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1180 / 700;
+  border-radius: 0 0 14px 14px;
+}
+/* The scale holds the review's fixed layers inside the window. */
+.live-sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  transform-origin: 0 0;
+}
+.live-sheet * {
+  scrollbar-width: none;
+}
+/* It is turned on and off here, never slid in. */
+.live-sheet [data-state] {
+  animation: none !important;
+}
+.live-bones {
+  position: absolute;
+  inset: 5% 3%;
+  border-radius: 10px;
+  background:
+    linear-gradient(var(--line) 0 0) 0 0 / 20% 100% no-repeat,
+    linear-gradient(var(--line) 0 0) 100% 0 / 77% 100% no-repeat;
+  opacity: 0.5;
+  animation: clip-bones 1.4s ease-in-out infinite alternate;
+}
+
+/* The story: one window in its place, and the scroll plays it. */
+.story {
+  position: relative;
+  margin-top: -72px;
+}
+.story-stage {
+  --w: min(1180px, 100vw - 64px, max((100vh - 262px) * 1.6, 60vw));
+  /* A whole page of a color wants it softer than a card does. */
+  --full: 58%;
+  position: sticky;
+  top: 0;
+  overflow: hidden;
+  height: 100vh;
+  background: var(--page);
+}
+.story-ground {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--field, var(--page)) var(--full), var(--page));
+}
+.story-frame {
+  position: absolute;
+  z-index: 2;
+  top: max(212px, 25vh);
+  left: calc(50% - var(--w) / 2);
+  width: var(--w);
+  transform-origin: 50% 40%;
+}
+.story-main {
+  z-index: 3;
+  cursor: pointer;
+}
+.story-frame > .live {
+  animation: story-land 0.9s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+  animation-delay: calc(var(--n) * 70ms + 60ms);
+}
+@keyframes story-land {
+  from {
+    opacity: 0;
+    translate: 0 70px;
+    scale: 0.94;
+  }
+}
+.story-hero {
+  position: absolute;
+  z-index: 4;
+  top: 14.5vh;
+  right: 0;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  padding-inline: 24px;
+  text-align: center;
+  pointer-events: none;
+}
+.story-hero > :first-child {
+  color: var(--soft);
+  font-size: 17px;
+  font-weight: 500;
+}
+.story-hero h1 {
+  max-width: 9.5em;
+  margin: 12px 0 20px;
+  font-size: clamp(52px, 9.4vw, 142px);
+  letter-spacing: -0.05em;
+  line-height: 0.92;
+}
+.story-hero h1 + p {
+  max-width: 30ch;
+  color: var(--soft);
+  font-size: clamp(18px, 1.6vw, 23px);
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.story-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.story-hint svg {
+  width: 16px;
+  height: 16px;
+  animation: story-nod 1.6s ease-in-out infinite;
+}
+@keyframes story-nod {
+  50% {
+    translate: 0 5px;
+  }
+}
+.story-say {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: calc(50% - var(--w) / 2);
+  width: var(--w);
+  height: max(212px, 25vh);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.story-say[data-on='true'] {
+  opacity: 1;
+}
+.story-say > div {
+  position: absolute;
+  inset: auto 0 24px;
+}
+.story-say :is(h2, p) {
+  transition:
+    opacity 0.3s,
+    translate 0.5s cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+.story-say h2 {
+  font-size: min(60px, var(--w) * 0.05);
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+}
+.story-say p {
+  margin-top: 10px;
+  color: color-mix(in srgb, var(--word) 78%, transparent);
+  font-size: clamp(16px, 1.35vw, 19px);
+}
+.story-say [data-at='before'] :is(h2, p) {
+  opacity: 0;
+  translate: 0 -34px;
+}
+.story-say [data-at='after'] :is(h2, p) {
+  opacity: 0;
+  translate: 0 34px;
+}
+.story-say [data-at='now'] p {
+  transition-delay: 0.07s;
+}
+.story-pointer,
+.story-ripple {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.story-pointer {
+  width: 30px;
+  height: 30px;
+  margin: -3px 0 0 -5px;
+  fill: #0a0a0a;
+  stroke: #ffffff;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  transform-origin: 5px 3px;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.3));
+}
+.story-ripple {
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 50%;
+  background: #0a0a0a;
+  opacity: 0;
+}
+.dark .story-ripple {
+  background: #ffffff;
+}
+.story-parts {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  left: 28px;
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  opacity: 0;
+  translate: 0 -50%;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.story-parts[data-on='true'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+.story-parts button {
+  padding: 5px 0;
+  color: color-mix(in srgb, var(--word) 62%, transparent);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: start;
+  transition: color 0.2s;
+}
+.story-parts button:hover {
+  color: var(--word);
+}
+.story-parts [aria-current] {
+  color: var(--word);
+  font-weight: 600;
+}
+@media (max-width: 1340px) {
+  .story-parts {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .story-stage {
+    --w: 720px;
+  }
+  .story-frame {
+    left: 12px;
+  }
+  .story-card {
+    left: calc(50% - 360px);
+  }
+  .story-say {
+    left: 20px;
+    width: calc(100vw - 40px);
+  }
+}
+
+/* The themes: their names, and one review cut in nine that puts on the one you point at. */
+.wear {
+  position: relative;
+}
+.wear-stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  overflow: hidden;
+  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(14px, 3vh, 34px) clamp(28px, 4.4vw, 72px);
+  height: 100vh;
+  min-height: 560px;
+  padding: clamp(84px, 11vh, 112px) clamp(24px, 4vw, 64px) clamp(24px, 5vh, 56px);
+  background: var(--ground, var(--page));
+  color: var(--ground-ink, var(--word));
+  transition:
+    background-color 0.5s,
+    color 0.3s;
+}
+.wear-head {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 28px;
+}
+.wear-head h2 {
+  font-size: clamp(30px, 4.1vw, 60px);
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+}
+.wear-names {
+  display: grid;
+  justify-items: start;
+  align-self: center;
+  font-size: clamp(30px, min(4.3vw, 6.7vh), 68px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.09;
+}
+.wear-names button {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  transition: opacity 0.25s;
+}
+.wear-names[data-one='true'] button:not([data-on='true']) {
+  opacity: 0.26;
+}
+.wear-names [data-theme-style='mono'] {
+  font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  font-weight: 500;
+  letter-spacing: -0.07em;
+}
+.wear-names p {
+  margin-top: 16px;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+/* What is yours is underlined, here and in the two rows of smaller names. */
+.wear-stage [aria-pressed='true'] {
+  text-decoration: underline;
+  text-decoration-thickness: max(2px, 0.06em);
+  text-underline-offset: max(4px, 0.12em);
+}
+.wear-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  font-size: 16px;
+  font-weight: 500;
+}
+.wear-row span,
+.wear-row button {
+  opacity: 0.66;
+  transition: opacity 0.2s;
+}
+.wear-row button:hover,
+.wear-row [aria-pressed='true'] {
+  opacity: 1;
+}
+.wear-show {
+  display: grid;
+  justify-items: start;
+  justify-self: end;
+  gap: 18px;
+  width: min(100%, (100vh - 268px) * 1.6);
+}
+/* The shade is the window's own, so a cut has none. */
+.wear-window {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1180 / 734;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.08),
+    0 30px 70px -30px rgb(0 0 0 / 0.42);
+}
+.dark .wear-window {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.13),
+    0 30px 70px -30px rgb(0 0 0 / 0.8);
+}
+.wear-window > .live {
+  position: absolute;
+  overflow: hidden;
+  inset: 0;
+  box-shadow: none;
+  clip-path: polygon(var(--cut));
+  transition: clip-path 0.55s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.wear-window > .live[data-on='true'] {
+  z-index: 2;
+  clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
+}
+.wear-window > .live[data-was='true'] {
+  z-index: 1;
+}
+@media (max-width: 860px) {
+  .wear-stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    align-items: start;
+    height: auto;
+    min-height: 100vh;
+  }
+  .wear-names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.4em;
+  }
+}

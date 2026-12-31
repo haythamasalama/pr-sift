@@ -1,19 +1,23 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
 import OwnPageTop from '../../components/OwnPageTop.vue'
 import { installFonts } from '../../lib/fonts'
 import { useAppearance } from '../appearance/useAppearance'
 import Changelog from './Changelog.vue'
+import PastStory from './PastStory.vue'
+import { STORIES } from './stories'
 import { useNews } from './useNews'
 import WhatsNew from './WhatsNew.vue'
 
 installFonts()
 const { dark } = useAppearance()
 
-const readHash = () => (location.hash === '#changelog' ? 'changelog' : 'whats-new')
-const tab = shallowRef<'whats-new' | 'changelog'>(readHash())
+// #changelog, or the number of an earlier version. Anything else is what is new.
+const readHash = () => location.hash.slice(1)
+const at = shallowRef(readHash())
+const past = computed(() => STORIES.find((story) => story.version === at.value))
 function onHash() {
-  tab.value = readHash()
+  at.value = readHash()
   window.scrollTo(0, 0)
 }
 onMounted(() => window.addEventListener('hashchange', onHash))
@@ -26,8 +30,9 @@ watch(news, (items) => items.length && void markSeen(), { immediate: true })
 
 <template>
   <div class="ps-root own-page" :class="{ dark }" data-style="prsift">
-    <OwnPageTop :tab="tab" />
-    <Changelog v-if="tab === 'changelog'" :dark="dark" />
+    <OwnPageTop :tab="at === 'changelog' ? 'changelog' : 'whats-new'" />
+    <Changelog v-if="at === 'changelog'" :dark="dark" />
+    <PastStory v-else-if="past" :key="past.version" :story="past" :dark="dark" />
     <WhatsNew v-else :dark="dark" />
   </div>
 </template>

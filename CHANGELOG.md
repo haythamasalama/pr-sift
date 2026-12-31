@@ -27,6 +27,7 @@ goes under `## Unreleased` until the next release moves it under its version and
   all, each with what settles it, such as Resolve, Update branch or Ready for review.
 - Review: See who approved a pull request, and who asked for changes. Press its state: each person is there with when they said
   it, and pressing a name opens their review on GitHub.
+- Review: **Approved** stays on the button after the pull request is merged. It went back to Approve before.
 - Review: Close a pull request without leaving the review. Press its state, then Close pull request. PR Sift asks first, and
   can delete the branch too.
 - Appearance: Pick the theme, the file icons, the code colors and the place of the tabs from one menu at the foot of the sidebar,
@@ -38,10 +39,12 @@ goes under `## Unreleased` until the next release moves it under its version and
   well in light and dark.
 - Tree: Files and folders have icons for what they are, in the review and in the code. Settings > Appearance > File icons
   picks Soft, in the theme's colours, Material, as in VS Code, or Plain, the grey icons from before.
-- What's new: The page tells this version with five films of the real screens, large enough to read, and says where each thing is.
+- What's new: The page tells this version as one story on the real screens. Scroll, and the pointer opens the code, looks for a
+  word in it, moves between pull requests, writes a note, approves and merges. Each earlier version keeps a page of its own.
   It opens once by itself after this update, in a tab behind the first pull request you look at. Whoever comes from a version
   before 1.11 gets the welcome instead, which ends there.
-- Welcome: Its films show the new look, and the last step has all nine themes to try.
+- Welcome: A new step shows how to read and search the code of a repository. The page takes the color of each step, and the
+  last one has the nine themes by name: point at one to see it, press it to keep it.
 
 ### Changed
 

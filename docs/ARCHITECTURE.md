@@ -68,16 +68,21 @@ updates) and `apps/extension/src/background` (network), so everything else can b
   They share `lib/ownPage.css`, `components/OwnPageTop.vue` and the clips, and the review asks the service worker to open them (`openPage` in `lib/extension.ts`).
 - `features/` holds one folder per feature. A feature owns its components, state (`use*.ts`) and tests:
   `diff`, `tree`, `filters`, `notes`, `review`, `code`, `quick-merge`, `appearance`, `updates`, `settings`, `assistant`,
-  `launcher`, `start`, `welcome`, `news`, `pulls`, `nav`.
+  `launcher`, `start`, `welcome`, `story`, `news`, `pulls`, `nav`.
 - `features/code` reads a repository in the review's own view: the same filters and search over every file, one file or a
   whole folder at a time. See "Browsing code" below.
 - `features/launcher` is the PR Sift button on GitHub's page. Its colours are its own, in `launcher.css`, so a theme never
   changes it. Only two things are said above it, each in a card: where to press after the install, and what an update brought.
   It shows no text under the pointer.
-- `features/welcome` is what a new user sees right after the install: six steps (`steps.ts`), five with a clip whose lines
-  light up as it plays, and the last one with the themes to press. Back and Next stay in one bar at the bottom. A press saves
-  at once: the theme, the code colors, or a ready filter for a language. `lookSample.html` is the review's own markup, made by
-  `tools/capture/look-sample.mjs`; the live theme styles color it, so run that again when the review's look changes.
+- `features/welcome` is what a new user sees right after the install: seven steps (`steps.ts`). Five have a clip whose lines
+  light up as it plays, the code step plays on real screens (`CodePlay.vue`), and the last one is the themes to press. Back and
+  Next stay in one bar at the bottom, and the color of a step spreads from the button that was pressed. A press saves at once:
+  the theme, the code colors, or a ready filter for a language.
+- `features/story` tells what PR Sift does on real screens of it, on What's new and in the welcome. `scenes.json` holds the
+  screens as the review's own markup, with the place of everything that is pressed on them. It has no color: `LiveWindow.vue`
+  puts on it any theme, light or dark. `play.ts` says what there is to see at a time, `PlayedWindow.vue` moves the pointer by
+  it, and `ScrollStory.vue` takes the time from the page's scroll. The words and the order are in `features/news/everything.ts`.
+  `ThemeNames.vue` is the themes by their names. Take the screens again when the review's look changes.
 - `media/clips`, at the top of the repository, holds the short films of the real review, one for light and one for dark. They
   are not in the package: `lib/clips.ts` plays them from GitHub at one commit (`CLIPS_AT`), so an older version keeps the films
   that match it. To change one, commit the file, then set `CLIPS_AT` to that commit. `CLIP_FIELD` has the colour each one
@@ -97,7 +102,8 @@ updates) and `apps/extension/src/background` (network), so everything else can b
   install. Its card comes up once (`newsShown`), and the mark stays until it is read (`newsSeen`). Leave fixes out.
   Whoever comes from a version older than the welcome (`background/welcome.ts`) gets that once instead of the card: a tab behind
   the first pull request page they look at (`welcomeDue`).
-  `NewsPage.vue` has two tabs. What's new (`stories.ts`) shows the versions with something to see, a clip for each part.
+  `NewsPage.vue` has two tabs. What's new is the newest version as a story (see `features/story`), then the small
+  things and the earlier versions (`stories.ts`), each with a page of clips at its own address.
   Changelog (`releases.ts`) has every version of `CHANGELOG.md` in a few words, and a test fails when one is missing.
 - `features/quick-merge` puts a "Merge without AI" button next to GitHub's own merge button on the Conversation page. It
   lives in a small shadow root of its own beside the merge box and is moved back when GitHub re-renders the box.

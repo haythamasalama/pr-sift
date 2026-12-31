@@ -1,21 +1,35 @@
 /* Always one screen: the way on stays at the bottom, and only what is between changes. */
 .welcome {
+  --soft: color-mix(in srgb, var(--word) 72%, transparent);
+  isolation: isolate;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 12px;
 }
+/* The whole page takes the color of the step, softer than a card would. */
+.welcome-ground {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: var(--ground, color-mix(in oklab, var(--field, var(--page)) 58%, var(--page)));
+  transition: background-color 0.5s;
+}
 .welcome-main,
 .welcome-foot {
   width: 100%;
-  max-width: 1384px;
+  max-width: 1480px;
   margin: 0 auto;
-  padding-inline: 32px;
+  padding-inline: 40px;
+  color: var(--ground-ink, var(--word));
 }
 .welcome-main {
   display: grid;
   grid-template-columns: minmax(280px, 5fr) minmax(0, 9fr);
   align-items: center;
-  gap: clamp(28px, 4.5vw, 72px);
+  gap: clamp(28px, 4vw, 64px);
+}
+.welcome-main[data-step='code'] {
+  grid-template-columns: minmax(260px, 4fr) minmax(0, 10fr);
 }
 
 /* The words */
@@ -47,8 +61,7 @@
   margin: 0 0 18px;
   padding: 5px 12px;
   border-radius: 10px;
-  background: var(--panel);
-  box-shadow: var(--rim);
+  background: var(--page);
   font-size: 15px;
   font-weight: 500;
 }
@@ -99,16 +112,6 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.own-switch + p {
-  margin-top: 24px;
-}
-.welcome-sample {
-  height: 42px;
-  margin-top: 26px;
-  padding: 0 18px;
-  border-radius: 12px;
-  font-size: 15px;
-}
 .welcome-chips > * {
   display: inline-flex;
   align-items: center;
@@ -116,8 +119,7 @@
   height: 40px;
   padding: 0 14px;
   border-radius: 12px;
-  background: var(--panel);
-  box-shadow: var(--rim);
+  background: color-mix(in srgb, var(--page) 74%, transparent);
   font-size: 15px;
   font-weight: 500;
   white-space: nowrap;
@@ -126,11 +128,10 @@
     color 0.15s;
 }
 .welcome-chips button:hover:not([aria-pressed='true']) {
-  background: var(--line);
+  background: var(--page);
 }
 .welcome-chips [aria-pressed='true'] {
   background: var(--ink);
-  box-shadow: none;
   color: var(--on-ink);
 }
 .welcome-chips > * > svg {
@@ -139,114 +140,125 @@
   height: 17px;
 }
 
-/* The picture */
+/* The picture: the window of the film alone, on the color of the page. The film's own ground is cut away. */
 .welcome-show {
   position: relative;
-  width: min(100%, max(560px, calc((100dvh - 190px) * 4 / 3)));
+  width: min(100%, max(520px, calc((100dvh - 178px) * 4 / 3)));
   justify-self: end;
+  animation: story-land 0.7s cubic-bezier(0.2, 0.85, 0.25, 1) both;
 }
-.welcome-number {
+.welcome [data-step='code'] .welcome-show {
+  width: min(100%, calc((100dvh - 178px) * 1.6));
+}
+.welcome .clip {
+  --cut: 3.96% 3.59%;
+  --round: 1.3% / 1.73%;
+  border-radius: 0;
+  background: none;
+}
+.welcome [data-step='ai'] .clip {
+  --cut: 3.38% 3.32%;
+  --round: 1.11% / 1.48%;
+}
+.welcome .clip-frame {
+  overflow: visible;
+}
+.welcome .clip-frame::before {
+  content: '';
   position: absolute;
-  z-index: 2;
-  /* Clear of the window's own buttons. */
-  top: -40px;
-  left: -58px;
-  display: grid;
-  place-items: center;
-  width: 74px;
-  height: 74px;
-  border-radius: 50%;
+  inset: var(--cut);
+  border-radius: var(--round);
+  background: var(--page);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.08),
+    0 30px 70px -30px rgb(0 0 0 / 0.42);
+}
+.welcome.dark .clip-frame::before {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.13),
+    0 30px 70px -30px rgb(0 0 0 / 0.8);
+}
+.welcome :is(.clip video, .clip-still) {
+  clip-path: inset(var(--cut) round var(--round));
+}
+.welcome .clip-bones {
+  inset: var(--cut);
+  border-radius: 14px;
+  background: none;
+}
+/* In the film's own measures, so it covers the one in it at every size. */
+.welcome-show {
+  container-type: inline-size;
+}
+.welcome-count {
+  --unit: calc(100cqw / 1077);
+  position: absolute;
+  right: 2.1%;
+  bottom: 1.7%;
+  display: flex;
+  align-items: baseline;
+  gap: calc(12 * var(--unit));
+  padding: calc(14 * var(--unit)) calc(29 * var(--unit)) calc(16 * var(--unit));
+  border-radius: calc(22 * var(--unit));
   background: var(--ink);
-  box-shadow: 0 0 0 7px var(--page);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
   color: var(--on-ink);
-  font-size: 40px;
+  font-size: calc(22 * var(--unit));
+  font-weight: 500;
+  line-height: 1.5;
+  animation: welcome-pop 0.35s cubic-bezier(0.2, 0.9, 0.25, 1.3) both;
+}
+.welcome [data-step='ai'] .welcome-count {
+  --unit: calc(100cqw / 1264);
+}
+.welcome-count b {
+  font-size: calc(56 * var(--unit));
   font-weight: 600;
-  letter-spacing: -0.03em;
-  rotate: -8deg;
+  line-height: 1;
+}
+@keyframes welcome-pop {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+.welcome .clip-play {
+  bottom: calc(3.96% + 16px);
+  left: calc(3.59% + 16px);
+}
+.welcome .code-play {
+  aspect-ratio: auto;
+}
+.welcome .code-play .clip-play {
+  bottom: 16px;
+  left: 16px;
 }
 
-/* The themes: a small window for each, and a real review under them that takes the one you press. */
-.look {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: clamp(12px, 2vw, 20px);
-  overflow: hidden;
-  aspect-ratio: 4 / 3;
-  padding: clamp(16px, 2.6vw, 32px) clamp(14px, 2.4vw, 30px);
-  border-radius: 28px;
-  background: var(--field);
+/* The themes take the whole of the page between the bar and the way on. */
+.welcome-main[data-step='looks'] {
+  display: block;
 }
-.look-window {
-  display: grid;
-  grid-template-rows: 30px minmax(0, 1fr);
-  overflow: hidden;
-  border-radius: 14px;
-  background: var(--page);
-  box-shadow: 0 18px 50px -18px rgb(0 0 0 / 0.4);
+.welcome .wear,
+.welcome .wear-stage {
+  height: 100%;
 }
-.own-page.dark .look-window {
-  box-shadow: 0 0 0 1px var(--line);
+.welcome .wear-stage {
+  position: static;
+  overflow: visible;
+  min-height: 0;
+  padding: 12px 0 0;
+  background: none;
 }
-.look-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 12px;
-  background: var(--panel);
-  box-shadow: inset 0 -1px var(--line);
-  color: var(--soft);
-  font-size: 11px;
+.welcome .wear-head h1 {
+  font-size: clamp(30px, 3.6vw, 52px);
+  letter-spacing: -0.04em;
+  line-height: 1.02;
 }
-.look-bar i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #ff5f57;
+.welcome .wear-names {
+  font-size: clamp(26px, min(3.9vw, 5.7vh), 62px);
 }
-.look-bar i:nth-child(2) {
-  background: #febc2e;
-}
-.look-bar i:nth-child(3) {
-  background: #28c840;
-}
-.look-bar span {
-  overflow: hidden;
-  margin-left: 10px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.look-view {
-  position: relative;
-  overflow: hidden;
-}
-/* The scale holds the review's fixed layer inside the window. */
-.look-view .look-sample {
-  position: absolute;
-  z-index: 0;
-  top: 0;
-  left: 0;
-  transform-origin: 0 0;
-}
-.look-sample * {
-  scrollbar-width: none;
-}
-.welcome-chips .look-dots {
-  z-index: 0;
-  display: inline-flex;
-}
-.look-dots i {
-  width: 12px;
-  height: 12px;
-  margin-right: -4px;
-  border-radius: 50%;
-  background: var(--hl-keyword);
-}
-.look-dots i:nth-child(2) {
-  background: var(--hl-entity);
-}
-.look-dots i:nth-child(3) {
-  margin-right: 0;
-  background: var(--hl-string);
+.welcome .wear-show {
+  width: min(100%, (100dvh - 330px) * 1.6);
 }
 
 /* The way on */
@@ -255,10 +267,20 @@
   z-index: 4;
   bottom: 0;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 246px;
+  grid-template-columns: auto minmax(0, 1fr) 306px;
   align-items: center;
   gap: 28px;
   padding-block: 14px 22px;
+}
+.welcome-back {
+  padding: 0 18px 0 14px;
+}
+/* What is pressed has an edge, on any color. */
+.welcome-foot .own-button-soft {
+  background: color-mix(in srgb, var(--page) 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--word) 18%, transparent);
+}
+.welcome-foot .own-button-soft:hover {
   background: var(--page);
 }
 .welcome-back:disabled {
@@ -267,9 +289,9 @@
 .welcome-end {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
 }
-.welcome-skip {
+.welcome-end .own-button {
   padding: 0 16px;
 }
 .welcome-next {
@@ -277,7 +299,7 @@
 }
 .welcome-foot ol {
   display: grid;
-  grid-template-columns: repeat(6, minmax(max-content, 1fr));
+  grid-template-columns: repeat(7, minmax(max-content, 1fr));
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -298,14 +320,14 @@
 }
 .welcome-foot li button:hover,
 .welcome-foot li [aria-current] {
-  color: var(--word);
+  color: inherit;
 }
 .welcome-foot li i {
   display: block;
   overflow: hidden;
   height: 4px;
   border-radius: 4px;
-  background: var(--line);
+  background: color-mix(in srgb, currentColor 20%, transparent);
 }
 .welcome-foot li i::after {
   content: '';
@@ -327,20 +349,9 @@
   font-weight: 600;
 }
 
-/* On a low screen the picture starts right under the bar, so the number stays beside it. */
-@media (min-width: 901px) and (max-height: 880px) {
-  .welcome-number {
-    top: 0;
-    left: -50px;
-    width: 56px;
-    height: 56px;
-    box-shadow: 0 0 0 6px var(--page);
-    font-size: 30px;
-  }
-}
-@media (max-width: 1100px) {
+@media (max-width: 1240px) {
   .welcome-foot ol {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
   .welcome-foot li span {
     display: none;
@@ -351,7 +362,8 @@
   .welcome-foot {
     padding-inline: 20px;
   }
-  .welcome-main {
+  .welcome-main,
+  .welcome-main[data-step='code'] {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: 26px;
@@ -359,18 +371,18 @@
   .welcome-show {
     order: -1;
     justify-self: center;
-    width: min(100% - 12px, calc(52dvh * 4 / 3));
-    margin-top: 52px;
+    width: min(100%, calc(52dvh * 4 / 3));
   }
-  .welcome-main[data-step='looks'] .welcome-show {
-    width: min(100% - 12px, 680px);
+  /* What scrolls passes under the way on. */
+  .welcome-foot {
+    max-width: none;
+    background: var(--ground, color-mix(in oklab, var(--field, var(--page)) 58%, var(--page)));
   }
-  .welcome-number {
-    top: -50px;
-    left: -12px;
-    width: 52px;
-    height: 52px;
-    font-size: 28px;
+  .welcome .wear-stage {
+    height: auto;
+  }
+  .welcome .wear-show {
+    width: 100%;
   }
 }
 @media (max-width: 720px) {
@@ -384,13 +396,5 @@
   }
   .welcome-foot li button {
     height: 24px;
-  }
-  .look {
-    aspect-ratio: auto;
-    height: 520px;
-    border-radius: 20px;
-  }
-  .look-tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

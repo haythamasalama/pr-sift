@@ -53,7 +53,7 @@
   color-scheme: dark;
 }
 /* Not the review shown inside one of them: it keeps its own. */
-.own-page :is(h1, h2, h3):not(.look-sample *) {
+.own-page :is(h1, h2, h3):not(.live-sheet *) {
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.1;
