@@ -26,10 +26,10 @@ export const STORIES: readonly Story[] = [
         clip: 'ai',
         title: 'Your AI, in the review',
         text: [
-          'MCP is now a button in the top bar. It connects Claude, Codex, Cursor or Copilot to the pull request you have open.',
+          'MCP in Settings connects Claude, Codex, Cursor or Copilot to the pull request you have open.',
           'Ask what changed, or let it mark the easy files. One press undoes it.',
         ],
-        where: 'MCP in the top bar',
+        where: 'Settings, then MCP',
         action: { label: 'Set it up', settings: 'ai' },
       },
       {

@@ -52,9 +52,9 @@ export const RELEASES: readonly Release[] = [
     text: 'A clear start, your AI in every review, and a filter for your language.',
     clip: 'open',
     items: [
-      { icon: McpMark, name: 'Ask your AI', text: 'MCP in the top bar opens the page that connects it.' },
+      { icon: McpMark, name: 'Ask your AI', text: 'MCP in Settings connects it.' },
       { icon: PanelTop, name: 'What’s new', text: 'Press the PR Sift icon in your browser: it is above the settings.' },
-      { icon: Hand, name: 'A welcome', text: 'Six short steps with films. It opens once, and waits in About.' },
+      { icon: Hand, name: 'A welcome', text: 'Six short steps with films. It opens once, and waits in Settings.' },
       { icon: Braces, name: 'Filters for your language', text: 'One-click examples for JavaScript, Python, PHP, Go and Java.' },
       { icon: Settings2, name: 'Tidier settings', text: 'Five groups down the side, with nothing repeated.' },
       { icon: Palette, name: 'Our own look', text: 'PR Sift’s theme is the default now. One you picked stays.' },

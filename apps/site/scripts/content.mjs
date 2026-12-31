@@ -247,7 +247,7 @@ export const guides = [
       'Connect Claude Code, Codex, Antigravity, Cursor, Copilot CLI or any MCP client to PR Sift, then ask about the changes in plain words. In beta.',
     setup: true,
     sections: [
-      ['toggle-right', 'Turn it on', 'In PR Sift, press MCP in the top bar and turn on Connect your AI. It is off until you do.'],
+      ['toggle-right', 'Turn it on', 'In PR Sift, open Settings, then MCP, and turn on Connect your AI. It is off until you do.'],
       [
         'terminal',
         'Add PR Sift to your assistant',

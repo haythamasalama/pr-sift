@@ -12,12 +12,15 @@ import { useNews } from './useNews'
 const {
   narrow = false,
   named = false,
+  onlyNew = false,
   side = 'bottom',
 } = defineProps<{
   /** No room for words beside the icon. */
   narrow?: boolean
   /** Its name stands beside the icon even when there is nothing new. */
   named?: boolean
+  /** Shown only while an update has something to say. The way to older news is in Settings then. */
+  onlyNew?: boolean
   /** Where its card opens. */
   side?: 'top' | 'bottom'
 }>()
@@ -60,9 +63,8 @@ function readAll() {
 </script>
 
 <template>
-  <!-- One place for it: quiet until an update brings something, and always the way to what changed before. -->
   <Button
-    v-if="!news.length"
+    v-if="!news.length && !onlyNew"
     variant="ghost"
     :size="named ? 'default' : 'icon'"
     class="h-8 shrink-0 text-muted-foreground"
@@ -73,7 +75,7 @@ function readAll() {
   >
     <Sparkles /><template v-if="named">What’s new</template>
   </Button>
-  <Popover v-else :open="open" @update:open="onOpen">
+  <Popover v-else-if="news.length" :open="open" @update:open="onOpen">
     <PopoverTrigger as-child>
       <button
         type="button"

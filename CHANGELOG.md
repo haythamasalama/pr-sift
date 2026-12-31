@@ -10,7 +10,9 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Views: Move between the code, the pull requests and every review you opened without leaving PR Sift. They are tabs now, on
   top or on the side, and each stays where you left it. A review's tab shows its number and how much of it you have viewed,
   and the Pull requests tab how many are open. Rest the pointer on a review for its title, branch and state. The corner names
-  the repository you are in. Back and Forward work between them, and the address is always GitHub's own.
+  the repository you are in, and Code and Pull requests beside it are always that repository's. From the list of all
+  repositories, an arrow before the name goes back to all of them. Back and Forward work between the tabs, and the address
+  is always GitHub's own.
 - Code: The PR Sift button now shows on a repository's code too, and opens it in the same view as a review: the file tree
   and the file types and saved filters, behind one Filter button. Click a file to read it alone, or a folder to read its
   files one under the other. One search box finds files by name and words inside the code. Switch branches, and see pictures as
@@ -54,14 +56,21 @@ goes under `## Unreleased` until the next release moves it under its version and
   line round everything you press.
 - Appearance: Rest the pointer on an icon and its name shows right away, in PR Sift's own look, and at once on the next one.
 - Settings: The gear moved to the foot of the sidebar, or to the top of PR Sift when the tabs are there, and works from the pull
-  requests and the code as well. **What's new** is beside it by name.
-- Settings: Saved filters come first in Filters, one line each until you press one to edit it. About is down to the version, your
-  data and a few links.
+  requests and the code as well. **What's new** is beside it by name in the sidebar. The bar on top keeps only Appearance,
+  Settings and Close, and shows what is new when an update brings something.
+- Settings: Four short parts instead of five. Updates, Backup and Reset are in General, and What's new, Welcome, Website and
+  feedback are links under the parts. Appearance fits without scrolling. Saved filters come first in Filters, one line each
+  until you press one to edit it.
+- Settings: Once your AI is connected, MCP folds away how to add it and what you can ask. Both open again with a press.
 - Views: The pull request list is easier to scan. Each repository is a band of its own, with clear lines between the pull
   requests, badges for every number and a clear mark on the ones you ticked. Press a repository to open its code beside the
-  list, or the arrow to fold it. Filter, Group and View are at the right. Row height moved into View.
-- Tree: How far you are is a thin line under All folders, beside its number. The number now keeps counting while viewed files
-  are hidden, where it used to stay at 0.
+  list, or the arrow to fold it. Filter, Group, View and the row height are at the right. View has a small badge for how many
+  details you hid, and a filter with nothing to choose from says None.
+- Review: How far you are is said once, beside Approve: a ring with its number and the word viewed. It moves with every file you
+  mark and ends in a check. The line at the foot of the files is gone.
+- Appearance: What is on in a switch is white on a grey track, with no line of its own. Every search box is the same one: it has
+  its own clear button, and Escape empties it before it closes anything.
+- Tree: The number beside All folders keeps counting while viewed files are hidden, where it used to stay at 0.
 - Tree: The sidebar hides and comes back with one button, which stays in the same place on every page.
 - Tree: Smart filters has the filter icon. The stars now always mean **What's new**.
 
