@@ -11,6 +11,24 @@ const note: Note = { id: 'n1', file: 'a.php', side: 'new', line: 3, lineText: ''
 
 enableAutoUnmount(afterEach)
 
+function mountNotes(notes: Note[]) {
+  installChrome()
+  const target = document.createElement('div')
+  document.body.replaceChildren(target)
+  const wrapper = mount(NotesDialog, {
+    props: { pr: PR, title: 'T', notes, files: [] },
+    global: { provide: { [portalTargetKey as symbol]: shallowRef(target) } },
+    attachTo: document.body,
+  })
+  const buttons = () => [...document.querySelectorAll('button')]
+  return {
+    wrapper,
+    tab: (name: string) => buttons().find((b) => b.dataset.slot === 'toggle-group-item' && b.textContent?.trim().startsWith(name))!,
+    button: (name: string) => buttons().find((b) => b.textContent?.trim() === name),
+    texts: () => [...document.querySelectorAll('article p')].map((p) => p.textContent),
+  }
+}
+
 describe('NotesDialog', () => {
   it('edits a note text in place', async () => {
     installChrome()
@@ -30,6 +48,37 @@ describe('NotesDialog', () => {
     await wrapper.vm.$nextTick()
     ;[...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Save note')!.click()
     expect(wrapper.emitted('update')).toEqual([['n1', { text: 'new text' }]])
+  })
+
+  it('keeps open and resolved notes apart, and all of them in the last tab', async () => {
+    const { wrapper, tab, texts } = mountNotes([
+      { ...note, id: 'a', text: 'one' },
+      { ...note, id: 'b', text: 'two', line: 9 },
+      { ...note, id: 'c', text: 'done', resolved: true },
+    ])
+    await vi.waitFor(() => expect(texts()).toEqual(['one', 'two']))
+    expect(tab('Open').textContent?.replace(/\s+/g, ' ').trim()).toBe('Open 2')
+    tab('Resolved').click()
+    await vi.waitFor(() => expect(texts()).toEqual(['done']))
+    tab('All').click()
+    await vi.waitFor(() => expect(texts()).toHaveLength(3))
+    // Resolved while looking at the open ones, it leaves them and the keyboard goes on to the next.
+    tab('Open').click()
+    await vi.waitFor(() => expect(texts()).toEqual(['one', 'two']))
+    document.querySelector<HTMLElement>('[aria-label="Mark note as resolved"]')!.click()
+    expect(wrapper.emitted('update')).toEqual([['a', { resolved: true }]])
+  })
+
+  it('deletes only what the tab shows, and says so before it does', async () => {
+    const { wrapper, tab, button } = mountNotes([note, { ...note, id: 'n2', resolved: true }, { ...note, id: 'n3', resolved: true }])
+    await vi.waitFor(() => expect(tab('Resolved')).toBeTruthy())
+    tab('Resolved').click()
+    await vi.waitFor(() => expect(button('Delete')?.getAttribute('aria-label')).toBe('Delete 2 resolved notes'))
+    button('Delete')!.click()
+    await vi.waitFor(() => expect(button('Delete 2 resolved notes?')).toBeTruthy())
+    button('Delete 2 resolved notes?')!.click()
+    expect(wrapper.emitted('remove')).toEqual([['n2'], ['n3']])
+    expect(wrapper.emitted('clear')).toBeUndefined()
   })
 
   it('turns resolved notes on in the diff from the switch', async () => {
@@ -80,31 +129,11 @@ describe('NotesDialog', () => {
     await vi.waitFor(() => expect(document.querySelector('code')?.textContent).toBe('function a() {\n  return b()\n    + c()\n}'))
   })
 
-  it('says what the resolved switch does once it is on', async () => {
-    installChrome()
-    const target = document.createElement('div')
-    document.body.appendChild(target)
-    const wrapper = mount(NotesDialog, {
-      props: { pr: PR, title: 'T', notes: [{ ...note, resolved: true }], files: [], showResolved: false },
-      global: { provide: { [portalTargetKey as symbol]: shallowRef(target) } },
-      attachTo: document.body,
-    })
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Keep resolved notes visible in the code (1)'))
-    await wrapper.setProps({ showResolved: true })
-    expect(document.body.textContent).toContain('Keep resolved notes visible in the code (1)')
-  })
-
-  it('says when there are no resolved notes to show', async () => {
-    installChrome()
-    const target = document.createElement('div')
-    document.body.appendChild(target)
-    mount(NotesDialog, {
-      props: { pr: PR, title: 'T', notes: [note], files: [] },
-      global: { provide: { [portalTargetKey as symbol]: shallowRef(target) } },
-      attachTo: document.body,
-    })
+  it('offers the switch for resolved notes only where they are', async () => {
+    const { tab } = mountNotes([note, { ...note, id: 'n2', resolved: true }])
+    await vi.waitFor(() => expect(tab('Open')).toBeTruthy())
+    expect(document.querySelector('#show-resolved')).toBeNull()
+    tab('Resolved').click()
     await vi.waitFor(() => expect(document.querySelector('#show-resolved')).not.toBeNull())
-    expect(document.querySelector('#show-resolved')!.hasAttribute('disabled')).toBe(true)
-    expect(document.body.textContent).toContain('No resolved notes yet')
   })
 })

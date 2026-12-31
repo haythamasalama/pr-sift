@@ -5,5 +5,8 @@ export const NOTE_GROUND = 'border-y bg-muted/50 px-3 py-2.5 font-sans'
 export const NOTE_CARD = 'max-w-[760px] rounded-lg border bg-card text-card-foreground'
 /** The code that a note was written about. */
 export const NOTE_QUOTE = 'truncate rounded-md bg-muted px-2 py-1 text-[11px] leading-4 whitespace-pre'
-/** Save with nothing to save yet: a quiet button, not a faded black one. */
-export const NOTE_SAVE = 'disabled:bg-(--track) disabled:text-muted-foreground disabled:opacity-100'
+/** An icon in the head of a note. */
+export const NOTE_ACTION = 'text-muted-foreground hover:text-foreground [&_svg:not([class*=size-])]:size-3.5'
+/** Save with nothing to save yet looks like Merge when it can't merge: the theme's line round quiet words. */
+export const NOTE_SAVE =
+  'disabled:border-(--edge) disabled:bg-background disabled:text-muted-foreground disabled:opacity-60 dark:disabled:bg-transparent'

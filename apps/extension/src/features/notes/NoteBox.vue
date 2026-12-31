@@ -9,10 +9,15 @@ import type { DiffRow, Note } from '../../lib/types'
 import { reason } from '../review/github'
 import NoteEditor from './NoteEditor.vue'
 import CodeQuote from './CodeQuote.vue'
-import { NOTE_CARD, NOTE_GROUND, NOTE_QUOTE } from './noteShape'
+import { NOTE_ACTION, NOTE_CARD, NOTE_GROUND, NOTE_QUOTE } from './noteShape'
 
 const { note, rows } = defineProps<{ note: Note; rows?: DiffRow[] }>()
-const emit = defineEmits<{ range: [range: LineRange | null] }>()
+const emit = defineEmits<{
+  /** The lines while they are being changed. */
+  range: [range: LineRange | null]
+  /** The pointer or the keyboard is on the note, so its lines can stand out. */
+  point: [on: boolean]
+}>()
 const ctx = useNotesContext()
 const editing = shallowRef(false)
 const posting = shallowRef(false)
@@ -41,7 +46,6 @@ async function save(text: string, range?: LineRange) {
   stopEditing()
 }
 
-const NOTE_ACTION = 'text-muted-foreground hover:text-foreground [&_svg:not([class*=size-])]:size-3.5'
 const actions = computed(() => [
   note.resolved
     ? { icon: RotateCcw, title: 'Reopen', label: 'Reopen note', run: () => ctx.update(note.id, { resolved: false }) }
@@ -78,7 +82,15 @@ async function post() {
     @cancel="stopEditing"
     @open-github="ctx.openOnGithub(note)"
   />
-  <div v-else :class="[NOTE_GROUND, note.resolved ? 'text-muted-foreground' : '']">
+  <div
+    v-else
+    :data-note="note.id"
+    :class="[NOTE_GROUND, note.resolved ? 'text-muted-foreground' : '']"
+    @mouseenter="emit('point', true)"
+    @mouseleave="emit('point', false)"
+    @focusin="emit('point', true)"
+    @focusout="emit('point', false)"
+  >
     <article class="@container" :class="[NOTE_CARD, note.resolved ? 'opacity-70' : '']">
       <header class="flex items-center gap-1 py-1.5 pr-1.5 pl-3 text-xs">
         <Lock class="mr-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />

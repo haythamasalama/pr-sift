@@ -605,6 +605,11 @@ async function goToFile(name: string) {
   await list.value?.scrollTo(name)
 }
 
+async function goToNote(file: string, id?: string) {
+  await goToFile(file)
+  if (id) main.value?.querySelector(`[data-note="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center' })
+}
+
 const reviewActions = useTemplateRef('actions')
 const assistant = useAssistant({
   enabled: computed(() => active && settings.value.assistantAccess),
@@ -1018,9 +1023,9 @@ watch(
       @update="notesStore.update"
       @clear="notesStore.clear"
       @jump="
-        (file) => {
+        (file, note) => {
           notesOpen = false
-          goToFile(file)
+          void goToNote(file, note)
         }
       "
     />

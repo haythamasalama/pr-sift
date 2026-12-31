@@ -10,13 +10,14 @@ const emit = defineEmits<{ drag: []; open: [] }>()
   <Button
     variant="default"
     size="icon-xs"
-    class="absolute z-10 size-5 rounded-[6px] border-0 active:not-aria-[haspopup]:translate-y-0 data-guided:visible"
+    class="absolute z-10 size-[18px] rounded-[min(var(--radius),5px)] border-0 active:not-aria-[haspopup]:translate-y-0 data-guided:visible"
     title="Add a private note"
     data-guide="note"
     aria-label="Add a private note"
     @mousedown.prevent="emit('drag')"
     @click="(e: MouseEvent) => e.detail === 0 && emit('open')"
   >
-    <Plus class="size-3.5" :stroke-width="2.75" />
+    <!-- The sign is only the middle of its icon, so an icon as big as the button leaves a sign that fills it. -->
+    <Plus class="size-5" :stroke-width="2.75" />
   </Button>
 </template>

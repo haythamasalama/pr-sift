@@ -113,6 +113,31 @@ const notesByRow = computed(() => {
   return map
 })
 
+/** The rows that a note on screen is about. A line of ink runs along them and into its card. */
+const notedRows = computed(() => {
+  const map = new Map<number, 'first' | 'on'>()
+  for (const [last, list] of notesByRow.value)
+    for (const n of list) {
+      let first = last
+      for (let line = n.startLine ?? n.line; line < n.line; line++) {
+        const i = rowAt.value.get(`${n.side}:${line}`)
+        if (i === undefined) continue
+        first = i
+        break
+      }
+      for (let i = first; i <= last; i++) if (i > first || !map.has(i)) map.set(i, i === first ? 'first' : 'on')
+    }
+  return map
+})
+/** Side by side, the line stays on the half the note is about. */
+const notedOn = (index: number | null, side: Note['side']) => {
+  if (index === null || !notedRows.value.has(index)) return undefined
+  const a = anchorOf(rows.value[index]!)
+  return !a || a.side === side || rows.value[index]!.kind === 'ctx' ? notedRows.value.get(index) : undefined
+}
+const pointed = shallowRef<Span | null>(null)
+const point = (n: Note, on: boolean) => (pointed.value = on ? { side: n.side, start: n.startLine ?? n.line, end: n.line } : null)
+
 const threadsByRow = computed(() => {
   const map = new Map<number, Thread[]>()
   for (const t of fileContext?.threads?.value.get(filename) ?? []) {
@@ -245,7 +270,7 @@ function onMouseUp() {
 }
 
 const isActive = (index: number | null) => {
-  const span = active.value
+  const span = active.value ?? pointed.value
   const a = span && index !== null ? anchorOf(rows.value[index]!) : null
   return !!span && !!a && a.side === span.side && a.line >= span.start && a.line <= span.end
 }
@@ -285,7 +310,7 @@ function cellClass(index: number | null, side: 'left' | 'right') {
             <td class="pr-3 whitespace-pre">{{ row.text }}</td>
           </tr>
           <tr v-else :data-i="i" class="group" :class="[rowClass[row.kind], isActive(i) ? lit : '']">
-            <td class="relative w-7 p-0 select-none">
+            <td class="relative w-7 p-0 select-none" :data-noted="notedRows.get(i)">
               <AddNoteButton
                 v-if="anchorOf(row)"
                 class="invisible inset-y-0 left-1 my-auto group-hover:visible"
@@ -308,8 +333,8 @@ function cellClass(index: number | null, side: 'left' | 'right') {
           </tr>
           <tr v-for="n in notesFor(i)" :key="n.id">
             <td :colspan="unifiedColumns" class="p-0">
-              <div class="sticky left-0" :style="{ width: viewport }">
-                <NoteBox :note="n" :rows="rows" @range="active = $event ? { side: n.side, ...$event } : null" />
+              <div class="sticky left-0" data-noted="card" :style="{ width: viewport }">
+                <NoteBox :note="n" :rows="rows" @range="active = $event ? { side: n.side, ...$event } : null" @point="point(n, $event)" />
               </div>
             </td>
           </tr>
@@ -362,6 +387,7 @@ function cellClass(index: number | null, side: 'left' | 'right') {
             <td
               :data-i="row.left ?? undefined"
               data-line="left"
+              :data-noted="notedOn(row.left, 'old')"
               class="relative px-2 text-right align-top text-muted-foreground select-none"
               :class="cellClass(row.left, 'left')"
             >
@@ -388,6 +414,7 @@ function cellClass(index: number | null, side: 'left' | 'right') {
             <td
               :data-i="row.right ?? undefined"
               data-line="right"
+              :data-noted="notedOn(row.right, 'new')"
               class="relative px-2 text-right align-top text-muted-foreground select-none"
               :class="cellClass(row.right, 'right')"
             >
@@ -423,7 +450,7 @@ function cellClass(index: number | null, side: 'left' | 'right') {
           <tr v-for="n in notesFor(row.left, row.right)" :key="n.id">
             <td colspan="4" class="p-0">
               <div class="sticky left-0" :style="{ width: viewport }">
-                <NoteBox :note="n" :rows="rows" @range="active = $event ? { side: n.side, ...$event } : null" />
+                <NoteBox :note="n" :rows="rows" @range="active = $event ? { side: n.side, ...$event } : null" @point="point(n, $event)" />
               </div>
             </td>
           </tr>
