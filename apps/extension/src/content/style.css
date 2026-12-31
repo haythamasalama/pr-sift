@@ -226,6 +226,11 @@
   filter: drop-shadow(0 0 2.2px var(--tab-shade));
   clip-path: inset(calc(-8px - var(--tab-ear)) 0 calc(-8px - var(--tab-ear)) -8px);
 }
+/* Square tabs take a crisp line where the round ones have the shade. */
+.ps-root[data-style='mono'] :is(.ps-slab-top, .ps-slab-side) {
+  box-shadow: 0 0 0 1px var(--tab-line);
+  filter: none;
+}
 
 .ps-root {
   position: relative;
@@ -233,6 +238,7 @@
   font-family: var(--app-font, var(--font-sans));
   font-size: 13px;
   font-size-adjust: var(--app-adjust, none);
+  line-height: var(--app-leading, 1.5);
   color: var(--foreground);
   /* What the browser draws itself, such as a scrollbar, follows PR Sift's mode and not GitHub's. */
   color-scheme: light;
@@ -241,8 +247,10 @@
   color-scheme: dark;
 }
 
-/* A theme can draw its words smaller, never the code. A card between two lines of code has the theme's words again. */
-.ps-root :is(.font-mono, .font-sans, code, pre) {
+/* A theme can draw its words smaller, never the code or what is small already. A card between two lines of code has the theme's
+   words again. */
+.ps-root :is(.font-mono, .font-sans, code, pre),
+.ps-root :is(.text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[10\.5px\], .text-\[11px\]) {
   font-size-adjust: none;
 }
 .ps-root .font-app {

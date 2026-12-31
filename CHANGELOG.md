@@ -51,7 +51,7 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Review: New commits show as one Refresh button beside Approve, so the code below never moves. Rest the pointer on it for who
   pushed and what changed.
 - Appearance: A calmer look, and themes that differ at a glance. The page is plain white in all of them. Behind the tabs,
-  PR Sift is a pale grey, GitHub a cool blue, Soft a lavender and Mono a firm grey. The open review lies on the bar with a faint
+  PR Sift is a pale grey, GitHub a cool blue, Soft a lavender and Mono a white with a touch of green. The open review lies on the bar with a faint
   shade round its tab. Buttons and lines are quieter, and corners are rounder. Text is darker, or lighter in dark mode, so names,
   numbers and labels are easy to read in every theme.
 - Appearance: The PR Sift theme has a new look of its own: Inter for the letters, thin icons in full ink, pale badges, and a thin
@@ -85,8 +85,8 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Appearance: Every small button, menu and switch takes its corners from the theme you picked. They were the same in all of them.
 - Tree: The number beside All folders keeps counting while viewed files are hidden, where it used to stay at 0.
 - Tree: The sidebar hides and comes back with one button, which stays in the same place on every page.
-- Appearance: Mono is easier on the eyes: a calmer green on the buttons and in the code, softer lines, and words a step smaller than
-  in the other themes. Your code size stays as you set it.
+- Appearance: Mono is easier on the eyes. Its grey is now a white with a touch of green, its green is calmer, its lines are thin and
+  it has no shadows. Its words are as large as in the other themes.
 - Review: What a button or an icon does, and why Merge is off, shows in PR Sift's own look under the button. It used to be the
   browser's grey bubble, on top of the button. A name you can already read in full is not repeated.
 - Sidebar: A line sets What's new, Appearance and Settings apart from the files above them, so the last file no longer looks cut

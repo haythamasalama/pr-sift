@@ -407,7 +407,6 @@
   --ring: #7f769c;
 }
 
-/* Mono: black ink on a firm grey, or a black screen, with square corners and a monospace font. */
 /* Soft in the colours of well-known editor themes: its shape and its lightness, turned to another hue in light, and each
    palette's own ground in dark. Named after what they come from, and each goes well with the code colours of that name. */
 .ps-root:is(
@@ -593,35 +592,52 @@
   --primary-foreground: #1d2021;
   --ring: #928374;
 }
+/* Mono: black ink on a pale sage, or a dark green-black screen, with square corners, thin lines and a monospace font. */
 .ps-root[data-style='mono'] {
   --radius: 0px;
   --radius-step: 0px;
   --tab-radius: 0px;
   --page-radius: 0px;
   --tab-ear: 0px;
-  /* Its letters are wide, so every word is drawn a step smaller than in the other themes. The code keeps its own size. */
-  --app-adjust: 0.5;
+  /* Its letters are wide, so its words are drawn a touch smaller. What is small already, and the code, keep their size. */
+  --app-adjust: 0.53;
+  /* And stands on a whole number of pixels, or the browser rounds it a pixel above the icon beside it. */
+  --app-leading: 1.542;
   --app-font: 'JetBrains Mono', var(--font-mono);
-  --toolbar: #e9e9e9;
-  --muted: #ececec;
-  --secondary: #e6e6e6;
-  --accent: #f0f0f0;
-  --well: #e6e6e6;
-  --chosen: #e2e2e2;
-  --field: #ededed;
-  --border: #e2e2e2;
-  --input: #cfcfcf;
-  --popover-ring: #dadada;
-  /* On the grey of the bar and the sidebar a line has to be a step darker to show. */
-  --tab-line: #d4d4d4;
+  --toolbar: #f4f8f5;
+  --muted: #f7faf8;
+  --secondary: #f4f7f5;
+  --accent: #f3f8f5;
+  --well: #f1f5f2;
+  --chosen: #e9f0eb;
+  --field: #fafcfb;
+  --track: #ebf1ed;
+  --box-ground: var(--track);
+  --border: #e5eae7;
+  --input: #d3dad6;
+  /* Its ground is white with a breath of its own green, no grey. It is pale, so a thin line runs round everything that is pressed. On square corners a blurred shade looks like a
+     smudge: the tabs have a line instead, and a menu hardly a shadow. */
+  --edge: #dde4df;
+  --outline: var(--edge);
+  --chip: #e2e8e4;
+  --box: var(--edge);
+  --row-line: var(--border);
+  --popover-ring: #dde4df;
+  --tab-line: #dfe6e1;
+  --tab-shade: transparent;
+  --bar-shade: transparent;
+  --overlay-shadow: 0 6px 16px -8px rgb(0 0 0 / 0.12);
+  --count: rgb(0 0 0 / 0.055);
+  --count-ink: var(--muted-foreground);
+  --count-weight: 500;
   /* A quiet green, on the button as in the code. */
   --success: #2f7548;
   --success-fg: #2f6f45;
   --c-green: #2f6f45;
   --add-bg: #ebf4ed;
   --add-fg: #2f6f45;
-  --foreground: #000000;
-  --muted-foreground: #3a3a3a;
+  --foreground: #121513;
+  --muted-foreground: #4b534e;
   --tooltip: #262626;
   --tooltip-foreground: #ffffff;
   --primary: #171717;
@@ -630,20 +646,28 @@
 }
 
 .ps-root.dark[data-style='mono'] {
-  --toolbar: #000000;
-  --background: #0c0c0c;
-  --popover: #181818;
-  --muted: #1b1b1b;
-  --border: rgb(255 255 255 / 0.09);
-  --input: rgb(255 255 255 / 0.16);
+  --toolbar: #101311;
+  --background: #171a18;
+  --popover: #1f2320;
+  --muted: #1e221f;
+  --track: var(--well);
+  --border: rgb(255 255 255 / 0.075);
+  --input: rgb(255 255 255 / 0.14);
+  --edge: rgb(255 255 255 / 0.095);
+  --chip: rgb(255 255 255 / 0.08);
+  --popover-ring: var(--edge);
   --tab-line: var(--border);
+  --tab-shade: transparent;
+  --bar-shade: transparent;
+  --overlay-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.5);
+  --count: rgb(255 255 255 / 0.065);
   --success: #2f7548;
   --success-fg: #8cc9a0;
   --c-green: #8cc9a0;
   --add-bg: rgb(120 200 145 / 0.17);
   --add-fg: #8cc9a0;
-  --foreground: #f5f5f5;
-  --muted-foreground: #bababa;
+  --foreground: #eaeeeb;
+  --muted-foreground: #aeb6b1;
   --tooltip: #f5f5f5;
   --tooltip-foreground: #171717;
   --primary: #ededed;
