@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
-import { MessageSquarePlus, Plus } from '@lucide/vue'
+import { MessageSquarePlus } from '@lucide/vue'
 import { useNotesContext } from '../notes/useNotes'
 import { anchorOf, buildSplitRows, expandPatch, lineText, parsePatch, revealMore, type Reveal } from '@pr-sift/core'
 import { highlightRows } from './highlight'
 import { whenIdle } from '../../lib/idle'
 import type { DiffMode, DiffRow, Note } from '../../lib/types'
+import AddNoteButton from '../notes/AddNoteButton.vue'
 import NoteBox from '../notes/NoteBox.vue'
 import NoteEditor from '../notes/NoteEditor.vue'
 import GithubThread from '../review/GithubThread.vue'
@@ -134,6 +135,8 @@ interface Span {
 }
 
 const draft = shallowRef<(Span & { quote: string }) | null>(null)
+/** What is typed so far. Pressing + on another line takes the note there with its words. */
+const words = shallowRef('')
 const draftAt = computed(() => (draft.value ? rowAt.value.get(`${draft.value.side}:${draft.value.end}`) : undefined))
 const active = shallowRef<Span | null>(null)
 watch(
@@ -173,6 +176,7 @@ function openRange(from: number, to: number, quote: string) {
 
 function closeDraft() {
   draft.value = null
+  words.value = ''
   active.value = null
 }
 
@@ -281,23 +285,16 @@ function cellClass(index: number | null, side: 'left' | 'right') {
             <td class="pr-3 whitespace-pre">{{ row.text }}</td>
           </tr>
           <tr v-else :data-i="i" class="group" :class="[rowClass[row.kind], isActive(i) ? lit : '']">
-            <td class="w-5 pr-0 pl-1 text-center select-none">
-              <Button
+            <td class="relative w-7 p-0 select-none">
+              <AddNoteButton
                 v-if="anchorOf(row)"
-                variant="emphasis"
-                size="icon-xs"
-                class="size-4 rounded-sm invisible group-hover:visible"
-                title="Add a private note"
-                data-guide="note"
-                aria-label="Add a private note"
-                @mousedown.prevent="startDrag(i)"
-                @click="(e: MouseEvent) => e.detail === 0 && openRange(i, i, '')"
-              >
-                <Plus />
-              </Button>
+                class="invisible inset-y-0 left-1 my-auto group-hover:visible"
+                @drag="startDrag(i)"
+                @open="openRange(i, i, '')"
+              />
             </td>
-            <td v-if="hasOld" class="w-px min-w-8 px-1.5 text-right text-muted-foreground select-none">{{ row.oldNo }}</td>
-            <td v-if="hasNew" class="w-px min-w-8 px-1.5 text-right text-muted-foreground select-none">{{ row.newNo }}</td>
+            <td v-if="hasOld" data-line class="w-px min-w-8 px-1.5 text-right text-muted-foreground select-none">{{ row.oldNo }}</td>
+            <td v-if="hasNew" data-line class="w-px min-w-8 px-1.5 text-right text-muted-foreground select-none">{{ row.newNo }}</td>
             <td class="w-4 text-center select-none" :class="row.kind === 'add' ? 'text-add-fg' : 'text-del-fg'">{{ sign[row.kind] }}</td>
             <td v-if="highlighted.has(i)" class="pr-3 whitespace-pre" v-html="highlighted.get(i)" />
             <td v-else class="pr-3 whitespace-pre">{{ row.text }}</td>
@@ -320,6 +317,8 @@ function cellClass(index: number | null, side: 'left' | 'right') {
             <td :colspan="unifiedColumns" class="p-0">
               <div class="sticky left-0" :style="{ width: viewport }">
                 <NoteEditor
+                  v-model:text="words"
+                  :file="filename"
                   :quote="draft.quote"
                   :rows="rows"
                   :side="draft.side"
@@ -362,26 +361,21 @@ function cellClass(index: number | null, side: 'left' | 'right') {
           <tr v-else>
             <td
               :data-i="row.left ?? undefined"
-              class="group/l relative px-2 text-right text-muted-foreground select-none"
+              data-line="left"
+              class="relative px-2 text-right align-top text-muted-foreground select-none"
               :class="cellClass(row.left, 'left')"
             >
-              <span :class="row.left !== null ? 'group-hover/l:invisible' : ''">{{ row.left !== null ? rows[row.left]!.oldNo : '' }}</span>
-              <Button
+              {{ row.left !== null ? rows[row.left]!.oldNo : '' }}
+              <AddNoteButton
                 v-if="row.left !== null"
-                variant="emphasis"
-                size="icon-xs"
-                class="size-4 rounded-sm invisible absolute inset-y-0 right-1 my-auto group-hover/l:visible"
-                title="Add a private note"
-                data-guide="note"
-                aria-label="Add a private note"
-                @mousedown.prevent="startDrag(row.left)"
-                @click="(e: MouseEvent) => e.detail === 0 && openRange(row.left!, row.left!, '')"
-              >
-                <Plus />
-              </Button>
+                class="invisible top-0 -right-3"
+                @drag="startDrag(row.left)"
+                @open="openRange(row.left!, row.left!, '')"
+              />
             </td>
             <td
               :data-i="row.left ?? undefined"
+              data-code="left"
               class="border-r border-border pr-2 pl-1 whitespace-pre-wrap break-all"
               :class="cellClass(row.left, 'left')"
             >
@@ -393,27 +387,24 @@ function cellClass(index: number | null, side: 'left' | 'right') {
             </td>
             <td
               :data-i="row.right ?? undefined"
-              class="group/r relative px-2 text-right text-muted-foreground select-none"
+              data-line="right"
+              class="relative px-2 text-right align-top text-muted-foreground select-none"
               :class="cellClass(row.right, 'right')"
             >
-              <span :class="row.right !== null ? 'group-hover/r:invisible' : ''">{{
-                row.right !== null ? rows[row.right]!.newNo : ''
-              }}</span>
-              <Button
+              {{ row.right !== null ? rows[row.right]!.newNo : '' }}
+              <AddNoteButton
                 v-if="row.right !== null"
-                variant="emphasis"
-                size="icon-xs"
-                class="size-4 rounded-sm invisible absolute inset-y-0 right-1 my-auto group-hover/r:visible"
-                title="Add a private note"
-                data-guide="note"
-                aria-label="Add a private note"
-                @mousedown.prevent="startDrag(row.right)"
-                @click="(e: MouseEvent) => e.detail === 0 && openRange(row.right!, row.right!, '')"
-              >
-                <Plus />
-              </Button>
+                class="invisible top-0 -right-3"
+                @drag="startDrag(row.right)"
+                @open="openRange(row.right!, row.right!, '')"
+              />
             </td>
-            <td :data-i="row.right ?? undefined" class="pr-2 pl-1 whitespace-pre-wrap break-all" :class="cellClass(row.right, 'right')">
+            <td
+              :data-i="row.right ?? undefined"
+              data-code="right"
+              class="pr-2 pl-1 whitespace-pre-wrap break-all"
+              :class="cellClass(row.right, 'right')"
+            >
               <span v-if="row.right !== null" class="mr-1 text-add-fg select-none">{{
                 rows[row.right]!.kind === 'add' ? '+' : ''
               }}</span><span v-if="row.right !== null && highlighted.has(row.right)" v-html="highlighted.get(row.right)" /><template
@@ -440,6 +431,8 @@ function cellClass(index: number | null, side: 'left' | 'right') {
             <td colspan="4" class="p-0">
               <div class="sticky left-0" :style="{ width: viewport }">
                 <NoteEditor
+                  v-model:text="words"
+                  :file="filename"
                   :quote="draft.quote"
                   :rows="rows"
                   :side="draft.side"

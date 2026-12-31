@@ -231,14 +231,21 @@
   color-scheme: dark;
 }
 
-/* Painted as an image so the added and removed colours stay visible under a selected range. */
+/* The lines a note is about: one shade deeper, and their numbers in ink. Painted as an image, so an added line stays green and a
+   removed one red under it. */
 .ps-root .diff-selected {
   background-image: linear-gradient(var(--selected), var(--selected));
 }
+.ps-root tr.diff-selected > td[data-line],
+.ps-root td.diff-selected[data-line] {
+  color: var(--foreground);
+  font-weight: 600;
+}
 
-.ps-root tr.diff-selected > td:first-child,
-.ps-root td.diff-selected:first-child {
-  box-shadow: inset 3px 0 0 var(--selected-edge);
+/* Side by side, each half shows its own +, wherever the pointer is on that half. */
+.ps-root tr:has(> [data-line='left']:hover, > [data-code='left']:hover) > [data-line='left'] > button,
+.ps-root tr:has(> [data-line='right']:hover, > [data-code='right']:hover) > [data-line='right'] > button {
+  visibility: visible;
 }
 
 .ps-root .hljs-keyword,

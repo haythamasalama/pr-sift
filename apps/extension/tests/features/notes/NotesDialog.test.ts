@@ -28,7 +28,7 @@ describe('NotesDialog', () => {
     area.value = 'new text'
     area.dispatchEvent(new Event('input'))
     await wrapper.vm.$nextTick()
-    ;[...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Save')!.click()
+    ;[...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Save note')!.click()
     expect(wrapper.emitted('update')).toEqual([['n1', { text: 'new text' }]])
   })
 

@@ -22,6 +22,7 @@ import { buildReviewPrompt, describeLines, noteCode, startOf } from '@pr-sift/co
 import type { Note, PrFile, PrRef } from '../../lib/types'
 import Modal from '../../components/Modal.vue'
 import CodeQuote from './CodeQuote.vue'
+import { NOTE_SAVE } from './noteShape'
 import { getSettings, saveSetting } from '../../lib/settings'
 import { assistantById, assistantsOfKind, type AssistantId } from './assistants'
 
@@ -169,14 +170,14 @@ function clear() {
             <Textarea
               v-model="draft"
               rows="3"
-              class="min-h-16 bg-background text-sm"
+              class="min-h-16 bg-background text-[13px] leading-5 md:text-[13px]"
               @keydown.enter.ctrl.prevent="saveEdit"
               @keydown.enter.meta.prevent="saveEdit"
               @keydown.esc.stop="editingId = ''"
             />
-            <div class="flex gap-2">
-              <Button size="sm" :disabled="!draft.trim()" @click="saveEdit">Save</Button>
+            <div class="flex justify-end gap-1.5">
               <Button size="sm" variant="outline" @click="editingId = ''">Cancel</Button>
+              <Button size="sm" :class="NOTE_SAVE" :disabled="!draft.trim()" @click="saveEdit">Save note</Button>
             </div>
           </div>
           <p v-else class="text-sm break-words whitespace-pre-wrap">{{ n.text }}</p>

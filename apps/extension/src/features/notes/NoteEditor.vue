@@ -1,36 +1,37 @@
 <script setup lang="ts">
-import { computed, onMounted, shallowRef, useTemplateRef } from 'vue'
-import { ChevronDown, ChevronUp, ExternalLink } from '@lucide/vue'
+import { onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import { ExternalLink } from '@lucide/vue'
+import { TOOL_ICON } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { stepRange, type LineRange } from '@pr-sift/core'
+import type { LineRange } from '@pr-sift/core'
 import type { DiffRow, Note } from '../../lib/types'
+import CodeQuote from './CodeQuote.vue'
+import NoteLines from './NoteLines.vue'
+import { NOTE_CARD, NOTE_GROUND, NOTE_QUOTE, NOTE_SAVE } from './noteShape'
 
 const {
+  file = '',
   quote = '',
-  initial = '',
   rows,
   side,
   range,
-} = defineProps<{ quote?: string; initial?: string; rows?: DiffRow[]; side?: Note['side']; range?: LineRange }>()
+} = defineProps<{ file?: string; quote?: string; rows?: DiffRow[]; side?: Note['side']; range?: LineRange }>()
 const emit = defineEmits<{ save: [text: string, range: LineRange | undefined]; cancel: []; openGithub: []; range: [range: LineRange] }>()
+const text = defineModel<string>('text', { default: '' })
 
-const text = shallowRef(initial)
 const current = shallowRef<LineRange | undefined>(range)
+watch(
+  () => range,
+  (now) => (current.value = now),
+)
 const area = useTemplateRef<{ $el: HTMLTextAreaElement }>('area')
-onMounted(() => area.value?.$el.focus())
+const focus = () => area.value?.$el.focus()
+onMounted(focus)
 
-const adjustable = computed(() => !!rows && !!side && !!current.value)
-const label = computed(() => {
-  const r = current.value
-  if (!r) return ''
-  return r.start === r.end ? `Line ${r.end}` : `Lines ${r.start}–${r.end}`
-})
-
-function move(edge: 'start' | 'end', dir: -1 | 1) {
-  if (!rows || !side || !current.value) return
-  current.value = stepRange(rows, side, current.value, edge, dir)
-  emit('range', current.value)
+function move(to: LineRange) {
+  current.value = to
+  emit('range', to)
 }
 
 function save() {
@@ -39,44 +40,43 @@ function save() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-2 border-y bg-card px-3 py-2.5 font-sans shadow-[inset_3px_0_0_var(--selected-edge)]">
-    <div v-if="adjustable" class="flex flex-wrap items-center gap-1.5 text-xs">
-      <span class="font-medium">{{ label }}</span>
-      <span class="text-muted-foreground">start</span>
-      <Button size="icon-xs" variant="outline" aria-label="Start one line earlier" title="Start one line earlier" @click="move('start', -1)"
-        ><ChevronUp
-      /></Button>
-      <Button size="icon-xs" variant="outline" aria-label="Start one line later" title="Start one line later" @click="move('start', 1)"
-        ><ChevronDown
-      /></Button>
-      <span class="text-muted-foreground">end</span>
-      <Button size="icon-xs" variant="outline" aria-label="End one line earlier" title="End one line earlier" @click="move('end', -1)"
-        ><ChevronUp
-      /></Button>
-      <Button size="icon-xs" variant="outline" aria-label="End one line later" title="End one line later" @click="move('end', 1)"
-        ><ChevronDown
-      /></Button>
-    </div>
-    <p v-if="quote" class="truncate border-l-2 border-attention pl-2 font-mono text-[11px] text-muted-foreground" :title="quote">
-      {{ quote }}
-    </p>
-    <Textarea
-      ref="area"
-      v-model="text"
-      rows="3"
-      placeholder="Private note — only you see it. Ctrl/⌘+Enter to save"
-      class="min-h-16 bg-background text-xs md:text-xs"
-      @keydown.enter.ctrl.prevent="save"
-      @keydown.enter.meta.prevent="save"
-      @keydown.esc.stop="emit('cancel')"
-    />
-    <div class="flex items-center gap-2">
-      <Button size="sm" :disabled="!text.trim()" @click="save">Save note</Button>
-      <Button size="sm" variant="outline" @click="emit('cancel')">Cancel</Button>
-      <span class="flex-1" />
-      <Button size="sm" variant="ghost" title="Open this line on GitHub" @click="emit('openGithub')">
-        <ExternalLink /> Open on GitHub
-      </Button>
+  <div :class="NOTE_GROUND">
+    <div :class="NOTE_CARD" class="transition-colors focus-within:border-foreground/30">
+      <CodeQuote v-if="quote" :code="quote" :filename="file" :class="NOTE_QUOTE" class="mx-2 mt-2" />
+      <Textarea
+        ref="area"
+        v-model="text"
+        rows="2"
+        placeholder="Private note, only you see it"
+        aria-label="Private note"
+        class="min-h-14 resize-none border-0 bg-transparent px-3 pt-2.5 pb-1 text-[13px] leading-5 md:text-[13px] dark:bg-transparent"
+        @keydown.enter.ctrl.prevent="save"
+        @keydown.enter.meta.prevent="save"
+        @keydown.esc.stop="emit('cancel')"
+      />
+      <div class="flex items-center gap-1.5 p-2">
+        <NoteLines
+          v-if="rows && side && current"
+          :model-value="current"
+          :rows="rows"
+          :side="side"
+          @update:model-value="move"
+          @closed="focus"
+        />
+        <span class="flex-1" />
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          :class="TOOL_ICON"
+          title="Open this line on GitHub"
+          aria-label="Open this line on GitHub"
+          @click="emit('openGithub')"
+        >
+          <ExternalLink />
+        </Button>
+        <Button size="sm" variant="outline" @click="emit('cancel')">Cancel</Button>
+        <Button size="sm" :class="NOTE_SAVE" title="Ctrl or ⌘ and Enter" :disabled="!text.trim()" @click="save">Save note</Button>
+      </div>
     </div>
   </div>
 </template>

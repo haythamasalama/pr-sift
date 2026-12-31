@@ -56,6 +56,23 @@ describe('DiffTable', () => {
     expect(context.add).toHaveBeenCalledWith(expect.objectContaining({ side: 'new', startLine: 1, line: 2, text: 'range note' }))
   })
 
+  it('takes what is typed along to another line', async () => {
+    const { wrapper, context } = mountTable('unified')
+    const plus = () => wrapper.findAll('[aria-label="Add a private note"]')
+    await plus()[1]!.trigger('click')
+    await wrapper.find('textarea').setValue('half a thought')
+    await plus()[2]!.trigger('click')
+    expect(wrapper.findAll('textarea')).toHaveLength(1)
+    expect(wrapper.find('textarea').element.value).toBe('half a thought')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Save note')!
+      .trigger('click')
+    await vi.waitFor(() => expect(context.add).toHaveBeenCalledWith(expect.objectContaining({ side: 'new', text: 'half a thought' })))
+    await plus()[1]!.trigger('click')
+    expect(wrapper.find('textarea').element.value).toBe('')
+  })
+
   it('renders one row per patch line in unified mode', () => {
     const { wrapper } = mountTable('unified')
     expect(wrapper.findAll('tbody tr')).toHaveLength(5)

@@ -28,7 +28,6 @@ const HUES: Record<string, string> = {
   'status:modified': '[--hue:var(--attention)]',
   'status:removed': '[--hue:var(--del-fg)]',
   [UPDATED_CHIP]: '[--hue:var(--attention)]',
-  [NOTES_CHIP]: '[--hue:var(--attention)]',
 }
 const look = computed(() => {
   if (chip.state === 'include') return [CHIP_ON, HUES[chip.ext]]
@@ -62,7 +61,7 @@ const title = computed(() => {
       <EyeOff v-if="chip.state === 'exclude'" class="size-3" aria-hidden="true" />
       <template v-else-if="!isType">
         <span v-if="chip.ext === UPDATED_CHIP" class="size-1.5 rounded-full bg-attention" aria-hidden="true" />
-        <MessageSquareText v-else-if="chip.ext === NOTES_CHIP" class="size-3 text-attention" />
+        <MessageSquareText v-else-if="chip.ext === NOTES_CHIP" class="size-3" />
         <Folder v-else-if="chip.ext.startsWith(FOLDER_CHIP)" class="size-3.5 text-muted-foreground" />
         <FileStatusIcon v-else :status="chip.ext.slice(7)" decorative class="size-3.5" />
       </template>

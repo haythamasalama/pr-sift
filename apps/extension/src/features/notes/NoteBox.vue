@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue'
+import { computed, shallowRef } from 'vue'
 import { CircleCheck, Lock, Pencil, RotateCcw, Send, Trash2 } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useNotesContext } from './useNotes'
 import { describeLines, lineText, startOf, type LineRange } from '@pr-sift/core'
 import type { DiffRow, Note } from '../../lib/types'
 import { reason } from '../review/github'
 import NoteEditor from './NoteEditor.vue'
 import CodeQuote from './CodeQuote.vue'
+import { NOTE_CARD, NOTE_GROUND, NOTE_QUOTE } from './noteShape'
 
 const { note, rows } = defineProps<{ note: Note; rows?: DiffRow[] }>()
 const emit = defineEmits<{ range: [range: LineRange | null] }>()
@@ -41,6 +41,15 @@ async function save(text: string, range?: LineRange) {
   stopEditing()
 }
 
+const NOTE_ACTION = 'text-muted-foreground hover:text-foreground [&_svg:not([class*=size-])]:size-3.5'
+const actions = computed(() => [
+  note.resolved
+    ? { icon: RotateCcw, title: 'Reopen', label: 'Reopen note', run: () => ctx.update(note.id, { resolved: false }) }
+    : { icon: CircleCheck, title: 'Resolve', label: 'Mark note as resolved', run: () => ctx.update(note.id, { resolved: true }) },
+  { icon: Pencil, title: 'Edit', label: 'Edit note', run: startEditing },
+  { icon: Trash2, title: 'Delete', label: 'Delete note', run: () => ctx.remove(note.id) },
+])
+
 async function post() {
   if (!ctx.canPost.value) return ctx.openOnGithub(note)
   posting.value = true
@@ -59,7 +68,8 @@ async function post() {
   <NoteEditor
     v-if="editing"
     :quote="note.quote"
-    :initial="note.text"
+    :file="note.file"
+    :text="note.text"
     :rows="rows"
     :side="note.side"
     :range="{ start: startOf(note), end: note.line }"
@@ -68,71 +78,50 @@ async function post() {
     @cancel="stopEditing"
     @open-github="ctx.openOnGithub(note)"
   />
-  <div
-    v-else
-    class="@container flex flex-col gap-1 border-y border-attention/50 bg-attention/10 px-3 py-2 font-sans"
-    :class="note.resolved ? 'opacity-60' : ''"
-  >
-    <div class="flex min-h-6 items-center gap-2">
-      <Lock class="size-3.5 shrink-0 text-attention" />
-      <p class="min-w-0 flex-1 truncate text-[11px] font-medium text-attention">{{ describeLines(note) }}</p>
-      <TooltipProvider :delay-duration="300">
-        <div class="flex shrink-0 items-center gap-1">
-          <Button
-            v-if="!note.postedUrl"
-            size="xs"
-            variant="outline"
-            class="mr-1 shrink-0 border-attention/40 bg-transparent text-attention hover:bg-attention/15 hover:text-attention dark:border-attention/40 dark:bg-transparent dark:hover:bg-attention/15"
-            :disabled="posting"
-            aria-label="Post to GitHub"
-            :title="
-              ctx.canPost.value
-                ? 'Post this note as a review comment your team can see'
-                : 'Add a token in the extension options to post. Opens the line on GitHub instead.'
-            "
-            @click="post"
-          >
-            <Spinner v-if="posting" />
-            <Send v-else />
-            <span class="hidden @sm:inline">Post to GitHub</span>
-          </Button>
-          <Tooltip>
-            <TooltipTrigger as-child>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                :aria-label="note.resolved ? 'Reopen note' : 'Mark note as resolved'"
-                @click="ctx.update(note.id, { resolved: !note.resolved })"
-              >
-                <RotateCcw v-if="note.resolved" /><CircleCheck v-else />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{{ note.resolved ? 'Reopen' : 'Resolve' }}</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger as-child>
-              <Button variant="ghost" size="icon-xs" aria-label="Edit note" @click="startEditing"><Pencil /></Button>
-            </TooltipTrigger>
-            <TooltipContent>Edit</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger as-child>
-              <Button variant="ghost" size="icon-xs" aria-label="Delete note" @click="ctx.remove(note.id)"><Trash2 /></Button>
-            </TooltipTrigger>
-            <TooltipContent>Delete</TooltipContent>
-          </Tooltip>
-        </div>
-      </TooltipProvider>
-    </div>
-    <div class="min-w-0 pl-[22px]">
-      <CodeQuote
-        v-if="note.quote"
-        :code="note.quote"
-        :filename="note.file"
-        class="mb-1 truncate border-l-2 border-attention pl-2 text-[11px] whitespace-pre"
-      />
-      <p class="text-xs whitespace-pre-wrap text-foreground">{{ note.text }}</p>
-      <p v-if="error" class="mt-1 text-[11px] text-destructive">{{ error }}</p>
-    </div>
+  <div v-else :class="[NOTE_GROUND, note.resolved ? 'text-muted-foreground' : '']">
+    <article class="@container" :class="[NOTE_CARD, note.resolved ? 'opacity-70' : '']">
+      <header class="flex items-center gap-1 py-1.5 pr-1.5 pl-3 text-xs">
+        <Lock class="mr-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <p class="min-w-0 flex-1 truncate" title="Only you see this note">
+          <span class="font-medium tabular-nums">{{ describeLines(note) }}</span>
+          <span class="text-muted-foreground"> · {{ note.resolved ? 'Resolved note' : 'Private note' }}</span>
+        </p>
+        <Button
+          v-if="!note.postedUrl"
+          size="xs"
+          variant="outline"
+          class="mr-1 shrink-0"
+          :disabled="posting"
+          aria-label="Post to GitHub"
+          :title="
+            ctx.canPost.value
+              ? 'Post this note as a review comment your team can see'
+              : 'Add a token in the extension options to post. Opens the line on GitHub instead.'
+          "
+          @click="post"
+        >
+          <Spinner v-if="posting" />
+          <Send v-else />
+          <span class="hidden @sm:inline">Post to GitHub</span>
+        </Button>
+        <Button
+          v-for="action in actions"
+          :key="action.label"
+          variant="ghost"
+          size="icon-xs"
+          :class="NOTE_ACTION"
+          :title="action.title"
+          :aria-label="action.label"
+          @click="action.run"
+        >
+          <component :is="action.icon" />
+        </Button>
+      </header>
+      <div class="flex min-w-0 flex-col gap-1.5 px-3 pb-2.5">
+        <CodeQuote v-if="note.quote" :code="note.quote" :filename="note.file" :class="NOTE_QUOTE" />
+        <p class="text-[13px] leading-5 break-words whitespace-pre-wrap">{{ note.text }}</p>
+        <p v-if="error" class="text-xs text-destructive">{{ error }}</p>
+      </div>
+    </article>
   </div>
 </template>
