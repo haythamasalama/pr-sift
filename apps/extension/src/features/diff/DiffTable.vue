@@ -309,13 +309,8 @@ function cellClass(index: number | null, side: 'left' | 'right') {
             <td class="pr-3 whitespace-pre">{{ row.text }}</td>
           </tr>
           <tr v-else :data-i="i" class="group" :class="[rowClass[row.kind], isActive(i) ? lit : '']">
-            <td class="relative w-7 p-0 select-none" :data-noted="notedRows.has(i) || undefined">
-              <AddNoteButton
-                v-if="anchorOf(row)"
-                class="invisible inset-y-0 left-1 my-auto group-hover:visible"
-                @drag="startDrag(i)"
-                @open="openRange(i, i, '')"
-              />
+            <td class="w-5 pr-0 pl-1 text-center select-none" :data-noted="notedRows.has(i) || undefined">
+              <AddNoteButton v-if="anchorOf(row)" class="invisible group-hover:visible" @drag="startDrag(i)" @open="openRange(i, i, '')" />
             </td>
             <td
               v-if="hasOld"
@@ -398,20 +393,19 @@ function cellClass(index: number | null, side: 'left' | 'right') {
               :data-i="row.left ?? undefined"
               data-line="left"
               :data-noted="notedOn(row.left, 'old') || undefined"
-              class="relative px-2 text-right align-top text-muted-foreground select-none"
+              class="group/l relative px-2 text-right align-top text-muted-foreground select-none"
               :class="cellClass(row.left, 'left')"
             >
-              {{ row.left !== null ? rows[row.left]!.oldNo : '' }}
+              <span :class="row.left !== null ? 'group-hover/l:invisible' : ''">{{ row.left !== null ? rows[row.left]!.oldNo : '' }}</span>
               <AddNoteButton
                 v-if="row.left !== null"
-                class="invisible top-0 -right-3"
+                class="invisible absolute top-[calc((var(--ps-code-size,12px)*1.75-16px)/2)] right-1 group-hover/l:visible"
                 @drag="startDrag(row.left)"
                 @open="openRange(row.left!, row.left!, '')"
               />
             </td>
             <td
               :data-i="row.left ?? undefined"
-              data-code="left"
               class="border-r border-border pr-2 pl-1 align-top whitespace-pre-wrap break-all"
               :class="cellClass(row.left, 'left')"
             >
@@ -425,20 +419,21 @@ function cellClass(index: number | null, side: 'left' | 'right') {
               :data-i="row.right ?? undefined"
               data-line="right"
               :data-noted="notedOn(row.right, 'new') || undefined"
-              class="relative px-2 text-right align-top text-muted-foreground select-none"
+              class="group/r relative px-2 text-right align-top text-muted-foreground select-none"
               :class="cellClass(row.right, 'right')"
             >
-              {{ row.right !== null ? rows[row.right]!.newNo : '' }}
+              <span :class="row.right !== null ? 'group-hover/r:invisible' : ''">{{
+                row.right !== null ? rows[row.right]!.newNo : ''
+              }}</span>
               <AddNoteButton
                 v-if="row.right !== null"
-                class="invisible top-0 -right-3"
+                class="invisible absolute top-[calc((var(--ps-code-size,12px)*1.75-16px)/2)] right-1 group-hover/r:visible"
                 @drag="startDrag(row.right)"
                 @open="openRange(row.right!, row.right!, '')"
               />
             </td>
             <td
               :data-i="row.right ?? undefined"
-              data-code="right"
               class="pr-2 pl-1 align-top whitespace-pre-wrap break-all"
               :class="cellClass(row.right, 'right')"
             >

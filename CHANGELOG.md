@@ -75,9 +75,8 @@ goes under `## Unreleased` until the next release moves it under its version and
   mark and ends in a check. The line at the foot of the files is gone.
 - Appearance: What is on in a switch is white on a grey track, with no line of its own. Every search box is the same one: it has
   its own clear button, and Escape empties it before it closes anything.
-- Notes: Writing a private note looks like the rest of PR Sift. Side by side, the + shows wherever the pointer
-  is on that half. The lines you chose go one shade deeper and stay green or red. The note is one
-  white card with its lines, Cancel and Save in one row, and it looks the same once saved.
+- Notes: Writing a private note looks like the rest of PR Sift. The lines you chose go one shade deeper and stay green
+  or red. The note is one white card with its lines, Cancel and Save in one row, and it looks the same once saved.
 - Notes: Pressing + on another line while you write takes the note there with its words.
 - Notes: A note in Arabic or Hebrew reads from the right.
 - Notes: The numbers of a saved note's lines stand on a darker ground, and pointing at the note makes the whole lines stand out.

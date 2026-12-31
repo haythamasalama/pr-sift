@@ -277,12 +277,6 @@
   background-image: linear-gradient(var(--selected), var(--selected));
 }
 
-/* Side by side, each half shows its own +, wherever the pointer is on that half. */
-.ps-root tr:has(> [data-line='left']:hover, > [data-code='left']:hover) > [data-line='left'] > button,
-.ps-root tr:has(> [data-line='right']:hover, > [data-code='right']:hover) > [data-line='right'] > button {
-  visibility: visible;
-}
-
 .ps-root .hljs-keyword,
 .ps-root .hljs-operator,
 .ps-root .hljs-selector-tag,
