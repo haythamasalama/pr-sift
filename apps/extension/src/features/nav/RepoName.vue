@@ -1,25 +1,25 @@
 <script setup lang="ts">
 import { useTemplateRef, watch } from 'vue'
-import { ChevronLeft } from '@lucide/vue'
+import { ArrowLeft } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import RepoMark from '../../components/RepoMark.vue'
 import { canAnimate, EASE, FADE } from '../../lib/motion'
 import { repoKey, type RepoRef } from '../code/source'
 import OwnerIcon from '../pulls/OwnerIcon.vue'
 import { plainClick } from './clicks'
+import type { BackTo } from './tabItems'
 
 /** Where you are: the repository of the tab on screen, or all of them on their list. */
 const {
   repo,
-  ofAll = false,
+  back,
   short = false,
 } = defineProps<{
   repo: RepoRef | null
-  /** There is a list of all repositories to go back to. */
-  ofAll?: boolean
+  back?: BackTo
   short?: boolean
 }>()
-const emit = defineEmits<{ all: [] }>()
+const emit = defineEmits<{ back: [] }>()
 
 const name = useTemplateRef<HTMLElement>('name')
 watch(
@@ -33,9 +33,9 @@ watch(
 
 <template>
   <div ref="name" class="flex min-w-0 items-center">
-    <Button v-if="ofAll && repo" as-child variant="ghost" size="icon-sm" class="mr-0.5 -ml-1.5 shrink-0 text-muted-foreground">
-      <a href="/pulls" title="All repositories" aria-label="All repositories" @click="plainClick($event, () => emit('all'))"
-        ><ChevronLeft
+    <Button v-if="back" as-child variant="ghost" size="icon-sm" class="mr-1 -ml-1.5 shrink-0 text-muted-foreground">
+      <a :href="back.href" :title="back.title" :aria-label="back.title" data-back @click="plainClick($event, () => emit('back'))"
+        ><ArrowLeft
       /></a>
     </Button>
     <h1 class="flex min-w-0 items-center gap-2 text-sm leading-5 font-semibold" :title="repo ? `${repo.owner}/${repo.repo}` : undefined">

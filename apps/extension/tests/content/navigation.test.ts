@@ -259,7 +259,7 @@ describe('Moving between tabs', () => {
     const { wrapper } = await openOn('/pulls')
     const corner = () => wrapper.get('h1').text()
     const all = () =>
-      wrapper.find('nav[aria-label="PR Sift"]').element.parentElement!.querySelector<HTMLElement>('a[title="All repositories"]')
+      wrapper.find('nav[aria-label="PR Sift"]').element.parentElement!.querySelector<HTMLElement>('a[title="Back to all repositories"]')
     await vi.waitFor(() => expect(wrapper.find('a[href="/acme/shop"]').exists()).toBe(true))
     // One of the two waits for a review, so the list of all has one and the repository's own has both.
     expect(tab(wrapper).text()).toBe('Pull requests1')

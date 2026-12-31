@@ -28,7 +28,7 @@ import SideBar from './SideBar.vue'
 import TabStrip from './TabStrip.vue'
 import { createPane, paneKey } from './pane'
 import { shellKey } from './shell'
-import type { FixedTab, OpenTab } from './tabItems'
+import type { BackTo, FixedTab, OpenTab } from './tabItems'
 import type { Navigation } from './useNavigation'
 import { addressOf, listOf, sameRepo, tabKey, type View } from './views'
 
@@ -100,7 +100,7 @@ const fixed = computed<FixedTab[]>(() => {
     key: 'pulls',
     label: 'Pull requests',
     icon: PullRequestMark,
-    href: addressOf(nav.pullsView.value, base.repo),
+    href: addressOf(nav.pullsView.value),
     count: pulls.count.value,
     counting: pulls.counting.value,
   }
@@ -116,11 +116,20 @@ const openTabs = computed<OpenTab[]>(() =>
     return {
       ...tab,
       key: tabKey(view),
-      number: base.repo ? `#${tab.pr.number}` : `${tab.pr.repo}#${tab.pr.number}`,
-      href: addressOf(view, base.repo),
+      number: sameRepo(tab.pr, base.repo) ? `#${tab.pr.number}` : `${tab.pr.repo}#${tab.pr.number}`,
+      href: addressOf(view),
     }
   }),
 )
+
+/** The arrow says where it goes, since that depends on where the person came from. */
+const back = computed<BackTo | undefined>(() => {
+  const to = nav.back.value
+  if (!to) return undefined
+  const place =
+    to.kind === 'review' ? `#${to.pr.number}` : to.kind === 'pulls' && to.repo ? `${to.repo.repo} pull requests` : 'all repositories'
+  return { href: addressOf(to), title: `Back to ${place}` }
+})
 
 function pick(tab: FixedTab | OpenTab) {
   if (tab.key === 'code') nav.toCode()
@@ -226,14 +235,14 @@ onBeforeUnmount(() => uncover())
     <component
       :is="side ? SideBar : TabStrip"
       :repo="repoOnScreen"
-      :of-all="!base.repo"
+      :back="back"
       :fixed="fixed"
       :open="openTabs"
       :current="current"
       v-bind="side ? {} : { narrow }"
       @pick="pick"
       @close="(tab: OpenTab) => nav.closeReview(tab.pr)"
-      @all="nav.toAll"
+      @back="nav.goBack"
       @near="near"
     >
       <template #tools>

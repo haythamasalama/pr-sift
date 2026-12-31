@@ -15,16 +15,22 @@ export interface FixedTab {
 
 export interface OpenTab extends ReviewTab {
   key: string
-  /** `#482`, with the repository in front of it on the list of all repositories. */
+  /** `#482`, with the repository in front of it when it is not the one PR Sift was opened on. */
   number: string
   href: string
+}
+
+export interface BackTo {
+  href: string
+  /** The place it goes to, said on the button. */
+  title: string
 }
 
 export interface TabsProps {
   /** The repository of the tab on screen. Missing on the list of all repositories. */
   repo: { owner: string; repo: string } | null
-  /** PR Sift was opened on the list of all repositories, so one of them has a way back to it. */
-  ofAll?: boolean
+  /** Where the arrow before the name leads. Missing on the list of all repositories: nothing lies behind it. */
+  back?: BackTo
   fixed: FixedTab[]
   open: OpenTab[]
   current: string
@@ -33,7 +39,7 @@ export interface TabsProps {
 export type TabsEmits = {
   pick: [tab: FixedTab | OpenTab]
   close: [tab: OpenTab]
-  all: []
+  back: []
   /** The pointer is on the tab, so its page can start loading. */
   near: [tab: FixedTab]
 }

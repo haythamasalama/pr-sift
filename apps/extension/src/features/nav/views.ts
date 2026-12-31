@@ -12,15 +12,15 @@ export interface CodeSpot {
   place?: Place
 }
 
-/** What one tab shows. A list without a `repo` is the one GitHub's own page shows: that repository's, or everyone's on github.com/pulls. */
-export type View = { kind: 'code'; spot: CodeSpot } | { kind: 'pulls'; repo?: RepoRef } | { kind: 'review'; pr: PrRef }
+/** What one tab shows. A list without a repository is the list of all of them. */
+export type View = { kind: 'code'; spot: CodeSpot } | { kind: 'pulls'; repo: RepoRef | null } | { kind: 'review'; pr: PrRef }
 
 export const tabKey = (view: View | null) => (!view ? '' : view.kind === 'review' ? `review:${prKey(view.pr)}` : view.kind)
 export const sameRepo = (a: RepoRef | null, b: RepoRef | null) => repoKey(a) === repoKey(b)
 
 /** One tab shows the list of all repositories and the list of one, so its key alone does not tell them apart. */
 export const samePlace = (a: View | null, b: View | null) =>
-  tabKey(a) === tabKey(b) && (a?.kind !== 'pulls' || b?.kind !== 'pulls' || sameRepo(a.repo ?? null, b.repo ?? null))
+  tabKey(a) === tabKey(b) && (a?.kind !== 'pulls' || b?.kind !== 'pulls' || sameRepo(a.repo, b.repo))
 
 /** The page GitHub shows behind PR Sift. */
 export interface Base {
@@ -37,7 +37,7 @@ export function baseAt(pathname: string): Base | null {
   const list = pullListFromPath(pathname)
   if (list) {
     const repo = list.scope === 'repo' ? { owner: list.owner, repo: list.repo } : null
-    return { key: `list:${pullListKey(list)}`, repo, view: { kind: 'pulls' } }
+    return { key: `list:${pullListKey(list)}`, repo, view: { kind: 'pulls', repo } }
   }
   const page = codeFromPath(pathname)
   if (page) return { key: `code:${repoKey(page)}`, repo: { owner: page.owner, repo: page.repo }, view: { kind: 'code', spot: { page } } }
@@ -55,11 +55,8 @@ function codeAddress({ page, ref, place }: CodeSpot): string {
 }
 
 /** GitHub's own address for what a tab shows, so it can be copied, shared and reloaded. */
-export function addressOf(view: View, repo: RepoRef | null): string {
+export function addressOf(view: View): string {
   if (view.kind === 'review') return `/${view.pr.owner}/${view.pr.repo}/pull/${view.pr.number}`
-  if (view.kind === 'pulls') {
-    const of = view.repo ?? repo
-    return of ? `/${of.owner}/${of.repo}/pulls` : '/pulls'
-  }
+  if (view.kind === 'pulls') return view.repo ? `/${view.repo.owner}/${view.repo.repo}/pulls` : '/pulls'
   return codeAddress(view.spot)
 }

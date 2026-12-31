@@ -9,7 +9,7 @@ import type { TabsEmits, TabsProps } from './tabItems'
 import { useTabInView } from './useTabInView'
 
 /** The tabs on the side, in one column with the files of the tab on screen. */
-const { repo, ofAll = false, fixed, open, current } = defineProps<TabsProps>()
+const { repo, back, fixed, open, current } = defineProps<TabsProps>()
 const emit = defineEmits<TabsEmits>()
 
 const pane = usePane()
@@ -32,7 +32,7 @@ useTabInView(useTemplateRef<HTMLElement>('row'), () => [current, open.length])
     <PaneResizer :pane="pane" />
     <!-- The button that hides the column stands before the name. It belongs to the shell, so it stays when the column goes. -->
     <div class="-mb-2.5 flex h-[52px] shrink-0 items-center gap-2 pl-[38px]">
-      <RepoName :repo="repo" :of-all="ofAll" class="flex-1" @all="emit('all')" />
+      <RepoName :repo="repo" :back="back" class="flex-1" @back="emit('back')" />
       <slot name="close" />
     </div>
     <nav class="flex shrink-0 flex-col" aria-label="PR Sift">

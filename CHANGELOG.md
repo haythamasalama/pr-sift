@@ -10,9 +10,11 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Views: Move between the code, the pull requests and every review you opened without leaving PR Sift. They are tabs now, on
   top or on the side, and each stays where you left it. A review's tab shows its number and how much of it you have viewed,
   and the Pull requests tab how many are open. Rest the pointer on a review for its title, branch and state. The corner names
-  the repository you are in, and Code and Pull requests beside it are always that repository's. From the list of all
-  repositories, an arrow before the name goes back to all of them. Back and Forward work between the tabs, and the address
-  is always GitHub's own.
+  the repository you are in, and Code and Pull requests beside it are always that repository's. Back and Forward work
+  between the tabs, and the address is always GitHub's own.
+- Views: The arrow before the repository's name takes you back to where you came from, and says where that is. A review goes
+  back to the list you opened it from, a file you opened in Code goes back to its review, and a repository goes back to the
+  pull requests of all repositories, also when you opened PR Sift inside one. It never closes a tab.
 - Code: The PR Sift button now shows on a repository's code too, and opens it in the same view as a review: the file tree
   and the file types and saved filters, behind one Filter button. Click a file to read it alone, or a folder to read its
   files one under the other. One search box finds files by name and words inside the code. Switch branches, and see pictures as

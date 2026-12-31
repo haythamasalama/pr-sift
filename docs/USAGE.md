@@ -55,6 +55,7 @@ token.
 | Act on several         | Tick them, then **Approve**, **Merge**, **Close** or **Labels**                        |
 | Change labels          | The tag icon beside the title. Type a new name to create a label                       |
 | Review one             | Click its title. It opens in its own tab; the arrows go to the next one                |
+| Go back                | The arrow before the repository's name. It says where it leads                         |
 
 ## A repository's code
 
