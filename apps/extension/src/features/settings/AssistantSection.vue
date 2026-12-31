@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
+import { onBeforeUnmount, shallowRef, watch } from 'vue'
 import { Check, Copy, Plus } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { LINK_COUNT, LINK_KEY } from '../../lib/assistantLink'
-import { onStorageKey, storageGet, storageRemove } from '../../lib/extension'
-import { getSettings } from '../../lib/settings'
+import { LINK_KEY } from '../../lib/assistantLink'
+import { storageRemove } from '../../lib/extension'
 import { MCP_CLIENTS, type McpClient } from '../assistant/mcpClients'
+import { useAssistantStatus } from '../assistant/useAssistantStatus'
 import SettingsFold from './SettingsFold.vue'
 import SettingsSection from './SettingsSection.vue'
 
@@ -15,30 +15,11 @@ const { page = false } = defineProps<{ page?: boolean }>()
 const enabled = defineModel<boolean>({ required: true })
 
 const client = shallowRef<McpClient>(MCP_CLIENTS[0]!)
-const links = shallowRef(0)
-/** An assistant connected here before, so the setup is done even while none is running. */
-const known = shallowRef(false)
+const { links, known, loaded } = useAssistantStatus()
 const setupOpen = shallowRef(false)
-const stops: (() => void)[] = []
-
-onMounted(async () => {
-  stops.push(
-    onStorageKey<number>(LINK_COUNT, (n) => (links.value = n ?? 0)),
-    onStorageKey<string>(LINK_KEY, (key) => (known.value = Boolean(key))),
-  )
-  links.value = (await storageGet<number>(LINK_COUNT)) ?? 0
-  known.value = Boolean(await storageGet<string>(LINK_KEY))
-  setupOpen.value = !known.value && !links.value
-  // Whoever notes are already copied for is the likely one here too.
-  const { assistant } = await getSettings()
-  choose(assistant)
-})
-onBeforeUnmount(() => {
-  stops.forEach((stop) => stop())
-  clearTimeout(timer)
-})
 // The steps are over once it connects, so they fold away. Turned off and on, it starts from them again.
-watch([known, () => links.value > 0], ([before, linked]) => (setupOpen.value = !before && !linked))
+watch([loaded, known, () => links.value > 0], ([ready, before, linked]) => (setupOpen.value = ready && !before && !linked))
+onBeforeUnmount(() => clearTimeout(timer))
 
 function toggle(on: boolean) {
   // Off also forgets the server it trusted, so turning it on again pairs from the start.

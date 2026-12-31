@@ -161,12 +161,10 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--muted-foreground);
-  opacity: 0.6;
+  background: var(--destructive);
 }
 .set-dot[data-on='true'] {
   background: var(--success-fg);
-  opacity: 1;
 }
 
 /* One part: names over cards, and rows in them. */

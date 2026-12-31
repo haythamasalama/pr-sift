@@ -209,12 +209,13 @@ emphasis is ink (`#1c1c1c` / `#f0f0f0`). Its icons have a 1.6 px stroke in full 
 
 One colour per meaning, the same in every theme:
 
-| Meaning   | Token         | Where                                                                   |
-| :-------- | :------------ | :---------------------------------------------------------------------- |
-| New       | `attention`   | The dot beside what an update brought, in the top bar and on the button |
-| Needs you | `attention`   | Update ready (dot on the gear and the button), Changed badge on a PR    |
-| Stopped   | `destructive` | Reload PR Sift, when the extension was reloaded under the page          |
-| State     | `foreground`  | The dot on a filter that is on                                          |
+| Meaning   | Token         | Where                                                                       |
+| :-------- | :------------ | :-------------------------------------------------------------------------- |
+| New       | `attention`   | The dot beside what an update brought, in the top bar and on the button     |
+| Needs you | `attention`   | Update ready (dot on the gear and the button), Changed badge on a PR        |
+| Stopped   | `destructive` | Reload PR Sift, when the extension was reloaded under the page              |
+| Connected | `success-fg`  | The dot on the MCP button and in its settings; `destructive` when it is not |
+| State     | `foreground`  | The dot on a filter that is on                                              |
 
 ### The PR Sift button and the toolbar menu
 

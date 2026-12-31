@@ -4,13 +4,12 @@ import AssistantSection from '../../../src/features/settings/AssistantSection.vu
 import { installChrome } from '../../helpers/chrome'
 
 describe('AssistantSection', () => {
-  it('shows the setup of the chosen assistant, starting from the one notes are copied for', async () => {
-    const { store } = installChrome()
-    store.settings = { assistant: 'codex' }
+  it('shows the setup of the chosen assistant', async () => {
+    installChrome()
     const wrapper = mount(AssistantSection, { props: { modelValue: true } })
     await flushPromises()
     const setup = () => wrapper.get('[data-mcp-setup]').text()
-    expect(setup()).toMatch(/^codex mcp add pr-sift -- npx -y https:/)
+    expect(setup()).toMatch(/^claude mcp add pr-sift /)
     await wrapper
       .findAll('button')
       .find((b) => b.text() === 'Cursor')!

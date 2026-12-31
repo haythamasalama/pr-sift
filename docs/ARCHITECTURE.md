@@ -135,6 +135,7 @@ assistant ── stdio ── pr-sift-mcp ── ws://127.0.0.1 ── service w
   If that file is deleted, turn the setting off and on to pair again.
 - `mark_viewed` takes a selection that `list_files` made, with each file's hash, so a push in between cannot mark code
   nobody listed. `features/assistant/useAssistant.ts` holds everything an assistant can do; none of it calls GitHub.
+  `McpButton.vue` and the MCP settings read whether one is connected from `useAssistantStatus.ts`.
 - A change kind is only given when every changed line fits it and the patch is complete.
 
 Build it with `pnpm --filter pr-sift-mcp build` and try it with

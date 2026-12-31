@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Settings } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
+import McpButton from '../assistant/McpButton.vue'
 import NewsButton from '../news/NewsButton.vue'
 import { useSettingsOpener } from '../settings/useSettingsOpener'
 import StartButton from '../start/StartButton.vue'
@@ -26,9 +27,10 @@ const openSettings = useSettingsOpener()
 
 <template>
   <StartButton v-if="reviewing" :class="side ? 'w-full justify-start' : ''" />
-  <!-- Only what is opened often stays here. What's new and Connect your AI wait in Settings, and news comes up by itself. -->
+  <!-- Only what is opened often stays here. What's new waits in Settings, and comes up by itself when there is something. -->
   <NewsButton :narrow="narrow" :named="side" :only-new="!side" :side="side ? 'top' : 'bottom'" />
   <span v-if="side" class="flex-1" />
+  <McpButton :reviewing="reviewing" />
   <AppearanceMenu :places="!narrow" :side="side ? 'top' : 'bottom'" />
   <Button
     variant="ghost"
