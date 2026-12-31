@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue'
 import { refDebounced } from '@vueuse/core'
-import { Check, ChevronDown, GitBranch, RefreshCw, Search } from '@lucide/vue'
+import { Check, ChevronDown, GitBranch, RefreshCw } from '@lucide/vue'
 import { TOOL } from '@/components/controls'
+import SearchField from '@/components/SearchField.vue'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Skeleton } from '@/components/ui/skeleton'
 import { fetchBranches, type RepoRef } from './source'
@@ -80,15 +80,7 @@ function pick(name: string) {
       </Button>
     </PopoverTrigger>
     <PopoverContent align="start" class="flex w-72 flex-col gap-0 p-0">
-      <div class="relative flex items-center border-b p-2">
-        <Search class="pointer-events-none absolute left-4 size-3.5 text-muted-foreground" />
-        <Input
-          v-model="query"
-          placeholder="Find a branch"
-          aria-label="Find a branch"
-          class="h-7 border-0 bg-transparent pl-7 text-xs shadow-none focus-visible:ring-0 md:text-xs dark:bg-transparent"
-        />
-      </div>
+      <SearchField v-model="query" label="Find a branch" class="m-2 mb-1" />
       <div v-if="failed" class="flex items-center justify-between gap-2 p-3 text-xs text-muted-foreground">
         Could not read the branches. <Button variant="outline" size="xs" @click="load"><RefreshCw /> Try again</Button>
       </div>

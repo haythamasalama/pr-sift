@@ -134,12 +134,6 @@ function onArrows(event: KeyboardEvent) {
   event.preventDefault()
   rows[Math.max(0, Math.min(rows.length - 1, at + by))]!.focus()
 }
-// Escape empties the box first, and only then closes PR Sift.
-function onSearchEscape(event: KeyboardEvent) {
-  if (!words.value) return
-  event.stopPropagation()
-  words.value = ''
-}
 
 function resetFilters() {
   words.value = ''
@@ -235,15 +229,7 @@ onMounted(async () => {
       <SidePane ref="sidebar" :pane="pane" :active="active">
         <template #search>
           <Skeleton v-if="!open" class="h-9 rounded-lg" />
-          <SearchField
-            v-else
-            v-model="words"
-            label="Search files and code"
-            data-search
-            @keydown="onArrows"
-            @keydown.enter="onEnter"
-            @keydown.esc="onSearchEscape"
-          />
+          <SearchField v-else v-model="words" label="Search files and code" data-search @keydown="onArrows" @keydown.enter="onEnter" />
         </template>
         <FilesSkeleton v-if="!open" />
         <template v-else>

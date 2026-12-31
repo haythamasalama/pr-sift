@@ -1,7 +1,7 @@
 // The shapes that the review, the code and the list share, so the three read as one in every theme.
 
 /** A switch between a few choices: a grey track inside the theme's line, `--edge`. The ground alone tells the one that is on. */
-export const TRACK = 'gap-0.5 rounded-lg bg-well p-[3px] inset-ring inset-ring-(--edge) data-[size=sm]:rounded-lg'
+export const TRACK = 'gap-0.5 rounded-lg bg-(--track) p-[3px] inset-ring inset-ring-(--edge) data-[size=sm]:rounded-lg'
 export const TRACK_ITEM =
   'h-[26px] min-w-0 rounded-md px-[11px] text-xs font-normal text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground aria-pressed:border-transparent aria-pressed:bg-raised aria-pressed:font-medium aria-pressed:text-foreground data-[state=on]:border-transparent data-[state=on]:bg-raised data-[state=on]:font-medium data-[state=on]:text-foreground [&_svg:not([class*=size-])]:size-3.5'
 /**

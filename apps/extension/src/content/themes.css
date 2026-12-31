@@ -23,6 +23,9 @@
   --raised: var(--background);
   --chosen: var(--accent);
   --field: var(--muted);
+  /* The track of a switch, and the box that holds Code and Pull requests: what is on in them is white and has no line. */
+  --track: var(--well);
+  --box-ground: transparent;
   /* What stands in for words that are on their way, and the empty part of a progress line. */
   --skeleton: var(--well);
   /* The line round something grey, which PR Sift draws and the others leave out, and the one between a sidebar and the page. */
@@ -253,7 +256,8 @@
 }
 
 /* PR Sift: our own brand. Black ink on white paper, and Inter. Its greys are pale and never stand alone: a thin line runs
-   round everything that is pressed, a softer one round the small filters, and what is chosen is white inside a line. */
+   round everything that is pressed, a softer one round the small filters. A switch is a step greyer inside its line, so the
+   white of what is on stands out by itself. */
 .ps-root[data-style='prsift'] {
   --app-font: 'PR Sift Inter', Inter, ui-sans-serif, -apple-system, 'Segoe UI', sans-serif;
   --radius: 10px;
@@ -262,6 +266,8 @@
   --secondary: #fcfcfc;
   --accent: #f6f6f6;
   --well: #fbfbfb;
+  --track: #f1f1f1;
+  --box-ground: var(--track);
   --chosen: #f4f4f4;
   --field: #ffffff;
   --border: #ebebeb;
@@ -317,6 +323,7 @@
   --muted: #222325;
   --secondary: rgb(255 255 255 / 0.064);
   --well: rgb(255 255 255 / 0.049);
+  --track: var(--well);
   --field: rgb(255 255 255 / 0.045);
   --foreground: #f5f5f5;
   --muted-foreground: #bdbdbd;

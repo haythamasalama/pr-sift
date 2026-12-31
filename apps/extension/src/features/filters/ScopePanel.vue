@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
-import { Check, ChevronRight, Search, X } from '@lucide/vue'
-import { CHIP, CHIP_ON, SEARCH } from '@/components/controls'
+import { Check, ChevronRight, X } from '@lucide/vue'
+import { CHIP, CHIP_ON } from '@/components/controls'
 import CountBadge from '@/components/CountBadge.vue'
+import SearchField from '@/components/SearchField.vue'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { Input } from '@/components/ui/input'
 import { scopeLabel, type ScopeGroup, type SmartScopes } from '@pr-sift/core'
 import ScopeChip from './ScopeChip.vue'
 import ScopeRow from './ScopeRow.vue'
@@ -39,10 +39,7 @@ const prefix = (path: string) => (path.includes('/') ? path.slice(0, path.lastIn
 
 <template>
   <div class="flex h-full flex-col gap-5 overflow-auto p-3 text-xs">
-    <div class="relative flex items-center">
-      <Search class="pointer-events-none absolute left-3 size-3.5 text-muted-foreground" />
-      <Input v-model="query" type="search" placeholder="Search folders…" :class="SEARCH" />
-    </div>
+    <SearchField v-model="query" label="Search folders" class="shrink-0" />
 
     <div v-if="selected.length" class="flex flex-col gap-1.5 rounded-md ps-chosen p-2">
       <div class="flex items-center justify-between">

@@ -8,6 +8,13 @@ import { SEARCH } from './controls'
 defineOptions({ inheritAttrs: false })
 const { label } = defineProps<{ label: string }>()
 const words = defineModel<string>({ required: true })
+
+/** Escape empties the box first. Only with nothing in it does it close what is around. */
+function onEscape(e: KeyboardEvent) {
+  if (!words.value) return
+  e.stopPropagation()
+  words.value = ''
+}
 </script>
 
 <template>
@@ -18,6 +25,7 @@ const words = defineModel<string>({ required: true })
       :placeholder="label"
       :aria-label="label"
       v-bind="{ ...$attrs, class: [SEARCH, words ? 'pr-9' : 'pr-2.5'].join(' ') }"
+      @keydown.esc="onEscape"
     />
     <Button
       v-if="words"
