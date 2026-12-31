@@ -190,9 +190,17 @@ that the review, the code and the list share.
 3. `RepoTree` draws only the rows on screen, and `CodeStack` adds and reads cards as they come near, so 50,000 files stay
    quick. Contents are read at the branch's commit and kept while the tab is open.
 4. One box searches both. File names match as you type. `useCodeSearch` asks GitHub's code search which files hold the words,
-   then finds the lines in the files. GitHub searches the default branch only, files under 384 KB, ten times a minute.
+   then finds the lines in the files. GitHub searches the default branch only, files under 384 KB, ten times a minute. The
+   open file is searched here, without GitHub, and its matches come first.
 5. `MarkdownView` shows a Markdown file as GitHub's API renders it, or as GitHub's own file page holds it when there is no
    token. `markdown.ts` makes its links and pictures whole and cleans the HTML again before it is shown.
+6. `FindBar` in the file's header walks the matches in the open file, or the uses of a function. Cmd/Ctrl+F opens it, and a
+   second press in the box is left to the browser.
+7. A press on a function or a class opens `UsesCard`. `useUses` asks the code search which files hold the name, and
+   `symbols.ts` in core reads each one: it blanks out comments and strings, then tells definitions, imports and uses apart by
+   how each family of languages writes them. There is no compiler behind it, so two functions with one name are found
+   together. To support a language, add its extension to `FAMILIES` and a case to `symbols.test.ts`. A jump adds a step to the
+   history; walking from use to use replaces it.
 
 It opens from the button only, never by itself, and nothing is read before the pointer is on the button.
 

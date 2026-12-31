@@ -20,7 +20,7 @@ const button = (text: string) => wrapper.findAll('button').find((b) => b.text().
 const inMenu = (text: string) =>
   [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find((b) => b.textContent!.trim().startsWith(text))!
 const names = () => wrapper.findAll('[data-name]').map((n) => n.attributes('title'))
-const results = () => wrapper.find('[aria-label="In the code"]').text()
+const results = () => wrapper.find('[aria-label="In other files"], [aria-label="In the code"]').text()
 const type = (text: string) => wrapper.find('aside input').setValue(text)
 
 describe('CodePanel', () => {

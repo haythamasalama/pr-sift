@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
 import { Check, ChevronDown, Copy, ExternalLink, FileCode, FileText, FolderTree, RefreshCw } from '@lucide/vue'
 import type { PrFile } from '@pr-sift/core'
-import { CARD, CARD_BODY, CARD_HEAD, CARD_TOP, PAGE_HEAD, TRACK, TRACK_ITEM } from '@/components/controls'
+import { CARD, CARD_BODY, CARD_HEAD, CARD_TOP, HEAD_ICON, PAGE_HEAD, TRACK, TRACK_ITEM } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -15,7 +15,7 @@ import CodeLines from './CodeLines.vue'
 import CodePath from './CodePath.vue'
 import MarkdownView from './MarkdownView.vue'
 import { isMarkdown } from './markdown'
-import type { Place } from './place'
+import type { Mark, PickedName, Place } from './place'
 import { codeUrl, readFile, type CodeTree, type FileContent, type RepoRef } from './source'
 
 const {
@@ -24,7 +24,10 @@ const {
   tree,
   line = 0,
   heading = '',
-  query = '',
+  focus = 0,
+  nudge = 0,
+  marks,
+  asCode = false,
   alone = false,
   under,
 } = defineProps<{
@@ -33,13 +36,18 @@ const {
   tree: CodeTree
   line?: number
   heading?: string
-  query?: string
+  /** The line to have on screen, when that is another one than `line`. */
+  focus?: number
+  nudge?: number
+  marks?: ReadonlyMap<number, Mark[]>
+  /** Something is looked for in the code, so a preview gives way to it. */
+  asCode?: boolean
   /** The page itself, read at once. In a folder each file is a card, and waits until it is near. */
   alone?: boolean
   /** The folder on screen that the card is in. */
   under?: string
 }>()
-const emit = defineEmits<{ openFolder: [path: string]; open: [place: Place] }>()
+const emit = defineEmits<{ openFolder: [path: string]; open: [place: Place]; pick: [name: PickedName] }>()
 
 const name = computed(() => file.filename.slice(file.filename.lastIndexOf('/') + 1))
 const url = computed(() => codeUrl(repo, tree.ref, file.filename, line))
@@ -47,12 +55,15 @@ const image = computed(() => imageType(file.filename))
 // An SVG is a picture and code at once.
 const readable = computed(() => !image.value || image.value === 'image/svg+xml')
 
-const ACTION = 'size-[30px] text-muted-foreground [&_svg:not([class*=size-])]:size-[15px]'
 const VIEWS = ['Preview', 'Code'] as const
 const markdown = computed(() => isMarkdown(file.filename))
 const view = shallowRef<(typeof VIEWS)[number]>('Preview')
 // A search result or a link to a line is about the code.
-watch([() => file.filename, () => line, () => query], () => (view.value = line || query ? 'Code' : 'Preview'), { immediate: true })
+watch([() => file.filename, () => line], () => (view.value = line || asCode ? 'Code' : 'Preview'), { immediate: true })
+watch(
+  () => asCode,
+  (now) => now && (view.value = 'Code'),
+)
 
 const content = shallowRef<FileContent | null>(null)
 const failed = shallowRef(false)
@@ -130,12 +141,14 @@ async function copy(text: string) {
         >
           <ChevronDown class="transition-transform" :class="collapsed ? '-rotate-90' : ''" />
         </Button>
+        <slot name="start" />
         <CodePath :path="file.filename" :root="repo.repo" :under="under" @open="emit('openFolder', $event)" />
         <span v-if="content?.kind === 'text'" class="ml-2 shrink-0 text-xs text-muted-foreground tabular-nums"
           >{{ content.lines.length.toLocaleString() }} {{ content.lines.length === 1 ? 'line' : 'lines' }}</span
         >
         <Skeleton v-else-if="near && readable && !content && !failed" class="ml-2 h-2.5 w-12 shrink-0" />
         <span class="min-w-2 flex-1" />
+        <slot name="tools" />
         <div v-if="markdown" role="group" aria-label="Show" class="mr-1 flex shrink-0" :class="TRACK">
           <Button
             v-for="v in VIEWS"
@@ -150,7 +163,7 @@ async function copy(text: string) {
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
-            <Button variant="ghost" size="icon" :class="ACTION" title="Copy…" aria-label="Copy">
+            <Button variant="ghost" size="icon" :class="HEAD_ICON" title="Copy…" aria-label="Copy">
               <Check v-if="copied" class="text-success-fg" />
               <Copy v-else />
             </Button>
@@ -163,7 +176,7 @@ async function copy(text: string) {
             >
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button variant="ghost" size="icon" :class="ACTION" as-child title="Open on GitHub" aria-label="Open on GitHub">
+        <Button variant="ghost" size="icon" :class="HEAD_ICON" as-child title="Open on GitHub" aria-label="Open on GitHub">
           <a :href="url" target="_blank" rel="noreferrer"><ExternalLink /></a>
         </Button>
       </div>
@@ -180,7 +193,16 @@ async function copy(text: string) {
         @open="emit('open', $event)"
       />
       <template v-else-if="readable">
-        <CodeLines v-if="content?.kind === 'text'" :lines="content.lines" :filename="file.filename" :line="line" :query="query" />
+        <CodeLines
+          v-if="content?.kind === 'text'"
+          :lines="content.lines"
+          :filename="file.filename"
+          :line="line"
+          :focus="focus"
+          :nudge="nudge"
+          :marks="marks"
+          @pick="emit('pick', $event)"
+        />
         <p v-else-if="content" class="p-4 text-xs text-muted-foreground">
           {{ content.kind === 'binary' ? 'This file is not text.' : 'This file is too big to show here.' }}
         </p>

@@ -1,11 +1,31 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { refDebounced } from '@vueuse/core'
-import { ChevronsDownUp, ChevronsUpDown, FileQuestionMark, FolderOpen, Hourglass, KeyRound, WifiOff } from '@lucide/vue'
-import { buildTree, cleanSavedFilters, findNames, folderChip, normalizeExtension, patternsFromView } from '@pr-sift/core'
-import { TOOL_ICON } from '@/components/controls'
+import {
+  ArrowLeft,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  FileQuestionMark,
+  FolderOpen,
+  Hourglass,
+  KeyRound,
+  TextSearch,
+  WifiOff,
+} from '@lucide/vue'
+import {
+  buildTree,
+  cleanSavedFilters,
+  findMatches,
+  findNames,
+  folderChip,
+  nameSpots,
+  normalizeExtension,
+  patternsFromView,
+} from '@pr-sift/core'
+import { HEAD_ICON, TOOL_ICON } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { Popover, PopoverAnchor } from '@/components/ui/popover'
 import { Skeleton } from '@/components/ui/skeleton'
 import FilesSkeleton from '../../components/FilesSkeleton.vue'
 import NoticeBar from '../../components/NoticeBar.vue'
@@ -27,10 +47,14 @@ import CodeFilter from './CodeFilter.vue'
 import CodeSearch from './CodeSearch.vue'
 import CodeSkeleton from './CodeSkeleton.vue'
 import CodeStack from './CodeStack.vue'
+import FindBar from './FindBar.vue'
 import RepoTree from './RepoTree.vue'
-import type { Place } from './place'
+import UsesCard from './UsesCard.vue'
+import type { Mark, PickedName, Place } from './place'
+import { readFile } from './source'
 import { useCode } from './useCode'
-import { useCodeSearch } from './useCodeSearch'
+import { MIN_QUERY, useCodeSearch } from './useCodeSearch'
+import { useUses, type Use } from './useUses'
 
 const { spot, active = true } = defineProps<{
   /** Where to go. The panel moves by itself after that, and says so. */
@@ -68,10 +92,9 @@ const named = computed(() => findNames(filter.inScope.value, settledWords.value)
 const search = useCodeSearch(page, repoTree, words)
 const searching = computed(() => !!settledWords.value.trim())
 const visible = computed(() => new Set(filter.inScope.value.map((f) => f.filename)))
-const hits = computed(() => search.hits.value.filter((hit) => visible.value.has(hit.path)))
-// Only a file opened from a result in the code has its words lit up.
-const fromHit = shallowRef(false)
-const marked = computed(() => (fromHit.value && search.status.value === 'ready' ? search.searched.value : ''))
+const hits = computed(() =>
+  search.hits.value.filter((hit) => visible.value.has(hit.path) && !(text.value && hit.path === place.value.path)),
+)
 
 const tree = computed(() => buildTree(filter.inScope.value))
 const narrowed = computed(
@@ -93,16 +116,203 @@ const toTop = () => void nextTick(() => main.value?.scrollTo({ top: 0 }))
 const tell = (how: { replace?: boolean } = {}) =>
   repoTree.value && emit('moved', { page, ref: repoTree.value.ref, place: place.value }, how)
 
-function go(next: Place, hit = false) {
-  fromHit.value = hit
+/** What is looked for in the open file, and where in it the walk stands. */
+const finding = shallowRef<{ words: string; line: number; col: number } | null>(null)
+/** The use of a function on screen, while the bar walks them. */
+const walking = shallowRef<Use | null>(null)
+/** The name whose card is open. */
+const picked = shallowRef<{ path: string; line: number; col: number } | null>(null)
+/** Where the jumps started, for the arrow before the path. */
+const trail = shallowRef<Place[]>([])
+const nudge = shallowRef(0)
+
+function endWalk() {
+  finding.value = walking.value = picked.value = null
+}
+
+function go(next: Place, { replace = false, jump = false } = {}) {
+  endWalk()
   const before = place.value
   code.open(next)
+  nudge.value++
   pane.done()
-  if (samePath(before, next)) return void (next.line !== before.line && tell({ replace: true }))
+  if (samePath(before, next)) return void (next.line !== before.line && tell({ replace: replace || !jump }))
   if (!next.line) toTop()
-  tell()
+  tell({ replace })
 }
+/** Goes on from a place in the code, which the arrow leads back to. */
+function jump(next: Place, from: Place = place.value) {
+  if (!samePath(from, next) || from.line !== next.line) trail.value = [...trail.value, from]
+  go(next, { jump: true })
+}
+function goBack() {
+  const last = trail.value.at(-1)
+  if (!last) return
+  trail.value = trail.value.slice(0, -1)
+  go(last, { jump: true })
+}
+const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1)
+const backTo = computed(() => {
+  const last = trail.value.at(-1)
+  return last && `Back to ${nameOf(last.path) || page.repo}`
+})
+
+/** The open file as lines. Null for a picture, a folder, or while it is read. */
+const text = shallowRef<string[] | null>(null)
+watch(
+  [current, repoTree],
+  async ([file, from]) => {
+    text.value = null
+    if (!file || !from) return
+    const content = await readFile(page, from, file.filename).catch(() => null)
+    if (current.value === file && repoTree.value === from) text.value = content?.kind === 'text' ? content.lines : null
+  },
+  { immediate: true },
+)
+
+const here = computed(() => {
+  const wanted = settledWords.value.trim()
+  return text.value && (wanted.length < MIN_QUERY ? [] : findMatches(text.value, wanted))
+})
+const found = computed(() => (finding.value && text.value ? findMatches(text.value, finding.value.words) : []))
+/** The first match from where the walk stands, as the words change under it. */
+const foundAt = computed(() => {
+  const from = finding.value
+  if (!from) return -1
+  const at = found.value.findIndex((m) => m.line > from.line || (m.line === from.line && m.col >= from.col))
+  return at < 0 && found.value.length ? 0 : at
+})
+const findWords = computed({
+  get: () => finding.value?.words ?? '',
+  set: (next) => finding.value && (finding.value = { ...finding.value, words: next }),
+})
+
+const names = useUses(page, repoTree)
+const walkAt = computed(() => {
+  const at = walking.value
+  return at ? names.uses.value.findIndex((use) => use.path === at.path && use.line === at.line && use.col === at.col) : -1
+})
+
+const marks = computed(() => {
+  const byLine = new Map<number, Mark[]>()
+  const add = (line: number, mark: Mark) => byLine.set(line, [...(byLine.get(line) ?? []), mark])
+  if (finding.value) {
+    const { length } = finding.value.words
+    found.value.forEach((m, i) => add(m.line, { from: m.col, to: m.col + length, kind: i === foundAt.value ? 'now' : 'hit' }))
+  } else if (current.value && text.value && (walking.value || picked.value)) {
+    const { value: name } = names.name
+    for (const { line, col } of nameSpots(text.value, current.value.filename, name)) {
+      const isNow = walking.value?.line === line && walking.value.col === col
+      add(line, { from: col, to: col + name.length, kind: isNow ? 'now' : 'same' })
+    }
+  }
+  return byLine
+})
+const foundLine = computed(() => found.value[foundAt.value]?.line)
+const focus = computed(() => foundLine.value ?? place.value.line ?? 0)
+const lit = computed(() => (foundLine.value && foundLine.value !== place.value.line ? 0 : place.value.line))
+
+const bar = useTemplateRef('bar')
+function startFind() {
+  if (finding.value) return void bar.value?.focus()
+  walking.value = picked.value = null
+  finding.value = { words: '', line: place.value.line ?? 1, col: 0 }
+}
+function step(by: 1 | -1) {
+  if (finding.value) {
+    const all = found.value
+    const next = all[(foundAt.value + by + all.length) % all.length]
+    if (next) finding.value = { ...finding.value, line: next.line, col: next.col }
+    nudge.value++
+  } else if (walking.value) {
+    const all = names.uses.value
+    const next = all[(walkAt.value + by + all.length) % all.length]
+    if (next) walk(next, { replace: true })
+  }
+}
+
+/** A result of the search box: its words stay marked, and the bar walks them from there. */
+function openHit(to: Place, col = 0) {
+  const words = (to.path === place.value.path ? settledWords.value : search.searched.value).trim()
+  if (samePath(to, place.value)) go(to)
+  else jump(to)
+  finding.value = { words, line: to.line ?? 1, col }
+}
+
+function walk(use: Use, how: { replace?: boolean } = {}) {
+  const to: Place = { kind: 'file', path: use.path, line: use.line }
+  if (how.replace) go(to, how)
+  else jump(to, pickedPlace())
+  walking.value = use
+}
+/** Where the name was pressed. A folder is a page of its own, so the way back leads to it. */
+function pickedPlace(): Place {
+  const at = picked.value
+  return at && place.value.kind === 'file' ? { kind: 'file', path: at.path, line: at.line } : place.value
+}
+
+async function pick(path: string, { name, line, col, direct }: PickedName) {
+  const again = picked.value?.path === path && picked.value.line === line && picked.value.col === col
+  endWalk()
+  if (again && !direct) return
+  const spot = { path, line, col }
+  picked.value = spot
+  await names.look(name, path)
+  if (!direct || picked.value !== spot) return
+  const [only, more] = names.definitions.value
+  if (only && !more && !(only.path === path && only.line === line)) define(only)
+}
+const define = (use: Use) => jump({ kind: 'file', path: use.path, line: use.line }, pickedPlace())
+
+// The code is drawn again while the card is open, so its anchor is looked up each time and not kept.
+const symbolAt = ({ path, line, col }: { path: string; line: number; col: number }) =>
+  main.value?.querySelector(`[data-file="${CSS.escape(path)}"] [data-at="${line}:${col}"]`)
+let lastRect = new DOMRect()
+const anchor = {
+  getBoundingClientRect: () => (lastRect = (picked.value && symbolAt(picked.value)?.getBoundingClientRect()) || lastRect),
+  get contextElement() {
+    return main.value ?? undefined
+  },
+}
+/** A press on the same name closes the card by itself. */
+function onOutside(event: Event) {
+  const press = (event as CustomEvent<{ originalEvent: Event }>).detail.originalEvent.composedPath()[0]
+  if (picked.value && press instanceof Element && press.closest('[data-at]') === symbolAt(picked.value)) event.preventDefault()
+}
+
+const isFindKey = (e: KeyboardEvent) => (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.code === 'KeyF'
+const isInside = (e: Event, selector: string) => e.composedPath().some((el) => el instanceof Element && el.matches(selector))
+function onKey(e: KeyboardEvent) {
+  if (!active) return
+  if (isFindKey(e)) {
+    // Pressed again in its own box, it is the browser's.
+    if (!text.value || isInside(e, '[data-find], [role="dialog"]')) return
+    e.preventDefault()
+    startFind()
+  } else if (e.key === 'Escape' && (finding.value || walking.value) && !isInside(e, 'input, textarea, [role="dialog"], [role="menu"]')) {
+    e.stopPropagation()
+    endWalk()
+  }
+}
+// A key pressed inside PR Sift can only be kept from the browser there (lib/isolate.ts), and one on GitHub's page only outside.
+const panel = useTemplateRef<HTMLElement>('panel')
+let scope: Node | undefined
+const onKeyInside = (e: Event) => onKey(e as KeyboardEvent)
+const onKeyOutside = (e: KeyboardEvent) => scope && !e.composedPath().includes(scope) && onKey(e)
+onMounted(() => {
+  scope = panel.value!.getRootNode()
+  scope.addEventListener('keydown', onKeyInside, true)
+  window.addEventListener('keydown', onKeyOutside, true)
+})
+onBeforeUnmount(() => {
+  scope?.removeEventListener('keydown', onKeyInside, true)
+  window.removeEventListener('keydown', onKeyOutside, true)
+})
+const FIND_KEYS = /Mac|iP/.test(navigator.platform) ? '⌘F' : 'Ctrl+F'
+
 async function switchBranch(name: string) {
+  endWalk()
+  trail.value = []
   await code.switchBranch(name)
   if (repoTree.value?.ref === name) tell()
 }
@@ -111,8 +321,11 @@ watch(
   () => spot,
   async (next) => {
     const before = place.value
-    fromHit.value = false
+    endWalk()
     await code.visit(next)
+    // The browser's Back took the step that the arrow offers.
+    const last = trail.value.at(-1)
+    if (last) trail.value = samePath(last, place.value) ? trail.value.slice(0, -1) : []
     if (!samePath(before, place.value) && !place.value.line) toTop()
   },
 )
@@ -190,6 +403,7 @@ onMounted(async () => {
 
 <template>
   <div
+    ref="panel"
     class="absolute inset-0 flex flex-col bg-background text-foreground"
     :style="{ '--notice-start': 'var(--shell-start, 0px)', '--notice-end': 'var(--shell-end, 0px)' }"
   >
@@ -292,6 +506,8 @@ onMounted(async () => {
             <CodeSearch
               v-if="searching"
               :words="settledWords"
+              :here="here"
+              :at="finding?.words === settledWords.trim() ? foundAt : -1"
               :named="named"
               :hits="hits"
               :status="search.status.value"
@@ -301,7 +517,7 @@ onMounted(async () => {
               :beyond="search.beyond.value"
               :only-on="open.ref === open.defaultBranch ? '' : open.defaultBranch"
               @open="go"
-              @open-hit="(at) => go(at, true)"
+              @open-hit="openHit"
               @retry="search.search"
             />
           </div>
@@ -317,12 +533,50 @@ onMounted(async () => {
           :file="current"
           :repo="page"
           :tree="open"
-          :line="place.line"
+          :line="lit"
+          :focus="focus"
+          :nudge="nudge"
+          :marks="marks"
+          :as-code="!!finding || !!walking"
           :heading="place.heading"
-          :query="marked"
           @open="go"
           @open-folder="openFolder"
-        />
+          @pick="pick(current.filename, $event)"
+        >
+          <template #start>
+            <Button
+              v-if="backTo"
+              variant="ghost"
+              size="icon"
+              :class="[HEAD_ICON, '-ml-2']"
+              :title="backTo"
+              aria-label="Back"
+              @click="goBack"
+              ><ArrowLeft
+            /></Button>
+          </template>
+          <template #tools>
+            <FindBar v-if="finding" ref="bar" v-model="findWords" :at="foundAt + 1" :total="found.length" @step="step" @close="endWalk" />
+            <FindBar
+              v-else-if="walking"
+              :name="names.name.value"
+              :at="walkAt + 1"
+              :total="names.uses.value.length"
+              @step="step"
+              @close="endWalk"
+            />
+            <Button
+              v-else-if="text"
+              variant="ghost"
+              size="icon"
+              :class="HEAD_ICON"
+              :title="`Find in this file  ${FIND_KEYS}`"
+              aria-label="Find in this file"
+              @click="startFind"
+              ><TextSearch
+            /></Button>
+          </template>
+        </CodeCard>
         <Empty v-else-if="place.kind === 'file'" class="mx-auto mt-16 max-w-sm border-0">
           <EmptyHeader>
             <EmptyMedia variant="icon"><FileQuestionMark class="text-muted-foreground" /></EmptyMedia>
@@ -330,7 +584,35 @@ onMounted(async () => {
             <EmptyDescription class="font-mono text-xs break-all">{{ place.path }}</EmptyDescription>
           </EmptyHeader>
         </Empty>
-        <CodeStack v-else :path="place.path" :files="inFolder" :repo="page" :tree="open" @open="go" @open-folder="openFolder" />
+        <CodeStack
+          v-else
+          :path="place.path"
+          :files="inFolder"
+          :repo="page"
+          :tree="open"
+          @open="go"
+          @open-folder="openFolder"
+          @pick="pick"
+        />
+        <Popover :open="!!picked" @update:open="(on: boolean) => on || (picked = null)">
+          <PopoverAnchor :reference="anchor" />
+          <UsesCard
+            v-if="picked && open"
+            :key="`${picked.path}:${picked.line}:${picked.col}`"
+            :name="names.name.value"
+            :from="picked"
+            :definitions="names.definitions.value"
+            :uses="names.uses.value"
+            :status="names.status.value"
+            :problem="names.problem.value"
+            :beyond="names.beyond.value"
+            :only-on="open.ref === open.defaultBranch ? '' : open.defaultBranch"
+            @define="define"
+            @use="walk"
+            @retry="names.retry"
+            @outside="onOutside"
+          />
+        </Popover>
       </main>
     </div>
   </div>

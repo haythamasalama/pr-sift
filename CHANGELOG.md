@@ -5,6 +5,14 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 ## Unreleased
 
+### Added
+
+- Code: Find in the open file with Cmd/Ctrl+F or the icon in its header. The bar says which match you are on, and the arrows or
+  Enter move between them. The search box beside the files now lists the open file's matches first, at once.
+- Code: Press a function or a class to see where it is defined and every place that uses it, then press a line to go there. The
+  arrows in the header walk the uses from file to file, and the arrow before the path takes you back. Cmd/Ctrl and a press
+  go straight to the definition. Uses are found by name, so functions with the same name show together.
+
 ### Fixed
 
 - Tree: The scrollbar no longer covers the icons that say whether a file was added, changed or deleted. It stands at the edge
