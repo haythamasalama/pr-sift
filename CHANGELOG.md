@@ -75,6 +75,12 @@ goes under `## Unreleased` until the next release moves it under its version and
   with its lines, Cancel and Save in one row, and it looks the same once saved. Press the lines to change them.
 - Notes: Pressing + on another line while you write takes the note there with its words.
 - Notes: A note in Arabic or Hebrew reads from the right.
+- Notes: A line of ink runs along the lines of a saved note and into its card, and pointing at the note makes them stand out.
+- Notes: The window with all your notes has tabs for Open, Resolved and All, each with its count. The note comes first and its
+  code under it, and pressing its lines takes you there in the code. Delete takes away only what the tab shows.
+- Filters: Your saved filters come first in the row and nothing you press moves any more. Notes has a button of its own beside
+  them, there whenever the pull request has a note, and it shows files you have viewed too.
+- Appearance: Every small button, menu and switch takes its corners from the theme you picked. They were the same in all of them.
 - Tree: The number beside All folders keeps counting while viewed files are hidden, where it used to stay at 0.
 - Tree: The sidebar hides and comes back with one button, which stays in the same place on every page.
 - Tree: Smart filters has the filter icon. The stars now always mean **What's new**.
