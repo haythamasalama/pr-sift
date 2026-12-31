@@ -100,6 +100,25 @@ describe('the first steps in the review', () => {
     expect(store.start).toMatchObject({ done: ['ai', 'look'] })
   })
 
+  it('lets a step be marked as done without trying it', async () => {
+    const { wrapper, press, save, openSettings, store } = await mountSteps({ ...FRESH_START, opens: 1 })
+    await press('[data-mark="ai"]')
+    expect(openSettings).not.toHaveBeenCalled()
+    expect(store.start).toMatchObject({ done: ['ai'] })
+    await save({ ...FRESH_START, opens: 1, done: ['ai'] })
+    expect(wrapper.find('[data-mark="ai"]').exists()).toBe(false)
+    expect(wrapper.find('[data-step="ai"]').text()).toContain('Done')
+  })
+
+  it('can be skipped for good, and leaves no button behind', async () => {
+    const { wrapper, press, save, list, store } = await mountSteps({ ...FRESH_START, opens: 1, done: ['look'] })
+    await press('[data-skip-all]')
+    expect([...((store.start as StartState).done ?? [])].sort()).toEqual([...STEP_IDS].sort())
+    await save(store.start as StartState)
+    expect(list().exists()).toBe(false)
+    expect(wrapper.find('[data-start-button]').exists()).toBe(false)
+  })
+
   it('waits in the top bar once it is put away, and leaves it after a few reviews', async () => {
     const { wrapper, press, save, list, store } = await mountSteps({ ...FRESH_START, opens: 1 })
     expect(wrapper.find('[data-start-button]').exists()).toBe(false)

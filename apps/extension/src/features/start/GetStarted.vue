@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, shallowRef, useTemplateRef, watch } from 'vue'
-import { Check, ChevronRight, X } from '@lucide/vue'
+import { Check, X } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { useSettingsOpener } from '../settings/useSettingsOpener'
@@ -24,9 +24,10 @@ const hint = shallowRef<{ step: Step; text: string; target?: HTMLElement } | nul
 
 const leaving = shallowRef(false)
 let timer = 0
+let skipped = false
 watch(done, (now, before) => {
   if (hint.value?.target && now.includes(hint.value.step.id)) stopHint()
-  if (now.length < STEP_IDS.length || before.length === 0 || before.length >= STEP_IDS.length) return
+  if (skipped || now.length < STEP_IDS.length || before.length === 0 || before.length >= STEP_IDS.length) return
   leaving.value = true
   timer = window.setTimeout(() => (leaving.value = false), FAREWELL_MS)
 })
@@ -85,6 +86,13 @@ function onPressOutside(event: CustomEvent<{ originalEvent: Event }>) {
   if (target && step?.id !== 'note' && event.detail.originalEvent.composedPath().includes(target)) event.preventDefault()
 }
 
+/** For whoever knows it already: every step counts as done, so the list is gone for good and says no goodbye. */
+function skipAll() {
+  skipped = true
+  stopHint()
+  void tickSteps(STEP_IDS)
+}
+
 onBeforeUnmount(() => {
   stopHint()
   window.clearTimeout(timer)
@@ -99,8 +107,9 @@ onBeforeUnmount(() => {
     aria-label="Get started"
     data-get-started
   >
-    <div class="flex items-center gap-2 pt-1 pr-1 pb-2 pl-2">
+    <div class="flex items-center gap-1 pt-1 pr-1 pb-2 pl-2">
       <h2 class="flex-1 text-[15px] font-semibold" aria-live="polite">{{ leaving ? 'You’re all set' : 'Get started' }}</h2>
+      <Button v-if="!leaving" variant="ghost" size="xs" class="text-muted-foreground" data-skip-all @click="skipAll">Skip</Button>
       <Button v-if="!leaving" variant="ghost" size="icon-xs" title="Put away" aria-label="Put the first steps away" @click="putAway(true)">
         <X />
       </Button>
@@ -114,7 +123,7 @@ onBeforeUnmount(() => {
       />
     </div>
     <ol>
-      <li v-for="step in STEPS" :key="step.id">
+      <li v-for="step in STEPS" :key="step.id" class="relative">
         <button
           type="button"
           class="group flex w-full cursor-pointer items-center gap-3 rounded-[11px] p-2 text-left outline-none hover:bg-accent focus-visible:bg-accent"
@@ -134,7 +143,22 @@ onBeforeUnmount(() => {
             <span class="text-xs leading-4 text-muted-foreground">{{ step.text }}</span>
           </span>
           <span v-if="done.includes(step.id)" class="sr-only">Done</span>
-          <ChevronRight v-else class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span v-else class="size-6 shrink-0" />
+        </button>
+        <!-- Beside the step and not in it: pressing the step tries it, pressing the circle only marks it. -->
+        <button
+          v-if="!done.includes(step.id)"
+          type="button"
+          class="group/mark absolute inset-y-0 right-0 grid w-11 cursor-pointer place-items-center rounded-[11px] outline-none"
+          :aria-label="`Mark “${step.label}” as done`"
+          :data-mark="step.id"
+          @click="tickSteps([step.id])"
+        >
+          <span
+            class="grid size-5 place-items-center rounded-full border border-foreground/25 bg-background text-transparent transition-colors group-hover/mark:border-foreground group-hover/mark:bg-foreground group-hover/mark:text-background group-focus-visible/mark:border-foreground group-focus-visible/mark:bg-foreground group-focus-visible/mark:text-background"
+          >
+            <Check class="size-3" stroke-width="3" aria-hidden="true" />
+          </span>
         </button>
       </li>
     </ol>
