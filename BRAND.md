@@ -153,7 +153,6 @@ Merge stays the strongest button.
   10 px. Mono keeps it square.
 - A fixed corner never goes on a control. `tests/components/corners.test.ts` fails when one does. Only counts, dots, labels,
   avatars and switches are round.
-- One button is a full circle in every theme: the + beside a line of code, in the colours of a branch's name (`--branch`).
 - Every button is `components/ui/button`, never the browser's own. A window has one filled button, the thing it is for. The rest
   are `outline`, and an icon that repeats on every row is `ghost`. One that can't be pressed yet keeps its line and goes quiet.
 - A hint is a `title`, and `components/Hints.vue` draws it under its button in the theme's `--tooltip`. It never covers the button,

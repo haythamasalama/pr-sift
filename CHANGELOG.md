@@ -60,10 +60,13 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Settings: The gear moved to the foot of the sidebar, or to the top of PR Sift when the tabs are there, and works from the pull
   requests and the code as well. **What's new** is beside it by name in the sidebar. The bar on top keeps only Appearance,
   Settings and Close, and shows what is new when an update brings something.
-- Settings: Four short parts instead of five. Updates, Backup and Reset are in General, and What's new, Welcome, Website and
-  feedback are links under the parts. Appearance fits without scrolling. Saved filters come first in Filters, one line each
-  until you press one to edit it.
+- Settings: A new look for the settings, the same in the review and on their own page. General has the updates, your account, a
+  backup and a reset, each in one row. Appearance shows your code and your files, with what changes them right below. What's new
+  is at the foot with the version. The other links are gone.
+- Settings: Saved filters are chips with their count. Press one to change it below, a path at a time, and paste a list to add
+  them all. **Add** has a new filter and the examples. What is always hidden says how many files it hides here.
 - Settings: Once your AI is connected, MCP folds away how to add it and what you can ask. Both open again with a press.
+- Settings: A new filter that has only a name so far no longer disappears when you leave its field.
 - Views: The pull request list is easier to scan. Each repository is a band of its own, with clear lines between the pull
   requests, badges for every number and a clear mark on the ones you ticked. Press a repository to open its code beside the
   list, or the arrow to fold it. Filter, Group, View and the row height are at the right. View has a small badge for how many
@@ -72,8 +75,8 @@ goes under `## Unreleased` until the next release moves it under its version and
   mark and ends in a check. The line at the foot of the files is gone.
 - Appearance: What is on in a switch is white on a grey track, with no line of its own. Every search box is the same one: it has
   its own clear button, and Escape empties it before it closes anything.
-- Notes: Writing a private note looks like the rest of PR Sift. The + beside a line is a small round button in the blue of
-  a branch's name, and side by side it shows wherever the pointer is on that half. The lines you chose go one shade deeper and stay green or red. The note is one
+- Notes: Writing a private note looks like the rest of PR Sift. Side by side, the + shows wherever the pointer
+  is on that half. The lines you chose go one shade deeper and stay green or red. The note is one
   white card with its lines, Cancel and Save in one row, and it looks the same once saved.
 - Notes: Pressing + on another line while you write takes the note there with its words.
 - Notes: A note in Arabic or Hebrew reads from the right.
