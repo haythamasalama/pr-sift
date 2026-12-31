@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { shallowRef } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import FilterBar from '../../../src/features/filters/FilterBar.vue'
+import TypeChip from '../../../src/features/filters/TypeChip.vue'
 import { portalTargetKey } from '../../../src/lib/portal'
 import type { ExtChip } from '../../../src/lib/types'
 import { file } from '@pr-sift/core/testing'
@@ -44,6 +45,32 @@ describe('FilterBar', () => {
     expect(wrapper.emitted('expandFiles')).toEqual([[false], [true]])
   })
 
+  it('keeps the saved filters in one switch, each with its count, and All to leave them', async () => {
+    const wrapper = mountBar()
+    expect(wrapper.find('[aria-label="Saved filters"]').exists()).toBe(false)
+    await wrapper.setProps({
+      presets: [
+        { name: 'Backend', include: ['app/**'] },
+        { name: 'Docs', include: ['**/*.md'] },
+      ],
+      presetCounts: new Map([
+        ['', 6],
+        ['Backend', 4],
+        ['Docs', 1],
+      ]),
+      activePreset: 'Backend',
+    })
+    const saved = wrapper.get('[aria-label="Saved filters"]').findAll('button')
+    expect(saved.map((b) => [b.text().replace(/\s+/g, ' '), b.attributes('aria-pressed')])).toEqual([
+      ['All 6', 'false'],
+      ['Backend 4', 'true'],
+      ['Docs 1', 'false'],
+    ])
+    await saved[0]!.trigger('click')
+    await saved[2]!.trigger('click')
+    expect(wrapper.emitted('selectPreset')).toEqual([['Backend'], ['Docs']])
+  })
+
   it('emits the chip key when a chip is clicked', async () => {
     const wrapper = mountBar()
     await button(wrapper, '.php').trigger('click')
@@ -66,7 +93,7 @@ describe('FilterBar', () => {
 
   it('offers to reset filters only when some filter is active', async () => {
     const idle = mountBar()
-    expect(idle.text()).not.toContain('Reset filters')
+    expect(idle.text()).not.toContain('Reset')
     const active = mount(FilterBar, {
       props: {
         chips,
@@ -81,7 +108,7 @@ describe('FilterBar', () => {
     })
     await active
       .findAll('button')
-      .find((b) => b.text().includes('Reset filters'))!
+      .find((b) => b.text().includes('Reset'))!
       .trigger('click')
     expect(active.emitted('resetFilters')).toHaveLength(1)
   })
@@ -100,14 +127,22 @@ describe('FilterBar', () => {
       },
     })
     const labels = wrapper.findAll('button').map((b) => b.text())
-    const reset = labels.findIndex((t) => t.includes('Reset filters'))
+    const reset = labels.findIndex((t) => t.includes('Reset'))
     const lastChip = labels.findIndex((t) => t.includes('deleted'))
     expect(reset).toBeGreaterThan(lastChip)
   })
 
-  it('shows the include state with the primary variant', () => {
-    expect(button(mountBar(), '.ts').attributes('data-variant')).toBe('default')
-    expect(button(mountBar(), '.php').attributes('data-variant')).toBe('outline')
+  it('marks a chosen chip in its own colour and a hidden one as taken away', () => {
+    const chip = (over: Partial<ExtChip>) =>
+      mount(TypeChip, { props: { chip: { ext: '.ts', label: '.ts', count: 3, custom: false, ...over } } }).get('button')
+    expect(chip({ state: 'include' }).attributes('aria-pressed')).toBe('true')
+    expect(chip({ ext: 'status:added', label: 'added', state: 'include' }).classes()).toContain('[--hue:var(--add-fg)]')
+    expect(chip({ ext: 'status:modified', label: 'modified', state: 'include' }).classes()).toContain('[--hue:var(--attention)]')
+    const hidden = chip({ state: 'exclude' })
+    expect(hidden.attributes('aria-pressed')).toBe('false')
+    expect(hidden.find('svg').exists()).toBe(true)
+    expect(hidden.get('.line-through').text()).toBe('.ts')
+    expect(chip({}).find('svg').exists()).toBe(false)
   })
 
   it('lets custom types be removed', async () => {
@@ -129,7 +164,7 @@ describe('FilterBar', () => {
     expect(button(mountBar(), 'Viewed').text()).toContain('2')
   })
 
-  it('lists saved filters after the types and hides one on right-click', async () => {
+  it('lists saved filters before the types, so they keep their place, and hides one on right-click', async () => {
     const wrapper = mount(FilterBar, {
       props: {
         chips,
@@ -146,9 +181,9 @@ describe('FilterBar', () => {
       global: { provide: { [portalTargetKey as symbol]: shallowRef(document.createElement('div')) } },
     })
     const texts = wrapper.findAll('button').map((b) => b.text())
-    expect(texts.findIndex((t) => t.startsWith('.php'))).toBeLessThan(texts.indexOf('Tests'))
+    expect(texts.findIndex((t) => t.startsWith('.php'))).toBeGreaterThan(texts.indexOf('Tests'))
     const button = wrapper.findAll('button').find((b) => b.text() === 'Tests')!
-    expect(button.classes()).toContain('line-through')
+    expect(button.get('.line-through').text()).toBe('Tests')
     await button.trigger('contextmenu')
     expect(wrapper.emitted('hidePreset')).toEqual([['Tests']])
     await button.trigger('click')
@@ -160,12 +195,43 @@ describe('FilterBar', () => {
     expect(wrapper.emitted('selectPreset')).toHaveLength(1)
   })
 
+  it('keeps the folders you always hide in one button, and only when they have files here', async () => {
+    const target = document.createElement('div')
+    document.body.append(target)
+    const folder = (name: string, count: number): ExtChip => ({ ext: `folder:${name}`, label: name, count, state: 'exclude', custom: true })
+    const props = {
+      chips: [...chips, folder('.github', 2), folder('.claude', 0)],
+      listedCount: 4,
+      viewedInView: [],
+      hiddenCount: 2,
+      filtersActive: false,
+      reviewMode: false,
+      showHidden: false,
+      diffMode: 'unified' as const,
+    }
+    const wrapper = mount(FilterBar, { props, global: { provide: { [portalTargetKey as symbol]: shallowRef(target) } }, attachTo: target })
+    expect(wrapper.text()).not.toContain('.github')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().trim().startsWith('Hidden folders'))!
+      .trigger('click')
+    await flushPromises()
+    const row = [...target.querySelectorAll('button')].find((b) => b.textContent?.includes('.github'))!
+    row.click()
+    expect(wrapper.emitted('toggleExtension')).toEqual([['folder:.github', false]])
+    await wrapper.setProps({ chips: [...chips, folder('.claude', 0)] })
+    expect(wrapper.text()).not.toContain('Folders')
+    wrapper.unmount()
+    target.remove()
+  })
+
   it('shows the hidden count only when files are hidden', async () => {
     const none = mountBar()
     await none.setProps({ hiddenCount: 0 })
-    expect(none.text()).not.toContain('hidden')
+    expect(none.text()).not.toContain('Hidden')
     await none.setProps({ hiddenCount: 2 })
-    const button = none.findAll('button').find((b) => b.text().includes('2 hidden'))!
+    const button = none.findAll('button').find((b) => b.text().startsWith('Hidden files'))!
+    expect(button.text()).toContain('2')
     await button.trigger('click')
     expect(none.emitted('update:showHidden')).toEqual([[true]])
   })
@@ -204,7 +270,7 @@ describe('FilterBar', () => {
     expect(mountBar().text()).not.toContain('Save view')
   })
 
-  it('folds types after the first six behind "+N more" and keeps a chosen one visible', async () => {
+  it('folds types after the first five behind "+N more" and keeps a chosen one in the row', async () => {
     const many: ExtChip[] = ['.a', '.b', '.c', '.d', '.e', '.f', '.g', '.h'].map((ext, i) => ({
       ext,
       label: ext,
@@ -224,11 +290,23 @@ describe('FilterBar', () => {
         diffMode: 'unified' as const,
       },
     })
-    expect(wrapper.text()).not.toContain('.g')
+    expect(wrapper.text()).not.toContain('.f')
     expect(wrapper.text()).toContain('.h')
-    await button(wrapper, '+1 more').trigger('click')
-    expect(wrapper.text()).toContain('.g')
-    expect(wrapper.text()).toContain('Show less')
+    await button(wrapper, 'More 2').trigger('click')
+    const menu = document.querySelector('[role="dialog"]')!
+    expect([...menu.querySelectorAll('button')].map((b) => b.textContent!.replace(/\s+/g, ''))).toEqual(['.f5', '.g4'])
+    menu.querySelector('button')!.click()
+    expect(wrapper.emitted('toggleExtension')).toEqual([['.f', false]])
+    wrapper.unmount()
+  })
+
+  it('hides viewed files with a switch that has its name beside it', async () => {
+    const wrapper = mountBar()
+    const toggle = wrapper.get('[role=switch]')
+    expect(toggle.attributes('aria-checked')).toBe('true')
+    expect(toggle.element.closest('label')!.textContent!.trim()).toBe('Hide viewed')
+    await toggle.trigger('click')
+    expect(wrapper.emitted('update:reviewMode')).toEqual([[false]])
   })
 
   it('offers the viewed list only while viewed files are hidden', async () => {

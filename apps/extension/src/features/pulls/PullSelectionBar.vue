@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { Check, GitMerge, GitPullRequestClosed, Tag, X } from '@lucide/vue'
 import type { PullItem } from '@pr-sift/core'
+import CountBadge from '@/components/CountBadge.vue'
 import { Button } from '@/components/ui/button'
 import LabelPicker from './LabelPicker.vue'
 
@@ -53,7 +54,7 @@ const actions = computed(() => [
   <div
     role="region"
     aria-label="Selected pull requests"
-    class="sticky bottom-2 z-10 mx-auto flex h-12 max-w-full items-center gap-3 rounded-lg border bg-popover pr-2 pl-4 text-sm shadow-lg"
+    class="sticky bottom-2 z-10 mx-auto flex h-12 max-w-full items-center gap-3 rounded-lg border bg-popover pr-2 pl-4 text-sm shadow-overlay"
   >
     <span role="status" class="font-semibold whitespace-nowrap tabular-nums">{{ count }} selected</span>
     <span class="h-5 w-px shrink-0 bg-border" aria-hidden="true" />
@@ -64,8 +65,9 @@ const actions = computed(() => [
           :disabled="!action.n"
           :class="['px-3 text-[13px]', action.name === 'Close' && action.n ? 'text-destructive hover:text-destructive' : '']"
           @click="action.run"
-          ><component :is="action.icon" /> {{ action.name }} <span v-if="some(action.n)" class="tabular-nums">{{ action.n }}</span></Button
-        >
+          ><component :is="action.icon" /> {{ action.name }}
+          <CountBadge v-if="some(action.n)" :count="action.n" :filled="action.variant === 'success'"
+        /></Button>
       </span>
       <Button v-if="labelProblem" variant="outline" class="px-3 text-[13px]" disabled :title="labelProblem"><Tag /> Labels</Button>
       <LabelPicker v-else :pulls="pulls" side="top">

@@ -31,6 +31,13 @@ describe('NewsButton', () => {
     expect(sent).toContainEqual({ type: 'page', page: 'whats-new' })
   })
 
+  it('keeps the bar on top free while there is nothing new', async () => {
+    installChrome()
+    const wrapper = mount(NewsButton, { props: { onlyNew: true }, attachTo: document.body })
+    await flushPromises()
+    expect(wrapper.find('button').exists()).toBe(false)
+  })
+
   it('explains an update by itself once, and stays marked until it is read', async () => {
     const { store } = await mountButton({ newsFrom: '1.10.1', newsSeen: seenAllBut('ai') })
     expect(inPage('Set it up')).toBeDefined()

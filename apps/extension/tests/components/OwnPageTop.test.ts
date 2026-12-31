@@ -17,25 +17,35 @@ describe('the bar on PR Sift’s own pages', () => {
     expect(wrapper.find('button').exists()).toBe(false)
   })
 
-  it('has one mark that rests on the open page, follows the pointer and comes back', async () => {
+  it('has one mark, only under the link you point at, and it slides to the next one', async () => {
     installChrome()
     const wrapper = mount(OwnPageTop, { props: { tab: 'changelog' } })
     wrapper.findAll<HTMLElement>('.own-bar-links a').forEach((a, i) => Object.defineProperty(a.element, 'offsetLeft', { value: i * 100 }))
-    window.dispatchEvent(new Event('resize'))
     await flushPromises()
-    const at = () => wrapper.find<HTMLElement>('.own-bar-mark').attributes('style')
-    expect(at()).toContain('100px')
+    const mark = () => wrapper.find<HTMLElement>('.own-bar-mark')
+    expect(mark().classes()).not.toContain('is-on')
     await wrapper.find('.own-bar-icon svg').trigger('pointerover', { pointerType: 'mouse' })
-    expect(at()).toContain('200px')
+    expect(mark().attributes('style')).toContain('200px')
+    expect(mark().classes()).toEqual(expect.arrayContaining(['is-on', 'is-still']))
+    await wrapper.find('.own-bar-links a').trigger('pointerover', { pointerType: 'mouse' })
+    expect(mark().classes()).not.toContain('is-still')
     await wrapper.find('.own-bar-links').trigger('pointerleave')
-    expect(at()).toContain('100px')
+    expect(mark().classes()).not.toContain('is-on')
   })
 
-  it('shows no mark on the welcome, which is not in the bar', async () => {
+  it('is only words at the top of the page, and gets its glass once the page has moved', async () => {
     installChrome()
     const wrapper = mount(OwnPageTop)
-    await flushPromises()
-    expect(wrapper.find('.own-bar-mark.is-on').exists()).toBe(false)
+    const scrollTo = async (y: number) => {
+      Object.defineProperty(window, 'scrollY', { value: y, configurable: true })
+      window.dispatchEvent(new Event('scroll'))
+      await flushPromises()
+      return wrapper.find('.own-bar').classes()
+    }
+    expect(await scrollTo(0)).not.toContain('is-afloat')
+    expect(await scrollTo(200)).toContain('is-afloat')
+    expect(await scrollTo(0)).not.toContain('is-afloat')
+    wrapper.unmount()
   })
 
   it('marks What’s new until it has been read', async () => {

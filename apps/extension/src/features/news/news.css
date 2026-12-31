@@ -1,17 +1,14 @@
-/* What an update brought, in the review's top bar. Ink on paper turned around, with a glow that stays outside it: the one
-   filled round button there, so it reads as marked in every theme. */
+/* What an update brought, in PR Sift's bar: the one filled button there, so it reads as marked in every theme. */
 .news-button {
-  position: relative;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--foreground) 14%, transparent);
   cursor: pointer;
-  transition: box-shadow 0.16s;
+  transition: opacity 0.16s;
 }
 .news-button:hover {
-  box-shadow: 0 0 0 5px color-mix(in srgb, var(--foreground) 22%, transparent);
+  opacity: 0.85;
 }
 .news-button:focus-visible {
   outline: 2px solid var(--foreground);
-  outline-offset: 5px;
+  outline-offset: 2px;
 }
 
 /* What the new thing is, in a few flat shapes on grey. Own colors: it also stands on GitHub's page. */
@@ -29,6 +26,41 @@
   border-radius: 14px;
   background: var(--ground);
   box-shadow: inset 0 0 0 1px var(--rim);
+}
+/* Three tabs on their bar, and the one that is open. */
+.news-art[data-art='tabs'] {
+  gap: 2px;
+}
+.news-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 10px;
+  color: var(--mark);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.news-tab[data-on='true'] {
+  background: var(--tile);
+  box-shadow: 0 0 0 1px var(--rim);
+}
+.news-tab svg {
+  width: 14px;
+  height: 14px;
+}
+.news-tab b {
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--bar);
+  border-radius: 50%;
+}
+.news-art[data-art='looks'] {
+  flex-wrap: wrap;
+  align-content: center;
+  padding: 0 40px;
 }
 .news-art[data-art='pulls'] {
   flex-direction: column;

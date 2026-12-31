@@ -19,9 +19,9 @@ export const RELEASES = [
     film: 'filter',
     field: 'yellow',
     items: [
-      ['plug', 'Ask your AI', 'MCP in the top bar opens the page that connects it.'],
+      ['plug', 'Ask your AI', 'MCP in Settings connects it.'],
       ['panel-top', 'What’s new', 'Press the PR Sift icon in your browser: it is above the settings.'],
-      ['hand', 'A welcome', 'Six short steps with films. It opens once, and waits in About.'],
+      ['hand', 'A welcome', 'Six short steps with films. It opens once, and waits in Settings.'],
       ['braces', 'Filters for your language', 'One-click examples for JavaScript, Python, PHP, Go and Java.'],
       ['settings-2', 'Tidier settings', 'Five groups down the side, with nothing repeated.'],
       ['palette', 'Our own look', 'PR Sift’s theme is the default now. One you picked stays.'],
@@ -236,8 +236,8 @@ export const STORIES = [
         field: 'blue',
         assistants: true,
         title: 'Your AI, in the review',
-        text: 'MCP is now a button in the top bar. Connect your AI once, then ask what changed or let it mark the easy files. One press undoes it. In beta, and off until you turn it on.',
-        where: 'MCP in the top bar › Connect your AI',
+        text: 'MCP in Settings connects your AI once, then ask what changed or let it mark the easy files. One press undoes it. In beta, and off until you turn it on.',
+        where: 'Settings › MCP › Connect your AI',
       },
       {
         film: 'filter',

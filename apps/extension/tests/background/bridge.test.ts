@@ -30,8 +30,6 @@ class FakeSocket {
   }
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20)).then(flushPromises)
-
 let fake: ReturnType<typeof installChrome>
 
 function openReview() {
@@ -43,10 +41,11 @@ function openReview() {
 
 async function hello(socket: FakeSocket, key = KEY, give = true) {
   socket.onopen!()
-  await settle()
+  await vi.waitUntil(() => socket.sent.length)
   const { nonce } = socket.sent[0] as { nonce: string }
   socket.receive({ type: 'hello', version: 1, proof: createHmac('sha256', key).update(nonce).digest('hex'), ...(give ? { key } : {}) })
-  await settle()
+  // The proof is worked out off the main thread, which takes as long as the machine is busy.
+  await vi.waitUntil(() => socket.readyState === 3 || socket.sent.some((m) => m.type === 'reviews'))
 }
 
 beforeEach(() => {

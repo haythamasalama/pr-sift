@@ -2,8 +2,8 @@
 import { computed } from 'vue'
 import { ListFilter } from '@lucide/vue'
 import { NO_PULL_FILTERS, pullFilterCount, type PullFilters, type PullItem } from '@pr-sift/core'
+import CountBadge from '@/components/CountBadge.vue'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -16,7 +16,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { COUNT, TOOL } from './controls'
+import { TOOL } from './controls'
 import { filterKinds, toggleFilter } from './filterKinds'
 
 const { pulls, ci } = defineProps<{ pulls: PullItem[]; ci: boolean }>()
@@ -29,32 +29,38 @@ const count = computed(() => pullFilterCount(model.value))
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button size="xs" variant="outline" :class="[TOOL, count ? 'border-foreground/25' : '']"
-        ><ListFilter /> Filter<Badge v-if="count" :class="COUNT">{{ count }}</Badge></Button
-      >
+      <Button size="xs" variant="ghost" :class="[TOOL, count ? 'text-foreground' : '']"
+        ><ListFilter /> Filter<CountBadge v-if="count" :count="count" on
+      /></Button>
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="start" class="w-48">
-      <DropdownMenuSub v-for="k in kinds" :key="k.kind">
-        <DropdownMenuSubTrigger :disabled="!k.choices.length">{{ k.name }}</DropdownMenuSubTrigger>
-        <DropdownMenuSubContent class="max-h-80 w-56 overflow-y-auto">
-          <DropdownMenuCheckboxItem
-            v-for="c in k.choices"
-            :key="c.value"
-            :model-value="model[k.kind].includes(c.value)"
-            @update:model-value="(v) => (model = toggleFilter(model, k.kind, c.value, !!v))"
-            @select.prevent
-          >
-            <Avatar v-if="c.avatar !== undefined" class="size-4"
-              ><AvatarImage v-if="c.avatar" :src="c.avatar" alt="" /><AvatarFallback class="text-[9px] uppercase">{{
-                c.label.slice(0, 1)
-              }}</AvatarFallback></Avatar
+    <DropdownMenuContent align="end" class="w-48">
+      <template v-for="k in kinds" :key="k.kind">
+        <!-- Nothing here to pick from: it says so, instead of an arrow that opens nothing. -->
+        <DropdownMenuItem v-if="!k.choices.length" class="text-muted-foreground focus:bg-transparent" aria-disabled="true" @select.prevent>
+          <span class="flex-1">{{ k.name }}</span><span class="text-xs">None</span>
+        </DropdownMenuItem>
+        <DropdownMenuSub v-else>
+          <DropdownMenuSubTrigger>{{ k.name }}</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent class="max-h-80 w-56 overflow-y-auto">
+            <DropdownMenuCheckboxItem
+              v-for="c in k.choices"
+              :key="c.value"
+              :model-value="model[k.kind].includes(c.value)"
+              @update:model-value="(v) => (model = toggleFilter(model, k.kind, c.value, !!v))"
+              @select.prevent
             >
-            <span v-if="c.color" class="size-2 shrink-0 rounded-full" :style="{ backgroundColor: `#${c.color}` }" />
-            <span class="flex-1 truncate">{{ c.label }}</span>
-            <span v-if="c.count" class="text-xs text-muted-foreground tabular-nums">{{ c.count }}</span>
-          </DropdownMenuCheckboxItem>
-        </DropdownMenuSubContent>
-      </DropdownMenuSub>
+              <Avatar v-if="c.avatar !== undefined" class="size-4"
+                ><AvatarImage v-if="c.avatar" :src="c.avatar" alt="" /><AvatarFallback class="text-[9px] uppercase">{{
+                  c.label.slice(0, 1)
+                }}</AvatarFallback></Avatar
+              >
+              <span v-if="c.color" class="size-2 shrink-0 rounded-full" :style="{ backgroundColor: `#${c.color}` }" />
+              <span class="flex-1 truncate">{{ c.label }}</span>
+              <CountBadge v-if="c.count" :count="c.count" />
+            </DropdownMenuCheckboxItem>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+      </template>
       <template v-if="count">
         <DropdownMenuSeparator />
         <DropdownMenuItem @select="model = NO_PULL_FILTERS">Clear filters</DropdownMenuItem>

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PullItem } from '@pr-sift/core'
 import { pullItem } from '@pr-sift/core/testing'
 import PullListPanel from '../../../src/features/pulls/PullListPanel.vue'
+import { shellKey, type ShellContext } from '../../../src/features/nav/shell'
 import { portalTargetKey } from '../../../src/lib/portal'
 import type { PullListRef } from '../../../src/lib/types'
 import { installChrome } from '../../helpers/chrome'
@@ -19,11 +20,11 @@ async function openList(pulls: PullItem[], { list, view, token = 't' }: { list?:
   if (view) store.pullView = view
   const target = document.createElement('div')
   document.body.appendChild(target)
+  const openCode = vi.fn()
   const wrapper = mount(PullListPanel, {
     props: { list: list ?? { scope: 'repo', owner: 'acme', repo: 'shop' } },
     global: {
-      provide: { [portalTargetKey as symbol]: shallowRef(target) },
-      stubs: { ReviewPanel: { template: '<div><slot name="lead" /></div>' } },
+      provide: { [portalTargetKey as symbol]: shallowRef(target), [shellKey as symbol]: { openCode } as Partial<ShellContext> },
     },
     attachTo: document.body,
   })
@@ -34,7 +35,7 @@ async function openList(pulls: PullItem[], { list, view, token = 't' }: { list?:
     row(number)
       .findAll('button')
       .find((b) => b.text().trim() === name)
-  return { wrapper, github, store, row, rows, button }
+  return { wrapper, github, store, row, rows, button, openCode }
 }
 
 const LIST = [
@@ -50,11 +51,9 @@ describe('PullListPanel', () => {
     expect(github.queries).toEqual([])
   })
 
-  it('names the repository it shows, with its owner’s picture', async () => {
+  it('says how many are open, for its tab', async () => {
     const { wrapper } = await openList(LIST)
-    expect(wrapper.get('h1').text()).toBe('acme/shop')
-    expect(wrapper.get('header').text()).toContain('3 open pull requests·updated')
-    expect(wrapper.get('header [data-slot="avatar"]').text()).toBe('a')
+    expect(wrapper.emitted('total')).toEqual([[3]])
   })
 
   it('shows Approve and Merge only where you can use them', async () => {
@@ -78,19 +77,18 @@ describe('PullListPanel', () => {
   })
 
   it('shows the CI column only where a pull request runs CI, and filters by its result', async () => {
-    const { wrapper, row, rows } = await openList([pullItem(1, { state: { checks: 'SUCCESS' } }), pullItem(2, { state: {} })])
-    expect(wrapper.get('main').text()).toContain('CIStatus')
+    const { row, rows } = await openList([pullItem(1, { state: { checks: 'SUCCESS' } }), pullItem(2, { state: {} })])
     expect(row(2).find('[aria-label="Filter by No CI checks ran"]').exists()).toBe(true)
     await row(1).get('[aria-label="Filter by CI checks passed"]').trigger('click')
     expect(rows()).toEqual([1])
 
     const without = await openList([pullItem(1, { state: {} })])
-    expect(without.wrapper.get('main').text()).not.toContain('CIStatus')
+    expect(without.wrapper.find('[aria-label^="Filter by No CI"]').exists()).toBe(false)
   })
 
   it('searches, and Escape empties the search before it closes anything', async () => {
     const { wrapper, rows } = await openList(LIST)
-    const search = wrapper.get<HTMLInputElement>('[aria-label="Filter pull requests"]')
+    const search = wrapper.get<HTMLInputElement>('[aria-label="Search pull requests"]')
     await search.setValue('drawer')
     expect(rows()).toEqual([1])
     const outside = vi.fn()
@@ -124,10 +122,10 @@ describe('PullListPanel', () => {
     const bar = wrapper.get('[aria-label="Active filters"]')
     expect(bar.text()).toContain('Showing 1 of 3')
     expect(bar.text()).toContain('ReviewApproved')
-    expect(wrapper.find('[aria-label="Back to the list"]').exists()).toBe(false)
+    expect(wrapper.emitted('open')).toBeUndefined()
 
     await row(2).get('a').trigger('click')
-    expect(wrapper.find('[aria-label="Back to the list"]').exists()).toBe(true)
+    expect(wrapper.emitted('open')).toHaveLength(1)
 
     await bar
       .findAll('button')
@@ -139,7 +137,7 @@ describe('PullListPanel', () => {
 
   it('offers to clear the filters when nothing matches', async () => {
     const { wrapper, rows } = await openList(LIST)
-    await wrapper.get('[aria-label="Filter pull requests"]').setValue('nothing like this')
+    await wrapper.get('[aria-label="Search pull requests"]').setValue('nothing like this')
     expect(wrapper.text()).toContain('No pull requests match')
     await wrapper
       .findAll('button')
@@ -156,15 +154,40 @@ describe('PullListPanel', () => {
     expect((store.pullView as { folded: string[] }).folded).toEqual(['repo:author:Other open:octo-dev'])
   })
 
-  it('opens a row in the review, walks to the next one and comes back', async () => {
+  it('opens a repository from its band, and folds it with the arrow alone', async () => {
+    const { wrapper, rows, openCode } = await openList(LIST, { list: { scope: 'all' }, view: { grouping: { all: 'repo' } } })
+    const name = wrapper.get('a[href="/acme/shop"]')
+    await name.trigger('click', { metaKey: true })
+    expect(openCode).not.toHaveBeenCalled()
+    await name.trigger('click')
+    expect(openCode.mock.calls).toEqual([[{ page: { owner: 'acme', repo: 'shop', kind: 'root', rest: '' } }]])
+    expect(rows()).toEqual([1, 2])
+    await wrapper
+      .findAll('[aria-expanded="true"]')
+      .find((b) => b.text().includes('acme/shop'))!
+      .trigger('click')
+    expect(rows()).toEqual([2])
+  })
+
+  it('asks for the clicked pull request, and says the order the rows are in', async () => {
     const { wrapper, row } = await openList(LIST)
     await row(1).get('a').trigger('click')
-    expect(wrapper.text()).toContain('1/3')
-    await wrapper.get('[aria-label="Next pull request"]').trigger('click')
-    expect(wrapper.text()).toContain('2/3')
-    await wrapper.get('[aria-label="Back to the list"]').trigger('click')
-    expect(wrapper.find('[aria-label="Back to the list"]').exists()).toBe(false)
-    expect(wrapper.emitted('close')).toBeUndefined()
+    expect(wrapper.emitted<[PullItem]>('open')!.map(([pull]) => pull.number)).toEqual([1])
+    expect(
+      wrapper
+        .emitted<[PullItem[]]>('order')!
+        .at(-1)![0]
+        .map((pull) => pull.number),
+    ).toEqual([1, 2, 3])
+  })
+
+  it('reads the list again when its tab is back on screen, since a review may have changed it', async () => {
+    const { wrapper, github, rows } = await openList(LIST)
+    await wrapper.setProps({ active: false })
+    github.pulls = LIST.slice(1)
+    await wrapper.setProps({ active: true })
+    await flushPromises()
+    expect(rows()).toEqual([2, 3])
   })
 
   it('leaves a click with a modifier to the browser, for a new tab', async () => {
@@ -173,7 +196,7 @@ describe('PullListPanel', () => {
     document.addEventListener('click', (e) => e.preventDefault(), { once: true })
     row(1).get('a').element.dispatchEvent(event)
     await flushPromises()
-    expect(wrapper.find('[aria-label="Back to the list"]').exists()).toBe(false)
+    expect(wrapper.emitted('open')).toBeUndefined()
   })
 
   it('draws the first rows of a long list at once and the rest when the page is idle', async () => {
@@ -330,7 +353,7 @@ describe('PullListPanel', () => {
       const { wrapper, row } = await openList(PULLS)
       await row(1).get('[role="checkbox"]').trigger('click')
       await row(2).get('[role="checkbox"]').trigger('click')
-      expect(wrapper.find('[aria-label="Back to the list"]').exists()).toBe(false)
+      expect(wrapper.emitted('open')).toBeUndefined()
       await row(2).get('[aria-label="Filter by the label bug"]').trigger('click')
       expect(wrapper.get('[aria-label="Selected pull requests"]').text()).toContain('1 selected')
       await row(2).get('a').trigger('keydown', { key: 'Escape' })

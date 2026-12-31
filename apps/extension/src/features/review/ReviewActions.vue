@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
 import { ChevronDown, GitMerge } from '@lucide/vue'
-import type { MergeMethod, PrStatus, ReviewEvent, ReviewVerdict, StatusTone } from '@pr-sift/core'
+import type { MergeMethod, PrStatus, ReviewEvent, ReviewVerdict } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -41,14 +41,6 @@ const METHODS: { value: MergeMethod; action: string; hint: string }[] = [
   { value: 'rebase', action: 'Rebase and merge', hint: 'Every commit, without a merge commit' },
 ]
 
-const DOT: Record<StatusTone, string> = {
-  danger: 'bg-destructive',
-  attention: 'bg-attention',
-  success: 'bg-success',
-  muted: 'bg-muted-foreground',
-  merged: 'bg-merged',
-}
-
 const sheetOpen = shallowRef(false)
 const withoutAi = shallowRef(false)
 const verdict = shallowRef<ReviewVerdict | null | undefined>(undefined)
@@ -73,21 +65,22 @@ const reviewBlocked = computed(() =>
 )
 // GitHub lets the author comment on their own pull request, but not approve it or request changes.
 const changesBlocked = computed(() => (isAuthor.value ? "You can't request changes on your own pull request" : ''))
-const mergeIsPrimary = computed(() => isAuthor.value || mine.value === 'approved')
+// Green asks to be clicked, so a merge that can’t happen yet stays grey.
+const mergeIsPrimary = computed(() => !mergeBlocked.value && (isAuthor.value || mine.value === 'approved'))
 const current = computed(() => METHODS.find((m) => m.value === method.value) ?? METHODS[0]!)
-// The dot repeats the header's merge status on the button, for when the header is narrow.
-const dot = computed(() => (status?.chip && status.chip.kind !== 'ready' && status.chip.kind !== 'checking' ? DOT[status.chip.tone] : ''))
 const mergeBlocked = computed(() => {
   if (state.value === 'merged') return 'Already merged'
   if (state.value === 'closed') return 'Closed'
   if (!canAct) return 'Add a GitHub token in settings'
   if (status?.mergeBlocked) return status.mergeBlocked
-  if (status?.chip?.kind === 'checking') return 'GitHub is still checking it'
+  if (status?.pills.some((pill) => pill.kind === 'checking')) return 'GitHub is still checking it'
   return ''
 })
 const mergeLabel = computed(() => (state.value === 'merged' ? 'Merged' : current.value.action))
 const mergeTitle = computed(() =>
-  mergeBlocked.value ? `Can’t merge: ${mergeBlocked.value}` : [current.value.action, status?.chip?.label].filter(Boolean).join(' · '),
+  mergeBlocked.value
+    ? `Can’t merge\n${mergeBlocked.value}`
+    : [current.value.action, ...(status?.pills.map((pill) => pill.label) ?? [])].join(' · '),
 )
 
 function openSheet(leaveOutAi = false) {
@@ -126,29 +119,27 @@ function onReviewed(event: ReviewEvent) {
     :tabindex="mergeBlocked ? 0 : undefined"
   >
     <Button
-      :variant="mergeIsPrimary ? 'success' : 'outline'"
+      :variant="mergeIsPrimary ? 'success' : 'secondary'"
       :disabled="!!mergeBlocked"
-      class="relative rounded-r-none px-3 text-[13px]"
-      :class="mergeIsPrimary ? 'border-r-0' : ''"
+      class="relative h-[34px] rounded-r-none border-r-0 px-3.5 text-[13px]"
       :title="mergeTitle"
       :aria-label="mergeBlocked ? `${mergeLabel}, not possible: ${mergeBlocked}` : mergeTitle"
       @click="openSheet()"
     >
-      <span v-if="dot" class="absolute -top-1 -left-1 size-2 rounded-full ring-2 ring-sidebar" :class="dot" />
       <GitMerge />
       <span class="hidden sm:inline lg:hidden">Merge</span><span class="hidden lg:inline">{{ mergeLabel }}</span>
     </Button>
     <DropdownMenu>
       <DropdownMenuTrigger as-child>
         <Button
-          :variant="mergeIsPrimary ? 'success' : 'outline'"
+          :variant="mergeIsPrimary ? 'success' : 'secondary'"
           :disabled="!!mergeBlocked"
           size="icon"
-          class="w-7 rounded-l-none [&_svg:not([class*=size-])]:size-3.5"
+          class="h-[34px] w-[30px] rounded-l-none border-l-0 [&_svg:not([class*=size-])]:size-3.5"
           :class="
             mergeIsPrimary
-              ? 'border-l-0 shadow-[inset_1px_0_0_color-mix(in_oklab,var(--success-foreground)_30%,var(--success))]'
-              : 'border-l-0'
+              ? 'shadow-[inset_1px_0_0_color-mix(in_oklab,var(--success-foreground)_30%,var(--success))]'
+              : 'shadow-[inset_1px_0_0_var(--input)]'
           "
           aria-label="Choose how to merge"
         >

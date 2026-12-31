@@ -33,7 +33,7 @@ const {
   owner?: string
   repo?: string
   url: string
-  what?: 'review' | 'list'
+  what?: 'review' | 'list' | 'code'
 }>()
 const emit = defineEmits<{ retry: [] }>()
 
@@ -47,6 +47,8 @@ interface Screen {
 const WAIT = 'text-attention'
 const STOP = 'text-destructive'
 const CALM = 'text-muted-foreground'
+
+const thing = what === 'code' ? 'repository' : 'pull request'
 
 const now = shallowRef(Date.now())
 useIntervalFn(() => (now.value = Date.now()), 15_000)
@@ -97,8 +99,8 @@ const screen = computed<Screen>(() => {
       return {
         icon: KeyRound,
         tone: CALM,
-        title: 'Connect GitHub to open this review',
-        text: 'GitHub didn’t give this page the changes. PR Sift can read them with a token instead.',
+        title: `Connect GitHub to open this ${what}`,
+        text: `GitHub didn’t give this page the ${what === 'code' ? 'files' : 'changes'}. PR Sift can read them with a token instead.`,
       }
     case 'access':
       return {
@@ -118,7 +120,7 @@ const screen = computed<Screen>(() => {
       return {
         icon: FileQuestionMark,
         tone: CALM,
-        title: 'This pull request can’t be opened',
+        title: `This ${thing} can’t be opened`,
         text: 'It may have been deleted, or your GitHub account can’t see it.',
       }
     case 'updated':
@@ -132,7 +134,7 @@ const screen = computed<Screen>(() => {
       return {
         icon: CircleAlert,
         tone: STOP,
-        title: what === 'list' ? 'Could not load the pull requests' : 'Could not load this pull request',
+        title: what === 'list' ? 'Could not load the pull requests' : `Could not load this ${thing}`,
         text: problem.status ? `GitHub said: “${problem.detail}”` : problem.detail,
       }
   }

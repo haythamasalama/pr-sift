@@ -93,9 +93,8 @@ function onMerged(sha: string) {
         <div class="flex shrink-0">
           <PopoverTrigger as-child>
             <Button
-              :variant="mergeIsPrimary ? 'success' : 'outline'"
-              class="relative rounded-r-none px-3 text-[13px] @max-3xl:px-2"
-              :class="mergeIsPrimary ? 'border-r-0' : ''"
+              :variant="mergeIsPrimary ? 'success' : 'secondary'"
+              class="relative h-[34px] rounded-r-none border-r-0 px-3.5 text-[13px] @max-3xl:px-2"
               :title="mergeTitle"
               :aria-label="mergeTitle"
             >
@@ -107,10 +106,14 @@ function onMerged(sha: string) {
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
               <Button
-                :variant="mergeIsPrimary ? 'success' : 'outline'"
+                :variant="mergeIsPrimary ? 'success' : 'secondary'"
                 size="icon"
-                class="w-7 rounded-l-none border-l-0 [&_svg:not([class*=size-])]:size-3.5"
-                :class="mergeIsPrimary ? 'shadow-[inset_1px_0_0_color-mix(in_oklab,var(--success-foreground)_30%,var(--success))]' : ''"
+                class="h-[34px] w-[30px] rounded-l-none border-l-0 [&_svg:not([class*=size-])]:size-3.5"
+                :class="
+                  mergeIsPrimary
+                    ? 'shadow-[inset_1px_0_0_color-mix(in_oklab,var(--success-foreground)_30%,var(--success))]'
+                    : 'shadow-[inset_1px_0_0_var(--input)]'
+                "
                 aria-label="Choose how to merge"
                 title="Choose how to merge"
               >

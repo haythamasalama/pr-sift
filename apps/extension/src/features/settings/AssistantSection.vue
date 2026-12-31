@@ -1,31 +1,25 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
-import { Badge } from '@/components/ui/badge'
+import { onBeforeUnmount, shallowRef, watch } from 'vue'
+import { Check, Copy, Plus } from '@lucide/vue'
+import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { LINK_COUNT, LINK_KEY } from '../../lib/assistantLink'
-import { onStorageKey, storageGet, storageRemove } from '../../lib/extension'
-import { getSettings } from '../../lib/settings'
+import { LINK_KEY } from '../../lib/assistantLink'
+import { storageRemove } from '../../lib/extension'
 import { MCP_CLIENTS, type McpClient } from '../assistant/mcpClients'
-import CopyLine from './CopyLine.vue'
-import SettingsRow from './SettingsRow.vue'
+import { useAssistantStatus } from '../assistant/useAssistantStatus'
+import SettingsFold from './SettingsFold.vue'
 import SettingsSection from './SettingsSection.vue'
 
 const { page = false } = defineProps<{ page?: boolean }>()
 const enabled = defineModel<boolean>({ required: true })
 
 const client = shallowRef<McpClient>(MCP_CLIENTS[0]!)
-const links = shallowRef(0)
-let stop = () => {}
-
-onMounted(async () => {
-  stop = onStorageKey<number>(LINK_COUNT, (n) => (links.value = n ?? 0))
-  links.value = (await storageGet<number>(LINK_COUNT)) ?? 0
-  // Whoever notes are already copied for is the likely one here too.
-  const { assistant } = await getSettings()
-  choose(assistant)
-})
-onBeforeUnmount(() => stop())
+const { links, known, loaded } = useAssistantStatus()
+const setupOpen = shallowRef(false)
+// The steps are over once it connects, so they fold away. Turned off and on, it starts from them again.
+watch([loaded, known, () => links.value > 0], ([ready, before, linked]) => (setupOpen.value = ready && !before && !linked))
+onBeforeUnmount(() => clearTimeout(timer))
 
 function toggle(on: boolean) {
   // Off also forgets the server it trusted, so turning it on again pairs from the start.
@@ -37,6 +31,16 @@ function choose(id: string) {
   client.value = MCP_CLIENTS.find((c) => c.id === id) ?? client.value
 }
 
+/** What was copied last, for as long as its tick shows. */
+const copied = shallowRef('')
+let timer: ReturnType<typeof setTimeout> | undefined
+async function copy(text: string) {
+  await navigator.clipboard.writeText(text)
+  copied.value = text
+  clearTimeout(timer)
+  timer = setTimeout(() => (copied.value = ''), 1600)
+}
+
 const QUESTIONS = [
   'What changed here, and which files changed most?',
   'Which file should I read first?',
@@ -45,49 +49,63 @@ const QUESTIONS = [
 </script>
 
 <template>
-  <SettingsSection id="ai" :page="page" title="MCP" description="Claude, Codex, Cursor and others can read the pull request you have open.">
-    <SettingsRow control-id="settings-assistant-access" label="Connect your AI">
-      <template #description>
-        The code you ask about goes to that assistant. It can tick files, add private notes and open the merge window, and can never
-        comment, approve or merge.
-      </template>
-      <Switch id="settings-assistant-access" :model-value="enabled" @update:model-value="toggle" />
-    </SettingsRow>
-    <template v-if="enabled">
-      <SettingsRow label="1. Add it to your AI" :description="client.hint" stacked>
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          :spacing="1"
-          class="flex-wrap"
-          aria-label="Your assistant"
-          :model-value="client.id"
-          @update:model-value="(v) => v && choose(String(v))"
-        >
-          <ToggleGroupItem v-for="c in MCP_CLIENTS" :key="c.id" :value="c.id" class="gap-1.5">
-            <svg v-if="c.logo" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" class="size-3.5" aria-hidden="true">
-              <path :d="c.logo" />
-            </svg>
-            {{ c.label }}
-          </ToggleGroupItem>
-        </ToggleGroup>
-        <CopyLine mono class="mt-1" :text="client.setup" label="Copy the setup" data-mcp-setup />
-      </SettingsRow>
-      <SettingsRow
-        label="Status"
-        :description="links ? undefined : 'Open a pull request in PR Sift and start your assistant. It connects within a few seconds.'"
-      >
-        <Badge variant="outline" data-link-status>
-          <span class="size-1.5 rounded-full" :class="links ? 'bg-success' : 'bg-muted-foreground/50'" aria-hidden="true" />
-          {{ links ? 'Connected' : 'Not connected' }}
-        </Badge>
-      </SettingsRow>
-    </template>
-    <SettingsRow :label="enabled ? '2. Ask it about the pull request' : 'What you can ask'" stacked>
-      <div class="flex flex-col gap-1.5">
-        <CopyLine v-for="question in QUESTIONS" :key="question" :text="question" label="Copy the question" data-mcp-question />
+  <SettingsSection id="ai" :page="page" title="MCP">
+    <div class="set-card">
+      <div class="set-row">
+        <div class="set-lab">
+          <span class="set-name">
+            <label for="settings-assistant-access">Connect your AI</label>
+            <span
+              v-if="enabled"
+              class="set-n"
+              data-link-status
+              :title="links ? undefined : 'Open a pull request in PR Sift and start your AI. It connects within a few seconds.'"
+              ><i class="set-dot" :data-on="links > 0" aria-hidden="true" />{{ links ? 'Connected' : 'Not connected' }}</span
+            >
+          </span>
+          <p>It can read and mark files, never comment, approve or merge.</p>
+        </div>
+        <Switch id="settings-assistant-access" :model-value="enabled" @update:model-value="toggle" />
       </div>
-    </SettingsRow>
+    </div>
+    <template v-if="enabled">
+      <SettingsFold v-model:open="setupOpen" :label="known || links ? 'Add another AI' : 'Add it to your AI'">
+        <div class="set-fold-in">
+          <ToggleGroup
+            type="single"
+            :spacing="1"
+            class="set-assistants"
+            aria-label="Your assistant"
+            :model-value="client.id"
+            @update:model-value="(v) => v && choose(String(v))"
+          >
+            <ToggleGroupItem v-for="c in MCP_CLIENTS" :key="c.id" :value="c.id">
+              <svg v-if="c.logo" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path :d="c.logo" /></svg>
+              <Plus v-else />
+              {{ c.label }}
+            </ToggleGroupItem>
+          </ToggleGroup>
+          <p class="set-quiet">{{ client.hint }}</p>
+          <div class="set-command" data-mcp-setup>
+            <pre>{{ client.setup }}</pre>
+            <Button
+              variant="ghost"
+              class="set-b set-icon set-ghost"
+              :aria-label="copied === client.setup ? 'Copied' : 'Copy the setup'"
+              @click="copy(client.setup)"
+            >
+              <Check v-if="copied === client.setup" /><Copy v-else />
+            </Button>
+          </div>
+        </div>
+      </SettingsFold>
+      <SettingsFold label="What you can ask">
+        <div class="set-fold-in set-asks">
+          <button v-for="question in QUESTIONS" :key="question" type="button" data-mcp-question @click="copy(question)">
+            <span>{{ question }}</span><Check v-if="copied === question" aria-label="Copied" /><Copy v-else aria-label="Copy" />
+          </button>
+        </div>
+      </SettingsFold>
+    </template>
   </SettingsSection>
 </template>

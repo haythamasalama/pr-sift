@@ -32,22 +32,38 @@ const buttonIn = (wrapper: Wrapper, id: string, label: string) =>
     .findAll('button')
     .find((b) => b.text().includes(label) || b.attributes('aria-label') === label)
 
-/** Every saved filter is one line until it is pressed. */
-const edit = (wrapper: Wrapper, name: string) => buttonIn(wrapper, 'filters', `Edit ${name}`)!.trigger('click')
+/** The chip of a saved filter. A press opens it below the chips. */
+const chip = (wrapper: Wrapper, name: string) =>
+  section(wrapper, 'filters')
+    .findAll('[data-filter]')
+    .find((c) => c.find('[data-name]').text() === name)!
+const editor = (wrapper: Wrapper) => wrapper.find('[data-filter-editor]')
 
-async function addChip(wrapper: Wrapper, label: string, value: string) {
-  const input = wrapper.find(`input[aria-label="Add to ${label}"]`)
+async function addPath(wrapper: Wrapper, label: string, value: string) {
+  const input = wrapper.find(`input[aria-label="${label}"]`)
   await input.setValue(value)
-  await input.element.closest('form')!.dispatchEvent(new Event('submit'))
+  await input.trigger('keydown', { key: 'Enter' })
   await flushPromises()
 }
 
-enableAutoUnmount(afterEach)
+/** Menus open on a key, and hold their choices in the page. */
+async function pickFrom(button: { trigger: (event: string, options?: object) => Promise<void> }, item: string) {
+  await button.trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  const found = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+    (i) => i.textContent?.trim() === item || i.getAttribute('aria-label') === item,
+  )
+  found?.click()
+  await flushPromises()
+  return Boolean(found)
+}
 
 afterEach(() => {
   vi.useRealTimers()
   document.body.innerHTML = ''
 })
+// Hooks run last first: what is mounted goes before the page is emptied.
+enableAutoUnmount(afterEach)
 
 describe('SettingsForm', () => {
   it('shows one tab at a time, starting with the general settings', async () => {
@@ -98,6 +114,21 @@ describe('SettingsForm', () => {
     expect(saved().themeStyle).toBe('mono')
   })
 
+  it('picks the file icons, and resets them with the rest of the look', async () => {
+    const wrapper = await mountForm({}, { layout: 'page' })
+    expect(
+      section(wrapper, 'file-icons')
+        .findAll('button')
+        .map((b) => b.text()),
+    ).toEqual(['Soft', 'Material', 'Plain'])
+    await wrapper.find('#settings-file-icons-material').trigger('click')
+    await flushPromises()
+    expect(saved().fileIcons).toBe('material')
+    await wrapper.find('[aria-label="Reset appearance"]').trigger('click')
+    await flushPromises()
+    expect(saved().fileIcons).toBe('soft')
+  })
+
   it('steps sizes with minus and plus, and stops at the ends', async () => {
     const wrapper = await mountForm()
     await wrapper.find('[aria-label="Smaller code size"]').trigger('click')
@@ -111,29 +142,29 @@ describe('SettingsForm', () => {
 
   it('adds and removes hidden paths and co-authors as chips', async () => {
     const wrapper = await mountForm({ settings: { hide: ['**/*.lock'], removedCoAuthors: ['claude'] } })
-    await addChip(wrapper, 'hidden paths', 'vendor/**')
+    await addPath(wrapper, 'Add a path to hide', 'vendor/**')
     expect(saved().hide).toEqual(['**/*.lock', 'vendor/**'])
     await wrapper.find('button[aria-label="Remove **/*.lock"]').trigger('click')
     await flushPromises()
     expect(saved().hide).toEqual(['vendor/**'])
-    await buttonIn(wrapper, 'merging', 'Edit the list')!.trigger('click')
+    await buttonIn(wrapper, 'merging', 'Edit list')!.trigger('click')
     await flushPromises()
-    await addChip(wrapper, 'co-authors to leave out', 'bot@example.com')
+    await addPath(wrapper, 'Add a name or email', 'bot@example.com')
     expect(saved().removedCoAuthors).toEqual(['claude', 'bot@example.com'])
   })
 
   it('turns AI co-authors off with one switch, with the list closed below it', async () => {
     const wrapper = await mountForm()
-    expect(section(wrapper, 'merging').text()).toContain('Claude, ChatGPT, Gemini, Copilot and other AI tools start unchecked')
-    const listInput = () => wrapper.find('input[aria-label="Add to co-authors to leave out"]')
+    expect(buttonIn(wrapper, 'merging', 'Edit list')!.text()).toBe('Edit list 11')
+    const listInput = () => wrapper.find('input[aria-label="Add a name or email"]')
     expect(listInput().exists()).toBe(false)
-    await buttonIn(wrapper, 'merging', 'Edit the list')!.trigger('click')
+    await buttonIn(wrapper, 'merging', 'Edit list')!.trigger('click')
     await flushPromises()
     expect(listInput().exists()).toBe(true)
     await wrapper.find('#settings-leave-out').trigger('click')
     await flushPromises()
     expect(saved().leaveOutCoAuthors).toBe(false)
-    expect(section(wrapper, 'merging').text()).not.toContain('Edit the list')
+    expect(section(wrapper, 'merging').text()).not.toContain('Edit list')
   })
 
   it('counts what the rules hide and what each saved filter matches in this pull request', async () => {
@@ -142,30 +173,64 @@ describe('SettingsForm', () => {
       { settings: { hide: ['**/*.lock'], hideStatuses: ['removed'], presets: [{ name: 'PHP', include: ['**/*.php'] }] } },
       { files },
     )
-    expect(section(wrapper, 'hidden').text()).toContain('Hides 2 files in this pull request')
-    await edit(wrapper, 'PHP')
-    expect(section(wrapper, 'filters').text()).toContain('Matches 2 files in this pull request')
+    expect(section(wrapper, 'hidden').text()).toContain('Hides 2 files here')
+    expect(chip(wrapper, 'PHP').text()).toBe('PHP2')
+  })
+
+  it('says nothing of a count where there is no pull request', async () => {
+    const wrapper = await mountForm({ settings: { presets: [{ name: 'PHP', include: ['**/*.php'] }] } }, { layout: 'page' })
+    expect(section(wrapper, 'hidden').text()).not.toContain('Hides')
+    expect(chip(wrapper, 'PHP').text()).toBe('PHP')
+  })
+
+  it('takes a copied list of paths as a chip a line', async () => {
+    const wrapper = await mountForm({ settings: { hide: ['**/*.lock'] } })
+    const input = wrapper.find('input[aria-label="Add a path to hide"]')
+    const event = new Event('paste', { cancelable: true })
+    Object.assign(event, { clipboardData: { getData: () => 'vendor/**\n**/*.lock\n\n dist/** ' } })
+    input.element.dispatchEvent(event)
+    await flushPromises()
+    expect(event.defaultPrevented).toBe(true)
+    expect(saved().hide).toEqual(['**/*.lock', 'vendor/**', 'dist/**'])
   })
 
   it('previews the folder indentation in a small tree', async () => {
     const wrapper = await mountForm({ settings: { treeIndent: 14, treeGuides: false } })
-    const levels = section(wrapper, 'appearance').findAll('.ml-2\\.5')
-    expect(levels).toHaveLength(3)
-    expect(levels.every((l) => (l.element as HTMLElement).style.paddingLeft === '14px')).toBe(true)
-    expect(levels[0]!.classes()).toContain('border-transparent')
+    const tree = section(wrapper, 'tree').find('.set-tree')
+    expect((tree.element as HTMLElement).style.getPropertyValue('--in')).toBe('14px')
+    expect(tree.attributes('data-guides')).toBe('false')
   })
 
-  it('resets every setting only on the second click', async () => {
+  it('resets every setting only after a second yes, and says what stays', async () => {
     const wrapper = await mountForm({ settings: { autoOpen: true, hide: [] } })
-    const reset = () => wrapper.findAll('[data-reset] button').find((b) => /reset/i.test(b.text()))!
-    await reset().trigger('click')
-    expect(reset().text()).toContain('Click again to reset')
+    const press = async (label: string) => {
+      await section(wrapper, 'general')
+        .findAll('button')
+        .find((b) => b.text() === label)!
+        .trigger('click')
+      await flushPromises()
+    }
+    await press('Reset')
+    expect(section(wrapper, 'general').text()).toContain('Your token, notes and viewed files stay.')
+    expect((document.activeElement as HTMLElement).textContent?.trim()).toBe('Cancel')
+    await press('Cancel')
+    expect(section(wrapper, 'general').text()).not.toContain('Your token, notes')
     expect('settings' in store).toBe(true)
-    await reset().trigger('click')
-    await flushPromises()
+
+    await press('Reset')
+    await press('Reset')
     expect('settings' in store).toBe(false)
-    expect(wrapper.text()).toContain('Settings reset to defaults')
+    expect(section(wrapper, 'general').text()).toContain('Done')
     expect(wrapper.find('#settings-auto-open').attributes('data-state')).toBe('unchecked')
+  })
+
+  it('leaves everything as it is when the file is no backup, and keeps saying so', async () => {
+    const wrapper = await mountForm({ settings: { autoOpen: true } })
+    const picker = wrapper.find('input[type="file"]')
+    Object.defineProperty(picker.element, 'files', { value: [new File(['{"a":1}'], 'other.json')] })
+    await picker.trigger('change')
+    await vi.waitFor(() => expect(section(wrapper, 'general').text()).toContain('Not a PR Sift backup. Nothing changed.'))
+    expect(saved().autoOpen).toBe(true)
   })
 })
 
@@ -182,18 +247,25 @@ describe('SettingsForm connection', () => {
     await buttonIn(wrapper, 'token', 'Connect')!.trigger('click')
     await flushPromises()
     expect(store.token).toBe('github_pat_abc')
-    expect(section(wrapper, 'token').text()).toContain('Connected as @sam')
+    expect(section(wrapper, 'token').text()).toContain('@sam')
     expect(wrapper.find('#settings-token').exists()).toBe(false)
   })
 
-  it('says why GitHub refused the token', async () => {
+  it('says that the token expired, and offers a new one', async () => {
     const wrapper = await mountForm({ token: 'github_pat_old' }, {}, () => ({
       ok: false,
       status: 401,
       data: { message: 'Bad credentials' },
     }))
-    expect(section(wrapper, 'token').text()).toContain('The saved token stopped working')
-    expect(section(wrapper, 'token').text()).toContain('expired or was deleted on GitHub')
+    expect(section(wrapper, 'token').text()).toContain('Your token expired')
+    expect(buttonIn(wrapper, 'token', 'Add a new one')).toBeDefined()
+  })
+
+  it('keeps the token when GitHub does not answer', async () => {
+    const wrapper = await mountForm({ token: 'github_pat_old' }, {}, () => ({ ok: false, status: 502, data: {} }))
+    expect(section(wrapper, 'token').text()).toContain('Could not check your token')
+    expect(buttonIn(wrapper, 'token', 'Manage')).toBeDefined()
+    expect(store.token).toBe('github_pat_old')
   })
 
   it('sends you to PR Sift’s own page to type a token from inside the review', async () => {
@@ -208,95 +280,129 @@ describe('SettingsForm connection', () => {
 
   it('removes a stored token', async () => {
     const wrapper = await mountForm({ token: 'github_pat_old' }, { layout: 'page' }, github)
-    await buttonIn(wrapper, 'token', 'Remove')!.trigger('click')
-    await flushPromises()
+    expect(await pickFrom(buttonIn(wrapper, 'token', 'Manage')!, 'Disconnect')).toBe(true)
     expect('token' in store).toBe(false)
     expect(wrapper.find('#settings-token').exists()).toBe(true)
     expect(section(wrapper, 'token').text()).toContain('Token removed')
   })
+
+  it('changes a stored token in place, and Cancel keeps the old one', async () => {
+    const wrapper = await mountForm({ token: 'github_pat_old' }, { layout: 'page' }, github)
+    await pickFrom(buttonIn(wrapper, 'token', 'Manage')!, 'Change token')
+    expect(document.activeElement).toBe(wrapper.find('#settings-token').element)
+    await wrapper.find('#settings-token').setValue('github_pat_new')
+    await buttonIn(wrapper, 'token', 'Cancel')!.trigger('click')
+    await flushPromises()
+    expect(store.token).toBe('github_pat_old')
+    expect(section(wrapper, 'token').text()).toContain('@sam')
+  })
 })
 
 describe('SettingsForm saved filters', () => {
-  const rows = (wrapper: Wrapper) => section(wrapper, 'filters').findAll('[data-filter]')
+  const chips = (wrapper: Wrapper) => section(wrapper, 'filters').findAll('[data-filter]')
   const example = (wrapper: Wrapper, name: string) => buttonIn(wrapper, 'filters', `Add the ${name} example`)
+  const addMenu = (wrapper: Wrapper) =>
+    section(wrapper, 'filters')
+      .findAll('button')
+      .find((b) => b.text() === 'Add')!
 
-  it('edits the stored presets as a list, with no JSON', async () => {
+  it('edits the stored presets as chips, with no JSON', async () => {
     const wrapper = await mountForm({ settings: { presets: [{ name: 'API', include: ['api/**', 'routes/**'], includeHidden: true }] } })
     expect(section(wrapper, 'filters').find('h3').text()).toBe('Saved filters')
     expect(section(wrapper, 'filters').text()).not.toContain('JSON')
-    const [row] = rows(wrapper)
-    expect(row!.text()).toContain('api/**  routes/**')
-    expect(row!.find('input').exists()).toBe(false)
-    await edit(wrapper, 'API')
-    expect((row!.find('input').element as HTMLInputElement).value).toBe('API')
-    expect((row!.find('textarea').element as HTMLTextAreaElement).value).toBe('api/**\nroutes/**')
-    expect(row!.find('[role="switch"]').attributes('data-state')).toBe('checked')
+    expect(editor(wrapper).exists()).toBe(false)
+    await chip(wrapper, 'API').trigger('click')
+    expect(chip(wrapper, 'API').attributes('aria-pressed')).toBe('true')
+    expect((editor(wrapper).find('input').element as HTMLInputElement).value).toBe('API')
+    expect(
+      editor(wrapper)
+        .findAll('code')
+        .map((c) => c.text()),
+    ).toEqual(['api/**', 'routes/**'])
+    expect(editor(wrapper).find('[role="switch"]').attributes('data-state')).toBe('checked')
+    await chip(wrapper, 'API').trigger('click')
+    expect(editor(wrapper).exists()).toBe(false)
+  })
+
+  it('opens one filter at a time', async () => {
+    const presets = ['API', 'Web'].map((name) => ({ name, include: [`${name}/**`] }))
+    const wrapper = await mountForm({ settings: { presets } })
+    await chip(wrapper, 'API').trigger('click')
+    await chip(wrapper, 'Web').trigger('click')
+    expect(wrapper.findAll('[data-filter-editor]')).toHaveLength(1)
+    expect((editor(wrapper).find('input').element as HTMLInputElement).value).toBe('Web')
   })
 
   it('adds a filter once it has a name and a path', async () => {
-    const wrapper = await mountForm()
-    await buttonIn(wrapper, 'filters', 'Add filter')!.trigger('click')
-    await flushPromises()
-    const [row] = rows(wrapper)
-    expect(document.activeElement).toBe(row!.find('input').element)
+    const wrapper = await mountForm({ settings: { presets: [{ include: ['docs/**'], includeHidden: false, name: 'Docs' }] } })
+    await pickFrom(addMenu(wrapper), 'New filter')
+    const name = editor(wrapper).find('input')
+    expect(document.activeElement).toBe(name.element)
 
-    await row!.find('input').setValue('Go')
-    await row!.find('input').trigger('blur')
+    await name.setValue('Go')
+    await name.trigger('blur')
     await flushPromises()
-    expect(saved().presets).toBeUndefined()
-    expect(row!.text()).toContain('Needs a name and at least one path')
+    // Chrome gives stored objects back with sorted keys. That is no change, so the unfinished filter stays.
+    expect(saved().presets).toHaveLength(1)
+    expect(chips(wrapper)).toHaveLength(2)
+    await chip(wrapper, 'Go').trigger('click')
+    expect(chip(wrapper, 'Go').find('[aria-label="Needs a name and a path"]').exists()).toBe(true)
 
-    await row!.find('textarea').setValue('**/*.go\n\ncmd/**')
-    await row!.find('textarea').trigger('blur')
-    await flushPromises()
-    expect(saved().presets).toEqual([{ name: 'Go', include: ['**/*.go', 'cmd/**'], includeHidden: false }])
+    await chip(wrapper, 'Go').trigger('click')
+    await addPath(wrapper, 'Add a path', '**/*.go')
+    expect(saved().presets?.[1]).toEqual({ name: 'Go', include: ['**/*.go'], includeHidden: false })
+  })
+
+  it('says when another filter has the name', async () => {
+    const presets = ['API', 'Web'].map((name) => ({ name, include: [`${name}/**`] }))
+    const wrapper = await mountForm({ settings: { presets } })
+    await chip(wrapper, 'Web').trigger('click')
+    await editor(wrapper).find('input').setValue('api')
+    expect(editor(wrapper).text()).toContain('Another filter has this name')
   })
 
   it('saves edits after a pause, and the hidden files switch right away', async () => {
     const wrapper = await mountForm({ settings: { presets: [{ name: 'API', include: ['api/**'] }] } })
-    await edit(wrapper, 'API')
+    await chip(wrapper, 'API').trigger('click')
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    await rows(wrapper)[0]!.find('input').setValue('Server')
+    await editor(wrapper).find('input').setValue('Server')
     await vi.advanceTimersByTimeAsync(SAVE_DELAY)
     await flushPromises()
     expect(saved().presets).toEqual([{ name: 'Server', include: ['api/**'], includeHidden: false }])
 
-    await rows(wrapper)[0]!.find('[role="switch"]').trigger('click')
+    await editor(wrapper).find('[role="switch"]').trigger('click')
     await flushPromises()
     expect(saved().presets).toEqual([{ name: 'Server', include: ['api/**'], includeHidden: true }])
   })
 
-  it('keeps focus in the paths box when another stored value arrives while typing', async () => {
+  it('keeps focus in the name when another stored value arrives while typing', async () => {
     const wrapper = await mountForm({ settings: { presets: [{ name: 'Lang', include: ['lang/**'] }] } }, { section: 'filters' })
-    await edit(wrapper, 'Lang')
-    const box = rows(wrapper)[0]!.find('textarea').element as HTMLTextAreaElement
-    box.focus()
+    await chip(wrapper, 'Lang').trigger('click')
+    const name = editor(wrapper).find('input').element as HTMLInputElement
+    name.focus()
     const listeners = vi.mocked(chrome.storage.onChanged.addListener).mock.calls.map(([listener]) => listener)
     for (const listener of listeners) listener({ settings: { newValue: { presets: [{ name: 'Lang', include: ['old/**'] }] } } }, 'local')
     await flushPromises()
-    expect(rows(wrapper)[0]!.find('textarea').element).toBe(box)
-    expect(document.activeElement).toBe(box)
+    expect(editor(wrapper).find('input').element).toBe(name)
+    expect(document.activeElement).toBe(name)
   })
 
   it('deletes a filter', async () => {
-    const wrapper = await mountForm({
-      settings: {
-        presets: [
-          { name: 'API', include: ['api/**'] },
-          { name: 'Web', include: ['web/**'] },
-        ],
-      },
-    })
+    const presets = ['API', 'Web'].map((name) => ({ name, include: [`${name}/**`] }))
+    const wrapper = await mountForm({ settings: { presets } })
+    await chip(wrapper, 'API').trigger('click')
     await buttonIn(wrapper, 'filters', 'Delete API')!.trigger('click')
     await flushPromises()
-    expect(rows(wrapper)).toHaveLength(1)
-    expect(saved().presets).toEqual([{ name: 'Web', include: ['web/**'], includeHidden: false }])
+    expect(chips(wrapper)).toHaveLength(1)
+    expect(editor(wrapper).exists()).toBe(false)
+    expect(document.activeElement).toBe(addMenu(wrapper).element)
+    expect(saved().presets).toEqual([{ name: 'Web', include: ['Web/**'], includeHidden: false }])
   })
 
-  it('adds an example in one click and stops offering it', async () => {
-    const wrapper = await mountForm()
-    for (const name of ['Backend', 'Frontend', 'Tests', 'Docs', 'AI', 'JavaScript', 'Python', 'PHP', 'Go', 'Java'])
-      expect(example(wrapper, name)).toBeDefined()
+  it('offers examples while there is no filter, and keeps offering until Filters is left', async () => {
+    const wrapper = await mountForm({}, { tab: 'files' })
+    for (const name of ['Backend', 'Frontend', 'Tests', 'Docs', 'AI']) expect(example(wrapper, name)).toBeDefined()
+    expect(example(wrapper, 'Python')).toBeUndefined()
     await example(wrapper, 'AI')!.trigger('click')
     await flushPromises()
     expect(saved().presets).toEqual([
@@ -308,12 +414,30 @@ describe('SettingsForm saved filters', () => {
     ])
     expect(example(wrapper, 'AI')).toBeUndefined()
     expect(example(wrapper, 'Backend')).toBeDefined()
+
+    await wrapper.setProps({ tab: 'general' })
+    await wrapper.setProps({ tab: 'files' })
+    expect(example(wrapper, 'Backend')).toBeUndefined()
   })
 
-  it('does not offer an example whose name is already used', async () => {
+  it('has every example behind Add, but none whose name is already used', async () => {
     const wrapper = await mountForm({ settings: { presets: [{ name: 'docs', include: ['handbook/**'] }] } })
-    expect(example(wrapper, 'Docs')).toBeUndefined()
-    expect(example(wrapper, 'Tests')).toBeDefined()
+    expect(await pickFrom(addMenu(wrapper), 'Add the Docs example')).toBe(false)
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent?.trim())).toEqual([
+      'New filter',
+      'Backend',
+      'Frontend',
+      'Tests',
+      'AI',
+      'JavaScript',
+      'Python',
+      'PHP',
+      'Go',
+      'Java',
+    ])
+    ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((i) => i.textContent?.trim() === 'Python')!.click()
+    await flushPromises()
+    expect(saved().presets?.map((p) => p.name)).toEqual(['docs', 'Python'])
   })
 })
 
@@ -331,17 +455,17 @@ describe('SettingsForm sections', () => {
     vi.restoreAllMocks()
   })
 
-  it('scrolls to the section it opens on and focuses its title', async () => {
+  it('scrolls to the section it opens on and moves the keyboard there', async () => {
     const wrapper = await mountForm({}, { section: 'merging' })
     // A second, settling scroll may land on the same section once the connection row has loaded.
     expect(scrolled.length).toBeGreaterThan(0)
     expect(scrolled.every((el) => el === section(wrapper, 'merging').element)).toBe(true)
-    expect(document.activeElement).toBe(section(wrapper, 'merging').find('h3').element)
+    expect(document.activeElement).toBe(section(wrapper, 'merging').element)
   })
 
   it('opens the co-author list when asked for the merging settings', async () => {
     const wrapper = await mountForm({}, { section: 'merging' })
-    expect(wrapper.find('input[aria-label="Add to co-authors to leave out"]').exists()).toBe(true)
+    expect(wrapper.find('input[aria-label="Add a name or email"]').exists()).toBe(true)
   })
 
   it('opens the tab of a section on request and scrolls to it', async () => {
@@ -350,10 +474,10 @@ describe('SettingsForm sections', () => {
     await wrapper.vm.scrollToSection('hidden')
     expect(section(wrapper, 'files').isVisible()).toBe(true)
     expect(section(wrapper, 'general').isVisible()).toBe(false)
-    expect(scrolled).toEqual([section(wrapper, 'hidden').element])
+    expect(scrolled).toEqual([section(wrapper, 'hidden').find('h3').element])
     await wrapper.setProps({ section: 'tree' })
     await flushPromises()
     expect(section(wrapper, 'appearance').isVisible()).toBe(true)
-    expect(scrolled.at(-1)).toBe(section(wrapper, 'tree').element)
+    expect(scrolled.at(-1)).toBe(section(wrapper, 'tree').find('h3').element)
   })
 })

@@ -135,7 +135,7 @@ Syntax colours also follow GitHub (keyword `#cf222e` / `#ff7b72`, entity `#8250d
 
 In extension code use the shadcn-vue semantic tokens (`bg-background`, `text-muted-foreground`), never raw colours.
 `primary` is neutral to match the brand. GitHub's blue (`emphasis`, the Button `emphasis` variant) is kept for the
-places GitHub itself uses blue: the add-note button on a diff line, the sidebar resize handle, the branch names under
+places GitHub itself uses blue: the sidebar resize handle, the branch names under
 the title and the progress ring (blue while files are left, `success` green when all are viewed). GitHub's green (the
 Button `success` variant, white text from `success-foreground`) is kept for the actions that finish a review, as on
 GitHub: Merge and the confirm buttons in the Approve and Merge dialogs. Approve in the top bar is a green outline, so
@@ -143,11 +143,25 @@ Merge stays the strongest button.
 
 - `sidebar` (`#ffffff` light, `#010409` dark) is the panel chrome: the top bar, the filter bar and the sidebar. The
   file list sits on `background`, so the chrome and the content read as two layers.
-- `selected` (`rgb(212 167 44 / .28)` light, `rgb(187 128 9 / .3)` dark) marks the lines of a note range. It is
-  painted over the diff colours, never instead of them.
-- In the GitHub theme the radius scale comes from `--radius` (6 px, GitHub's own). Small buttons and toggles get
-  4 px, inputs and default buttons 6 px, cards, dialogs and sheets 8 px. Badges and chips use the base radius too, so
-  nothing is drawn as a pill except switches and avatars. Don't override corners per component.
+- `selected` (8% of `foreground`) marks the lines of a note while it is written or pointed at. It is painted over the diff
+  colours, never instead of them: an added line stays green, one shade deeper. The numbers of
+  a saved note's lines keep that ground, and the code beside them stays as it is.
+
+### Corners and buttons
+
+- Every corner comes from the theme's `--radius`: PR Sift 10 px, GitHub 8, Soft and its siblings 13, Mono 0. Buttons, inputs and
+  cards take it whole. Small buttons (28 px high and less), chips and menu rows take it minus `--radius-step`, so PR Sift's are 8.
+  Something smaller than that, such as a checkbox, takes `min(var(--radius), 4px)`, so it is square in Mono too.
+- The page beside the sidebar is the largest shape, so it has the roundest corners: `--page-radius`, the theme's `--radius` plus
+  10 px. Mono keeps it square.
+- A fixed corner never goes on a control. `tests/components/corners.test.ts` fails when one does. Only counts, dots, labels,
+  avatars and switches are round.
+- Every button is `components/ui/button`, never the browser's own. A window has one filled button, the thing it is for. The rest
+  are `outline`, and an icon that repeats on every row is `ghost`. One that can't be pressed yet keeps its line and goes quiet.
+- A hint is a `title`, and `components/Hints.vue` draws it under its button in the theme's `--tooltip`. It never covers the button,
+  and never repeats a name in full view. A reason goes on a second line.
+- A choice between a few views (Open, Resolved, All) is the grey track with a white piece, `TRACK` in `components/controls.ts`.
+- A window over the review is 720 by 540 px: its name and close button in a 52 px head, and its buttons at the foot.
 
 ### Themes
 
@@ -155,28 +169,56 @@ Settings > Appearance picks a Mode (System, Light, Dark), a Theme and Code color
 tokens in `apps/extension/src/content/themes.css`; code colours live in `codethemes.css`. New UI uses the tokens,
 so it follows every theme.
 
-| Theme             | Look                                                                             | Radius                |
-| :---------------- | :------------------------------------------------------------------------------- | :-------------------- |
-| PR Sift (default) | The site's look: black and white, IBM Plex Sans and Mono, neutral greys, no blue | 4 px on every element |
-| GitHub            | Primer colours and GitHub blue, the system font                                  | 6 px                  |
-| Minimal           | Neutral greys                                                                    | 10 px                 |
-| Soft              | Warm greys                                                                       | 16 px                 |
-| Mono              | Square corners and a monospace font                                              | 0                     |
+| Theme             | Behind the tabs, light / dark   | Look                                                                          | Radius |
+| :---------------- | :------------------------------ | :---------------------------------------------------------------------------- | :----- |
+| PR Sift (default) | Pale grey `#f9f9f9` / `#131416` | Black ink, thin lines and thin icons, Inter                                   | 10 px  |
+| GitHub            | Cool blue `#edf2f8` / `#060a0f` | Primer's ink and GitHub blue, the system font                                 | 8 px   |
+| Soft              | Lavender `#f0edf9` / `#17141f`  | Violet ink and round corners                                                  | 13 px  |
+| Mono              | Pale sage `#f4f8f5` / `#101311` | Near-black ink, square corners, thin lines, a calm green and a monospace font | 0      |
 
-PR Sift theme values: lines and inputs `#e5e5e5` / `#262626`, surfaces `#f5f5f5` / `#0a0a0a`, muted text
-`#525252` / `#a3a3a3`, emphasis is ink (`#000000` / `#f5f5f5`). Its radius steps are flat: `--radius: 4px` and
-`--radius-step: 0px`, so buttons, inputs, menus, cards and sheets all get 4 px.
+Soft has five siblings: the same shape, font and lightness, turned to another hue. In light they are Soft's own values with
+their hue changed, so contrast stays the same. In dark each stands on its palette's own ground, a shade deeper where the code
+colours need it.
+
+| Theme       | Behind the tabs, light / dark    | Main colour, light / dark          |
+| :---------- | :------------------------------- | :--------------------------------- |
+| Catppuccin  | Lilac `#f5ebf7` / `#11111b`      | Mauve `#7a2fd6` / `#cba6f7`        |
+| Rosé Pine   | Rose cream `#f9ece7` / `#13111d` | Rose `#96405b` / `#ebbcba`         |
+| Tokyo Night | Indigo `#dfe5fc` / `#13141d`     | Cyan `#006a8e` / `#7dcfff`         |
+| Everforest  | Moss `#e8f3e4` / `#171b1d`       | Green `#3c6636` / `#a7c080`        |
+| Gruvbox     | Paper `#f9eed6` / `#141617`      | Burnt orange `#944010` / `#fe8019` |
+
+The page is plain white in light in every theme. Quiet text keeps at least 7:1 on every ground. In PR Sift a grey never stands
+alone: a line (`--edge`) runs round everything that is pressed, a softer one (`--chip`) round the small filters, and what is
+chosen is white inside a line, or the palest grey where the ground is white (`ps-chosen`, for every list and menu). The tab of
+the open review has the only shade: a faint one round it (`--tab-shade`) and where the bar ends (`--bar-shade`), the same in
+every theme but Mono, whose square tabs take a thin line instead. Cards, buttons and chips have none.
+Every bare number is a `CountBadge`; PR Sift keeps the ones that are not chosen pale (`--count`). A viewed box in the tree is
+the primary colour at 65 percent, one step lighter than the box on the file.
+
+A chip that is chosen keeps the page's ground and takes its own colour (`--hue`) in its line, its name and its count: `add-fg`
+for added, `attention` for modified, `del-fg` for deleted, the primary colour for a file type. One that is always hidden is crossed out in
+`destructive`, with a closed eye. A draft is `attention`, and the branch being merged is `--branch`: blue where the theme is
+black, white or GitHub's, the theme's own colour elsewhere. Colour stays in lines and words, never in a filled row.
+
+The file icons come in two sets, Catppuccin's (Soft) and the Material Icon Theme's (Material). Soft icons are drawn with the
+theme's own hues, so they need no version per theme. Plain keeps lucide's grey file and folder.
+
+PR Sift theme values: page lines and small filters `#ebebeb`, buttons, switches and search `#e6e6e6`, boxes to tick `#d8d8d8`,
+badges that are not chosen `#f2f2f2`, surfaces `#fcfcfc`, text `#000000` / `#f5f5f5`, muted text `#4a4a4a` / `#bdbdbd`,
+emphasis is ink (`#1c1c1c` / `#f0f0f0`). Its icons have a 1.6 px stroke in full ink; the other themes keep 2 px.
 
 ### Status colours
 
 One colour per meaning, the same in every theme:
 
-| Meaning   | Token         | Where                                                                   |
-| :-------- | :------------ | :---------------------------------------------------------------------- |
-| New       | `attention`   | The dot beside what an update brought, in the top bar and on the button |
-| Needs you | `attention`   | Update ready (dot on the gear and the button), Changed badge on a PR    |
-| Stopped   | `destructive` | Reload PR Sift, when the extension was reloaded under the page          |
-| State     | `foreground`  | The dot on a filter that is on                                          |
+| Meaning   | Token         | Where                                                                       |
+| :-------- | :------------ | :-------------------------------------------------------------------------- |
+| New       | `attention`   | The dot beside what an update brought, in the top bar and on the button     |
+| Needs you | `attention`   | Update ready (dot on the gear and the button), Changed badge on a PR        |
+| Stopped   | `destructive` | Reload PR Sift, when the extension was reloaded under the page              |
+| Connected | `success-fg`  | The dot on the MCP button and in its settings; `destructive` when it is not |
+| State     | `foreground`  | The dot on a filter that is on                                              |
 
 ### The PR Sift button and the toolbar menu
 
@@ -194,16 +236,17 @@ Black background, white text, GitHub's dark diff colours: removed `#f85149` on `
 
 ## Type
 
-| Where                                         | Family                                                             | Weights       |
-| :-------------------------------------------- | :----------------------------------------------------------------- | :------------ |
-| Site                                          | IBM Plex Sans                                                      | 400, 500, 600 |
-| Site code, the hero diff, numbers in the demo | IBM Plex Mono                                                      | 400, 500      |
-| Social and store cards                        | IBM Plex Sans 500/600 and IBM Plex Mono 500, embedded in the image |               |
-| Extension                                     | The system UI font; IBM Plex Sans in the PR Sift theme             | 400, 500, 600 |
-| Extension code                                | `ui-monospace`, SF Mono, Menlo; IBM Plex Mono in the PR Sift theme | 400, 500      |
+| Where                                         | Family                                                                     | Weights       |
+| :-------------------------------------------- | :------------------------------------------------------------------------- | :------------ |
+| Site                                          | IBM Plex Sans                                                              | 400, 500, 600 |
+| Site code, the hero diff, numbers in the demo | IBM Plex Mono                                                              | 400, 500      |
+| Social and store cards                        | IBM Plex Sans 500/600 and IBM Plex Mono 500, embedded in the image         |               |
+| Extension                                     | The system UI font; Inter in PR Sift; IBM Plex Sans on PR Sift's own pages | 400, 500, 600 |
+| Extension code                                | `ui-monospace`, SF Mono, Menlo                                             | 400, 500      |
 
 - Fonts are self-hosted from `@fontsource`. Nothing loads from Google Fonts or any other host. The extension bundles
-  its IBM Plex files and adds them with the FontFace API only when the PR Sift theme is on.
+  Inter and IBM Plex Sans and adds each with the FontFace API only where it is used: Inter for the PR Sift theme, Plex for its
+  own pages and cards.
 - Headings are semibold (600) with tight tracking. Nothing heavier than 600.
 - The extension UI is 13 px, like GitHub.
 
@@ -221,14 +264,14 @@ The signature move of the brand: a headline written as a two-line diff.
 
 ## Shape and space
 
-| Element                                                | Radius                                             |
-| :----------------------------------------------------- | :------------------------------------------------- |
-| Logo tile                                              | 22 % of its size                                   |
-| The colour behind a window, the comparison, the footer | 32 px, 22 to 24 px on phones                       |
-| Feature cards                                          | 24 px                                              |
-| Windows, large buttons                                 | 14 px, windows 9 px on phones                      |
-| Small buttons                                          | 9 or 10 px: the outer corner minus the gap         |
-| Extension components                                   | Per theme, see [Themes](#themes) (4 px in PR Sift) |
+| Element                                                | Radius                                                     |
+| :----------------------------------------------------- | :--------------------------------------------------------- |
+| Logo tile                                              | 22 % of its size                                           |
+| The colour behind a window, the comparison, the footer | 32 px, 22 to 24 px on phones                               |
+| Feature cards                                          | 24 px                                                      |
+| Windows, large buttons                                 | 14 px, windows 9 px on phones                              |
+| Small buttons                                          | 9 or 10 px: the outer corner minus the gap                 |
+| Extension components                                   | Per theme, see [Corners and buttons](#corners-and-buttons) |
 
 - Site content is 1200 px wide.
 - Separate sections with space. Only the windows have a shadow.

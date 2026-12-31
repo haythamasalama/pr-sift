@@ -6,6 +6,7 @@
 @import '../features/launcher/launcher.css';
 @import '../features/news/news.css';
 @import '../features/start/guide.css';
+@import '../features/settings/settings.css';
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
@@ -36,16 +37,18 @@
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-success-fg: var(--success-fg);
+  --color-branch: var(--branch);
   --color-merged: var(--merged);
   --color-attention: var(--attention);
-  --color-attention-emphasis: var(--attention-emphasis, var(--attention));
-  --color-attention-emphasis-foreground: var(--attention-emphasis-foreground, var(--background));
   --color-add-bg: var(--add-bg);
   --color-del-bg: var(--del-bg);
   --color-add-fg: var(--add-fg);
   --color-del-fg: var(--del-fg);
   --color-hunk: var(--hunk);
-  --color-dot: var(--dot, var(--emphasis));
+  --color-toolbar: var(--toolbar);
+  --color-raised: var(--raised);
+  --color-chosen: var(--chosen);
+  --color-field: var(--field);
   --color-logo-tile: var(--logo-tile);
   --color-logo-mark: var(--logo-mark);
   --radius-sm: calc(var(--radius) - var(--radius-step, 2px));
@@ -54,20 +57,7 @@
   --radius-xl: calc(var(--radius) + var(--radius-step, 2px));
   --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: var(--app-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --radius-2xl: var(--radius);
   --radius-3xl: var(--radius);
   --radius-4xl: var(--radius);
@@ -75,13 +65,6 @@
 
 @theme {
   --animate-soft-ping: soft-ping 2.8s cubic-bezier(0, 0, 0.2, 1) infinite;
-  --animate-review-in: review-in 180ms ease-out;
-
-  @keyframes review-in {
-    from {
-      opacity: 0;
-    }
-  }
 
   @keyframes soft-ping {
     0% {
@@ -103,6 +86,15 @@
   --radius: 0.375rem;
 }
 
+/* A variable takes its value where it is declared, so the scale above stays at the host's 6 px in every theme. Declared again here,
+   the small buttons that read it follow the theme's own corners like everything else. */
+.ps-root {
+  --radius-sm: calc(var(--radius) - var(--radius-step, 2px));
+  --radius-md: calc(var(--radius) - var(--radius-step, 2px));
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + var(--radius-step, 2px));
+}
+
 @layer base {
   .ps-root *,
   .ps-root ::before,
@@ -113,22 +105,152 @@
   }
 }
 
+/* PR Sift's icons are thin and in full ink, also beside quiet words. An icon with a colour or a weight of its own keeps it. */
+@layer base {
+  .ps-root[data-style='prsift'] svg.lucide {
+    stroke-width: 1.6;
+  }
+  .ps-root[data-style='prsift'] [class*='text-muted-foreground'] > svg.lucide {
+    color: var(--foreground);
+  }
+}
+@layer utilities {
+  .ps-root[data-style='prsift'] svg.lucide.text-muted-foreground {
+    color: var(--foreground);
+  }
+  /* The line under a title is read after it, so its icons are as quiet as its words. A state's icon has the state's colour. */
+  .ps-root[data-style='prsift'] .ps-quiet svg.lucide {
+    color: inherit;
+  }
+}
+
+/* The chosen one in a list: a quiet ground, inside the theme's line. */
+@utility ps-chosen {
+  @apply bg-chosen inset-ring inset-ring-(--edge);
+}
+
+/* A tab that opens fades in instead of popping in. */
+.ps-root .ps-tab {
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+@starting-style {
+  .ps-root .ps-tab {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-root .ps-tab {
+    transition: none;
+  }
+}
+
+/* The white under the chosen tab. It is a layer of its own, so it can slide from the last tab to this one. An open review
+   is joined to the page: its two outer corners curve into it. */
+.ps-root .ps-slab {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  background: var(--slab);
+}
+/* In the dark the page's own colour hardly shows inside the box, so there the chosen one is lighter. */
+.ps-root.dark .ps-slab:not(.ps-slab-top, .ps-slab-side) {
+  background: rgb(255 255 255 / 0.11);
+}
+.ps-root .ps-slab-top {
+  border-radius: var(--tab-radius) var(--tab-radius) 0 0;
+}
+.ps-root .ps-slab-side {
+  border-radius: var(--tab-radius) 0 0 var(--tab-radius);
+}
+.ps-root :is(.ps-slab-top, .ps-slab-side)::before,
+.ps-root :is(.ps-slab-top, .ps-slab-side)::after {
+  position: absolute;
+  width: var(--tab-ear);
+  height: var(--tab-ear);
+  content: '';
+  background: radial-gradient(circle at var(--at), transparent calc(var(--tab-ear) - 0.5px), var(--slab) var(--tab-ear));
+}
+.ps-root .ps-slab-top::before {
+  --at: 0 0;
+  right: 100%;
+  bottom: 0;
+}
+.ps-root .ps-slab-top::after {
+  --at: 100% 0;
+  bottom: 0;
+  left: 100%;
+}
+.ps-root .ps-slab-side::before {
+  --at: 0 0;
+  right: 0;
+  bottom: 100%;
+}
+.ps-root .ps-slab-side::after {
+  --at: 0 100%;
+  top: 100%;
+  right: 0;
+}
+/* The open review lies on the bar like a sheet of paper: a faint shade round its tab, cut off where it meets the page, and
+   the same shade where the bar ends. Nothing else has one. */
+.ps-root[data-style] .ps-bar-top {
+  background-image: linear-gradient(to top, var(--bar-shade), transparent 3px);
+}
+.ps-root[data-style] .ps-slab-top {
+  filter: drop-shadow(0 0 2.2px var(--tab-shade));
+  clip-path: inset(-8px calc(-8px - var(--tab-ear)) 0);
+}
+.ps-root[data-style] .ps-slab-side {
+  filter: drop-shadow(0 0 2.2px var(--tab-shade));
+  clip-path: inset(calc(-8px - var(--tab-ear)) 0 calc(-8px - var(--tab-ear)) -8px);
+}
+/* Square tabs take a crisp line where the round ones have the shade. */
+.ps-root[data-style='mono'] :is(.ps-slab-top, .ps-slab-side) {
+  box-shadow: 0 0 0 1px var(--tab-line);
+  filter: none;
+}
+
 .ps-root {
   position: relative;
   z-index: 2147483000;
   font-family: var(--app-font, var(--font-sans));
   font-size: 13px;
+  font-size-adjust: var(--app-adjust, none);
+  line-height: var(--app-leading, 1.5);
   color: var(--foreground);
+  /* What the browser draws itself, such as a scrollbar, follows PR Sift's mode and not GitHub's. */
+  color-scheme: light;
+}
+.ps-root.dark {
+  color-scheme: dark;
 }
 
-/* Painted as an image so the added and removed colours stay visible under a selected range. */
+/* A theme can draw its words smaller, never the code or what is small already. A card between two lines of code has the theme's
+   words again. */
+.ps-root :is(.font-mono, .font-sans, code, pre),
+.ps-root :is(.text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[10\.5px\], .text-\[11px\]) {
+  font-size-adjust: none;
+}
+.ps-root .font-app {
+  font-family: var(--app-font, var(--font-sans));
+  font-size-adjust: var(--app-adjust, none);
+}
+
+/* The lines a note is about: one shade deeper, and their numbers in ink. Painted as an image, so an added line stays green and a
+   removed one red under it. */
 .ps-root .diff-selected {
   background-image: linear-gradient(var(--selected), var(--selected));
 }
+.ps-root tr.diff-selected > td[data-line],
+.ps-root td.diff-selected[data-line] {
+  color: var(--foreground);
+  font-weight: 600;
+}
 
-.ps-root tr.diff-selected > td:first-child,
-.ps-root td.diff-selected:first-child {
-  box-shadow: inset 3px 0 0 var(--selected-edge);
+/* The lines of a saved note: their numbers in ink on a deeper ground. The code itself is left as it is. */
+.ps-root [data-noted] {
+  color: var(--foreground);
+  font-weight: 600;
+  background-image: linear-gradient(var(--selected), var(--selected));
 }
 
 .ps-root .hljs-keyword,
@@ -265,7 +387,7 @@
 }
 
 .ps-markdown a {
-  color: var(--emphasis);
+  color: var(--link, var(--emphasis));
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -279,7 +401,7 @@
 }
 
 .ps-markdown code {
-  border-radius: 6px;
+  border-radius: min(var(--radius), 6px);
   background: var(--muted);
   padding: 0.1em 0.35em;
   font-family: var(--font-mono);
@@ -288,7 +410,7 @@
 
 .ps-markdown pre {
   overflow-x: auto;
-  border-radius: 6px;
+  border-radius: min(var(--radius), 6px);
   background: var(--muted);
   padding: 0.75rem 1rem;
   font-family: var(--font-mono);
@@ -344,4 +466,156 @@
   display: inline-block;
   vertical-align: text-bottom;
   fill: currentColor;
+}
+
+/* A README and other Markdown files, read as a page instead of a comment. */
+.ps-readme {
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.ps-readme :is(p, ul, ol, blockquote, pre, table, details, .highlight, .markdown-alert) {
+  margin-bottom: 1rem;
+}
+
+.ps-readme .highlight pre {
+  margin: 0;
+}
+
+.ps-readme .markdown-heading {
+  scroll-margin-top: 4rem;
+}
+
+.ps-readme :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.75rem 0 0.75rem;
+}
+
+.ps-readme h1 {
+  margin-top: 0;
+  font-size: 1.8em;
+}
+
+.ps-readme h2 {
+  font-size: 1.35em;
+}
+
+.ps-readme h3 {
+  font-size: 1.1em;
+}
+
+.ps-readme :is(h1, h2) {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.35em;
+}
+
+.ps-readme :is(ul, ol) {
+  padding-left: 1.75rem;
+}
+
+.ps-readme li.task-list-item input {
+  position: relative;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin: 0 0.5rem 0 -1.4rem;
+  border: 1px solid var(--input);
+  border-radius: min(var(--radius), 4px);
+  vertical-align: -2px;
+}
+.ps-readme li.task-list-item input:checked {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.ps-readme li.task-list-item input:checked::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 4px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--primary-foreground);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.ps-readme code {
+  border-radius: min(var(--radius), 4px);
+}
+
+.ps-readme pre {
+  border: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.ps-readme .markdown-alert {
+  border-left-color: var(--alert, var(--c-blue));
+  color: inherit;
+}
+
+.ps-readme .markdown-alert > :last-child {
+  margin-bottom: 0;
+}
+
+.ps-readme .markdown-alert-title {
+  margin-bottom: 0.25rem;
+  color: var(--alert, var(--c-blue));
+  font-weight: 600;
+}
+
+.ps-readme .markdown-alert-tip {
+  --alert: var(--success-fg);
+}
+
+.ps-readme .markdown-alert-important {
+  --alert: var(--merged);
+}
+
+.ps-readme .markdown-alert-warning {
+  --alert: var(--attention);
+}
+
+.ps-readme .markdown-alert-caution {
+  --alert: var(--destructive);
+}
+
+.ps-readme :is(th, td) {
+  padding: 0.45rem 0.85rem;
+}
+
+.ps-readme :is(th, td):not([align]) {
+  text-align: left;
+}
+
+.ps-readme img {
+  display: inline-block;
+}
+
+/* GitHub colours the code blocks with these names. */
+.ps-markdown .pl-k {
+  color: var(--hl-keyword);
+}
+
+.ps-markdown :is(.pl-en, .pl-e) {
+  color: var(--hl-entity);
+}
+
+.ps-markdown .pl-ent {
+  color: var(--hl-tag);
+}
+
+.ps-markdown :is(.pl-c1, .pl-sc) {
+  color: var(--hl-constant);
+}
+
+.ps-markdown :is(.pl-s, .pl-pds) {
+  color: var(--hl-string);
+}
+
+.ps-markdown :is(.pl-v, .pl-smi) {
+  color: var(--hl-variable);
+}
+
+.ps-markdown .pl-c {
+  color: var(--hl-comment);
 }

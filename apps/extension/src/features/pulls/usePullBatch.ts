@@ -1,8 +1,11 @@
 import { shallowRef } from 'vue'
 import type { PullItem } from '@pr-sift/core'
 
-export interface BatchProblem {
-  pull: PullItem
+/** What it takes to name a pull request. */
+type Named = Pick<PullItem, 'owner' | 'repo' | 'number'>
+
+export interface BatchProblem<P> {
+  pull: P
   text: string
 }
 
@@ -10,19 +13,19 @@ export interface BatchProblem {
  * Runs one action over the ticked pull requests, one at a time: GitHub refuses a burst of changes. `act` throws when it
  * did not work, and may return something to say about one that did. What failed stays in `left`, to try again.
  */
-export function usePullBatch(pulls: PullItem[], act: (pull: PullItem) => Promise<string | void>, say: (error: unknown) => string) {
+export function usePullBatch<P extends Named>(pulls: P[], act: (pull: P) => Promise<string | void>, say: (error: unknown) => string) {
   const left = shallowRef(pulls)
   const busy = shallowRef(false)
-  const problems = shallowRef<BatchProblem[]>([])
+  const problems = shallowRef<BatchProblem<P>[]>([])
   const sameRepo = new Set(pulls.map((pull) => `${pull.owner}/${pull.repo}`)).size === 1
-  const nameOf = (pull: PullItem) => (sameRepo ? '#' : `${pull.repo}#`) + pull.number
+  const nameOf = (pull: P) => (sameRepo ? '#' : `${pull.repo}#`) + pull.number
 
   /** `stops` says when going on is pointless, such as a token that stopped working. */
   async function run(stops: (error: unknown) => boolean = () => false): Promise<boolean> {
     if (busy.value) return false
     busy.value = true
-    const failed: PullItem[] = []
-    const said: BatchProblem[] = []
+    const failed: P[] = []
+    const said: BatchProblem<P>[] = []
     const queue = [...left.value]
     while (queue.length) {
       const pull = queue.shift()!

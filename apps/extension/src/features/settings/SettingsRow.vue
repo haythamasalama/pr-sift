@@ -1,35 +1,15 @@
 <script setup lang="ts">
-import { Field, FieldContent, FieldDescription, FieldLabel, FieldTitle } from '@/components/ui/field'
-
-const {
-  label,
-  description,
-  controlId,
-  stacked = false,
-} = defineProps<{
-  label: string
-  description?: string
-  controlId?: string
-  stacked?: boolean
-}>()
+/** One line: a name at the left, and what changes it at the right. The note under the name is only for what has just happened. */
+const { label, controlId } = defineProps<{ label: string; controlId?: string }>()
 </script>
 
 <template>
-  <Field
-    :orientation="stacked ? 'vertical' : 'horizontal'"
-    class="py-3"
-    :class="[
-      stacked ? 'gap-2.5' : 'flex-wrap gap-x-4 gap-y-2',
-      !stacked && !description && !$slots.description ? 'has-[>[data-slot=field-content]]:items-center' : '',
-    ]"
-  >
-    <FieldContent :class="description || $slots.description ? 'min-w-40' : 'min-w-28'">
-      <FieldLabel v-if="controlId" :for="controlId" class="text-[13px]">{{ label }}</FieldLabel>
-      <FieldTitle v-else class="text-[13px]">{{ label }}</FieldTitle>
-      <FieldDescription v-if="description || $slots.description" class="text-xs">
-        <slot name="description">{{ description }}</slot>
-      </FieldDescription>
-    </FieldContent>
+  <div class="set-row">
+    <div class="set-lab">
+      <label v-if="controlId" :for="controlId">{{ label }}</label>
+      <span v-else>{{ label }}</span>
+      <slot name="note" />
+    </div>
     <slot />
-  </Field>
+  </div>
 </template>

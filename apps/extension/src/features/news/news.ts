@@ -12,7 +12,7 @@ export interface NewsItem extends News {
   known?: (settings: Pick<Settings, 'assistantAccess'>) => boolean
 }
 
-// One entry for each thing worth a look. Fixes are not listed, so an update that only fixes something stays silent.
+// One entry for each thing worth a look, and the last one speaks above the PR Sift button. Fixes are not listed, so an update that only fixes something stays silent.
 export const NEWS: readonly NewsItem[] = [
   {
     id: 'pulls',
@@ -28,6 +28,20 @@ export const NEWS: readonly NewsItem[] = [
     text: 'Claude, Codex or Cursor can read the pull request you have open.',
     action: { label: 'Set it up', settings: 'ai' },
     known: (settings) => settings.assistantAccess,
+  },
+  {
+    id: 'looks',
+    since: '1.12.0',
+    name: 'A new look',
+    text: 'Calmer, with nine themes to pick from.',
+    action: { label: 'Pick yours', settings: 'appearance' },
+  },
+  {
+    id: 'tabs',
+    since: '1.12.0',
+    name: 'All in one place',
+    text: 'The code, the pull requests and your reviews are tabs.',
+    action: { label: 'Try it', href: PULLS_URL },
   },
 ]
 

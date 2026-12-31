@@ -10,7 +10,12 @@ export interface DraftOptions<T, D> {
   delay?: number
 }
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+/** Chrome gives a stored object back with its keys in alphabetical order, so the order of keys is no difference. */
+const sorted = (_: string, value: unknown) =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+    : value
+const same = (a: unknown, b: unknown) => JSON.stringify(a, sorted) === JSON.stringify(b, sorted)
 
 // Text is edited as a draft and committed after a pause, so a stored value never rewrites what is being typed.
 export function useDraft<T, D>({ source, commit, toDraft, fromDraft, delay = SAVE_DELAY }: DraftOptions<T, D>) {

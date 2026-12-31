@@ -105,7 +105,16 @@ describe('fetchConversation', () => {
     const { sent } = github()
     const result = await fetchConversation(PR)
     expect(result.viewer).toBe('lee')
-    expect(result.reviews).toEqual({ approvals: 1, changesRequested: 0, mine: 'approved' })
+    expect(result.reviews).toMatchObject({ approvals: 1, changesRequested: 0, mine: 'approved' })
+    expect(result.reviews.people).toEqual([
+      {
+        login: 'lee',
+        verdict: 'approved',
+        avatar: 'https://avatars.githubusercontent.com/u/3?v=4&s=40',
+        at: '2026-11-02T00:00:00Z',
+        url: 'r',
+      },
+    ])
     expect(result.readiness).toBe('checks')
     expect(result.conversation + result.code).toBe(5)
     expect(sent.filter((m) => String(m.path).includes('/comments')).every((m) => m.accept === 'application/vnd.github.html+json')).toBe(

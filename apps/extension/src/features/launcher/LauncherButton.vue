@@ -19,7 +19,7 @@ const {
   externalUpdate = false,
 } = defineProps<{
   /** What is on the page behind the button. Elsewhere, it only shows the way to a pull request. */
-  place: 'pr' | 'list' | 'elsewhere'
+  place: 'pr' | 'list' | 'code' | 'elsewhere'
   dark?: boolean
   /** Chrome replaced the extension under this page, so only a reload brings it back. */
   dead?: boolean
@@ -32,6 +32,7 @@ const emit = defineEmits<{ open: []; hover: [] }>()
 const GUIDE = {
   pr: { title: 'Press PR Sift below', text: 'It opens these files, ready to filter.' },
   list: { title: 'Open any pull request', text: 'This button is on every one of them.' },
+  code: { title: 'Press PR Sift below', text: 'It opens this code, ready to search.' },
   elsewhere: { title: 'It opens on pull requests', text: 'Go to one, and press PR Sift there.' },
 }
 
@@ -81,7 +82,7 @@ function readNews() {
     <div v-if="card" :id="cardId" class="launcher-card" :data-card="card">
       <button type="button" class="launcher-close" aria-label="Close this card" @click="closeCard"><X /></button>
       <template v-if="card === 'news'">
-        <NewsArt :id="newest!.id" />
+        <NewsArt :id="newest!.id" :dark="dark" />
         <div class="launcher-words">
           <b>{{ newest!.name }}</b>
           <span>{{ newest!.text }}</span>

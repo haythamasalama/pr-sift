@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import changelog from '../../../../../CHANGELOG.md?raw'
 import NewsPage from '../../../src/features/news/NewsPage.vue'
 import { RELEASES } from '../../../src/features/news/releases'
-import { STORIES } from '../../../src/features/news/stories'
+import { LATEST, STORIES } from '../../../src/features/news/stories'
 import { STEPS } from '../../../src/features/welcome/steps'
 import { installChrome } from '../../helpers/chrome'
 
@@ -20,13 +20,25 @@ beforeEach(() => {
 })
 
 describe('What’s new page', () => {
-  it('opens on the newest version, says where each thing is, and clears the marks', async () => {
+  it('opens on the newest version, with the earlier ones a press away, and clears the marks', async () => {
     const wrapper = mount(NewsPage)
     await flushPromises()
-    expect(wrapper.find('h1').text()).toBe(STORIES[0]!.title)
-    const features = STORIES.flatMap((s) => s.features)
-    expect(wrapper.findAll('.news-where').map((w) => w.text())).toEqual(features.map((f) => `Where to find it${f.where}`))
+    expect(wrapper.find('h1').text()).toBe(LATEST.title)
+    expect(wrapper.findAll('.fresh-end nav a').map((a) => a.attributes('href'))).toEqual([
+      ...STORIES.map((s) => `#${s.version}`),
+      '#changelog',
+    ])
     expect(fake.store.newsSeen).toEqual(['pulls'])
+  })
+
+  it('keeps the page of an earlier version, and says where each thing is', async () => {
+    for (const story of STORIES) {
+      location.hash = `#${story.version}`
+      const wrapper = mount(NewsPage)
+      await flushPromises()
+      expect(wrapper.find('h1').text()).toBe(story.title)
+      expect(wrapper.findAll('.news-where').map((w) => w.text())).toEqual(story.features.map((f) => `Where to find it${f.where}`))
+    }
   })
 
   it('shows every version in the changelog, and which one is installed', async () => {
@@ -59,7 +71,7 @@ describe('the changelog in short', () => {
 
   it('has the film and the still of everything that is shown', () => {
     const clips = [
-      ...STEPS.map((s) => s.id).filter((id) => id !== 'looks'),
+      ...STEPS.map((s) => s.id).filter((id) => id !== 'looks' && id !== 'code'),
       ...STORIES.flatMap((s) => s.features.map((f) => f.clip)),
       ...RELEASES.flatMap((r) => (r.clip ? [r.clip] : [])),
     ]

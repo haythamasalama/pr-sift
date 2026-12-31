@@ -1,21 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
-import {
-  ArrowLeft,
-  ChevronDown,
-  ChevronUp,
-  ChevronsDownUp,
-  ChevronsUpDown,
-  CircleAlert,
-  GitPullRequest,
-  KeyRound,
-  RefreshCw,
-  Search,
-  Settings as SettingsIcon,
-  Timer,
-  WifiOff,
-  X,
-} from '@lucide/vue'
+import { ChevronsDownUp, ChevronsUpDown, CircleAlert, GitPullRequest, KeyRound, RefreshCw, Timer, WifiOff } from '@lucide/vue'
 import {
   NO_PULL_FILTERS,
   canApprovePull,
@@ -33,33 +18,28 @@ import {
   type PullShow,
   type ReviewEvent,
 } from '@pr-sift/core'
+import { ROW } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Skeleton } from '@/components/ui/skeleton'
-import BrandMark from '../../components/BrandMark.vue'
+import CountBadge from '../../components/CountBadge.vue'
 import NoticeBar from '../../components/NoticeBar.vue'
-import { coverPage } from '../../lib/coverPage'
+import SearchField from '../../components/SearchField.vue'
 import { openOptions } from '../../lib/extension'
 import { whenIdle } from '../../lib/idle'
 import { DEFAULTS, getSettings, onSettingsChange, saveSetting } from '../../lib/settings'
-import { prKey, type PullListRef, type Settings } from '../../lib/types'
+import type { PullListRef, Settings } from '../../lib/types'
+import { usePane } from '../nav/pane'
 import LoadProblem from '../review/LoadProblem.vue'
-import ReviewPanel from '../review/ReviewPanel.vue'
 import { watchToken } from '../review/github'
 import { clock as clockOf } from '../review/problem'
 import { prefetchPr } from '../review/pull'
 import { useConnection } from '../review/useConnection'
-import NewsButton from '../news/NewsButton.vue'
-import SettingsSheet from '../settings/SettingsSheet.vue'
-import type { SettingsSectionId } from '../settings/sections'
-import { settingsOpenerKey } from '../settings/useSettingsOpener'
 import { pullListKey } from './context'
-import OwnerIcon from './OwnerIcon.vue'
-import DensityToggle from './DensityToggle.vue'
 import { TOOL_ICON } from './controls'
 import ActOnPullsDialog from './ActOnPullsDialog.vue'
 import ClosePullDialog from './ClosePullDialog.vue'
+import DensityToggle from './DensityToggle.vue'
 import PullFilterBar from './PullFilterBar.vue'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import PullFilterMenu from './PullFilterMenu.vue'
@@ -73,10 +53,12 @@ import { usePulls } from './usePulls'
 import { usePullSelection } from './usePullSelection'
 import { usePullView } from './usePullView'
 
-const { list } = defineProps<{ list: PullListRef }>()
-const emit = defineEmits<{ close: [] }>()
-/** The pull request open on top of the list. */
-const reviewing = defineModel<PullItem | null>('reviewing', { default: null })
+const { list, active = true } = defineProps<{
+  list: PullListRef
+  /** False while another tab is on screen. */
+  active?: boolean
+}>()
+const emit = defineEmits<{ open: [pull: PullItem]; total: [open: number]; order: [pulls: PullItem[]] }>()
 
 const { page, pulls, at, loading, loadingMore, problem, outcomes, start, refresh, refreshIfStale, more, reviewed, labelled, finished } =
   usePulls(list)
@@ -134,6 +116,11 @@ const sections = computed<TableSection[]>(() =>
 )
 // Previous and Next walk the list as it is shown.
 const order = computed(() => sections.value.flatMap((section) => section.groups.flatMap((group) => group.items)))
+watch(order, (pulls) => emit('order', pulls))
+watch(
+  () => page.value?.total,
+  (total) => total !== undefined && emit('total', total),
+)
 const foldKeys = computed(() => (how.value === 'none' ? [] : sections.value.flatMap((s) => s.groups.map((g) => g.foldKey))))
 const allFolded = computed(() => foldKeys.value.every((key) => view.value.folded.includes(key)))
 
@@ -141,12 +128,6 @@ function clear() {
   text.value = ''
   show.value = 'all'
   filters.value = NO_PULL_FILTERS
-}
-// Escape empties the search first, and only then closes the list.
-function onSearchEscape(e: KeyboardEvent) {
-  if (!text.value) return
-  e.stopPropagation()
-  text.value = ''
 }
 const narrowed = computed(() => !!text.value.trim() || show.value !== 'all' || pullFilterCount(filters.value) > 0)
 // The tabs show what they narrow themselves.
@@ -189,7 +170,7 @@ provide(pullListKey, {
     settings.value = { ...settings.value, mergeMethod: method }
     void saveSetting('mergeMethod', method)
   },
-  open: (pull) => (reviewing.value = pull),
+  open: (pull) => emit('open', pull),
   pick: (filter) => (filters.value = pickPullFilter(filters.value, filter)),
   selected,
   select,
@@ -197,25 +178,6 @@ provide(pullListKey, {
   reviewed: (pull, event) => reviewed(pull, REVIEWS[event]),
   labelled,
   finished,
-})
-
-const position = computed(() => (reviewing.value ? order.value.findIndex((pull) => pull.url === reviewing.value!.url) : -1))
-const step = (by: number) => {
-  const next = order.value[position.value + by]
-  if (position.value >= 0 && next) reviewing.value = next
-}
-// The review may have approved or merged it.
-watch(reviewing, (pull) => {
-  if (!pull) void refresh()
-})
-
-const settingsOpen = shallowRef(false)
-const settingsSection = shallowRef<SettingsSectionId>()
-provide(settingsOpenerKey, (section) => {
-  // The token is typed on PR Sift's own page, never inside GitHub's.
-  if (section === 'token') return openOptions('token')
-  settingsSection.value = section
-  settingsOpen.value = true
 })
 
 const status = computed(() => (page.value ? 'ready' : problem.value ? 'error' : 'loading'))
@@ -257,18 +219,30 @@ useConnection({
   onBack: () => void refresh(),
 })
 
+// With the tabs on the side, what picks the rows stands in their column, where the other pages have their files.
+const pane = usePane()
+const inColumn = computed(() => !!pane.host.value && !pane.hidden.value)
+const showing = computed(() => (show.value === 'all' ? 'Pull requests' : SHOWS.find((option) => option.value === show.value)!.label))
+
 const root = useTemplateRef<HTMLElement>('root')
 const onReturn = () => {
   now.value = Date.now()
-  if (!document.hidden && !reviewing.value && connected.value) refreshIfStale()
+  if (!document.hidden && active && connected.value) refreshIfStale()
 }
+watch(
+  () => active,
+  (now) => {
+    if (!now) return
+    root.value?.focus({ preventScroll: true })
+    // A review may have approved or merged one meanwhile.
+    if (connected.value && page.value) void refresh()
+  },
+)
 let clock = 0
-let uncover = () => {}
 let stopSettings = () => {}
 let stopToken = () => {}
 
 onMounted(async () => {
-  uncover = coverPage()
   root.value?.focus({ preventScroll: true })
   clock = window.setInterval(() => (now.value = Date.now()), 60_000)
   document.addEventListener('visibilitychange', onReturn)
@@ -284,7 +258,6 @@ onMounted(async () => {
   settings.value = await getSettings()
 })
 onBeforeUnmount(() => {
-  uncover()
   cancelGrow()
   window.clearInterval(clock)
   document.removeEventListener('visibilitychange', onReturn)
@@ -295,82 +268,47 @@ watch(at, () => (now.value = Date.now()))
 </script>
 
 <template>
-  <div
-    ref="root"
-    tabindex="-1"
-    class="fixed inset-0 z-40 flex flex-col bg-background text-foreground outline-none"
-    :class="reviewing ? 'invisible' : ''"
-    :inert="!!reviewing"
-    @keydown.esc="onEscape"
-  >
-    <header class="flex min-h-14 shrink-0 items-center gap-3 border-b bg-sidebar px-4 py-2">
-      <OwnerIcon v-if="list.scope === 'repo'" :owner="list.owner" class="size-9 rounded-md" />
-      <span v-else class="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-        <BrandMark class="size-5" />
-      </span>
-      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h1 class="truncate text-base leading-5 font-semibold">
-          <template v-if="list.scope === 'repo'"
-            ><span class="font-normal text-muted-foreground">{{ list.owner }}/</span>{{ list.repo }}</template
+  <div ref="root" tabindex="-1" class="absolute inset-0 flex flex-col bg-background text-foreground outline-none" @keydown.esc="onEscape">
+    <Teleport v-if="pane.host.value && connected !== false && status !== 'error'" :to="pane.host.value">
+      <div v-show="active" class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+        <SearchField v-model="text" label="Search pull requests" :disabled="!page" class="shrink-0" />
+        <div v-if="page" role="group" aria-label="Show" class="flex flex-col gap-0.5">
+          <button
+            v-for="o in shows"
+            :key="o.value"
+            type="button"
+            :class="[ROW, 'h-[34px] shrink-0 px-2.5', show === o.value ? 'ps-chosen font-medium hover:bg-chosen' : '']"
+            :aria-pressed="show === o.value"
+            @click="show = o.value"
           >
-          <template v-else>All repositories</template>
-        </h1>
-        <p class="flex h-4 items-center gap-1.5 text-xs text-muted-foreground">
-          <GitPullRequest class="size-3.5 shrink-0" :class="page ? 'text-success-fg' : ''" />
-          <template v-if="page"
-            ><span class="shrink-0 font-medium text-foreground tabular-nums"
-              >{{ page.total }} open {{ page.total === 1 ? 'pull request' : 'pull requests' }}</span
-            ><span aria-hidden="true">·</span><span class="truncate">updated {{ timeAgo(new Date(at).toISOString(), now) }}</span></template
-          >
-          <span v-else class="truncate">Pull requests</span>
-          <Skeleton v-if="!page && status === 'loading' && connected !== false" class="h-2.5 w-12" />
-        </p>
+            <span class="flex-1">{{ o.label }}</span><CountBadge :count="o.count" :on="show === o.value" />
+          </button>
+        </div>
+        <div v-else class="flex flex-col gap-5 px-2.5 pt-2">
+          <Skeleton v-for="w in [40, 96, 52, 60]" :key="w" class="h-2.5" :style="{ width: `${w}px` }" />
+        </div>
       </div>
-      <NewsButton />
-      <Button
-        variant="ghost"
-        size="icon"
-        class="text-muted-foreground"
-        aria-label="Settings"
-        title="Settings"
-        @click="
-          () => {
-            settingsSection = undefined
-            settingsOpen = true
-          }
-        "
-        ><SettingsIcon
-      /></Button>
-      <Button variant="ghost" size="icon" class="text-muted-foreground" aria-label="Close" @click="emit('close')"><X /></Button>
-    </header>
+    </Teleport>
 
-    <!-- One strip under the header, as in the review. -->
-    <div v-if="connected !== false && status !== 'error'" class="flex shrink-0 flex-col border-b bg-sidebar">
-      <div class="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 sm:px-4">
-        <InputGroup class="h-7 w-60 max-w-full rounded-md bg-background shadow-none">
-          <InputGroupAddon><Search class="size-3.5" /></InputGroupAddon>
-          <InputGroupInput
-            v-model="text"
-            class="text-xs md:text-xs"
-            placeholder="Filter by title, branch, author"
-            aria-label="Filter pull requests"
-            :disabled="!page"
-            @keydown.esc="onSearchEscape"
-          />
-        </InputGroup>
-        <template v-if="page">
-          <SegmentedTabs v-model="show" :options="shows" label="Show" />
-          <PullFilterMenu v-model="filters" :pulls="pulls" :ci="ci" />
+    <h2 v-if="!inColumn" class="sr-only">Pull requests</h2>
+    <div v-if="connected !== false && status !== 'error'" class="flex shrink-0 flex-col">
+      <div
+        class="flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-2 py-2 pr-[calc(0.75rem+var(--shell-end,0px))] pl-[calc(1rem+var(--shell-start,0px))]"
+      >
+        <h2 v-if="inColumn" class="pl-1 text-[15px] font-medium">{{ showing }}</h2>
+        <template v-else>
+          <SearchField v-model="text" label="Search pull requests" :disabled="!page" class="w-[280px] max-w-full" />
+          <SegmentedTabs v-if="page" v-model="show" :options="shows" label="Show" />
+          <Skeleton v-else class="h-9 w-80 max-w-full rounded-lg" />
         </template>
-        <Skeleton v-else class="h-7 w-80 max-w-full" />
-        <span class="ml-auto flex flex-wrap items-center gap-2.5">
+        <span class="ml-auto flex flex-wrap items-center gap-0.5">
           <template v-if="page">
             <Button
               variant="ghost"
               size="icon-xs"
               :class="TOOL_ICON"
               aria-label="Refresh"
-              title="Refresh"
+              :title="`Refresh · updated ${timeAgo(new Date(at).toISOString(), now)}`"
               :disabled="loading"
               @click="refresh"
             >
@@ -387,10 +325,11 @@ watch(at, () => (now.value = Date.now()))
             >
               <ChevronsUpDown v-if="allFolded" /><ChevronsDownUp v-else />
             </Button>
+            <PullFilterMenu v-model="filters" :pulls="pulls" :ci="ci" />
           </template>
           <PullGroupMenu :model-value="how" :scope="list.scope" @update:model-value="(v) => store.groupBy(list.scope, v)" />
-          <DensityToggle :model-value="view.density" @update:model-value="store.setDensity" />
           <PullViewMenu :store="store" :ci="ci" />
+          <DensityToggle class="ml-1.5" :model-value="view.density" @update:model-value="store.setDensity" />
         </span>
       </div>
 
@@ -413,7 +352,7 @@ watch(at, () => (now.value = Date.now()))
       </template>
     </NoticeBar>
 
-    <main class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-4">
+    <main class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-5">
       <Empty v-if="connected === false" class="mx-auto mt-16 max-w-md flex-none border-0">
         <EmptyHeader>
           <EmptyMedia variant="icon"><KeyRound /></EmptyMedia>
@@ -471,38 +410,5 @@ watch(at, () => (now.value = Date.now()))
         </div>
       </div>
     </main>
-
-    <SettingsSheet v-model:open="settingsOpen" :section="settingsSection" />
   </div>
-
-  <ReviewPanel v-if="reviewing" :key="prKey(refOf(reviewing))" :pr="refOf(reviewing)" @close="emit('close')">
-    <template #lead>
-      <div class="order-1 flex shrink-0 items-center gap-1 @min-[640px]:order-none">
-        <Button variant="ghost" size="icon-sm" aria-label="Back to the list" title="Back to the list" @click="reviewing = null"
-          ><ArrowLeft
-        /></Button>
-        <div v-if="position >= 0" class="flex items-center text-xs text-muted-foreground">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Previous pull request"
-            title="Previous pull request"
-            :disabled="position === 0"
-            @click="step(-1)"
-            ><ChevronUp
-          /></Button>
-          <span class="tabular-nums">{{ position + 1 }}/{{ order.length }}</span>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Next pull request"
-            title="Next pull request"
-            :disabled="position === order.length - 1"
-            @click="step(1)"
-            ><ChevronDown
-          /></Button>
-        </div>
-      </div>
-    </template>
-  </ReviewPanel>
 </template>

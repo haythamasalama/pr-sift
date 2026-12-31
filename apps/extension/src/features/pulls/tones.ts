@@ -8,6 +8,14 @@ export const TONE_DOT: Record<PullTone, string> = {
   neutral: 'bg-muted-foreground',
 }
 
+export const TONE_TEXT: Record<PullTone, string> = {
+  success: 'text-success-fg',
+  attention: 'text-attention',
+  danger: 'text-destructive',
+  info: 'text-foreground',
+  neutral: 'text-muted-foreground',
+}
+
 export const TONE_PILL: Record<PullTone, string> = {
   success: 'bg-add-bg text-success-fg',
   attention: 'bg-attention/15 text-attention',

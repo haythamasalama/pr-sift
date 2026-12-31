@@ -1,18 +1,17 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef } from 'vue'
-import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import OwnPageTop from '../components/OwnPageTop.vue'
 import { useAppearance } from '../features/appearance/useAppearance'
 import { useStart } from '../features/start/useStart'
 import { SAMPLE_PR_URL } from '../lib/links'
 import { portalTargetKey } from '../lib/portal'
-import LookPreview from '../features/settings/LookPreview.vue'
 import SettingsForm from '../features/settings/SettingsForm.vue'
-import { SECTION_ICONS } from '../features/settings/sectionIcons'
-import { SETTINGS_TABS, TAB_OF, type SettingsSectionId, type SettingsTab } from '../features/settings/sections'
+import SettingsNav from '../features/settings/SettingsNav.vue'
+import { TAB_OF, type SettingsSectionId, type SettingsTab } from '../features/settings/sections'
 
-// The page keeps PR Sift's own look, like the ones beside it in the bar. The theme picked on it changes only the preview.
-const { dark, themeStyle, rootAttrs, zoomStyle } = useAppearance()
+// The page keeps PR Sift's own look, like the ones beside it in the bar. The theme picked on it changes only the samples.
+const { dark } = useAppearance()
 const { untouched } = useStart()
 
 const asked = () => {
@@ -42,34 +41,24 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
 <template>
   <div class="ps-root own-page settings-page" :class="{ dark }" data-style="prsift">
     <OwnPageTop tab="settings" />
-    <div class="settings-body">
-      <div class="settings-side">
-        <h1>Settings</h1>
-        <nav aria-label="Settings">
-          <button v-for="t in SETTINGS_TABS" :key="t.id" type="button" :aria-current="tab === t.id ? 'true' : undefined" @click="go(t.id)">
-            <component :is="SECTION_ICONS[t.id]" aria-hidden="true" />{{ t.label }}<Badge v-if="t.beta" variant="outline">Beta</Badge>
-          </button>
-        </nav>
-      </div>
-      <main>
-        <!-- The browser's icon leads here, so someone who has not opened a review yet finds the way to one. -->
-        <section v-if="untouched && tab === 'general'" class="settings-start" aria-label="Where PR Sift works">
-          <div>
-            <h2>PR Sift works on pull requests</h2>
-            <p>Open one on GitHub, and press PR Sift in the corner.</p>
-          </div>
-          <a :href="SAMPLE_PR_URL" class="own-button own-button-small">Try a sample</a>
-        </section>
-        <SettingsForm v-model:tab="tab" layout="page" :section="section">
-          <template #look="{ indent, guides }">
-            <div class="settings-window" role="img" :aria-label="`A review in the ${themeStyle} theme`">
-              <div class="ps-root" :class="{ dark }" v-bind="rootAttrs" aria-hidden="true">
-                <LookPreview :style="zoomStyle" :indent="indent" :guides="guides" />
+    <div class="set-frame">
+      <div class="set settings-body">
+        <aside>
+          <h1>Settings</h1>
+          <SettingsNav :current="tab" @pick="go" />
+        </aside>
+        <main>
+          <SettingsForm v-model:tab="tab" layout="page" :section="section">
+            <template #start>
+              <!-- The browser's icon leads here, so someone who has not opened a review yet finds the way to one. -->
+              <div v-if="untouched" class="set-card set-start">
+                <div class="set-lab"><span>See it on a real pull request</span></div>
+                <Button as-child variant="outline" class="set-b"><a :href="SAMPLE_PR_URL">Try a sample</a></Button>
               </div>
-            </div>
-          </template>
-        </SettingsForm>
-      </main>
+            </template>
+          </SettingsForm>
+        </main>
+      </div>
     </div>
     <div ref="portal" />
   </div>

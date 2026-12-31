@@ -1,12 +1,49 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { pullItem } from '@pr-sift/core/testing'
 import App from '../../src/content/App.vue'
 import { installChrome } from '../helpers/chrome'
-import { githubPulls } from '../helpers/githubPulls'
+import { fakeGithub } from '../helpers/githubCode'
 
 const launcher = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('button').find((b) => b.text().includes('PR Sift'))
 const closeButton = (wrapper: ReturnType<typeof mount>) => wrapper.find('[aria-label="Close"]')
+
+describe('App on repository code', () => {
+  beforeEach(() => {
+    fakeGithub().store.settings = { autoOpen: true }
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    sessionStorage.clear()
+    document.body.innerHTML = ''
+  })
+
+  it('opens the code from the button, never by itself, and closes with Escape', async () => {
+    history.pushState({}, '', '/acme/shop/tree/main/app')
+    const wrapper = mount(App, { attachTo: document.body })
+    await vi.waitFor(() => expect(launcher(wrapper)).toBeDefined())
+    await new Promise((done) => setTimeout(done, 50))
+    expect(closeButton(wrapper).exists()).toBe(false)
+    await launcher(wrapper)!.trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('header [title="acme/shop"]').exists()).toBe(true))
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await vi.waitFor(() => expect(launcher(wrapper)).toBeDefined())
+    wrapper.unmount()
+  })
+
+  it('has no button on pages without code, and closes when the page moves to another repository', async () => {
+    history.pushState({}, '', '/acme/shop/issues')
+    const wrapper = mount(App, { attachTo: document.body })
+    await new Promise((done) => setTimeout(done, 50))
+    expect(launcher(wrapper)).toBeUndefined()
+    history.pushState({}, '', '/acme/shop')
+    await vi.waitFor(() => expect(launcher(wrapper)).toBeDefined(), { timeout: 2000 })
+    await launcher(wrapper)!.trigger('click')
+    history.pushState({}, '', '/acme/other')
+    await vi.waitFor(() => expect(closeButton(wrapper).exists()).toBe(false), { timeout: 2000 })
+    expect(launcher(wrapper)).toBeDefined()
+    wrapper.unmount()
+  })
+})
 
 describe('App launcher', () => {
   beforeEach(() => {
@@ -20,6 +57,7 @@ describe('App launcher', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+    sessionStorage.clear()
     document.body.innerHTML = ''
   })
 
@@ -151,42 +189,6 @@ describe('App launcher', () => {
     await vi.waitFor(() => expect(launcher(wrapper) ?? closeButton(wrapper).exists()).toBeTruthy())
     await new Promise((done) => setTimeout(done, 100))
     expect(closeButton(wrapper).exists()).toBe(opens)
-    wrapper.unmount()
-  })
-
-  it('gives a pull request opened from the list its own address, and Back returns to the list', async () => {
-    const github = githubPulls([pullItem(1), pullItem(2)])
-    const { store } = installChrome(github.respond)
-    store.token = 't'
-    history.pushState({}, '', '/acme/shop/pulls?q=is%3Aopen')
-    const wrapper = mount(App, { attachTo: document.body })
-    await vi.waitFor(() => expect(launcher(wrapper)).toBeDefined())
-    await launcher(wrapper)!.trigger('click')
-    await vi.waitFor(() => expect(wrapper.find('li a').exists()).toBe(true))
-    const back = () => wrapper.find('[aria-label="Back to the list"]')
-    const address = () => location.pathname + location.search
-
-    await wrapper.get('li a').trigger('click')
-    expect(address()).toBe('/acme/shop/pull/1')
-    // Longer than the check for a page change, which must not take this for GitHub's own page.
-    await new Promise((done) => setTimeout(done, 900))
-    expect(back().exists()).toBe(true)
-    await wrapper.get('[aria-label="Next pull request"]').trigger('click')
-    expect(address()).toBe('/acme/shop/pull/2')
-
-    history.back()
-    await vi.waitFor(() => expect(back().exists()).toBe(false))
-    expect(address()).toBe('/acme/shop/pulls?q=is%3Aopen')
-    expect(wrapper.find('li a').exists()).toBe(true)
-    history.forward()
-    await vi.waitFor(() => expect(back().exists()).toBe(true))
-
-    await back().trigger('click')
-    await vi.waitFor(() => expect(address()).toBe('/acme/shop/pulls?q=is%3Aopen'))
-    await wrapper.get('li a').trigger('click')
-    await closeButton(wrapper).trigger('click')
-    await vi.waitFor(() => expect(address()).toBe('/acme/shop/pulls?q=is%3Aopen'))
-    expect(launcher(wrapper)).toBeDefined()
     wrapper.unmount()
   })
 })

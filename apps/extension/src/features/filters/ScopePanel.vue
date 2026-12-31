@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
-import { ChevronRight, Search, X } from '@lucide/vue'
-import { Badge } from '@/components/ui/badge'
+import { Check, ChevronRight, X } from '@lucide/vue'
+import { CHIP, CHIP_ON } from '@/components/controls'
+import CountBadge from '@/components/CountBadge.vue'
+import SearchField from '@/components/SearchField.vue'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { Input } from '@/components/ui/input'
 import { scopeLabel, type ScopeGroup, type SmartScopes } from '@pr-sift/core'
 import ScopeChip from './ScopeChip.vue'
 import ScopeRow from './ScopeRow.vue'
@@ -21,7 +22,6 @@ const matches = (text: string) => !searching.value || text.toLowerCase().include
 
 const categories = computed(() => smart.categories.filter((c) => matches(c.label)))
 const recurring = computed(() => smart.recurring.filter((c) => matches(c.label)))
-const maxRecurring = computed(() => Math.max(0, ...recurring.value.map((c) => c.count)))
 
 const groups = computed(() =>
   smart.groups
@@ -32,31 +32,37 @@ const shownGroups = computed(() => (searching.value ? groups.value : groups.valu
 
 const isOpen = (g: ScopeGroup, index: number) => searching.value || (toggled.value[g.parent] ?? (index < 2 && g.parent !== ''))
 const setOpen = (g: ScopeGroup, open: boolean) => (toggled.value = { ...toggled.value, [g.parent]: open })
+const isChosen = (g: ScopeGroup) => g.parent !== '' && selected.includes('path:' + g.parent)
 const lastSegment = (path: string) => path.split('/').pop() ?? path
 const prefix = (path: string) => (path.includes('/') ? path.slice(0, path.lastIndexOf('/') + 1) : '')
 </script>
 
 <template>
   <div class="flex h-full flex-col gap-5 overflow-auto p-3 text-xs">
-    <div class="relative flex items-center">
-      <Search class="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground" />
-      <Input v-model="query" type="search" placeholder="Search folders…" class="h-8 pl-8 text-xs md:text-xs" />
-    </div>
+    <SearchField v-model="query" label="Search folders" class="shrink-0" />
 
-    <div v-if="selected.length" class="flex flex-col gap-1.5 rounded-md border border-primary/40 bg-primary/10 p-2">
+    <div v-if="selected.length" class="flex flex-col gap-1.5 rounded-md ps-chosen p-2">
       <div class="flex items-center justify-between">
-        <span class="font-medium text-primary">Showing only</span>
+        <span class="font-medium">Showing only</span>
         <Button variant="ghost" size="xs" @click="emit('clear')">Clear</Button>
       </div>
       <div class="flex flex-wrap gap-1">
-        <Badge v-for="key in selected" :key="key" as="button" class="cursor-pointer gap-1" @click="emit('toggle', key)">
-          {{ scopeLabel(key) }} <X />
-        </Badge>
+        <Button
+          v-for="key in selected"
+          :key="key"
+          variant="outline"
+          size="xs"
+          :class="[CHIP, CHIP_ON, 'max-w-full']"
+          :title="`Stop showing only ${scopeLabel(key)}`"
+          @click="emit('toggle', key)"
+        >
+          <span class="truncate">{{ scopeLabel(key) }}</span> <X />
+        </Button>
       </div>
     </div>
 
     <section v-if="categories.length" class="flex flex-col gap-1.5">
-      <h3 class="px-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Quick</h3>
+      <h3 class="px-1 text-xs text-muted-foreground">Quick</h3>
       <div class="flex flex-wrap gap-1">
         <ScopeChip
           v-for="c in categories"
@@ -70,13 +76,12 @@ const prefix = (path: string) => (path.includes('/') ? path.slice(0, path.lastIn
     </section>
 
     <section v-if="recurring.length" class="flex flex-col gap-0.5">
-      <h3 class="mb-1 px-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Recurring folders</h3>
+      <h3 class="mb-1 px-1 text-xs text-muted-foreground">Recurring folders</h3>
       <ScopeRow
         v-for="c in recurring"
         :key="c.key"
         :label="c.label"
         :count="c.count"
-        :max="maxRecurring"
         :hint="c.hint"
         :active="selected.includes(c.key)"
         @click="emit('toggle', c.key)"
@@ -84,7 +89,7 @@ const prefix = (path: string) => (path.includes('/') ? path.slice(0, path.lastIn
     </section>
 
     <section v-if="shownGroups.length" class="flex flex-col gap-1.5">
-      <h3 class="px-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">By parent folder</h3>
+      <h3 class="px-1 text-xs text-muted-foreground">By parent folder</h3>
       <Collapsible
         v-for="(g, index) in shownGroups"
         :key="g.parent"
@@ -92,19 +97,20 @@ const prefix = (path: string) => (path.includes('/') ? path.slice(0, path.lastIn
         class="rounded-md border bg-background"
         @update:open="(open: boolean) => setOpen(g, open)"
       >
-        <div class="flex items-center gap-1 px-1.5 py-1.5">
+        <div class="flex items-center gap-1 rounded-md px-1.5 py-1.5" :class="isChosen(g) ? 'ps-chosen' : ''">
           <CollapsibleTrigger as-child>
-            <Button variant="ghost" size="icon-xs" aria-label="Toggle group"
+            <Button variant="ghost" size="icon-xs" class="aria-expanded:bg-transparent" aria-label="Toggle group"
               ><ChevronRight class="transition-transform" :class="isOpen(g, index) ? 'rotate-90' : ''"
             /></Button>
           </CollapsibleTrigger>
           <button
             type="button"
             class="flex min-w-0 flex-1 items-center gap-1 text-left font-mono text-[11px]"
-            :class="selected.includes('path:' + g.parent) ? 'text-primary' : ''"
+            :aria-pressed="g.parent ? isChosen(g) : undefined"
             :disabled="!g.parent"
             @click="g.parent && emit('toggle', 'path:' + g.parent)"
           >
+            <Check v-if="isChosen(g)" :size="13" class="mr-0.5 shrink-0" />
             <template v-if="g.parent">
               <span class="truncate text-muted-foreground">{{ prefix(g.parent) }}</span><span class="font-semibold">{{
                 lastSegment(g.parent)
@@ -112,7 +118,7 @@ const prefix = (path: string) => (path.includes('/') ? path.slice(0, path.lastIn
             </template>
             <span v-else class="font-semibold">Top level</span>
           </button>
-          <span class="shrink-0 pr-1 text-muted-foreground tabular-nums">{{ g.total }}</span>
+          <CountBadge :count="g.total" :on="isChosen(g)" class="mr-0.5" />
         </div>
         <CollapsibleContent class="flex flex-col gap-0.5 border-t p-1">
           <ScopeRow
@@ -120,7 +126,6 @@ const prefix = (path: string) => (path.includes('/') ? path.slice(0, path.lastIn
             :key="i.key"
             :label="i.label"
             :count="i.count"
-            :max="g.items[0]?.count ?? 0"
             :active="selected.includes(i.key)"
             @click="emit('toggle', i.key)"
           />

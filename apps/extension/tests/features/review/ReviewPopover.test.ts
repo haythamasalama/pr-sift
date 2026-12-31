@@ -100,6 +100,12 @@ describe('ReviewPopover', () => {
     expect(wrapper.emitted('reviewed')).toBeUndefined()
   })
 
+  it('still says that you approved once the pull request is merged', () => {
+    const wrapper = mountPopover({ mine: 'approved', blocked: 'This pull request is merged' })
+    expect(wrapper.text()).toBe('Approved')
+    expect(wrapper.get('button').attributes('title')).toContain('This pull request is merged')
+  })
+
   it('lets the author comment on their own pull request, with Approve and Request changes off', async () => {
     const { sent } = installChrome(() => ({ ok: true, status: 200, data: {} }))
     const wrapper = mountPopover({

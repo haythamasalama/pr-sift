@@ -20,17 +20,18 @@ const current = computed(() => CODE_THEMES.find((o) => o.value === model.value)?
 <template>
   <DropdownMenu v-model:open="open">
     <DropdownMenuTrigger as-child>
-      <Button variant="outline" class="w-60 justify-start font-normal" aria-label="Code colors">
-        <CodeThemeDots :name="model" />
-        <span class="flex-1 text-left">{{ current }}</span>
-        <ChevronDown class="text-muted-foreground" />
+      <Button variant="outline" class="set-b set-select" aria-label="Code colors">
+        <CodeThemeDots :name="model" class="set-dots" />
+        <span>{{ current }}</span>
+        <ChevronDown />
       </Button>
     </DropdownMenuTrigger>
-    <!-- Mounted only while open: a closed menu would leave its portal anchors in the page. -->
-    <DropdownMenuContent v-if="open" align="end" class="w-(--reka-dropdown-menu-trigger-width)">
+    <!-- Mounted only while open: a closed menu would leave its portal anchors in the page. It opens over the sample, never past the
+         end of the window. -->
+    <DropdownMenuContent v-if="open" side="top" align="end" class="set-menu set-menu-up">
       <DropdownMenuRadioGroup :model-value="model" @update:model-value="(v) => (model = v as string)">
-        <DropdownMenuRadioItem v-for="o in CODE_THEMES" :key="o.value" :value="o.value">
-          <CodeThemeDots :name="o.value" /> {{ o.label }}
+        <DropdownMenuRadioItem v-for="o in CODE_THEMES" :key="o.value" :value="o.value" class="set-item">
+          <CodeThemeDots :name="o.value" class="set-dots" /> {{ o.label }}
         </DropdownMenuRadioItem>
       </DropdownMenuRadioGroup>
     </DropdownMenuContent>

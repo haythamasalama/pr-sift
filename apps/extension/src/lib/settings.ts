@@ -12,10 +12,12 @@ export const DEFAULTS: Settings = {
   reviewMode: true,
   autoOpen: false,
   diffView: 'unified',
-  sidebarWidth: 320,
+  sidebarWidth: 292,
   theme: 'system',
   themeStyle: 'prsift',
   codeTheme: 'github',
+  fileIcons: 'soft',
+  tabPlace: 'top',
   uiScale: 100,
   codeSize: 12,
   treeIndent: 6,
@@ -27,7 +29,6 @@ export const DEFAULTS: Settings = {
   showResolved: false,
   sidebarCollapsed: false,
   assistantAccess: false,
-  assistant: 'claude-code',
 }
 
 export async function getSettings(): Promise<Settings> {

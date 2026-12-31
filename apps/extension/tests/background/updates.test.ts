@@ -91,6 +91,7 @@ describe('background update handling', () => {
   })
 
   it('opens the welcome once for someone who comes from a version without it, behind the pull request that asks', async () => {
+    fake.chrome.runtime.getManifest.mockReturnValue({ version: '1.11.2', action: { default_title: 'PR Sift' } })
     const tab = { id: 7, index: 2, windowId: 3, incognito: false }
     const ask = (from: object) => worker.message({ type: 'welcome-due' }, { ...self, tab: from }, vi.fn())
     ask(tab)
@@ -110,6 +111,21 @@ describe('background update handling', () => {
     await flushPromises()
     expect(fake.chrome.tabs.create.mock.calls).toEqual([
       [{ url: 'chrome-extension://test-extension/dist/welcome.html#updated', active: false, windowId: 3, index: 3, openerTabId: 7 }],
+    ])
+  })
+
+  it('opens what is new once for someone who comes to the version with the new look, behind the pull request that asks', async () => {
+    fake.chrome.runtime.getManifest.mockReturnValue({ version: '1.12.0', action: { default_title: 'PR Sift' } })
+    const tab = { id: 7, index: 2, windowId: 3 }
+    const ask = () => worker.message({ type: 'welcome-due' }, { ...self, tab }, vi.fn())
+    worker.installed({ reason: 'update', previousVersion: '1.11.2' })
+    await flushPromises()
+    expect(fake.store.newsShown).toEqual(NEWS.map(({ id }) => id))
+    ask()
+    ask()
+    await flushPromises()
+    expect(fake.chrome.tabs.create.mock.calls).toEqual([
+      [{ url: 'chrome-extension://test-extension/dist/whats-new.html#new', active: false, windowId: 3, index: 3, openerTabId: 7 }],
     ])
   })
 
@@ -154,6 +170,13 @@ describe('background highlighter', () => {
       files: ['dist/highlighter.js'],
     })
     expect(send).toHaveBeenCalledWith({ ok: true })
+  })
+
+  it('injects the file icons the same way', async () => {
+    const worker = await startWorker()
+    worker.message({ type: 'icons' }, { ...self, tab: { id: 4 } }, vi.fn())
+    await flushPromises()
+    expect(fake.chrome.scripting.executeScript).toHaveBeenCalledWith({ target: { tabId: 4, frameIds: [0] }, files: ['dist/icons.js'] })
   })
 
   it('does nothing for a message that did not come from a tab', async () => {

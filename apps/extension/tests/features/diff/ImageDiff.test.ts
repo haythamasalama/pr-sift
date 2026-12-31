@@ -44,6 +44,14 @@ describe('ImageDiff', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2)
   })
 
+  it('shows a picture alone, without the colours of a change, while browsing', async () => {
+    const { wrapper } = await show(file('img/logo.svg', { status: 'unchanged' }))
+    await wrapper.setProps({ plain: true })
+    const pictures = wrapper.findAll('img')
+    expect(pictures.map((img) => img.attributes('alt'))).toEqual(['img/logo.svg'])
+    expect(pictures[0]!.classes().join(' ')).not.toMatch(/border-(add|del)-fg/)
+  })
+
   it('shows one picture for an added or a deleted file', async () => {
     const added = await show(file('a.png', { status: 'added' }))
     expect(added.loadImage.mock.calls.map(([, side]) => side)).toEqual(['after'])

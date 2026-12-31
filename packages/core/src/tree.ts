@@ -2,15 +2,19 @@ import type { PrFile, TreeNode } from './types'
 
 export function buildTree(files: PrFile[]): TreeNode {
   const root: TreeNode = { name: '', path: '', count: 0, dirs: [], files: [] }
+  // By path, so a folder with thousands of folders in it does not search them all for every file.
+  const known = new Map<string, TreeNode>()
   for (const f of files) {
     const parts = f.filename.split('/')
     let node = root
     node.count++
     for (let i = 0; i < parts.length - 1; i++) {
       const name = parts[i]!
-      let child = node.dirs.find((d) => d.name === name)
+      const path = node.path ? `${node.path}/${name}` : name
+      let child = known.get(path)
       if (!child) {
-        child = { name, path: node.path ? `${node.path}/${name}` : name, count: 0, dirs: [], files: [] }
+        child = { name, path, count: 0, dirs: [], files: [] }
+        known.set(path, child)
         node.dirs.push(child)
       }
       child.count++

@@ -8,4 +8,5 @@ apps/extension/src/content/shadcn.css
 apps/site/public
 media
 apps/site/pages
-apps/extension/src/features/welcome/lookSample.html
+apps/extension/src/features/icons/drawings.json
+apps/extension/src/features/story/scenes.json

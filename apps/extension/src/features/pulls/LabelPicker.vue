@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue'
-import { Check, CircleAlert, Minus, Plus, Search } from '@lucide/vue'
+import { Check, CircleAlert, Minus, Plus } from '@lucide/vue'
 import type { PullItem, PullLabel } from '@pr-sift/core'
+import SearchField from '@/components/SearchField.vue'
 import { Button } from '@/components/ui/button'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Skeleton } from '@/components/ui/skeleton'
 import { openOptions } from '../../lib/extension'
@@ -102,18 +102,7 @@ function onEnter() {
   <Popover v-model:open="open">
     <PopoverTrigger as-child><slot /></PopoverTrigger>
     <PopoverContent align="start" :side="side" class="flex w-64 flex-col gap-0 p-0" aria-label="Labels">
-      <InputGroup
-        class="h-9 rounded-none border-0 border-b bg-transparent shadow-none has-[[data-slot=input-group-control]:focus-visible]:border-border has-[[data-slot=input-group-control]:focus-visible]:ring-0"
-      >
-        <InputGroupAddon><Search class="size-3.5" /></InputGroupAddon>
-        <InputGroupInput
-          v-model="text"
-          class="text-xs md:text-xs"
-          placeholder="Find a label"
-          aria-label="Find a label"
-          @keydown.enter.prevent="onEnter"
-        />
-      </InputGroup>
+      <SearchField v-model="text" label="Find a label" class="m-2 mb-1" @keydown.enter.prevent="onEnter" />
       <div class="flex max-h-64 flex-col overflow-y-auto p-1">
         <template v-if="!labels">
           <div v-for="n in 5" :key="n" class="flex h-8 items-center px-2"><Skeleton class="h-3" :class="n % 2 ? 'w-28' : 'w-20'" /></div>

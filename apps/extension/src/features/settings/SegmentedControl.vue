@@ -3,7 +3,7 @@ import type { Component } from 'vue'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 const { options, label, name } = defineProps<{
-  options: { value: T; label: string; hint?: string; icon?: Component }[]
+  options: { value: T; label: string; icon?: Component }[]
   label: string
   name: string
 }>()
@@ -13,20 +13,13 @@ const model = defineModel<T>({ required: true })
 <template>
   <ToggleGroup
     type="single"
-    size="sm"
+    :spacing="0.5"
     :model-value="model"
     :aria-label="label"
-    class="gap-0.5 rounded-lg border bg-muted p-0.5"
+    class="set-track set-seg"
     @update:model-value="(v) => v && (model = v as T)"
   >
-    <ToggleGroupItem
-      v-for="o in options"
-      :id="`${name}-${o.value}`"
-      :key="o.value"
-      :value="o.value"
-      :title="o.hint"
-      class="data-[state=on]:bg-background data-[state=on]:shadow-xs data-[state=on]:ring-1 data-[state=on]:ring-border"
-    >
+    <ToggleGroupItem v-for="o in options" :id="`${name}-${o.value}`" :key="o.value" :value="o.value">
       <component :is="o.icon" v-if="o.icon" />{{ o.label }}
     </ToggleGroupItem>
   </ToggleGroup>

@@ -20,7 +20,7 @@ const conversation = (overrides: Partial<Conversation> = {}): Conversation => ({
   threads: new Map(),
   discussion: [],
   viewer: 'lee',
-  reviews: { approvals: 0, changesRequested: 0, mine: null },
+  reviews: { approvals: 0, changesRequested: 0, mine: null, people: [] },
   readiness: 'ready',
   ...overrides,
 })
@@ -50,9 +50,11 @@ describe('ReviewActions', () => {
   it('leads with Approve until you approve, then with Merge', () => {
     const before = mountActions()
     expect(before.text()).toContain('Approve')
-    expect(mergeButton(before).attributes('data-variant')).toBe('outline')
+    expect(mergeButton(before).attributes('data-variant')).toBe('secondary')
 
-    const after = mountActions({ conversation: conversation({ reviews: { approvals: 1, changesRequested: 0, mine: 'approved' } }) })
+    const after = mountActions({
+      conversation: conversation({ reviews: { approvals: 1, changesRequested: 0, mine: 'approved', people: [] } }),
+    })
     expect(after.text()).toContain('Approved')
     expect(mergeButton(after).attributes('data-variant')).toBe('success')
   })
@@ -95,7 +97,7 @@ describe('ReviewActions', () => {
     const status = prStatus({ state: 'open', mergeableState: 'dirty', approvals: 0, changesRequested: 0, base: 'main' })
     const wrapper = mountActions({ status })
     expect(mergeButton(wrapper).attributes('disabled')).toBeDefined()
-    expect(mergeButton(wrapper).element.parentElement!.getAttribute('title')).toBe('Can’t merge: Has merge conflicts')
+    expect(mergeButton(wrapper).element.parentElement!.getAttribute('title')).toBe('Can’t merge\nHas merge conflicts')
   })
 
   it('keeps Approve and Merge in place once the pull request is merged, both disabled', () => {

@@ -15,7 +15,23 @@ export interface Story {
   }[]
 }
 
-// What a version brought, told with a film for each part. Only for versions with something to show: the newest is on top.
+/** The newest version. Its large things are told by the window in everything.ts, and these need no more than a line. */
+export const LATEST = {
+  version: '1.12',
+  title: 'Everything in one place',
+  text: 'The code, the pull requests and every review you open, side by side.',
+  also: [
+    { name: 'Back', text: 'One arrow takes you to where you came from.' },
+    { name: 'Open in Code', text: 'See the whole file, right from a review.' },
+    { name: 'READMEs', text: 'They read as they do on GitHub.' },
+    { name: 'Tabs on the side', text: 'On top or in the sidebar. You pick.' },
+    { name: 'File icons', text: 'Soft, Material or Plain.' },
+    { name: 'Hide viewed', text: 'A switch now, always in the same place.' },
+    { name: 'Close a pull request', text: 'It can delete the branch too.' },
+  ],
+} as const
+
+// What the versions before it brought, told with a film for each part. Only those with something to show, the newest on top.
 export const STORIES: readonly Story[] = [
   {
     version: '1.11',
@@ -26,10 +42,10 @@ export const STORIES: readonly Story[] = [
         clip: 'ai',
         title: 'Your AI, in the review',
         text: [
-          'MCP is now a button in the top bar. It connects Claude, Codex, Cursor or Copilot to the pull request you have open.',
+          'MCP in Settings connects Claude, Codex, Cursor or Copilot to the pull request you have open.',
           'Ask what changed, or let it mark the easy files. One press undoes it.',
         ],
-        where: 'MCP in the top bar',
+        where: 'Settings, then MCP',
         action: { label: 'Set it up', settings: 'ai' },
       },
       {

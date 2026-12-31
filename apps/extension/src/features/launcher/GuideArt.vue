@@ -4,7 +4,7 @@ import GithubMark from '../../components/GithubMark.vue'
 import NewsArt from '../news/NewsArt.vue'
 
 /** The picture of the cards that show a new user the way, in the shapes of the ones about something new. */
-defineProps<{ place: 'pr' | 'list' | 'elsewhere' }>()
+defineProps<{ place: 'pr' | 'list' | 'code' | 'elsewhere' }>()
 const FILES = ['.ts', '.vue', '.md']
 </script>
 

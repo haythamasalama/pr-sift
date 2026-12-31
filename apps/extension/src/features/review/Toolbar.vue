@@ -1,18 +1,14 @@
 <script setup lang="ts">
-import { NotepadText, PanelLeft, Settings, X } from '@lucide/vue'
+import { NotepadText, PanelLeft } from '@lucide/vue'
+import CountBadge from '@/components/CountBadge.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
-import McpMark from '../../components/McpMark.vue'
-import NewsButton from '../news/NewsButton.vue'
-import { useSettingsOpener } from '../settings/useSettingsOpener'
-import StartButton from '../start/StartButton.vue'
-import { useUpdates } from '../updates/useUpdates'
 import ProgressRing from './ProgressRing.vue'
 
 defineProps<{
   title: string
+  number: number
   done: number
   total: number
   /** Viewed and total files of the whole pull request, shown in the tooltip when filters narrow the count. */
@@ -24,78 +20,55 @@ defineProps<{
   failed?: boolean
 }>()
 
-// The gear opens the settings sheet straight away; mode, theme and help live there.
-const { ready: updateReady } = useUpdates()
-
-const emit = defineEmits<{ openNotes: []; toggleSidebar: []; close: [] }>()
-const openSettings = useSettingsOpener()
+const emit = defineEmits<{ openNotes: []; toggleSidebar: [] }>()
 </script>
 
 <template>
   <!-- The header follows its own width, not the window's: zoom or a bigger default font in Chrome must not push
        Approve and Merge under the title while there is room beside it. -->
-  <div class="@container">
+  <div class="@container border-b">
     <header
-      class="flex min-h-14 flex-wrap items-center gap-x-2 gap-y-2 border-b bg-sidebar px-3 py-2 @min-[480px]:gap-x-3 @min-[480px]:px-4 @min-[640px]:flex-nowrap"
+      class="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-2 pt-1 pr-[calc(0.75rem+var(--shell-end,0px))] pl-[calc(0.75rem+var(--shell-start,0px))] @min-[480px]:gap-x-3 @min-[640px]:flex-nowrap"
     >
       <slot name="lead" />
       <Button
         v-if="compact"
-        variant="outline"
-        size="icon-sm"
-        class="order-1 shrink-0 @min-[640px]:order-none"
+        variant="ghost"
+        size="icon"
+        class="order-1 size-[30px] shrink-0 text-muted-foreground @min-[640px]:order-none"
         aria-label="Toggle sidebar"
         title="Files and filters"
         @click="emit('toggleSidebar')"
       >
         <PanelLeft />
       </Button>
-      <div class="order-1 flex min-w-0 flex-1 flex-col gap-0.5 @min-[640px]:order-none">
-        <div v-if="loading" class="flex h-5 items-center"><Skeleton class="h-3 w-[min(30rem,60vw)]" /></div>
-        <h1 v-else class="truncate text-sm leading-5 font-semibold" :title="title">{{ title }}</h1>
-        <slot name="meta" />
+      <div class="order-1 min-w-0 flex-1 @min-[640px]:order-none">
+        <div v-if="loading" class="flex h-[22px] items-center"><Skeleton class="h-3 w-[min(30rem,60vw)]" /></div>
+        <h2 v-else class="truncate text-[15px] leading-[22px] font-medium" :title="`${title} #${number}`.trim()">
+          {{ title }} <span class="font-normal text-muted-foreground" :class="title ? 'ml-1' : ''">#{{ number }}</span>
+        </h2>
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        class="order-1 shrink-0 text-muted-foreground @min-[640px]:hidden"
-        aria-label="Close"
-        @click="emit('close')"
-        ><X
-      /></Button>
       <div class="order-2 basis-full @min-[640px]:hidden" />
+
+      <div class="order-3 flex shrink-0 empty:hidden @min-[640px]:order-none"><slot name="notice" /></div>
 
       <Skeleton v-if="loading" class="order-3 h-4 w-11 @min-[640px]:order-none" />
       <div
         v-else-if="!failed"
-        class="order-3 flex shrink-0 items-center gap-1.5 px-1 text-xs font-semibold tabular-nums @min-[640px]:order-none"
+        class="order-3 flex shrink-0 items-center gap-2 px-1.5 text-[13px] tabular-nums @min-[640px]:order-none"
         :title="`${done} of ${total} files viewed · ${total - done} left${overall && overall.total !== total ? ` · ${overall.done} of ${overall.total} in the whole pull request` : ''}`"
       >
         <ProgressRing :done="done" :total="total" />
-        <span
-          >{{ done }}<span class="font-normal text-muted-foreground">/{{ total }}</span></span
-        >
+        <span class="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <CountBadge :count="`${done}/${total}`" />
+          <span class="hidden @min-[820px]:inline">viewed</span>
+        </span>
       </div>
 
       <div class="order-3 flex-1 @min-[640px]:hidden" />
 
       <div class="order-3 flex shrink-0 items-center gap-2 @min-[640px]:order-none">
         <div class="flex shrink-0 items-center gap-2 empty:hidden"><slot name="actions" /></div>
-
-        <Separator orientation="vertical" class="mx-0.5 hidden h-5 @min-[480px]:block data-[orientation=vertical]:self-center" />
-
-        <StartButton />
-        <NewsButton />
-
-        <Button
-          variant="ghost"
-          class="shrink-0 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
-          title="Connect your AI"
-          aria-label="MCP, connect your AI"
-          @click="openSettings('ai')"
-        >
-          <McpMark class="size-3.5" /> <span class="hidden @min-[860px]:inline">MCP</span>
-        </Button>
 
         <Button
           variant="ghost"
@@ -108,32 +81,12 @@ const openSettings = useSettingsOpener()
           <NotepadText />
           <Badge
             v-if="noteCount"
-            class="pointer-events-none absolute top-px right-0 h-[15px] min-w-[15px] px-1 text-[10px] font-bold ring-2 ring-sidebar"
+            class="pointer-events-none absolute top-px right-0 h-[15px] min-w-[15px] px-1 text-[10px] font-bold ring-2 ring-background"
             >{{ noteCount }}</Badge
           >
         </Button>
-
-        <Button
-          variant="ghost"
-          size="icon"
-          class="relative shrink-0 text-muted-foreground"
-          :aria-label="updateReady ? 'Settings, update ready' : 'Settings'"
-          :title="updateReady ? `Settings · PR Sift ${updateReady} is ready` : 'Settings'"
-          @click="openSettings(updateReady ? 'about' : undefined)"
-        >
-          <Settings />
-          <span v-if="updateReady" class="absolute -top-1 -right-1 size-2 rounded-full bg-attention ring-2 ring-background" />
-        </Button>
-
-        <Button
-          variant="ghost"
-          size="icon"
-          class="hidden shrink-0 text-muted-foreground @min-[640px]:inline-flex"
-          aria-label="Close"
-          @click="emit('close')"
-          ><X
-        /></Button>
       </div>
     </header>
+    <div class="px-3 pb-2 empty:hidden"><slot name="meta" /></div>
   </div>
 </template>

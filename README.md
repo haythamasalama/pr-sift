@@ -49,7 +49,7 @@ window, but only you press Merge.
 
 ### Read only what changed after a push
 
-New commits after your review? A bar counts what changed. Refresh, and only those files come back, labelled **Changed
+New commits after your review? A button counts them. Refresh, and only those files come back, labelled **Changed
 since last view**. What you already read stays read.
 
 <img src="media/product-hunt/4-new-commits.jpg" alt="Three files labelled Changed since last view after two new commits, and 209 files still viewed" />
@@ -78,7 +78,8 @@ they stay out of your history unless you keep them.
 
 ### Make it look like your editor
 
-Five themes (GitHub, PR Sift, Minimal, Soft, Mono) and seven code color schemes, in light, dark or your system's mode.
+Nine themes, from GitHub's own look to Catppuccin, Gruvbox, Rosé Pine and Tokyo Night, in light, dark or your system's
+mode. Pick other code colors if you like, and the file icons you know from your editor.
 
 <img src="media/product-hunt/5-themes.jpg" alt="The same file in the five themes, light and dark, each with a different code color scheme" />
 

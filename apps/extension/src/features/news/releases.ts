@@ -1,6 +1,7 @@
 import type { Component } from 'vue'
 import {
   ALargeSmall,
+  ArrowLeft,
   ArrowRight,
   Bell,
   Bookmark,
@@ -47,6 +48,22 @@ export interface Release {
 // from that file.
 export const RELEASES: readonly Release[] = [
   {
+    version: '1.12.0',
+    title: 'Everything in one place',
+    text: 'The code, the pull requests and every review you open, side by side.',
+    clip: 'tabs',
+    items: [
+      { icon: PanelTop, name: 'Tabs', text: 'Each one stays where you left it. On top, or on the side.' },
+      { icon: ArrowLeft, name: 'Back', text: 'One arrow takes you where you came from, and says where that is.' },
+      { icon: Code, name: 'Browse the code', text: 'Files, folders, branches and READMEs, beside your reviews.' },
+      { icon: Search, name: 'Search the code', text: 'One box finds files by name and words inside them.' },
+      { icon: CircleDot, name: 'What it waits for', text: 'Every state of a pull request, with what settles it.' },
+      { icon: Palette, name: 'Nine themes', text: 'Five are new, with four new sets of code colors.' },
+      { icon: Folder, name: 'File icons', text: 'Files and folders show what they are. Pick one of three sets.' },
+      { icon: NotebookPen, name: 'Easier notes', text: 'Open, Resolved and All, and one button copies them for any AI.' },
+    ],
+  },
+  {
     version: '1.11.2',
     title: 'Descriptions are back',
     items: [{ name: 'Description', text: 'It shows again on GitHub’s new pull request page.' }],
@@ -62,9 +79,9 @@ export const RELEASES: readonly Release[] = [
     text: 'A clear start, your AI in every review, and a filter for your language.',
     clip: 'open',
     items: [
-      { icon: McpMark, name: 'Ask your AI', text: 'MCP in the top bar opens the page that connects it.' },
+      { icon: McpMark, name: 'Ask your AI', text: 'MCP in Settings connects it.' },
       { icon: PanelTop, name: 'What’s new', text: 'Press the PR Sift icon in your browser: it is above the settings.' },
-      { icon: Hand, name: 'A welcome', text: 'Six short steps with films. It opens once, and waits in About.' },
+      { icon: Hand, name: 'A welcome', text: 'Six short steps with films. It opens once, and waits in Settings.' },
       { icon: Braces, name: 'Filters for your language', text: 'One-click examples for JavaScript, Python, PHP, Go and Java.' },
       { icon: Settings2, name: 'Tidier settings', text: 'Five groups down the side, with nothing repeated.' },
       { icon: Palette, name: 'Our own look', text: 'PR Sift’s theme is the default now. One you picked stays.' },

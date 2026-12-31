@@ -3,12 +3,15 @@ import { computed } from 'vue'
 import { ChevronRight, Minus, Check } from '@lucide/vue'
 import { canActOnPull, type PullGroup, type PullItem, type PullScope } from '@pr-sift/core'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import CountBadge from '../../components/CountBadge.vue'
 import { usePullList } from './context'
 import { TICK } from './controls'
 import { TONE_DOT } from './tones'
 import OwnerIcon from './OwnerIcon.vue'
 import PullRow from './PullRow.vue'
+import RepoLink from './RepoLink.vue'
 
 export interface TableGroup extends PullGroup {
   foldKey: string
@@ -22,7 +25,7 @@ export interface TableSection {
 // `limit` is how many rows to draw for now: the first screen shows at once and the rest follows when the page is idle.
 const { sections, scope, limit } = defineProps<{ sections: TableSection[]; scope: PullScope; limit: number }>()
 const emit = defineEmits<{ fold: [key: string, on: boolean] }>()
-const { me, view, ci, outcomes, selected, select } = usePullList()
+const { me, view, outcomes, selected, select } = usePullList()
 
 const how = computed(() => view.value.grouping[scope])
 const where = computed(() => (scope === 'repo' || how.value === 'repo' ? 'number' : how.value === 'owner' ? 'repo' : 'full'))
@@ -53,12 +56,9 @@ const drawn = computed(() => {
 </script>
 
 <template>
-  <div class="@container overflow-hidden rounded-lg border border-border">
-    <section v-for="(section, i) in drawn" :key="section.title" :aria-label="section.title">
-      <div
-        class="flex items-center gap-4 px-4 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase"
-        :class="i ? 'h-8 border-y border-border bg-muted/60' : 'h-9 border-b border-border'"
-      >
+  <div class="@container flex flex-col gap-6">
+    <section v-for="section in drawn" :key="section.title" :aria-label="section.title">
+      <div class="flex h-9 items-center gap-4 px-3.5">
         <Checkbox
           :class="TICK"
           :model-value="section.ticked"
@@ -67,23 +67,30 @@ const drawn = computed(() => {
           @update:model-value="(v) => select(section.items, v === true)"
           ><Minus v-if="section.ticked === 'indeterminate'" /><Check v-else
         /></Checkbox>
-        <h2 class="flex-1">{{ section.title }} · {{ section.count }}</h2>
-        <template v-if="!i">
-          <span v-if="view.shown.checks && ci" class="w-6 text-center @max-3xl:hidden" title="Checks that run on the last commit">CI</span>
-          <span v-if="view.shown.review" class="w-36 @max-3xl:hidden">Status</span>
-          <span class="w-64 text-right @max-3xl:hidden @5xl:w-[21rem]">Actions</span>
-        </template>
+        <h3 class="flex flex-1 items-center gap-2 text-[13px] font-medium">{{ section.title }} <CountBadge :count="section.count" /></h3>
       </div>
-      <template v-for="(group, j) in section.groups" :key="group.foldKey">
-        <button
+      <template v-for="group in section.groups" :key="group.foldKey">
+        <!-- A band for each group, so where one ends and the next starts is seen from afar. A repository's opens it, and
+             the arrow folds it. Any other group only folds, wherever it is pressed. -->
+        <div
           v-if="how !== 'none'"
-          type="button"
-          class="flex h-9 w-full items-center gap-2.5 bg-muted/40 px-4 text-left hover:bg-muted"
-          :class="[j ? 'border-t border-border' : '', group.open ? 'border-b border-b-border' : '']"
-          :aria-expanded="group.open"
-          @click="emit('fold', group.foldKey, group.open)"
+          class="relative mt-1.5 flex h-10 items-center gap-2.5 rounded-lg bg-muted pr-3.5 pl-2 inset-ring inset-ring-(--edge) hover:bg-accent [ul+&]:mt-4"
         >
-          <ChevronRight class="size-3.5 shrink-0 text-muted-foreground transition-transform" :class="group.open ? 'rotate-90' : ''" />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            class="text-muted-foreground aria-expanded:bg-transparent"
+            :class="
+              how === 'repo'
+                ? 'z-1 hover:bg-foreground/6 aria-expanded:hover:bg-foreground/6'
+                : 'static after:absolute after:inset-0 after:rounded-lg hover:bg-transparent'
+            "
+            :aria-expanded="group.open"
+            @click="emit('fold', group.foldKey, group.open)"
+            ><ChevronRight class="size-3.5 transition-transform" :class="group.open ? 'rotate-90' : ''" /><span class="sr-only">{{
+              group.name
+            }}</span></Button
+          >
           <span v-if="how === 'status'" class="size-2 shrink-0 rounded-full" :class="TONE_DOT[group.tone ?? 'neutral']" />
           <Avatar v-else-if="how === 'author'" class="size-[18px]"
             ><AvatarImage v-if="group.items[0]?.author?.avatarUrl" :src="group.items[0].author.avatarUrl" alt="" /><AvatarFallback
@@ -92,10 +99,17 @@ const drawn = computed(() => {
             ></Avatar
           >
           <OwnerIcon v-else :owner="group.items[0]!.owner" class="size-[18px]" />
-          <span class="min-w-0 truncate text-[13px] font-semibold">{{ group.name }}</span>
-          <span class="text-xs text-muted-foreground tabular-nums">{{ group.items.length }}</span>
-        </button>
-        <ul v-if="group.rows.length">
+          <RepoLink
+            v-if="how === 'repo'"
+            :owner="group.items[0]!.owner"
+            :repo="group.items[0]!.repo"
+            class="min-w-0 truncate text-[13px] font-semibold after:absolute after:inset-0 after:rounded-lg hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+            >{{ group.name }}</RepoLink
+          >
+          <span v-else class="min-w-0 truncate text-[13px] font-semibold">{{ group.name }}</span>
+          <CountBadge :count="group.items.length" />
+        </div>
+        <ul v-if="group.rows.length" :class="how === 'none' ? '' : 'pt-1 [&>li:first-child]:before:hidden'">
           <PullRow v-for="pull in group.rows" :key="pull.url" :pull="pull" :where="where" />
         </ul>
       </template>

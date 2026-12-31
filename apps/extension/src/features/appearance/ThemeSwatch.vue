@@ -8,12 +8,12 @@ const { name, dark } = defineProps<{ name: ThemeStyle; dark: boolean }>()
 
 <template>
   <span
-    class="ps-root flex h-6 w-14 shrink-0 items-center overflow-hidden rounded-[min(var(--radius),7px)] border border-input bg-background text-[11px] leading-none font-medium text-foreground"
+    class="ps-root flex h-6 w-14 shrink-0 items-center overflow-hidden rounded-[min(var(--radius),7px)] border border-(--outline) bg-background text-[11px] leading-none font-medium text-foreground"
     style="z-index: auto"
     :class="{ dark }"
     v-bind="themeAttrs(name)"
     aria-hidden="true"
-    ><span class="flex h-full flex-1 items-center justify-center bg-muted">Aa</span
+    ><span class="flex h-full flex-1 items-center justify-center bg-toolbar">Aa</span
     ><span class="flex h-full flex-1 items-center justify-center"
       ><span class="h-2.5 w-[13px] rounded-[min(var(--radius),4px)] bg-primary" /></span
   ></span>

@@ -47,10 +47,24 @@ describe('files with notes', () => {
     filter.reviewMode.value = false
 
     const chip = filter.chips.value.find((c) => c.ext === 'has:notes')
-    expect(chip).toMatchObject({ label: 'with notes', count: 2 })
+    expect(chip).toMatchObject({ label: 'Notes', count: 2 })
 
     await filter.toggleChip('has:notes')
     expect(filter.candidates.value.map((f) => f.filename)).toEqual(['src/b.php'])
+  })
+
+  it('stays there with the same count in every saved filter, and shows a file with a note that is viewed', async () => {
+    installChrome()
+    const files = shallowRef([file('src/a.php'), file('tests/b.php')])
+    const presets = [{ name: 'Tests', include: ['tests/**'] }]
+    const noted = shallowRef<ReadonlyMap<string, number>>(new Map([['src/a.php', 1]]))
+    const filter = useFileFilter(files, shallowRef<Settings>({ ...DEFAULTS, presets }), () => true, noted)
+    await filter.togglePreset('Tests')
+    expect(filter.chips.value.find((c) => c.ext === 'has:notes')).toMatchObject({ count: 1 })
+    // Nothing in Tests has a note, so pressing it leaves Tests rather than show an empty list.
+    await filter.toggleChip('has:notes')
+    expect(filter.activePreset.value).toBeUndefined()
+    expect(filter.pool.value.map((f) => f.filename)).toEqual(['src/a.php'])
   })
 
   it('has no chip when nothing has a note', () => {

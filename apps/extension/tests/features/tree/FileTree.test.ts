@@ -1,14 +1,17 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
+import { useAppearance } from '../../../src/features/appearance/useAppearance'
 import FileTree from '../../../src/features/tree/FileTree.vue'
 import { buildTree } from '@pr-sift/core'
 import { file } from '@pr-sift/core/testing'
+import { installChrome } from '../../helpers/chrome'
 
 const files = [file('src/Domain/Order/A.php'), file('src/Domain/Order/B.php'), file('src/Domain/Core/C.php'), file('package.json')]
 
 const mountTree = (viewed: string[] = []) =>
   mount(FileTree, {
-    props: { tree: buildTree(files), selected: '', isViewed: (f) => viewed.includes(f.filename) },
+    props: { tree: buildTree(files), progress: { done: 1, total: 5 }, selected: '', isViewed: (f) => viewed.includes(f.filename) },
     attachTo: document.body,
   })
 
@@ -28,8 +31,15 @@ describe('FileTree', () => {
   })
 
   it('keeps the All folders header pinned while the tree scrolls', () => {
-    const header = mountTree().find('[aria-label="Expand all folders"]').element.parentElement!
-    expect(header.className).toContain('sticky top-0')
+    // Only the files scroll. The header stands over them.
+    const files = mountTree().get('nav[aria-label="Files"]')
+    expect(files.classes()).toContain('overflow-auto')
+    expect(files.find('[aria-label="Expand all folders"]').exists()).toBe(false)
+  })
+
+  it('counts the files the tree leaves out once they are viewed', () => {
+    const button = mountTree().get('[title="1 of 5 files viewed"]')
+    expect(button.text()).toContain('1/5')
   })
 
   it('expands every folder at once and collapses them again', async () => {
@@ -44,7 +54,7 @@ describe('FileTree', () => {
     const wrapper = mountTree()
     const row = wrapper.find('[title="package.json"]')
     await row.trigger('click')
-    expect(row.element.parentElement!.className).toContain('bg-accent font-semibold')
+    expect(row.element.parentElement!.className).toContain('ps-chosen')
   })
 
   it('expands and collapses a single folder with everything inside it', async () => {
@@ -153,6 +163,20 @@ describe('FileTree', () => {
       .map((b) => b.text())
     expect(rows.some((t) => t.startsWith('src/Domain'))).toBe(true)
     expect(rows.some((t) => t === 'src' || t.startsWith('src3'))).toBe(false)
+  })
+
+  it('shows each file’s own icon before the name and its status after it, or only the status with Plain icons', async () => {
+    installChrome()
+    const { setFileIcons } = useAppearance()
+    const wrapper = mountTree()
+    const row = () => wrapper.find('button[title="package.json"]')
+    await vi.waitFor(() => expect(row().find('svg:first-child').attributes('viewBox')).toBe('0 0 16 16'))
+    expect(row().find('svg:last-child').classes()).toContain('ml-auto')
+    void setFileIcons('plain')
+    await nextTick()
+    expect(row().findAll('svg')).toHaveLength(1)
+    expect(row().find('svg').element.nextElementSibling!.textContent).toBe('package.json')
+    await setFileIcons('soft')
   })
 
   it('hides a folder with one plain click while the first steps point at it', async () => {

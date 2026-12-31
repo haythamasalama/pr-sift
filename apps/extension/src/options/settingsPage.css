@@ -1,247 +1,140 @@
-/* Settings, in the look of the welcome and What's new: the groups at the side, and one of them at a time, on one grey panel. */
-.ps-root.settings-page[data-style] {
-  --radius: 11px;
-  --radius-step: 2px;
-  --background: #ffffff;
-  --muted: #f0f0f0;
-  --muted-foreground: #4a4a4a;
-  --accent: #ececec;
-  --border: #e0e0e0;
-  --input: #cfcfcf;
-  --ring: #0a0a0a;
-}
+/* The settings page: the same pieces as in the review (features/settings/settings.css), with more room, in PR Sift's own look. */
 .ps-root.settings-page.dark[data-style] {
   --background: #000000;
-  --muted: #262626;
-  --muted-foreground: #bdbdbd;
-  --accent: #262626;
-  --popover: #1a1a1a;
-  --border: #2e2e2e;
-  --input: #4a4a4a;
-  --ring: #f5f5f5;
+  --border: #2a2a2a;
+}
+.settings-page :is(.set, .set-menu) {
+  --set-h: 32px;
+  --set-text: 15px;
+  --set-row: 48px;
+}
+.settings-page.dark .set {
+  --set-ground: #131314;
 }
 .settings-body {
   display: grid;
-  grid-template-columns: 196px minmax(0, 1fr);
-  gap: clamp(28px, 5vw, 64px);
-  max-width: 1000px;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 32px;
+  max-width: 900px;
   margin: 0 auto;
-  padding: clamp(28px, 6vh, 56px) 32px 96px;
+  padding: 32px 28px 56px;
 }
-.settings-side {
+.settings-body > aside {
   position: sticky;
-  top: 96px;
+  top: 98px;
   align-self: start;
+  min-width: 0;
 }
-.settings-side h1 {
-  padding-left: 12px;
+.settings-page .settings-body :is(h1, h2) {
   font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 38px;
 }
-.settings-side nav {
-  display: grid;
-  gap: 2px;
-  margin-top: 20px;
+.settings-body h1 {
+  padding-left: 10px;
 }
-.settings-side button {
-  display: flex;
-  align-items: center;
+.settings-body .set-nav {
+  margin-top: 14px;
+}
+.settings-body .set-nav button {
   gap: 11px;
-  height: 42px;
-  padding: 0 12px;
-  border-radius: 12px;
-  color: var(--soft);
-  font-size: 16px;
-  font-weight: 500;
-  white-space: nowrap;
-  transition:
-    background-color 0.12s,
-    color 0.12s;
+  height: 40px;
 }
-.settings-side button:hover {
-  color: var(--word);
-}
-.settings-side [aria-current] {
-  background: var(--raised);
-  box-shadow: var(--rim);
-  color: var(--word);
-}
-.settings-side svg {
-  flex: none;
+.settings-body .set-nav svg {
   width: 18px;
   height: 18px;
 }
-.settings-side [data-slot='badge'] {
-  border-radius: 6px;
-  border-color: var(--input);
-  background: var(--page);
-  color: var(--word);
-}
-
-.settings-start {
+.set-page-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 44px;
-  padding: 18px 22px;
-  border-radius: 22px;
-  background: var(--raised);
-  box-shadow: var(--rim);
+  gap: 4px;
+  margin-bottom: 14px;
 }
-.settings-start h2 {
-  font-size: 18px;
-  letter-spacing: -0.01em;
+.set-page-head h2 {
+  flex: 1;
 }
-.settings-start p {
-  margin-top: 2px;
-  color: var(--soft);
-  font-size: 15px;
+.settings-body .set-part {
+  gap: 12px;
 }
-.settings-head h2 {
-  font-size: clamp(34px, 4.4vw, 46px);
-  letter-spacing: -0.03em;
+.settings-body.set.set .set-part > .set-h {
+  padding-top: 10px;
 }
-.settings-head p {
-  margin: 12px 0 28px;
-  color: var(--soft);
-  font-size: 18px;
+.settings-body .set-card {
+  padding: 6px 18px;
+  border-radius: 16px;
 }
-.settings-panel {
-  padding: 4px 22px;
-  border-radius: 22px;
-  background: var(--raised);
-  box-shadow: var(--rim);
+.settings-body .set-card-pad {
+  padding: 16px;
 }
-
-/* The pieces are the review's own, a size larger here. */
-.settings-panel :is(h3, [data-slot='field-label'], [data-slot='field-title']):not(.text-xs) {
-  font-size: 16px;
-  font-weight: 500;
-  letter-spacing: 0;
-  line-height: 1.4;
+.settings-body .set-look {
+  padding: 2px 18px 8px;
 }
-.settings-panel [data-slot='field-description'],
-.settings-panel p.text-xs,
-.settings-panel span.text-xs,
-.settings-panel [data-slot='field-label'].text-xs,
-.settings-panel button[data-size='xs'] {
-  font-size: 14px;
-  line-height: 1.5;
+.settings-body .set-look .set-row {
+  min-height: 44px;
 }
-.settings-panel [data-slot='field'],
-.settings-panel > [data-section].py-3 {
-  padding-block: 17px;
+.settings-body .set-fold {
+  padding: 0;
 }
-.settings-panel button[data-size='xs'] {
-  height: 30px;
+.settings-body .set-fold-top {
+  height: 52px;
+  padding: 0 18px;
 }
-.settings-panel [data-slot='switch']:not([data-size='sm']) {
-  zoom: 1.2;
+.settings-body .set-fold-in {
+  padding: 0 18px 18px;
 }
-.settings-panel [role='group'].h-8 {
-  height: 36px;
+.settings-body .set-asks {
+  padding: 0 10px 10px;
 }
-.settings-panel :is([data-slot='button'], [aria-haspopup='menu']):is([data-size='sm'], [data-size='default'], :not([data-size])) {
-  height: 36px;
-  padding-inline: 14px;
-  border-radius: 10px;
-  font-size: 14px;
+.settings-body :is(.set-brand, .set-who) {
+  min-height: 62px;
 }
-/* A button that opens a menu is one too, under the menu's own name. */
-.settings-panel :is([data-slot='button'], [aria-haspopup='menu'])[data-variant='outline'],
-.settings-panel
-  :where(
-    input,
-    textarea,
-    [data-slot='input-group'],
-    [data-slot='checkbox']:not([data-state='checked']),
-    ul.border,
-    li.rounded-md,
-    [data-spacing='1'] > *
-  ) {
-  background-color: var(--page);
+.settings-body .set-brand > svg,
+.settings-body .set-who > :is([data-slot='avatar'], .set-tile, .set-bone) {
+  width: 38px;
+  height: 38px;
 }
-.settings-panel :is(input, [data-slot='input-group']) {
-  height: 36px;
-}
-.settings-panel [data-slot='input-group'] input {
-  height: 100%;
-  background: none;
-}
-/* The chosen one stands out by its line, not by a darker grey around it. */
-.settings-panel [data-slot='toggle-group'][data-size] {
-  border-radius: 10px;
-}
-.settings-panel [data-slot='toggle-group'] > [data-slot='toggle-group-item'][data-spacing] {
-  border-radius: 8px;
-}
-.settings-panel [data-spacing='1'] > [data-state='on'] {
-  box-shadow: 0 0 0 1px var(--input);
-}
-.settings-panel .font-mono {
-  font-size: 13px;
-}
-.dark .settings-panel :is([data-slot='button'], [aria-haspopup='menu'])[data-variant='outline']:hover {
-  background-color: var(--muted);
-}
-
-/* The sizes stand side by side, so the sample under them stays near. */
-#settings-section-size > :last-child {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 32px;
-  margin-top: 12px;
-}
-#settings-section-size [data-slot='field'] {
-  flex-wrap: nowrap;
+.settings-body .set-start {
+  display: flex;
   align-items: center;
-  min-height: 36px;
-  padding-block: 0;
+  gap: 12px;
+  min-height: 60px;
 }
-#settings-section-size [data-slot='field-content'] {
-  min-width: 0;
+.ps-root .settings-body .set-chip,
+.settings-body .set-path,
+.settings-body .set-path button,
+.settings-body .set-path-in {
+  height: 28px;
 }
-#settings-section-size :is([data-slot='field-title'], [data-slot='field-label']) {
-  font-size: 15px;
-  font-weight: 400;
-  white-space: nowrap;
+.ps-root .settings-body .set-chip-big {
+  height: 32px;
 }
-#settings-section-size [role='group'].h-8 {
-  width: 150px;
+.settings-body .set-path-in {
+  min-width: 140px;
+}
+.ps-root .settings-body .set-n {
+  height: 20px;
+  font-size: 12px;
+}
+.settings-body [data-slot='switch'] {
+  width: 38px;
+  height: 22px;
+}
+.settings-body [data-slot='switch-thumb'] {
+  width: 18px;
+  height: 18px;
+}
+.settings-body [data-slot='switch'][data-state='checked'] [data-slot='switch-thumb'] {
+  translate: 18px;
 }
 
-/* The sample at the end of Appearance: a piece of a review in the theme that is picked. */
-.settings-window {
-  overflow: hidden;
-  border-radius: 13px;
-  box-shadow: 0 0 0 1px var(--line);
-}
-.settings-window > .ps-root {
-  z-index: 0;
-  overflow: hidden;
-  background: var(--background);
-  color: var(--foreground);
-}
-
-@media (max-width: 800px) {
+@container set (max-width: 620px) {
   .settings-body {
     grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-    padding-inline: 20px;
+    gap: 16px;
+    padding: 20px 14px 40px;
   }
-  .settings-side {
+  .settings-body > aside {
     position: static;
-  }
-  .settings-side h1 {
-    padding-left: 0;
-  }
-  #settings-section-size > :last-child {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .settings-side nav {
-    display: flex;
-    overflow-x: auto;
-    margin-inline: -20px;
-    padding-inline: 20px;
   }
 }

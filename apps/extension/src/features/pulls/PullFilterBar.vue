@@ -15,22 +15,18 @@ const active = computed(() =>
     filters.value[kind].map((value) => ({ kind, name, ...(choices.find((c) => c.value === value) ?? { value, label: value }) })),
   ),
 )
-const CHIP = 'inline-flex h-[22px] max-w-64 items-center gap-1.5 rounded-sm border border-border bg-background pr-0.5 pl-2'
+const CHIP = 'inline-flex h-7 max-w-64 items-center gap-1.5 rounded-md border border-(--edge) bg-secondary pr-1 pl-2.5'
 </script>
 
 <template>
-  <div
-    role="region"
-    aria-label="Active filters"
-    class="flex min-h-10 flex-wrap items-center gap-1.5 border-t border-border/60 px-3 py-[7px] text-xs sm:px-4"
-  >
+  <div role="region" aria-label="Active filters" class="flex flex-wrap items-center gap-1.5 px-5 pb-2 text-xs">
     <p role="status" class="mr-1 font-medium tabular-nums">Showing {{ shown }} of {{ pulls.length }}</p>
     <span v-if="text.trim()" :class="CHIP">
       <Search class="size-3 shrink-0 text-muted-foreground" /><span class="truncate">{{ text.trim() }}</span>
       <Button
         variant="ghost"
         size="icon-xs"
-        class="size-[18px] rounded-sm text-muted-foreground"
+        class="size-5 rounded-sm text-muted-foreground"
         aria-label="Clear the search"
         @click="text = ''"
         ><X
@@ -43,12 +39,12 @@ const CHIP = 'inline-flex h-[22px] max-w-64 items-center gap-1.5 rounded-sm bord
       <Button
         variant="ghost"
         size="icon-xs"
-        class="size-[18px] rounded-sm text-muted-foreground"
+        class="size-5 rounded-sm text-muted-foreground"
         :aria-label="`Remove the ${f.name.toLowerCase()} filter ${f.label}`"
         @click="filters = toggleFilter(filters, f.kind, f.value, false)"
         ><X
       /></Button>
     </span>
-    <Button variant="ghost" size="xs" class="ml-auto h-[22px] rounded-sm text-xs font-normal" @click="emit('clear')">Clear all</Button>
+    <Button variant="ghost" size="xs" class="ml-auto h-7 text-xs font-normal" @click="emit('clear')">Clear all</Button>
   </div>
 </template>

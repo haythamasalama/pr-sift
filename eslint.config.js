@@ -34,12 +34,17 @@ export default tseslint.config(
   },
   {
     // highlight.js escapes the code it returns, so rendering it with v-html is safe here.
-    files: ['**/DiffTable.vue', '**/CodeQuote.vue'],
+    files: ['**/DiffTable.vue', '**/CodeQuote.vue', '**/CodeLines.vue'],
     rules: { 'vue/no-v-html': 'off' },
   },
   {
     // GitHub renders descriptions and comments; sanitizeHtml cleans them again before v-html.
-    files: ['**/PrPanel.vue', '**/GithubComment.vue'],
+    files: ['**/PrPanel.vue', '**/GithubComment.vue', '**/MarkdownView.vue'],
+    rules: { 'vue/no-v-html': 'off' },
+  },
+  {
+    // The drawings ship with the extension, so nothing from a page reaches them.
+    files: ['**/FileIcon.vue'],
     rules: { 'vue/no-v-html': 'off' },
   },
   { files: ['**/*.config.{js,ts}', '**/scripts/**/*.mjs'], languageOptions: { globals: globals.node } },

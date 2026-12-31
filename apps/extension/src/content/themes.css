@@ -1,6 +1,6 @@
-/* Each theme is a full set of tokens: colours, corners, shadows and fonts. Components read only these tokens,
-   so a new theme is one more block here plus an entry in THEME_STYLES. GitHub is the default.
-   Minimal, Soft and Mono take their greys from Tailwind's scale. */
+/* A theme brings its ink, its status colours, its corners, its fonts and its own tone for the bar, the fields and the
+   lines. The page is plain white in every one. Components read only these tokens: a new theme is one more block here
+   plus an entry in THEME_STYLES. GitHub is the default. */
 
 /* Base tokens: GitHub's Primer colours. Pages without a theme attribute, like the launcher, use these. */
 .ps-root {
@@ -16,6 +16,33 @@
   --secondary-foreground: #1f2328;
   --muted: #f6f8fa;
   --sidebar: #ffffff;
+  /* The bar with the tabs, or the sidebar that holds them. */
+  --toolbar: var(--sidebar);
+  /* The track behind a switch and a plain chip, what is on inside it, a chosen row, and a search field. */
+  --well: var(--muted);
+  --raised: var(--background);
+  --chosen: var(--accent);
+  --field: var(--muted);
+  /* The track of a switch, and the box that holds Code and Pull requests: what is on in them is white and has no line. */
+  --track: var(--well);
+  --box-ground: transparent;
+  /* What stands in for words that are on their way, and the empty part of a progress line. */
+  --skeleton: var(--well);
+  /* The line round something grey, which PR Sift draws and the others leave out, and the one between a sidebar and the page. */
+  --edge: transparent;
+  /* The lines round a button with a white ground, a small filter chip, and the box that holds Code and Pull requests. */
+  --outline: var(--input);
+  --chip: var(--outline);
+  --box: color-mix(in srgb, var(--foreground) 13%, transparent);
+  /* The line between two rows of the pull request list. */
+  --row-line: var(--input);
+  /* A count beside a name that is not chosen. */
+  --count: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --count-ink: var(--foreground);
+  --count-weight: 600;
+  /* The names of branches: blue in every theme, so they are never taken for the main colour or for a state. */
+  --branch: var(--c-blue);
+  --tab-line: var(--border);
   --muted-foreground: #59636e;
   --accent: #eaeef2;
   --accent-foreground: #1f2328;
@@ -37,8 +64,8 @@
   --add-fg: #1a7f37;
   --del-fg: #cf222e;
   --hunk: #ddf4ff;
-  --selected: rgb(212 167 44 / 0.2);
-  --selected-edge: #bf8700;
+  /* The lines of code that a note is about. */
+  --selected: color-mix(in srgb, var(--foreground) 8%, transparent);
   --hl-keyword: #cf222e;
   --hl-entity: #8250df;
   --hl-constant: #0550ae;
@@ -46,9 +73,26 @@
   --hl-comment: #6e7781;
   --hl-tag: #116329;
   --hl-variable: #953800;
+  /* The hues of the soft file icons, from Primer. */
+  --c-red: #cf222e;
+  --c-green: #1a7f37;
+  --c-amber: #9a6700;
+  --c-blue: #0969da;
+  --c-purple: #8250df;
+  --c-teal: #1b7c83;
+  --c-orange: #bc4c00;
+  --c-pink: #bf3989;
   --popover-ring: var(--border);
   --overlay-shadow: 0 1px 2px rgb(31 35 40 / 0.06), 0 8px 24px -4px rgb(31 35 40 / 0.16);
   --radius: 0.375rem;
+  /* The corners of an open review's tab, and the curve that joins it to the page. */
+  --tab-radius: calc(var(--radius) + 3px);
+  /* The page beside the sidebar. It is the largest shape on screen, so its corners are the roundest. */
+  --page-radius: calc(var(--radius) + 10px);
+  --tab-ear: 10px;
+  /* What lies under the chosen tab, and the size of the tabs' names. */
+  --slab: var(--background);
+  --tab-text: 13px;
   /* The logo is always ink on paper: a black tile in light, a white one in dark, whatever the theme. */
   --logo-tile: #000000;
   --logo-mark: #ffffff;
@@ -70,6 +114,8 @@
   --secondary-foreground: #f0f6fc;
   --muted: #151b23;
   --sidebar: #010409;
+  --toolbar: #0d1117;
+  --raised: rgb(255 255 255 / 0.13);
   --muted-foreground: #9198a1;
   --accent: #262c36;
   --accent-foreground: #f0f6fc;
@@ -91,8 +137,6 @@
   --add-fg: #3fb950;
   --del-fg: #f85149;
   --hunk: rgba(56, 139, 253, 0.1);
-  --selected: rgb(187 128 9 / 0.2);
-  --selected-edge: #d29922;
   --hl-keyword: #ff7b72;
   --hl-entity: #d2a8ff;
   --hl-constant: #79c0ff;
@@ -100,298 +144,527 @@
   --hl-comment: #8b949e;
   --hl-tag: #7ee787;
   --hl-variable: #ffa657;
+  --c-red: #ff7b72;
+  --c-green: #7ee787;
+  --c-amber: #e3b341;
+  --c-blue: #79c0ff;
+  --c-purple: #d2a8ff;
+  --c-teal: #56d4dd;
+  --c-orange: #ffa657;
+  --c-pink: #ff9bce;
 }
 
-/* GitHub: Primer through and through, with GitHub's blue for primary and its system font. */
+/* What the themes start from in light: a plain white page, and neutral greys for the small things on it. */
+.ps-root[data-style] {
+  --background: #ffffff;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary-foreground: var(--foreground);
+  --accent-foreground: var(--foreground);
+  --popover-ring: #eaeaea;
+  /* The open review's tab lies on the bar like a sheet: a faint shade round it, and a fainter one where the bar ends. */
+  --tab-shade: rgb(61 61 61 / 0.09);
+  --bar-shade: rgb(61 61 61 / 0.05);
+  --overlay-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 14px 40px -10px rgb(0 0 0 / 0.22);
+  --sidebar: #ffffff;
+  --muted: #f3f3f3;
+  --secondary: #eeeeee;
+  --accent: #f5f5f5;
+  --well: #eeeeee;
+  --raised: #ffffff;
+  --chosen: #eeeeee;
+  --field: #f2f2f2;
+  --border: #eaeaea;
+  --input: #dbdbdb;
+  --hunk: #ffffff;
+}
+
+/* And in dark: each theme has its own ground, and everything on it is a veil of white. */
+.ps-root.dark[data-style] {
+  --popover-ring: rgb(255 255 255 / 0.1);
+  --tab-shade: rgb(0 0 0 / 0.25);
+  --bar-shade: rgb(0 0 0 / 0.13);
+  --overlay-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 16px 44px -8px rgb(0 0 0 / 0.7);
+  --sidebar: var(--background);
+  --card: var(--background);
+  --secondary: rgb(255 255 255 / 0.085);
+  --accent: rgb(255 255 255 / 0.05);
+  --well: rgb(255 255 255 / 0.065);
+  --raised: rgb(255 255 255 / 0.13);
+  --chosen: rgb(255 255 255 / 0.085);
+  --field: rgb(255 255 255 / 0.06);
+  --border: rgb(255 255 255 / 0.08);
+  --input: rgb(255 255 255 / 0.13);
+  --hunk: var(--background);
+}
+
+/* On the tone of a bar or a sidebar it is white that stands out, and words need more ink than on the page. */
+.ps-root .ps-bar {
+  --sidebar: var(--toolbar);
+  --muted-foreground: color-mix(in srgb, var(--foreground) 82%, var(--toolbar));
+}
+.ps-root .ps-bar {
+  --skeleton: var(--well);
+}
+.ps-root:not(.dark) .ps-bar {
+  --accent: rgb(0 0 0 / 0.06);
+  --well: rgb(0 0 0 / 0.055);
+  --chosen: #ffffff;
+  --field: #ffffff;
+}
+
+/* GitHub: Primer's ink and blue on its cool grey, with its system font. */
 .ps-root[data-style='github'] {
   --app-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif;
+  --radius: 8px;
+  --toolbar: #edf2f8;
+  --muted: #f1f4f8;
+  --secondary: #e8edf3;
+  --accent: #f3f6f9;
+  --well: #e8edf3;
+  --chosen: #e8edf3;
+  --field: #eff3f7;
+  --border: #e1e7ee;
+  --input: #d1d9e0;
+  --popover-ring: #e1e7ee;
   --primary: #0969da;
   --primary-foreground: #ffffff;
-  --sidebar: #f6f8fa;
-  --accent: #eff2f5;
+  /* A shade under Primer's, whose amber is too light for words on the grey. */
+  --muted-foreground: #454c54;
+  --attention: #926100;
   /* Primer attention.emphasis: filled warning surfaces such as the Refresh button. */
-  --attention-emphasis: #9a6700;
-  --attention-emphasis-foreground: #ffffff;
 }
 
 .ps-root.dark[data-style='github'] {
+  /* The blue of buttons is too dark for words. */
+  --link: #4493f8;
+  --toolbar: #060a0f;
+  --background: #0d1117;
+  --popover: #151b23;
+  --muted: #191d23;
+  --chosen: rgb(177 191 214 / 0.13);
   --primary: #1f6feb;
   --primary-foreground: #ffffff;
-  --sidebar: #010409;
-  --accent: #262c36;
-  --attention-emphasis: #9e6a03;
-  --attention-emphasis-foreground: #ffffff;
+  --muted-foreground: #b1bac4;
+  --attention: #d29922;
 }
 
-/* PR Sift: our own brand. Paper and ink with neutral greys (not GitHub's blue-greys), IBM Plex, thin lines,
-   and one 4px corner on everything: buttons, inputs, cards and menus alike. */
+/* PR Sift: our own brand. Black ink on white paper, and Inter. Its greys are pale and never stand alone: a thin line runs
+   round everything that is pressed, a softer one round the small filters. A switch is a step greyer inside its line, so the
+   white of what is on stands out by itself. */
 .ps-root[data-style='prsift'] {
-  --app-font: 'PR Sift Plex Sans', 'IBM Plex Sans', ui-sans-serif, -apple-system, 'Segoe UI', sans-serif;
-  --app-mono: 'PR Sift Plex Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --radius: 4px;
-  --radius-step: 0px;
+  --app-font: 'PR Sift Inter', Inter, ui-sans-serif, -apple-system, 'Segoe UI', sans-serif;
+  --radius: 10px;
+  --toolbar: #f9f9f9;
+  --muted: #fcfcfc;
+  --secondary: #fcfcfc;
+  --accent: #f6f6f6;
+  --well: #fbfbfb;
+  --track: #f1f1f1;
+  --box-ground: var(--track);
+  --chosen: #f4f4f4;
+  --field: #ffffff;
+  --border: #ebebeb;
+  /* Boxes to tick or to write in are drawn a little firmer than buttons. */
+  --input: #d8d8d8;
+  --edge: #e6e6e6;
+  --outline: var(--edge);
+  --chip: #ebebeb;
+  --box: var(--edge);
+  --row-line: var(--border);
+  --popover-ring: var(--edge);
+  --overlay-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 10px 28px -10px rgb(0 0 0 / 0.12);
+  --count: rgb(0 0 0 / 0.05);
+  --count-ink: var(--muted-foreground);
+  --count-weight: 500;
   /* Dots that mark something new or active. Green from the brand's diff headline, since PR Sift has no blue. */
-  --dot: #1a7f37;
-  --background: #ffffff;
   --foreground: #000000;
-  --card: #ffffff;
-  --card-foreground: #000000;
-  --popover: #ffffff;
-  --popover-foreground: #000000;
-  --popover-ring: #e5e5e5;
-  --overlay-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 8px 24px -6px rgb(0 0 0 / 0.12);
-  --tooltip: #000000;
+  --muted-foreground: #4a4a4a;
+  --tooltip: #1c1c1c;
   --tooltip-foreground: #ffffff;
   --primary: #000000;
   --primary-foreground: #ffffff;
-  --secondary: #f5f5f5;
-  --secondary-foreground: #000000;
-  --muted: #f5f5f5;
-  --muted-foreground: #525252;
-  --sidebar: #ffffff;
-  --accent: #f5f5f5;
-  --accent-foreground: #000000;
-  --border: #e5e5e5;
-  --input: #e5e5e5;
   --ring: #8f8f8f;
   --emphasis: #000000;
   --emphasis-foreground: #ffffff;
-  --destructive: #cf222e;
+  --destructive: #c8252f;
   --success: #1a7f37;
   --success-foreground: #ffffff;
   --success-fg: #1a7f37;
-  --attention: #b45309;
-  --add-bg: #dafbe1;
-  --del-bg: #ffebe9;
+  --attention: #8a5a00;
+  --add-bg: #e6f6ea;
+  --del-bg: #fdeced;
   --add-fg: #1a7f37;
-  --del-fg: #cf222e;
-  --hunk: #f5f5f5;
+  --del-fg: #c8252f;
+}
+
+/* Its greys are too pale to stand alone, so a skeleton takes a step of the ink. */
+.ps-root[data-style='prsift'],
+.ps-root[data-style='prsift'] .ps-bar {
+  --skeleton: color-mix(in srgb, var(--foreground) 8%, transparent);
 }
 
 .ps-root.dark[data-style='prsift'] {
-  --dot: #4ade80;
-  --background: #000000;
+  --toolbar: #131416;
+  --edge: rgb(255 255 255 / 0.083);
+  --chip: rgb(255 255 255 / 0.066);
+  --count: rgb(255 255 255 / 0.05);
+  --border: rgb(255 255 255 / 0.064);
+  --background: #1a1b1d;
+  --popover: #222326;
+  --muted: #222325;
+  --secondary: rgb(255 255 255 / 0.064);
+  --well: rgb(255 255 255 / 0.049);
+  --track: var(--well);
+  --field: rgb(255 255 255 / 0.045);
   --foreground: #f5f5f5;
-  --card: #0a0a0a;
-  --card-foreground: #f5f5f5;
-  --popover: #0a0a0a;
-  --popover-foreground: #f5f5f5;
-  --popover-ring: #262626;
-  --overlay-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 32px -6px rgb(0 0 0 / 0.8);
-  --tooltip: #f5f5f5;
-  --tooltip-foreground: #000000;
-  --primary: #f5f5f5;
-  --primary-foreground: #000000;
-  --secondary: #0a0a0a;
-  --secondary-foreground: #f5f5f5;
-  --muted: #0a0a0a;
-  --muted-foreground: #a3a3a3;
-  --sidebar: #000000;
-  --accent: #171717;
-  --accent-foreground: #f5f5f5;
-  --border: #262626;
-  --input: #262626;
-  --ring: #737373;
-  --emphasis: #f5f5f5;
-  --emphasis-foreground: #000000;
-  --destructive: #ff6b6b;
-  --success: #238636;
+  --muted-foreground: #bdbdbd;
+  --tooltip: #f0f0f0;
+  --tooltip-foreground: #1c1c1c;
+  --primary: #f0f0f0;
+  --primary-foreground: #1c1c1c;
+  --ring: #7a7a7a;
+  --emphasis: #f0f0f0;
+  --emphasis-foreground: #1c1c1c;
+  --destructive: #ff7b72;
+  --success: #1a7f37;
   --success-fg: #4ade80;
   --attention: #fbbf24;
-  --add-bg: rgb(74 222 128 / 0.18);
-  --del-bg: rgb(255 107 107 / 0.2);
+  --add-bg: rgb(74 222 128 / 0.12);
+  --del-bg: rgb(255 107 107 / 0.13);
   --add-fg: #4ade80;
-  --del-fg: #ff6b6b;
-  --hunk: #0a0a0a;
+  --del-fg: #ff7b72;
 }
 
-/* Minimal, Soft and Mono: shared status colours first, then each theme's greys, corners and font. */
-.ps-root:is([data-style='minimal'], [data-style='soft'], [data-style='mono']) {
+/* Soft, its siblings and Mono: shared status colours first, then each theme's ink, corners and font. */
+.ps-root[data-style]:where(:not([data-style='prsift'], [data-style='github'])) {
   --emphasis: oklch(0.546 0.245 262.881);
   --emphasis-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: oklch(0.545 0.228 27.325);
   --success: oklch(0.527 0.154 150.069);
   --success-foreground: oklch(0.985 0 0);
-  --success-fg: oklch(0.527 0.154 150.069);
+  --success-fg: oklch(0.498 0.146 150.069);
   --merged: oklch(0.541 0.281 293.009);
-  --attention: oklch(0.555 0.163 48.998);
+  --attention: oklch(0.533 0.157 48.998);
   --add-bg: oklch(0.723 0.219 149.579 / 12%);
   --del-bg: oklch(0.637 0.237 25.331 / 10%);
-  --add-fg: oklch(0.527 0.154 150.069);
-  --del-fg: oklch(0.577 0.245 27.325);
-  --selected: oklch(0.769 0.188 70.08 / 18%);
-  --selected-edge: oklch(0.769 0.188 70.08);
-  --overlay-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --add-fg: oklch(0.498 0.146 150.069);
+  --del-fg: oklch(0.545 0.228 27.325);
 }
 
-.ps-root.dark:is([data-style='minimal'], [data-style='soft'], [data-style='mono']) {
+.ps-root.dark[data-style]:where(:not([data-style='prsift'], [data-style='github'])) {
   --emphasis: oklch(0.623 0.214 259.815);
-  --destructive: oklch(0.704 0.191 22.216);
+  --destructive: oklch(0.72 0.183 22.216);
   --success-fg: oklch(0.792 0.209 151.711);
   --merged: oklch(0.702 0.183 293.541);
   --attention: oklch(0.828 0.189 84.429);
   --del-bg: oklch(0.704 0.191 22.216 / 12%);
   --add-fg: oklch(0.792 0.209 151.711);
-  --del-fg: oklch(0.704 0.191 22.216);
-  --selected-edge: oklch(0.828 0.189 84.429);
-  --overlay-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.3), 0 2px 4px -2px rgb(0 0 0 / 0.3);
+  --del-fg: oklch(0.72 0.183 22.216);
 }
 
-/* Minimal: Neutral greys and soft corners. */
-.ps-root[data-style='minimal'] {
-  --radius: 0.625rem;
-  --app-font: var(--font-sans);
-  --background: oklch(1 0 0);
-  --foreground: oklch(14.5% 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(14.5% 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(14.5% 0 0);
-  --popover-ring: color-mix(in oklab, oklch(14.5% 0 0) 10%, transparent);
-  --tooltip: oklch(20.5% 0 0);
-  --tooltip-foreground: oklch(98.5% 0 0);
-  --primary: oklch(20.5% 0 0);
-  --primary-foreground: oklch(98.5% 0 0);
-  --secondary: oklch(97% 0 0);
-  --secondary-foreground: oklch(20.5% 0 0);
-  --muted: oklch(97% 0 0);
-  --muted-foreground: oklch(55.6% 0 0);
-  --sidebar: oklch(98.5% 0 0);
-  --accent: oklch(97% 0 0);
-  --accent-foreground: oklch(20.5% 0 0);
-  --border: oklch(92.2% 0 0);
-  --input: oklch(92.2% 0 0);
-  --ring: oklch(70.8% 0 0);
-  --hunk: oklch(97% 0 0);
-}
-
-.ps-root.dark[data-style='minimal'] {
-  --background: oklch(14.5% 0 0);
-  --foreground: oklch(98.5% 0 0);
-  --card: oklch(20.5% 0 0);
-  --card-foreground: oklch(98.5% 0 0);
-  --popover: oklch(20.5% 0 0);
-  --popover-foreground: oklch(98.5% 0 0);
-  --popover-ring: oklch(1 0 0 / 10%);
-  --tooltip: oklch(98.5% 0 0);
-  --tooltip-foreground: oklch(20.5% 0 0);
-  --primary: oklch(92.2% 0 0);
-  --primary-foreground: oklch(20.5% 0 0);
-  --secondary: oklch(26.9% 0 0);
-  --secondary-foreground: oklch(98.5% 0 0);
-  --muted: oklch(26.9% 0 0);
-  --muted-foreground: oklch(70.8% 0 0);
-  --sidebar: oklch(20.5% 0 0);
-  --accent: oklch(26.9% 0 0);
-  --accent-foreground: oklch(98.5% 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(55.6% 0 0);
-  --hunk: oklch(1 0 0 / 5%);
-}
-
-/* Soft: Warm greys and round corners. */
+/* Soft: violet ink on lavender, and round corners. */
 .ps-root[data-style='soft'] {
-  --radius: 1rem;
-  --app-font: var(--font-sans);
-  --background: oklch(1 0 0);
-  --foreground: oklch(14.7% 0.004 49.25);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(14.7% 0.004 49.25);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(14.7% 0.004 49.25);
-  --popover-ring: color-mix(in oklab, oklch(14.7% 0.004 49.25) 10%, transparent);
-  --tooltip: oklch(21.6% 0.006 56.043);
-  --tooltip-foreground: oklch(98.5% 0.001 106.423);
-  --primary: oklch(21.6% 0.006 56.043);
-  --primary-foreground: oklch(98.5% 0.001 106.423);
-  --secondary: oklch(97% 0.001 106.424);
-  --secondary-foreground: oklch(21.6% 0.006 56.043);
-  --muted: oklch(97% 0.001 106.424);
-  --muted-foreground: oklch(55.3% 0.013 58.071);
-  --sidebar: oklch(98.5% 0.001 106.423);
-  --accent: oklch(97% 0.001 106.424);
-  --accent-foreground: oklch(21.6% 0.006 56.043);
-  --border: oklch(92.3% 0.003 48.717);
-  --input: oklch(92.3% 0.003 48.717);
-  --ring: oklch(70.9% 0.01 56.259);
-  --hunk: oklch(97% 0.001 106.424);
+  --toolbar: #f0edf9;
+  --muted: #f3f1fa;
+  --secondary: #ece9f6;
+  --accent: #f6f5fb;
+  --well: #ece9f6;
+  --chosen: #ece9f6;
+  --field: #f3f1fa;
+  --border: #e7e3f2;
+  --input: #d6d1e8;
+  --popover-ring: #e7e3f2;
+  --foreground: #1a1628;
+  --muted-foreground: #453f5c;
+  --tooltip: #322c4a;
+  --tooltip-foreground: #ffffff;
+  --primary: #43387a;
+  --primary-foreground: #ffffff;
+  --ring: #8f86b0;
 }
 
 .ps-root.dark[data-style='soft'] {
-  --background: oklch(14.7% 0.004 49.25);
-  --foreground: oklch(98.5% 0.001 106.423);
-  --card: oklch(21.6% 0.006 56.043);
-  --card-foreground: oklch(98.5% 0.001 106.423);
-  --popover: oklch(21.6% 0.006 56.043);
-  --popover-foreground: oklch(98.5% 0.001 106.423);
-  --popover-ring: oklch(1 0 0 / 10%);
-  --tooltip: oklch(98.5% 0.001 106.423);
-  --tooltip-foreground: oklch(21.6% 0.006 56.043);
-  --primary: oklch(92.3% 0.003 48.717);
-  --primary-foreground: oklch(21.6% 0.006 56.043);
-  --secondary: oklch(26.8% 0.007 34.298);
-  --secondary-foreground: oklch(98.5% 0.001 106.423);
-  --muted: oklch(26.8% 0.007 34.298);
-  --muted-foreground: oklch(70.9% 0.01 56.259);
-  --sidebar: oklch(21.6% 0.006 56.043);
-  --accent: oklch(26.8% 0.007 34.298);
-  --accent-foreground: oklch(98.5% 0.001 106.423);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(55.3% 0.013 58.071);
-  --hunk: oklch(1 0 0 / 5%);
+  --toolbar: #17141f;
+  --background: #1f1b2a;
+  --popover: #292437;
+  --muted: #2a2637;
+  --chosen: rgb(206 194 246 / 0.13);
+  --foreground: #f1eff8;
+  --muted-foreground: #cbc5dc;
+  --tooltip: #f1eff8;
+  --tooltip-foreground: #221c38;
+  --primary: #d6cdf5;
+  --primary-foreground: #221c38;
+  --ring: #7f769c;
 }
 
-/* Mono: Square corners and a monospace font. */
+/* Soft in the colours of well-known editor themes: its shape and its lightness, turned to another hue in light, and each
+   palette's own ground in dark. Named after what they come from, and each goes well with the code colours of that name. */
+.ps-root:is(
+  [data-style='soft'],
+  [data-style='catppuccin'],
+  [data-style='rose-pine'],
+  [data-style='tokyo-night'],
+  [data-style='everforest'],
+  [data-style='gruvbox']
+) {
+  --radius: 13px;
+  --app-font: var(--font-sans);
+}
+/* Mauve on lilac. In dark, Mocha's mantle and surfaces. */
+.ps-root[data-style='catppuccin'] {
+  --toolbar: #f5ebf7;
+  --muted: #f7f0f8;
+  --secondary: #f2e7f3;
+  --accent: #f9f4fa;
+  --well: #f2e7f3;
+  --chosen: #f2e7f3;
+  --field: #f7f0f8;
+  --border: #ede1ef;
+  --input: #e1cde3;
+  --popover-ring: #ede1ef;
+  --foreground: #221324;
+  --muted-foreground: #523a56;
+  --tooltip: #402644;
+  --ring: #a27fa7;
+  --tooltip-foreground: #ffffff;
+  --primary: #7a2fd6;
+  --primary-foreground: #ffffff;
+}
+.ps-root.dark[data-style='catppuccin'] {
+  --toolbar: #11111b;
+  --background: #181825;
+  --popover: #242537;
+  --muted: #24253a;
+  --chosen: rgb(197 204 232 / 0.14);
+  --foreground: #e6ebfb;
+  --muted-foreground: #c5cce8;
+  --tooltip: #e6ebfb;
+  --tooltip-foreground: #11111b;
+  --primary: #cba6f7;
+  --primary-foreground: #1e1e2e;
+  --ring: #7f849c;
+}
+/* Rose on a warm cream. In dark, Rosé Pine's own base and surface. */
+.ps-root[data-style='rose-pine'] {
+  --toolbar: #f9ece7;
+  --muted: #faf0ec;
+  --secondary: #f6e8e2;
+  --accent: #fbf4f2;
+  --well: #f6e8e2;
+  --chosen: #f6e8e2;
+  --field: #faf0ec;
+  --border: #f2e2db;
+  --input: #e7cfc5;
+  --popover-ring: #f2e2db;
+  --foreground: #26140c;
+  --muted-foreground: #593c2f;
+  --tooltip: #47291b;
+  --ring: #ad8270;
+  --tooltip-foreground: #ffffff;
+  --primary: #96405b;
+  --primary-foreground: #ffffff;
+}
+.ps-root.dark[data-style='rose-pine'] {
+  --toolbar: #13111d;
+  --background: #191724;
+  --popover: #26233a;
+  --muted: #25223a;
+  --chosen: rgb(195 191 220 / 0.14);
+  --foreground: #ece9f9;
+  --muted-foreground: #c3bfdc;
+  --tooltip: #ece9f9;
+  --tooltip-foreground: #13111d;
+  --primary: #ebbcba;
+  --primary-foreground: #26182a;
+  --ring: #6e6a86;
+}
+/* The city's indigo sky with a cyan sign. */
+.ps-root[data-style='tokyo-night'] {
+  --toolbar: #dfe5fc;
+  --muted: #eef1fd;
+  --secondary: #e6ebfd;
+  --accent: #eef1fd;
+  --well: #e4e9fd;
+  --chosen: #dfe5fc;
+  --field: #eef1fd;
+  --border: #d5ddf8;
+  --input: #b9c5ef;
+  --popover-ring: #d5ddf8;
+  --foreground: #151a35;
+  --muted-foreground: #3b4572;
+  --tooltip: #1f2547;
+  --tooltip-foreground: #ffffff;
+  --ring: #5a78c9;
+  --primary: #006a8e;
+  --primary-foreground: #ffffff;
+}
+.ps-root.dark[data-style='tokyo-night'] {
+  --toolbar: #13141d;
+  --background: #1a1b26;
+  --popover: #24283b;
+  --muted: #232740;
+  --chosen: rgb(122 162 247 / 0.2);
+  --border: rgb(122 162 247 / 0.16);
+  --input: rgb(122 162 247 / 0.34);
+  --foreground: #d5dcfa;
+  --muted-foreground: #bec8ef;
+  --tooltip: #d5dcfa;
+  --tooltip-foreground: #16161e;
+  --primary: #7dcfff;
+  --primary-foreground: #0d1626;
+  --ring: #7dcfff;
+}
+/* Moss green, and a forest at night in dark. */
+.ps-root[data-style='everforest'] {
+  --toolbar: #e8f3e4;
+  --muted: #edf6ea;
+  --secondary: #e3f0df;
+  --accent: #f2f8f0;
+  --well: #e3f0df;
+  --chosen: #e3f0df;
+  --field: #edf6ea;
+  --border: #dcebd8;
+  --input: #c6ddbf;
+  --popover-ring: #dcebd8;
+  --foreground: #0f1e0a;
+  --muted-foreground: #344b2c;
+  --tooltip: #203917;
+  --ring: #77986b;
+  --tooltip-foreground: #ffffff;
+  --primary: #3c6636;
+  --primary-foreground: #ffffff;
+}
+.ps-root.dark[data-style='everforest'] {
+  --toolbar: #171b1d;
+  --background: #1e2326;
+  --popover: #2d353b;
+  --muted: #2b3338;
+  --chosen: rgb(214 206 183 / 0.14);
+  --foreground: #efe8d3;
+  --muted-foreground: #d6ceb7;
+  --tooltip: #efe8d3;
+  --tooltip-foreground: #171b1d;
+  --primary: #a7c080;
+  --primary-foreground: #1e2326;
+  --ring: #859289;
+}
+/* Burnt orange on yellowed paper. In dark, the hard charcoal. */
+.ps-root[data-style='gruvbox'] {
+  --toolbar: #f9eed6;
+  --muted: #faf2e0;
+  --secondary: #f6ead0;
+  --accent: #fbf6ea;
+  --well: #f6ead0;
+  --chosen: #f6ead0;
+  --field: #faf2e0;
+  --border: #f2e5c6;
+  --input: #e7d3a3;
+  --popover-ring: #f2e5c6;
+  --foreground: #211801;
+  --muted-foreground: #51421c;
+  --tooltip: #3f2f00;
+  --ring: #a08b56;
+  --tooltip-foreground: #ffffff;
+  --primary: #944010;
+  --primary-foreground: #ffffff;
+}
+.ps-root.dark[data-style='gruvbox'] {
+  --toolbar: #141617;
+  --background: #1d2021;
+  --popover: #302d2a;
+  --muted: #2d2a27;
+  --chosen: rgb(217 201 167 / 0.14);
+  --foreground: #fbf1c7;
+  --muted-foreground: #d9c9a7;
+  --tooltip: #fbf1c7;
+  --tooltip-foreground: #141617;
+  --primary: #fe8019;
+  --primary-foreground: #1d2021;
+  --ring: #928374;
+}
+/* Mono: black ink on a pale sage, or a dark green-black screen, with square corners, thin lines and a monospace font. */
 .ps-root[data-style='mono'] {
-  --radius: 0rem;
+  --radius: 0px;
+  --radius-step: 0px;
+  --tab-radius: 0px;
+  --page-radius: 0px;
+  --tab-ear: 0px;
+  /* Its letters are wide, so its words are drawn a touch smaller. What is small already, and the code, keep their size. */
+  --app-adjust: 0.53;
+  /* And stands on a whole number of pixels, or the browser rounds it a pixel above the icon beside it. */
+  --app-leading: 1.542;
   --app-font: 'JetBrains Mono', var(--font-mono);
-  --background: oklch(1 0 0);
-  --foreground: oklch(14.5% 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(14.5% 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(14.5% 0 0);
-  --popover-ring: color-mix(in oklab, oklch(14.5% 0 0) 10%, transparent);
-  --tooltip: oklch(20.5% 0 0);
-  --tooltip-foreground: oklch(98.5% 0 0);
-  --primary: oklch(20.5% 0 0);
-  --primary-foreground: oklch(98.5% 0 0);
-  --secondary: oklch(97% 0 0);
-  --secondary-foreground: oklch(20.5% 0 0);
-  --muted: oklch(97% 0 0);
-  --muted-foreground: oklch(55.6% 0 0);
-  --sidebar: oklch(98.5% 0 0);
-  --accent: oklch(97% 0 0);
-  --accent-foreground: oklch(20.5% 0 0);
-  --border: oklch(92.2% 0 0);
-  --input: oklch(92.2% 0 0);
-  --ring: oklch(70.8% 0 0);
-  --hunk: oklch(97% 0 0);
+  --toolbar: #f4f8f5;
+  --muted: #f7faf8;
+  --secondary: #f4f7f5;
+  --accent: #f3f8f5;
+  --well: #f1f5f2;
+  --chosen: #e9f0eb;
+  --field: #fafcfb;
+  --track: #ebf1ed;
+  --box-ground: var(--track);
+  --border: #e5eae7;
+  --input: #d3dad6;
+  /* Its ground is white with a breath of its own green, no grey. It is pale, so a thin line runs round everything that is pressed. On square corners a blurred shade looks like a
+     smudge: the tabs have a line instead, and a menu hardly a shadow. */
+  --edge: #dde4df;
+  --outline: var(--edge);
+  --chip: #e2e8e4;
+  --box: var(--edge);
+  --row-line: var(--border);
+  --popover-ring: #dde4df;
+  --tab-line: #dfe6e1;
+  --tab-shade: transparent;
+  --bar-shade: transparent;
+  --overlay-shadow: 0 6px 16px -8px rgb(0 0 0 / 0.12);
+  --count: rgb(0 0 0 / 0.055);
+  --count-ink: var(--muted-foreground);
+  --count-weight: 500;
+  /* A quiet green, on the button as in the code. */
+  --success: #2f7548;
+  --success-fg: #2f6f45;
+  --c-green: #2f6f45;
+  --add-bg: #ebf4ed;
+  --add-fg: #2f6f45;
+  --foreground: #121513;
+  --muted-foreground: #48504b;
+  --tooltip: #262626;
+  --tooltip-foreground: #ffffff;
+  --primary: #171717;
+  --primary-foreground: #ffffff;
+  --ring: #8f8f8f;
 }
 
 .ps-root.dark[data-style='mono'] {
-  --background: oklch(14.5% 0 0);
-  --foreground: oklch(98.5% 0 0);
-  --card: oklch(20.5% 0 0);
-  --card-foreground: oklch(98.5% 0 0);
-  --popover: oklch(20.5% 0 0);
-  --popover-foreground: oklch(98.5% 0 0);
-  --popover-ring: oklch(1 0 0 / 10%);
-  --tooltip: oklch(98.5% 0 0);
-  --tooltip-foreground: oklch(20.5% 0 0);
-  --primary: oklch(92.2% 0 0);
-  --primary-foreground: oklch(20.5% 0 0);
-  --secondary: oklch(26.9% 0 0);
-  --secondary-foreground: oklch(98.5% 0 0);
-  --muted: oklch(26.9% 0 0);
-  --muted-foreground: oklch(70.8% 0 0);
-  --sidebar: oklch(20.5% 0 0);
-  --accent: oklch(26.9% 0 0);
-  --accent-foreground: oklch(98.5% 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(55.6% 0 0);
-  --hunk: oklch(1 0 0 / 5%);
+  --toolbar: #101311;
+  --background: #171a18;
+  --popover: #1f2320;
+  --muted: #1e221f;
+  --track: var(--well);
+  --border: rgb(255 255 255 / 0.075);
+  --input: rgb(255 255 255 / 0.14);
+  --edge: rgb(255 255 255 / 0.095);
+  --chip: rgb(255 255 255 / 0.08);
+  --popover-ring: var(--edge);
+  --tab-line: var(--border);
+  --tab-shade: transparent;
+  --bar-shade: transparent;
+  --overlay-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.5);
+  --count: rgb(255 255 255 / 0.065);
+  --success: #2f7548;
+  --success-fg: #8cc9a0;
+  --c-green: #8cc9a0;
+  --add-bg: rgb(120 200 145 / 0.17);
+  --add-fg: #8cc9a0;
+  --foreground: #eaeeeb;
+  --muted-foreground: #b5bdb8;
+  --tooltip: #f5f5f5;
+  --tooltip-foreground: #171717;
+  --primary: #ededed;
+  --primary-foreground: #171717;
+  --ring: #7a7a7a;
 }

@@ -8,26 +8,27 @@ import { countOpen } from '../features/start/startState'
 import { useStart } from '../features/start/useStart'
 import { askForDueWelcome } from '../features/welcome/dueWelcome'
 import { useUpdates } from '../features/updates/useUpdates'
+import { onBackForward } from '../lib/backForward'
 import { OPEN_HASH } from '../lib/links'
 import { portalTargetKey } from '../lib/portal'
 import { getSettings, onSettingsChange } from '../lib/settings'
-import type { PullItem } from '@pr-sift/core'
-import { prKey, pullListKey, type PrRef, type PullListRef, type Settings } from '../lib/types'
-import { asksForClosed, prFromPath, pullListFromPath } from '../lib/prPath'
+import { prKey, type Settings } from '../lib/types'
+import { asksForClosed } from '../lib/prPath'
 import { prefetchPr } from '../features/review/pull'
 import { prefetchPulls } from '../features/pulls/usePulls'
-import PullListPanel from '../features/pulls/PullListPanel.vue'
+import { prefetchTree, repoKey } from '../features/code/source'
 import { hasToken } from '../features/review/github'
-import ReviewPanel from '../features/review/ReviewPanel.vue'
+import Hints from '../components/Hints.vue'
+import Shell from '../features/nav/Shell.vue'
+import { useNavigation } from '../features/nav/useNavigation'
+import { listOf } from '../features/nav/views'
 import QuickMerge from '../features/quick-merge/QuickMerge.vue'
 
 let timer = 0
-const pr = shallowRef<PrRef | null>(null)
-const list = shallowRef<PullListRef | null>(null)
-// A pull request opened from the list, on top of it.
-const reviewing = shallowRef<PullItem | null>(null)
-const pageKey = computed(() => (pr.value ? prKey(pr.value) : list.value ? `list:${pullListKey(list.value)}` : ''))
-const open = shallowRef(false)
+const nav = useNavigation()
+const { base, open } = nav
+/** The pull request GitHub's own page shows. */
+const pr = computed(() => (base.value?.view.kind === 'review' ? base.value.view.pr : null))
 const dead = shallowRef(false)
 const { dark, rootAttrs, zoomStyle } = useAppearance()
 const githubDark = useGithubDark()
@@ -44,48 +45,29 @@ const { ready: updateReady } = useUpdates()
 
 const { loaded, untouched } = useStart()
 const place = computed(() => {
-  if (pr.value) return 'pr'
-  if (list.value) return 'list'
+  const kind = base.value?.view.kind
+  if (kind) return kind === 'review' ? 'pr' : kind === 'pulls' ? 'list' : 'code'
   // Someone who just installed PR Sift can be on any page, and has nothing else that says where it works.
   return untouched.value ? 'elsewhere' : null
 })
 
 function openByHand() {
-  if (!dead.value && (pr.value || list.value)) open.value = true
+  if (dead.value || !base.value) return false
+  if (open.value) return true
+  nav.start()
+  void countOpen()
+  return true
 }
-watch(open, (shown) => shown && void countOpen())
-watch(pageKey, (key) => key && void askForDueWelcome())
+watch(
+  () => (base.value?.view.kind === 'code' ? '' : base.value?.key),
+  (key) => key && void askForDueWelcome(),
+)
 
 /** A link from PR Sift's own pages asks for it with a hash. */
 function takeHash() {
-  if (location.hash !== OPEN_HASH || (!pr.value && !list.value)) return
+  if (location.hash !== OPEN_HASH || !base.value || base.value.view.kind === 'code') return
   openByHand()
   history.replaceState(history.state, '', location.pathname + location.search)
-}
-
-// The address of each pull request opened from the list, so it can be copied, shared and reloaded, and Back returns to the
-// list. GitHub's own page stays on the list behind it.
-const opened = new Map<string, PullItem>()
-const pathOf = (pull: PullItem) => new URL(pull.url).pathname
-
-watch(reviewing, (next, before) => {
-  if (!next) {
-    if (opened.has(location.pathname)) history.back()
-    return
-  }
-  const path = pathOf(next)
-  opened.set(path, next)
-  if (location.pathname === path) return
-  // Previous and Next stay one step away from the list.
-  if (before && opened.has(location.pathname)) history.replaceState(null, '', path)
-  else history.pushState(null, '', path)
-})
-
-function onHistory() {
-  const pull = list.value && opened.get(location.pathname)
-  if (!pull || dead.value) return sync()
-  reviewing.value = pull
-  open.value = true
 }
 
 function sync() {
@@ -94,50 +76,41 @@ function sync() {
     clearInterval(timer)
     return
   }
-  if (list.value && opened.has(location.pathname)) return
-  const next = prFromPath(location.pathname)
-  const nextList = next ? null : pullListFromPath(location.pathname)
-  if (prKey(next) !== prKey(pr.value)) pr.value = next
-  if (pullListKey(nextList) !== pullListKey(list.value)) {
-    list.value = nextList
-    opened.clear()
-    reviewing.value = null
-    open.value = false
-  }
-  // Back from a pull request opened from the list.
-  if (reviewing.value) reviewing.value = null
-  if (!next && !nextList) open.value = false
+  const moved = nav.sync()
   if (loaded.value) takeHash()
-  maybeAutoOpen()
+  if (moved) maybeAutoOpen()
+}
+
+function onHistory(e: PopStateEvent) {
+  if (dead.value) return
+  nav.onHistory(e)
+  sync()
 }
 
 const auto = shallowRef<Pick<Settings, 'autoOpen'> | null>(null)
 let decidedFor = ''
 let stopWatchingSettings = () => {}
+let stopHistory = () => {}
 
-// Each page gets one automatic open, so closing PR Sift keeps it closed until the next pull request or list.
+// Each page gets one automatic open, so closing PR Sift keeps it closed until the next pull request or list. Code never
+// opens by itself.
 function maybeAutoOpen() {
-  if (!auto.value || !pageKey.value || pageKey.value === decidedFor) return
-  decidedFor = pageKey.value
-  if (!auto.value.autoOpen || dead.value) return
-  if (pr.value) open.value = true
-  else if (!asksForClosed(location.search)) void openListWithToken(pageKey.value)
+  const page = base.value
+  if (!auto.value || !page || page.view.kind === 'code' || page.key === decidedFor) return
+  decidedFor = page.key
+  if (!auto.value.autoOpen || dead.value || open.value) return
+  if (page.view.kind === 'review') nav.start()
+  else if (!asksForClosed(location.search)) void openListWithToken(page.key)
 }
 
 // Without a token the list can only ask for one, which should not cover GitHub's page unasked.
 async function openListWithToken(key: string) {
-  if ((await hasToken()) && pageKey.value === key) open.value = true
-}
-
-function close() {
-  open.value = false
-  reviewing.value = null
+  if ((await hasToken()) && base.value?.key === key && !open.value) nav.start()
 }
 
 function onKey(e: KeyboardEvent) {
-  if (e.key !== 'Escape' || rootEl.value?.querySelector('[role="dialog"], [role="menu"]')) return
-  if (reviewing.value) reviewing.value = null
-  else close()
+  if (e.key !== 'Escape' || !open.value || rootEl.value?.querySelector('[role="dialog"], [role="menu"]')) return
+  nav.escape()
 }
 
 // GitHub moves between pages without reloading. The Navigation API reports that at once; the timer covers browsers
@@ -145,16 +118,18 @@ function onKey(e: KeyboardEvent) {
 const navigation = (window as { navigation?: EventTarget }).navigation
 
 async function prefetch() {
-  if (dead.value) return
-  if (pr.value) prefetchPr(pr.value)
-  else if (list.value && (await hasToken()) && list.value) prefetchPulls(list.value)
+  const page = base.value
+  if (dead.value || !page) return
+  if (page.view.kind === 'review') prefetchPr(page.view.pr)
+  else if (page.view.kind === 'code') prefetchTree(page.view.spot.page)
+  else if (await hasToken()) prefetchPulls(listOf(page.repo))
 }
 
 onMounted(async () => {
   sync()
   timer = window.setInterval(sync, 800)
   navigation?.addEventListener('navigatesuccess', sync)
-  window.addEventListener('popstate', onHistory)
+  stopHistory = onBackForward(onHistory)
   document.addEventListener('keydown', onKey)
   stopWatchingSettings = onSettingsChange((next) => (auto.value = next))
   auto.value = await getSettings()
@@ -163,7 +138,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   clearInterval(timer)
   navigation?.removeEventListener('navigatesuccess', sync)
-  window.removeEventListener('popstate', onHistory)
+  stopHistory()
   document.removeEventListener('keydown', onKey)
   stopWatchingSettings()
 })
@@ -182,23 +157,14 @@ onBeforeUnmount(() => {
       @hover="prefetch"
     />
     <QuickMerge v-if="pr && !open && !dead" :key="`quick-${prKey(pr)}`" :pr="pr" :dark="githubDark" />
-    <ReviewPanel
-      v-if="pr && open && !dead"
-      :key="prKey(pr)"
-      :pr="pr"
-      class="motion-safe:animate-review-in"
+    <Shell
+      v-if="base && open && !dead"
+      :key="repoKey(base.repo)"
+      :nav="nav"
       :external-update="externalUpdate"
       @refreshed="acknowledged = githubRefresh"
-      @close="close"
     />
-    <PullListPanel
-      v-if="list && open && !dead"
-      :key="pullListKey(list)"
-      v-model:reviewing="reviewing"
-      class="motion-safe:animate-review-in"
-      :list="list"
-      @close="close"
-    />
+    <Hints v-if="base && open && !dead" :root="rootEl" />
     <div ref="portal" />
   </div>
 </template>

@@ -1,46 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, type Component, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
-import { ChevronRight, CircleCheck, Monitor, Moon, RotateCcw, Sun } from '@lucide/vue'
-import { DEFAULT_REMOVED_CO_AUTHORS } from '@pr-sift/core'
-import { matcher } from '@pr-sift/core'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { FieldLabel } from '@/components/ui/field'
-import { Switch } from '@/components/ui/switch'
-import GithubMark from '../../components/GithubMark.vue'
-import type { PrFile, ThemeMode } from '../../lib/types'
-import { useAppearance } from '../appearance/useAppearance'
-import { DEFAULTS } from '../../lib/settings'
-import AboutSection from './AboutSection.vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import type { PrFile } from '../../lib/types'
+import AppearanceSection from './AppearanceSection.vue'
 import AssistantSection from './AssistantSection.vue'
-import BackupRow from './BackupRow.vue'
-import ConnectionRow from './ConnectionRow.vue'
-import LookPreview from './LookPreview.vue'
-import PatternList from './PatternList.vue'
+import GeneralSection from './GeneralSection.vue'
+import HiddenSection from './HiddenSection.vue'
 import SavedFiltersSection from './SavedFiltersSection.vue'
-import SettingsGroup from './SettingsGroup.vue'
-import SettingsRow from './SettingsRow.vue'
 import SettingsSection from './SettingsSection.vue'
-import SizeRows from './SizeRows.vue'
-import CodeThemeSelect from './CodeThemeSelect.vue'
-import SegmentedControl from './SegmentedControl.vue'
-import ThemeSelect from './ThemeSelect.vue'
 import { TAB_OF, sectionElementId, type SettingsSectionId, type SettingsTab } from './sections'
 import { useSettingsState } from './useSettingsState'
-
-const STATUSES = [
-  { value: 'added', label: 'Added' },
-  { value: 'modified', label: 'Modified' },
-  { value: 'removed', label: 'Deleted' },
-  { value: 'renamed', label: 'Renamed' },
-]
-
-const MODES: { value: ThemeMode; label: string; icon: Component }[] = [
-  { value: 'system', label: 'System', icon: Monitor },
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'dark', label: 'Dark', icon: Moon },
-]
 
 const { section, files, layout = 'tabs' } = defineProps<{ section?: SettingsSectionId; files?: PrFile[]; layout?: 'tabs' | 'page' }>()
 const tab = defineModel<SettingsTab>('tab', { default: 'general' })
@@ -48,75 +16,23 @@ if (section) tab.value = TAB_OF[section]
 const page = layout === 'page'
 const shows = (id: SettingsTab) => tab.value === id
 
-const { theme, setTheme, themeStyle, setThemeStyle, codeTheme, setCodeTheme, dark, uiScale, setUiScale, codeSize, setCodeSize } =
-  useAppearance()
 const { settings, load, update, reset } = useSettingsState()
+const loaded = shallowRef(false)
 const root = useTemplateRef<HTMLElement>('root')
-const confirmReset = shallowRef(false)
-const notice = shallowRef('')
-let resetTimer: ReturnType<typeof setTimeout> | undefined
-
-const appearanceIsDefault = computed(
-  () =>
-    theme.value === DEFAULTS.theme &&
-    themeStyle.value === DEFAULTS.themeStyle &&
-    codeTheme.value === DEFAULTS.codeTheme &&
-    uiScale.value === DEFAULTS.uiScale &&
-    codeSize.value === DEFAULTS.codeSize &&
-    settings.value.treeIndent === DEFAULTS.treeIndent &&
-    settings.value.treeGuides === DEFAULTS.treeGuides,
-)
-
-function resetAppearance() {
-  setTheme(DEFAULTS.theme)
-  setThemeStyle(DEFAULTS.themeStyle)
-  setCodeTheme(DEFAULTS.codeTheme)
-  setUiScale(DEFAULTS.uiScale)
-  setCodeSize(DEFAULTS.codeSize)
-  update('treeIndent', DEFAULTS.treeIndent)
-  update('treeGuides', DEFAULTS.treeGuides)
-}
-
-const coAuthorSummary = computed(() => {
-  const list = settings.value.removedCoAuthors
-  const isDefault = list.length === DEFAULT_REMOVED_CO_AUTHORS.length && list.every((p, i) => p === DEFAULT_REMOVED_CO_AUTHORS[i])
-  if (isDefault) return 'Claude, ChatGPT, Gemini, Copilot and other AI tools start unchecked when you squash.'
-  return `${list.length} name${list.length === 1 ? '' : 's'} or email${list.length === 1 ? '' : 's'} on your list start unchecked when you squash.`
-})
-
-const hiddenSummary = computed(() => {
-  if (!files) return 'Kept out of the list until you turn on Hidden in the review.'
-  const byPath = matcher(settings.value.hide)
-  const count = files.filter((f) => byPath(f.filename) || settings.value.hideStatuses.includes(f.status)).length
-  return `Hides ${count} file${count === 1 ? '' : 's'} in this pull request until you turn on Hidden.`
-})
-
-function toggleStatus(status: string, on: boolean) {
-  const current = settings.value.hideStatuses.filter((s) => s !== status)
-  void update('hideStatuses', on ? [...current, status] : current)
-}
-
-async function resetAll() {
-  clearTimeout(resetTimer)
-  if (!confirmReset.value) {
-    confirmReset.value = true
-    resetTimer = setTimeout(() => (confirmReset.value = false), 3000)
-    return
-  }
-  confirmReset.value = false
-  await reset()
-  notice.value = 'Settings reset to defaults'
-  resetTimer = setTimeout(() => (notice.value = ''), 3000)
-}
+const look = useTemplateRef<InstanceType<typeof AppearanceSection>>('look')
+const appearanceIsDefault = computed(() => look.value?.isDefault ?? true)
+const resetAppearance = () => look.value?.reset()
 
 async function scrollToSection(id: SettingsSectionId) {
   tab.value = TAB_OF[id]
   await nextTick()
   const target = root.value?.querySelector<HTMLElement>(`#${sectionElementId(id)}`)
   if (!target) return
-  // On the page a section starts right under the bar, so only what is further down in it is scrolled to.
-  if (!page || TAB_OF[id] !== id) target.scrollIntoView({ block: 'start' })
-  target.querySelector<HTMLElement>('h2, h3')?.focus({ preventScroll: true })
+  // A group of cards has no box of its own, so its name is what is scrolled to.
+  const name = target.querySelector<HTMLElement>('h2, h3')
+  // On the page a part starts right under the bar, so only what is further down in it is scrolled to.
+  if (!page || TAB_OF[id] !== id) (name ?? target).scrollIntoView({ block: 'start' })
+  ;(name ?? target).focus({ preventScroll: true })
 }
 
 watch(
@@ -128,147 +44,61 @@ let settleTimer: ReturnType<typeof setTimeout> | undefined
 
 onMounted(async () => {
   await load()
+  loaded.value = true
   await nextTick()
   if (!section) return
   void scrollToSection(section)
-  // The connection row grows once GitHub answers, which can push the group below it down.
+  // The account can grow once GitHub answers, which can push what is below it down.
   settleTimer = setTimeout(() => void scrollToSection(section), 400)
 })
-onBeforeUnmount(() => {
-  clearTimeout(resetTimer)
-  clearTimeout(settleTimer)
-})
+onBeforeUnmount(() => clearTimeout(settleTimer))
 
-defineExpose({ scrollToSection })
+defineExpose({ scrollToSection, appearanceIsDefault, resetAppearance })
 </script>
 
 <template>
-  <div ref="root" class="flex flex-col">
-    <SettingsSection
+  <div ref="root">
+    <GeneralSection
       v-show="shows('general')"
-      id="general"
       :page="page"
-      title="General"
-      description="Your GitHub account, and how PR Sift opens and merges."
+      :settings="settings"
+      :list-open="section === 'merging'"
+      :reset="reset"
+      :auto-open="settings.autoOpen"
+      :leave-out="settings.leaveOutCoAuthors"
+      :co-authors="settings.removedCoAuthors"
+      @update:auto-open="(v) => update('autoOpen', v)"
+      @update:leave-out="(v) => update('leaveOutCoAuthors', v)"
+      @update:co-authors="(v) => update('removedCoAuthors', v)"
     >
-      <SettingsGroup id="token" title="GitHub">
-        <template #icon><GithubMark class="size-4" /></template>
-        <ConnectionRow :token-entry="page" />
-      </SettingsGroup>
-      <SettingsRow
-        label="Open PR Sift automatically"
-        description="Pull requests and their list open straight in PR Sift. Close it to see GitHub's page."
-        control-id="settings-auto-open"
-      >
-        <Switch id="settings-auto-open" :model-value="settings.autoOpen" @update:model-value="(v) => update('autoOpen', v)" />
-      </SettingsRow>
-      <SettingsGroup id="merging" title="Merging" hide-title>
-        <SettingsRow label="Leave out AI co-authors" :description="coAuthorSummary" control-id="settings-leave-out">
-          <Switch
-            id="settings-leave-out"
-            :model-value="settings.leaveOutCoAuthors"
-            @update:model-value="(v) => update('leaveOutCoAuthors', v)"
-          />
-        </SettingsRow>
-        <Collapsible v-if="settings.leaveOutCoAuthors" :default-open="section === 'merging'" class="-mt-1 pb-3">
-          <CollapsibleTrigger as-child>
-            <Button variant="ghost" size="xs" class="group w-fit px-1 text-muted-foreground">
-              <ChevronRight class="transition-transform group-data-[state=open]:rotate-90" /> Edit the list
-            </Button>
-          </CollapsibleTrigger>
-          <CollapsibleContent class="pt-2">
-            <PatternList
-              :model-value="settings.removedCoAuthors"
-              label="co-authors to leave out"
-              placeholder="Name or email, such as bot@example.com"
-              @update:model-value="(v) => update('removedCoAuthors', v)"
-            />
-          </CollapsibleContent>
-        </Collapsible>
-      </SettingsGroup>
-    </SettingsSection>
+      <slot name="start" />
+    </GeneralSection>
 
-    <SettingsSection
+    <AppearanceSection
       v-show="shows('appearance')"
-      id="appearance"
+      ref="look"
       :page="page"
-      title="Appearance"
-      description="How reviews and lists look on GitHub."
-    >
-      <SettingsRow label="Mode">
-        <SegmentedControl
-          :model-value="theme"
-          :options="MODES"
-          name="settings-theme"
-          label="Mode"
-          class="w-60 *:flex-1"
-          @update:model-value="setTheme"
-        />
-      </SettingsRow>
-      <SettingsRow id="settings-section-style" data-section="style" label="Theme">
-        <ThemeSelect :model-value="themeStyle" :dark="dark" @update:model-value="setThemeStyle" />
-      </SettingsRow>
-      <SettingsRow id="settings-section-code-colors" data-section="code-colors" label="Code colors">
-        <CodeThemeSelect :model-value="codeTheme" @update:model-value="setCodeTheme" />
-      </SettingsRow>
-      <SettingsGroup v-if="page" id="size" title="Size">
-        <SizeRows
-          :indent="settings.treeIndent"
-          :guides="settings.treeGuides"
-          @update:indent="(v) => update('treeIndent', v)"
-          @update:guides="(v) => update('treeGuides', v)"
-        />
-      </SettingsGroup>
-      <SizeRows
-        v-else
-        :indent="settings.treeIndent"
-        :guides="settings.treeGuides"
-        @update:indent="(v) => update('treeIndent', v)"
-        @update:guides="(v) => update('treeGuides', v)"
-      />
-      <div class="flex flex-col gap-2 pt-5 pb-1">
-        <slot name="look" :indent="settings.treeIndent" :guides="settings.treeGuides">
-          <LookPreview class="rounded-lg border" :indent="settings.treeIndent" :guides="settings.treeGuides" />
-        </slot>
-        <Button
-          variant="ghost"
-          size="sm"
-          class="self-end text-muted-foreground hover:text-foreground"
-          :disabled="appearanceIsDefault"
-          @click="resetAppearance"
-        >
-          <RotateCcw /> Reset appearance
-        </Button>
-      </div>
-    </SettingsSection>
+      :indent="settings.treeIndent"
+      :guides="settings.treeGuides"
+      @update:indent="(v) => update('treeIndent', v)"
+      @update:guides="(v) => update('treeGuides', v)"
+    />
 
-    <SettingsSection
-      v-show="shows('files')"
-      id="files"
-      :page="page"
-      title="Filters"
-      description="Your own filters, and what every review leaves out."
-    >
-      <SavedFiltersSection :model-value="settings.presets" :files="files" @update:model-value="(v) => update('presets', v)" />
-      <SettingsGroup id="hidden" title="Always hidden" :description="hiddenSummary">
-        <PatternList
-          :model-value="settings.hide"
-          label="hidden paths"
-          placeholder="Add a path, like **/*.snap"
-          @update:model-value="(v) => update('hide', v)"
-        />
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <span class="text-xs text-muted-foreground">Also hide</span>
-          <div v-for="s in STATUSES" :key="s.value" class="flex items-center gap-1.5">
-            <Checkbox
-              :id="`settings-status-${s.value}`"
-              :model-value="settings.hideStatuses.includes(s.value)"
-              @update:model-value="(v) => toggleStatus(s.value, v === true)"
-            />
-            <FieldLabel :for="`settings-status-${s.value}`" class="text-xs font-normal">{{ s.label }}</FieldLabel>
-          </div>
-        </div>
-      </SettingsGroup>
+    <SettingsSection v-show="shows('files')" id="files" :page="page" title="Filters">
+      <SavedFiltersSection
+        :model-value="settings.presets"
+        :files="files"
+        :active="shows('files')"
+        :loaded="loaded"
+        @update:model-value="(v) => update('presets', v)"
+      />
+      <HiddenSection
+        :files="files"
+        :paths="settings.hide"
+        :statuses="settings.hideStatuses"
+        @update:paths="(v) => update('hide', v)"
+        @update:statuses="(v) => update('hideStatuses', v)"
+      />
     </SettingsSection>
 
     <AssistantSection
@@ -277,20 +107,5 @@ defineExpose({ scrollToSection })
       :model-value="settings.assistantAccess"
       @update:model-value="(v) => update('assistantAccess', v)"
     />
-
-    <AboutSection v-show="shows('about')" :page="page">
-      <BackupRow />
-      <SettingsRow label="Reset settings">
-        <template #description>
-          <span aria-live="polite" class="inline-flex items-center gap-1.5">
-            <template v-if="notice"><CircleCheck class="size-3.5 text-success-fg" /> {{ notice }}</template>
-            <template v-else>Your token, notes and viewed files stay.</template>
-          </span>
-        </template>
-        <Button :variant="confirmReset ? 'destructive' : 'outline'" size="sm" @click="resetAll">
-          <RotateCcw /> {{ confirmReset ? 'Click again to reset' : 'Reset' }}
-        </Button>
-      </SettingsRow>
-    </AboutSection>
   </div>
 </template>

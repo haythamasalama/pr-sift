@@ -18,7 +18,7 @@ describe('a press on the toolbar icon', () => {
   it('opens the part with the restart button while an update waits', async () => {
     fake.store.updateReady = '1.12.0'
     await pressIcon()
-    expect(opened()).toEqual(['chrome-extension://test-extension/dist/options.html#about'])
+    expect(opened()).toEqual(['chrome-extension://test-extension/dist/options.html#updates'])
     expect(fake.chrome.runtime.openOptionsPage).not.toHaveBeenCalled()
   })
 })

@@ -1,7 +1,122 @@
 # Changelog
 
-Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
+Each entry starts with the area it touches: Filters, Tree, Review, Code, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
+
+## Unreleased
+
+### Added
+
+- Views: Move between the code, the pull requests and every review you opened without leaving PR Sift. They are tabs now, on
+  top or on the side, and each stays where you left it. A review's tab shows its number and how much of it you have viewed,
+  and the Pull requests tab how many are open. Rest the pointer on a review for its title, branch and state. The corner names
+  the repository you are in, and Code and Pull requests beside it are always that repository's. Back and Forward work
+  between the tabs, and the address is always GitHub's own.
+- Views: The arrow before the repository's name takes you back to where you came from, and says where that is. A review goes
+  back to the list you opened it from, a file you opened in Code goes back to its review, and a repository goes back to the
+  pull requests of all repositories, also when you opened PR Sift inside one. It never closes a tab.
+- Code: The PR Sift button now shows on a repository's code too, and opens it in the same view as a review: the file tree
+  and the file types and saved filters, behind one Filter button. Click a file to read it alone, or a folder to read its
+  files one under the other. One search box finds files by name and words inside the code. Switch branches, and see pictures as
+  pictures.
+- Code: A README or any Markdown file opens as GitHub shows it, with Preview and Code to switch. Links to other files of the
+  repository open in PR Sift.
+- Review: Open in Code, on every file of a review, shows the whole file in the Code tab, on the pull request's branch.
+- Review: Every state of a pull request has its name under the title: also Needs your review, Needs review, Approved and In
+  merge queue. It is one button that shows the state that matters most, and how many more hold with it. Press it to read them
+  all, each with what settles it, such as Resolve, Update branch or Ready for review.
+- Review: See who approved a pull request, and who asked for changes. Press its state: each person is there with when they said
+  it, and pressing a name opens their review on GitHub.
+- Review: **Approved** stays on the button after the pull request is merged. It went back to Approve before.
+- Review: Close a pull request without leaving the review. Press its state, then Close pull request. PR Sift asks first, and
+  can delete the branch too.
+- Appearance: Pick the theme, the file icons, the code colors and the place of the tabs from one menu at the foot of the sidebar,
+  or at the top of PR Sift. It is small and stays the same size: one list at a time, which opens at what is on now. Each choice
+  shows a sample beside its name, and moving through the code colors shows each set on the code behind it.
+- Appearance: Five more themes in the shape of Soft, in the colors of well-known editor themes: Catppuccin, Rosé Pine, Tokyo
+  Night, Everforest and Gruvbox. Each has a light and a dark version.
+- Appearance: Code colors has four more sets: Nord, Rosé Pine, Vitesse and VS Code. Every set, old and new, was tuned to read
+  well in light and dark.
+- Tree: Files and folders have icons for what they are, in the review and in the code. Settings > Appearance > File icons
+  picks Soft, in the theme's colours, Material, as in VS Code, or Plain, the grey icons from before.
+- What's new: The page tells this version as one story on the real screens. Scroll, and the pointer opens the code, looks for a
+  word in it, moves between pull requests, writes a note, approves and merges. Each earlier version keeps a page of its own.
+  It opens once by itself after this update, in a tab behind the first pull request you look at. Whoever comes from a version
+  before 1.11 gets the welcome instead, which ends there.
+- Welcome: A new step shows how to read and search the code of a repository. The page takes the color of each step, and the
+  last one has the nine themes by name: point at one to see it, press it to keep it.
+
+### Changed
+
+- Review: The top of a review is one calm line under the title: who opened it, its state with what you can do about it, the two
+  branches, then the commits, the linked issues, the comments and the description. Comments and the description open under it.
+  Two rows are gone, so the code starts higher.
+- Filters: The filters over a review stand on one line while there is room, and the less common file types wait behind "More".
+  Every number is a badge, so counts are easy to compare.
+- Filters: The folders you always hide are one button, Hidden folders, and only when one has files in the pull request. Press
+  it to see them and bring one back.
+- Filters: A chip you choose keeps its own color: green for added, amber for modified, red for deleted. One you always hide is
+  crossed out in red with a closed eye, so it never looks switched off.
+- Review: New commits show as one Refresh button beside Approve, so the code below never moves. Rest the pointer on it for who
+  pushed and what changed.
+- Appearance: A calmer look, and themes that differ at a glance. The page is plain white in all of them. Behind the tabs,
+  PR Sift is a pale grey, GitHub a cool blue, Soft a lavender and Mono a white with a touch of green. The open review lies on the bar with a faint
+  shade round its tab. Buttons and lines are quieter, and corners are rounder. Text is darker, or lighter in dark mode, so names,
+  numbers and labels are easy to read in every theme.
+- Appearance: The PR Sift theme has a new look of its own: Inter for the letters, thin icons in full ink, pale badges, and a thin
+  line round everything you press.
+- Appearance: Rest the pointer on an icon and its name shows right away, in PR Sift's own look, and at once on the next one.
+- Settings: The gear moved to the foot of the sidebar, or to the top of PR Sift when the tabs are there, and works from the pull
+  requests and the code as well. **What's new** is beside it by name in the sidebar. The bar on top keeps only MCP,
+  Appearance, Settings and Close, and shows what is new when an update brings something.
+- MCP: Its button is in the bar, with a green dot while your AI is connected and a red one when it is not. There is no dot until you
+  turn it on. Press it for its settings.
+- Settings: A new look for the settings, the same in the review and on their own page. General has the updates, your account, a
+  backup and a reset, each in one row. Appearance shows your code and your files, with what changes them right below. What's new
+  is at the foot with the version. The other links are gone.
+- Settings: Saved filters are chips with their count. Press one to change it below, a path at a time, and paste a list to add
+  them all. **Add** has a new filter and the examples. What is always hidden says how many files it hides here.
+- Settings: Once your AI is connected, MCP folds away how to add it and what you can ask. Both open again with a press.
+- Settings: A new filter that has only a name so far no longer disappears when you leave its field.
+- Views: The pull request list is easier to scan. Each repository is a band of its own, with clear lines between the pull
+  requests, badges for every number and a clear mark on the ones you ticked. Press a repository to open its code beside the
+  list, or the arrow to fold it. Filter, Group, View and the row height are at the right. View has a small badge for how many
+  details you hid, and a filter with nothing to choose from says None.
+- Review: How far you are is said once, beside Approve: a ring with its number and the word viewed. It moves with every file you
+  mark and ends in a check. The line at the foot of the files is gone.
+- Appearance: What is on in a switch is white on a grey track, with no line of its own. Every search box is the same one: it has
+  its own clear button, and Escape empties it before it closes anything.
+- Notes: Writing a private note looks like the rest of PR Sift. The lines you chose go one shade deeper and stay green
+  or red. The note is one white card with its lines, Cancel and Save in one row, and it looks the same once saved.
+- Notes: Pressing + on another line while you write takes the note there with its words.
+- Notes: A note in Arabic or Hebrew reads from the right.
+- Notes: The numbers of a saved note's lines stand on a darker ground, and pointing at the note makes the whole lines stand out.
+- Notes: The window with all your notes has tabs for Open, Resolved and All, each with its count. The note comes first and its
+  code under it, and pressing its lines takes you there in the code. Delete takes away only what the tab shows. **Copy prompt**
+  copies the open notes for any AI. It used to ask which one, and the copied text was the same.
+- Filters: Your saved filters come first in the row and nothing you press moves any more. Notes has a button of its own beside
+  them, there whenever the pull request has a note, and it shows files you have viewed too.
+- Appearance: Every small button, menu and switch takes its corners from the theme you picked. They were the same in all of them.
+- Tree: The number beside All folders keeps counting while viewed files are hidden, where it used to stay at 0.
+- Tree: The sidebar hides and comes back with one button, which stays in the same place on every page.
+- Appearance: Mono is easier on the eyes. Its grey is now a white with a touch of green, its green is calmer, its lines are thin and
+  it has no shadows. Its words are as large as in the other themes.
+- Review: What a button or an icon does, and why Merge is off, shows in PR Sift's own look under the button. It used to be the
+  browser's grey bubble, on top of the button. A name you can already read in full is not repeated.
+- Sidebar: A line sets What's new, Appearance and Settings apart from the files above them, so the last file no longer looks cut
+  off. The page beside the sidebar has rounder corners.
+- Tree: Smart filters has the filter icon. The stars now always mean **What's new**.
+- Review: A file's header keeps its round corners while it stays at the top and its code moves under it.
+- Review: **Hide viewed** is a switch at the end of the filters, so you can tell at a glance whether it is on. It no longer moves
+  when you press it.
+- Notes: Moving the pointer fast over the lines shows one + at a time, not a trail of them.
+- What's new: The menu on the What's new, Changelog and Settings pages is the one of the new website: only words at the top, and a
+  clear sheet of glass under them once you scroll.
+
+### Removed
+
+- Appearance: The Minimal theme, and the code colors One and Night Owl, so the lists stay short. If you used one, PR Sift moves
+  you to the closest: PR Sift for Minimal, Catppuccin for One and Tokyo Night for Night Owl.
 
 ## 1.11.2 - 2026-12-31
 
@@ -262,8 +377,8 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Review: Approve and Merge stay on the title's row while there is room beside it, also with page zoom or a larger
   default font in Chrome.
 - Review: The commits menu uses smaller text, and the time of each commit is short and stays on one line.
-- Review: An approval you sent from GitHub, another tab or the desktop app turns Approve into Approved when you come back
-  to the review, and Approved has a light green fill so it reads as done.
+- Review: An approval you sent from GitHub or another tab turns Approve into Approved when you come back to the review,
+  and Approved has a light green fill so it reads as done.
 - Options: When Chrome limits Check for updates, About now says Chrome updates PR Sift on its own within a few hours,
   and Update in Chrome opens the extensions page, where Update checks right away.
 - Appearance: The settings page header shows the PR Sift logo, the same as About, instead of a blue tile.

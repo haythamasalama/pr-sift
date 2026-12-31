@@ -1,4 +1,4 @@
-import { prState, summarizeChecks, type ChecksSummary, type PrState } from '@pr-sift/core'
+import { prState, summarizeChecks, type ChecksSummary, type PrState, type ReviewDecision } from '@pr-sift/core'
 import { gh, reason } from './github'
 import type { PrRef } from '../../lib/types'
 
@@ -8,6 +8,8 @@ export interface StatusData {
   mergeableState?: string
   headSha: string
   headRef?: string
+  /** The branch is in this repository, not in a fork. */
+  sameRepo?: boolean
   nodeId?: string
   checks: ChecksSummary | null
   autoMerge: { method: string; by?: string } | null
@@ -16,6 +18,10 @@ export interface StatusData {
   archived?: boolean
   canPush?: boolean
   headDeletable: boolean
+  /** Who was asked for a review and hasn't given one yet, and how many teams. */
+  requested: { people: string[]; teams: number; yourTeam: boolean }
+  decision?: ReviewDecision
+  queue: { position?: number } | null
 }
 
 interface ApiPull {
@@ -30,6 +36,16 @@ interface ApiPull {
   auto_merge?: { merge_method?: string; enabled_by?: { login?: string } | null } | null
   head: { sha: string; ref?: string; repo?: { full_name?: string } | null }
   base?: { repo?: { full_name?: string } | null }
+  requested_reviewers?: ({ login?: string } | null)[]
+  requested_teams?: unknown[]
+}
+
+/** What only GraphQL says: what the branch rules make of the reviews, and the merge queue. */
+interface ApiReviewState {
+  reviewDecision: ReviewDecision
+  isInMergeQueue: boolean
+  mergeQueueEntry: { position: number } | null
+  viewerLatestReviewRequest: { id: string } | null
 }
 
 interface ApiRepo {
@@ -71,19 +87,41 @@ async function branchExists(pr: PrRef, ref: string): Promise<boolean> {
   }
 }
 
+const REVIEW_STATE = `query($owner: String!, $repo: String!, $number: Int!) {
+  repository(owner: $owner, name: $repo) {
+    pullRequest(number: $number) { reviewDecision isInMergeQueue mergeQueueEntry { position } viewerLatestReviewRequest { id } }
+  }
+}`
+
+/** Null when the token can't ask it. The review then goes by what the rest of GitHub's answers say. */
+async function fetchReviewState(pr: PrRef): Promise<ApiReviewState | null> {
+  try {
+    const res = await gh<{ data?: { repository?: { pullRequest?: ApiReviewState | null } | null } }>('/graphql', 'POST', {
+      query: REVIEW_STATE,
+      variables: { owner: pr.owner, repo: pr.repo, number: pr.number },
+    })
+    return res.data?.repository?.pullRequest ?? null
+  } catch {
+    return null
+  }
+}
+
 export async function fetchStatus(pr: PrRef): Promise<StatusData> {
   const [pull, repo] = await Promise.all([gh<ApiPull>(`/repos/${pr.owner}/${pr.repo}/pulls/${pr.number}`), fetchRepo(pr)])
   const state = prState(pull.state, { merged: pull.merged, draft: pull.draft })
   const sameRepo = !!pull.head.repo?.full_name && pull.head.repo.full_name === pull.base?.repo?.full_name
-  const [checks, headDeletable] = await Promise.all([
-    state === 'merged' || state === 'closed' ? Promise.resolve(null) : fetchChecks(pr, pull.head.sha),
-    state === 'merged' && sameRepo && pull.head.ref ? branchExists(pr, pull.head.ref) : Promise.resolve(false),
+  const done = state === 'merged' || state === 'closed'
+  const [checks, reviews, headDeletable] = await Promise.all([
+    done ? null : fetchChecks(pr, pull.head.sha),
+    done ? null : fetchReviewState(pr),
+    state === 'merged' && sameRepo && pull.head.ref ? branchExists(pr, pull.head.ref) : false,
   ])
   return {
     state,
     mergeableState: pull.mergeable_state,
     headSha: pull.head.sha,
     headRef: pull.head.ref,
+    sameRepo,
     nodeId: pull.node_id,
     checks,
     autoMerge: pull.auto_merge ? { method: pull.auto_merge.merge_method ?? 'merge', by: pull.auto_merge.enabled_by?.login } : null,
@@ -92,6 +130,13 @@ export async function fetchStatus(pr: PrRef): Promise<StatusData> {
     archived: repo?.archived,
     canPush: repo?.permissions?.push,
     headDeletable,
+    requested: {
+      people: (pull.requested_reviewers ?? []).flatMap((user) => user?.login ?? []),
+      teams: pull.requested_teams?.length ?? 0,
+      yourTeam: !!pull.requested_teams?.length && !!reviews?.viewerLatestReviewRequest,
+    },
+    decision: reviews?.reviewDecision,
+    queue: reviews?.isInMergeQueue ? { position: reviews.mergeQueueEntry?.position } : null,
   }
 }
 

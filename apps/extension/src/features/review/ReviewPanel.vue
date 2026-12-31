@@ -1,20 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
-import {
-  CheckCircle2,
-  FolderTree,
-  GitCommitHorizontal,
-  Hourglass,
-  KeyRound,
-  PanelLeftClose,
-  PanelLeftOpen,
-  RefreshCw,
-  Search,
-  WifiOff,
-  X,
-} from '@lucide/vue'
-import { Input } from '@/components/ui/input'
+import { CheckCircle2, CircleX, GitCommitHorizontal, Hourglass, KeyRound, RefreshCw, WifiOff, X } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -26,7 +13,6 @@ import { cardsExpandKey, type ExpandCommand } from '../tree/expandContext'
 import { notesKey, useNotes } from '../notes/useNotes'
 import { useConnection } from './useConnection'
 import { isEmpty, usePullRequest } from './usePullRequest'
-import { useResizable } from './useResizable'
 import { useUpdateWatcher } from './useUpdateWatcher'
 import { useViewed } from './useViewed'
 import {
@@ -48,7 +34,6 @@ import { fetchConversation, type Conversation, type Thread } from './conversatio
 import { POLL_DELAYS, pollState } from './mergeState'
 import { prStatus, type StatusAction } from '@pr-sift/core'
 import { deleteBranch, disableAutoMerge, fetchStatus, markReady, reopen, updateBranch, type StatusData } from './prStatus'
-import StatusBar from './StatusBar.vue'
 import { fileContextKey } from '../diff/fileContext'
 import { postReviewComment } from '../notes/review'
 import { DEFAULTS, getSettings, onSettingsChange, saveSetting, settingRef } from '../../lib/settings'
@@ -65,38 +50,50 @@ import {
 import FileList from '../diff/FileList.vue'
 import FileTree from '../tree/FileTree.vue'
 import FilterBar from '../filters/FilterBar.vue'
+import FilterSkeleton from '../filters/FilterSkeleton.vue'
 import NotesDialog from '../notes/NotesDialog.vue'
+import ClosePullDialog from '../pulls/ClosePullDialog.vue'
+import type { ClosablePull } from '../pulls/github'
 import PrPanel from './PrPanel.vue'
 import PrSummary from './PrSummary.vue'
 import ReviewActions from './ReviewActions.vue'
 import SmartFiltersMenu from '../filters/SmartFiltersMenu.vue'
 import Toolbar from './Toolbar.vue'
-import SettingsSheet from '../settings/SettingsSheet.vue'
 import GetStarted from '../start/GetStarted.vue'
 import type { StepId } from '../start/startState'
 import { useReviewSteps } from '../start/useReviewSteps'
-import { settingsOpenerKey } from '../settings/useSettingsOpener'
 import { openOptions } from '../../lib/extension'
-import type { SettingsSectionId } from '../settings/sections'
+import FilesSkeleton from '../../components/FilesSkeleton.vue'
 import NoticeBar from '../../components/NoticeBar.vue'
+import SearchField from '../../components/SearchField.vue'
 import PushNotice, { type AfterRefresh, type IncomingPush } from './PushNotice.vue'
 import { freshnessKey, type Freshness } from './freshness'
 import { UPDATED_CHIP } from '../filters/useFileFilter'
 import { REVIEWS_URL } from '../../lib/updates'
 import AssistantNotice from '../assistant/AssistantNotice.vue'
 import { useAssistant } from '../assistant/useAssistant'
-import { coverPage } from '../../lib/coverPage'
+import SidePane from '../nav/SidePane.vue'
+import { usePane } from '../nav/pane'
+import type { ReviewFacts } from '../nav/reviewTabs'
+import { useOpenCode, usePanelFiles } from '../nav/shell'
+import { codeUrl } from '../code/source'
 
-const { pr, externalUpdate = false } = defineProps<{ pr: PrRef; externalUpdate?: boolean }>()
-const emit = defineEmits<{ close: []; refreshed: [] }>()
+const {
+  pr,
+  active = true,
+  externalUpdate = false,
+} = defineProps<{
+  pr: PrRef
+  /** False while another tab is on screen. The review then keeps its place and asks GitHub nothing. */
+  active?: boolean
+  externalUpdate?: boolean
+}>()
+const emit = defineEmits<{ refreshed: []; facts: [facts: ReviewFacts] }>()
 let stopWatchingSettings = () => {}
 let stopWatchingToken = () => {}
-let uncoverPage = () => {}
-onMounted(() => (uncoverPage = coverPage()))
 onBeforeUnmount(() => {
   stopWatchingSettings()
   stopWatchingToken()
-  uncoverPage()
 })
 
 const settings = shallowRef<Settings>(DEFAULTS)
@@ -172,36 +169,13 @@ const list = useTemplateRef<InstanceType<typeof FileList>>('list')
 const main = useTemplateRef<HTMLElement>('main')
 
 const diffMode = settingRef(settings, 'diffView')
-const compact = useMediaQuery('(max-width: 900px)')
+const pane = usePane()
+// Below this a split diff has no room for two columns.
 const narrow = useMediaQuery('(max-width: 760px)')
-const sidebarOpen = shallowRef(false)
 provide(
   diffModeKey,
   computed<DiffMode>(() => (narrow.value ? 'unified' : diffMode.value)),
 )
-
-const sidebarSize = useResizable(DEFAULTS.sidebarWidth, 220, 760, (width) => saveSetting('sidebarWidth', width))
-// On wide screens the sidebar folds into a thin rail of icons; on small ones it is a drawer that closes instead.
-const RAIL = 44
-const collapsed = shallowRef(false)
-const searchInput = useTemplateRef<InstanceType<typeof Input>>('searchInput')
-const sidebarWidth = computed(() => (collapsed.value ? RAIL : sidebarSize.width.value))
-function hideSidebar() {
-  if (compact.value) {
-    sidebarOpen.value = false
-    return
-  }
-  collapsed.value = true
-  void saveSetting('sidebarCollapsed', true)
-}
-async function showSidebar(tab?: 'tree' | 'search') {
-  collapsed.value = false
-  void saveSetting('sidebarCollapsed', false)
-  if (tab === 'search') {
-    await nextTick()
-    ;(searchInput.value?.$el as HTMLInputElement | undefined)?.focus()
-  }
-}
 
 const cardsExpand = shallowRef<ExpandCommand>({ open: true, n: 0 })
 provide(cardsExpandKey, cardsExpand)
@@ -219,6 +193,8 @@ let detailsMissed = false
 const CONVERSATION_RETRIES = [3000, 10_000, 30_000]
 let conversationRetry = 0
 let conversationTimer = 0
+/** It would not load after every try, so nothing says any more that it is on its way. */
+const conversationMissed = shallowRef(false)
 
 // A failed reload keeps what was already shown: dropping it would hide the conflicts and who you are, so Approve would
 // turn on for your own pull request. It tries again a few times before giving up.
@@ -232,15 +208,21 @@ async function loadConversation() {
     statusPoll.kick()
   } catch {
     const delay = CONVERSATION_RETRIES[conversationRetry++]
-    if (delay !== undefined) conversationTimer = window.setTimeout(() => void loadConversation(), delay)
+    if (delay === undefined) conversationMissed.value = true
+    else conversationTimer = window.setTimeout(() => void loadConversation(), delay)
   }
 }
 
 // GitHub moves a pull request between states by itself (checks finish, a review lands, the base moves on and brings
 // conflicts), so its state is asked for again, quickly after a change and then once a minute while the tab is open.
 const statusData = shallowRef<StatusData | null>(null)
+const statusMissed = shallowRef(false)
 const statusPoll = pollState({
-  fetch: () => fetchStatus(pr),
+  fetch: () =>
+    fetchStatus(pr).catch((error: unknown) => {
+      statusMissed.value = true
+      throw error
+    }),
   onState: (data: StatusData) => {
     const before = statusData.value
     statusData.value = data
@@ -248,6 +230,7 @@ const statusPoll = pollState({
     // A new merge state usually comes with a new review, so the conversation follows.
     if (before && (before.mergeableState !== data.mergeableState || before.state !== data.state)) void loadConversation()
   },
+  settled: () => !active,
   delays: [...POLL_DELAYS, 60_000],
   maxPolls: Number.POSITIVE_INFINITY,
 })
@@ -278,18 +261,43 @@ const mergeStatus = computed(() => {
   const data = statusData.value
   if (!tokenAvailable.value || !data) return null
   const author = info.value?.author?.toLowerCase()
+  const you = viewerLogin.value?.toLowerCase()
+  const { people, teams, yourTeam } = data.requested
   return prStatus({
     ...data,
     state: data.state ?? info.value?.state,
     base: info.value?.base,
     approvals: conversation.value?.reviews.approvals ?? 0,
     changesRequested: conversation.value?.reviews.changesRequested ?? 0,
-    isAuthor: !!author && viewerLogin.value?.toLowerCase() === author,
+    yourReview: yourTeam || (!!you && people.some((login) => login.toLowerCase() === you)),
+    waitingFor: people.length + teams,
+    isAuthor: !!author && you === author,
   })
 })
 
-async function onStatusAction(action: StatusAction, done: (error?: string) => void) {
+const ACTION_FAILED: Partial<Record<StatusAction, string>> = {
+  'update-branch': 'The branch was not updated.',
+  'ready-for-review': 'It is still a draft.',
+  'delete-branch': 'The branch was not deleted.',
+  reopen: 'It was not reopened.',
+  'disable-auto-merge': 'Auto-merge is still on.',
+}
+const actionError = shallowRef<{ title: string; text: string } | null>(null)
+
+async function onStatusAction(action: StatusAction, done: () => void) {
+  actionError.value = null
   const data = statusData.value
+  if (action === 'close') {
+    closing.value = {
+      ...pr,
+      url: `https://github.com/${pr.owner}/${pr.repo}/pull/${pr.number}`,
+      title: info.value?.title ?? '',
+      branch: data?.headRef ?? '',
+      canPush: !!data?.canPush,
+      sameRepo: !!data?.sameRepo && !!data.headRef,
+    }
+    return done()
+  }
   const result =
     action === 'update-branch'
       ? await updateBranch(pr, data?.headSha ?? headSha.value)
@@ -302,14 +310,21 @@ async function onStatusAction(action: StatusAction, done: (error?: string) => vo
             : action === 'disable-auto-merge' && data?.nodeId
               ? await disableAutoMerge(data.nodeId)
               : { ok: false as const, message: 'GitHub did not give PR Sift what this needs. Try it on GitHub.' }
-  done(result.ok ? undefined : result.message)
   if (result.ok) await statusPoll.now()
+  else actionError.value = { title: ACTION_FAILED[action] ?? 'It did not work.', text: result.message }
+  done()
 }
 
-// An approval sent from GitHub, another tab or the desktop app shows once you come back to this tab.
+const closing = shallowRef<ClosablePull | null>(null)
+function onClosed() {
+  if (info.value) info.value = { ...info.value, state: 'closed' }
+  void statusPoll.now()
+}
+
+// An approval sent from GitHub or another tab shows once you come back to this tab.
 const CONVERSATION_FRESH = 15_000
 function reloadConversationOnReturn() {
-  if (document.visibilityState !== 'visible' || Date.now() - conversationAt < CONVERSATION_FRESH) return
+  if (!active || document.visibilityState !== 'visible' || Date.now() - conversationAt < CONVERSATION_FRESH) return
   void loadConversation()
 }
 
@@ -356,10 +371,7 @@ useReviewSteps({
 
 /** A first step is tried on files, so the ones a filter or Hide viewed took away come back before it starts. */
 async function prepareStep(step: StepId): Promise<string | undefined> {
-  if (step === 'folder') {
-    if (compact.value) sidebarOpen.value = true
-    else if (collapsed.value) await showSidebar('tree')
-  }
+  if (step === 'folder') pane.show(true)
   const ready = () => {
     if (step === 'folder') return filter.scopes.value.length === 0 && folderToHide(tree.value) !== undefined
     return step === 'type' || filter.inScope.value.length > 0
@@ -371,15 +383,6 @@ async function prepareStep(step: StepId): Promise<string | undefined> {
   await nextTick()
   return step === 'folder' ? folderToHide(tree.value) : undefined
 }
-
-const settingsOpen = shallowRef(false)
-const settingsSection = shallowRef<SettingsSectionId | undefined>()
-provide(settingsOpenerKey, (section) => {
-  // The token is typed on PR Sift's own page, never inside GitHub's.
-  if (section === 'token') return openOptions('token')
-  settingsSection.value = section
-  settingsOpen.value = true
-})
 
 const viewPatterns = computed(() =>
   patternsFromView(
@@ -424,6 +427,14 @@ async function mergeBase(): Promise<string> {
   return asked.sha
 }
 
+// A merged branch is often gone, and a fork's is not in this repository, but its last commit can still be read there.
+const codeRef = computed(() => {
+  if (info.value?.state === 'merged' && info.value.base) return info.value.base
+  const now = statusData.value
+  return (now?.sameRepo && (info.value?.head || now.headRef)) || headSha.value || now?.headSha || ''
+})
+const openCode = useOpenCode()
+
 const fileLines = new Map<string, Promise<string[]>>()
 provide(fileContextKey, {
   canExpand: computed(() => headSha.value !== ''),
@@ -444,11 +455,20 @@ provide(fileContextKey, {
     return fetchFileBytes(pr, parent, file.previous ?? file.filename)
   },
   githubUrl: (filename) => githubFileUrl(pr, filename),
+  inCode: openCode && {
+    href: (filename) => (codeRef.value ? codeUrl(pr, codeRef.value, filename) : undefined),
+    open: (filename) =>
+      openCode({
+        page: { owner: pr.owner, repo: pr.repo, kind: 'root', rest: '' },
+        ref: codeRef.value,
+        place: { kind: 'file', path: filename },
+      }),
+  },
   comments: computed(() => conversation.value?.byFile ?? new Map<string, number>()),
   threads: computed(() => conversation.value?.threads ?? new Map<string, Thread[]>()),
 })
 
-const updates = useUpdateWatcher(() => hasUpdate(pr))
+const updates = useUpdateWatcher(async () => active && hasUpdate(pr))
 watch(outdated, (value) => {
   if (value) updates.available.value = true
 })
@@ -553,7 +573,7 @@ function dismissAfterRefresh() {
 
 // R refreshes while a push is waiting; U moves through the updated files. Read by the key's place, so any layout works.
 function onPushKey(e: KeyboardEvent) {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return
+  if (!active || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return
   if (isEditable(e.composedPath()[0]) || notesOpen.value) return
   if (e.code === 'KeyR' && pushWaiting.value) {
     e.preventDefault()
@@ -585,9 +605,14 @@ async function goToFile(name: string) {
   await list.value?.scrollTo(name)
 }
 
+async function goToNote(file: string, id?: string) {
+  await goToFile(file)
+  if (id) main.value?.querySelector(`[data-note="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center' })
+}
+
 const reviewActions = useTemplateRef('actions')
 const assistant = useAssistant({
-  enabled: computed(() => settings.value.assistantAccess),
+  enabled: computed(() => active && settings.value.assistantAccess),
   pr,
   ready: computed(() => status.value === 'ready'),
   files: prFiles,
@@ -644,7 +669,7 @@ function isEditable(target: EventTarget | undefined) {
 const isUndoLetter = (e: KeyboardEvent) => (/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === 'z' : e.code === 'KeyZ')
 
 async function onUndoKey(e: KeyboardEvent) {
-  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || !isUndoLetter(e)) return
+  if (!active || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || !isUndoLetter(e)) return
   if (isEditable(e.composedPath()[0]) || notesOpen.value) return
   const restored = undo()
   if (!restored) return
@@ -653,6 +678,37 @@ async function onUndoKey(e: KeyboardEvent) {
   await nextTick()
   if (filter.inScope.value.some((f) => f.filename === restored[0])) await list.value?.scrollTo(restored[0]!)
 }
+
+// Back on this tab, whatever GitHub changed meanwhile is asked for at once.
+watch(
+  () => active,
+  (now) => {
+    if (!now || status.value !== 'ready') return
+    if (tokenAvailable.value) void statusPoll.now()
+    void updates.check()
+    reloadConversationOnReturn()
+  },
+)
+
+const ENDED = {
+  draft: { label: 'Draft', tone: 'muted' },
+  merged: { label: 'Merged', tone: 'merged' },
+  closed: { label: 'Closed', tone: 'danger' },
+} as const
+/** What this review's tab says about it. */
+const facts = computed<ReviewFacts>(() => {
+  const { done, total } = filter.overallProgress.value
+  const { title, head, state } = info.value ?? {}
+  // A tab has room for one state, so it takes the one that most needs someone.
+  const worst = mergeStatus.value?.pills.find((pill) => pill.kind !== 'checking')
+  const now = state && state !== 'open' ? ENDED[state] : worst && { label: worst.label, tone: worst.tone }
+  return { ...(title ? { title } : {}), ...(head ? { branch: head } : {}), ...(now ? { state: now } : {}), done, total }
+})
+watch(
+  () => [status.value, ...Object.values(facts.value), facts.value.state?.label],
+  () => status.value === 'ready' && emit('facts', facts.value),
+)
+usePanelFiles(() => active, files)
 
 onMounted(() => {
   window.addEventListener('keydown', onUndoKey, true)
@@ -687,8 +743,6 @@ onMounted(async () => {
   })
   filter.loadHiddenTypes(settings.value.hiddenTypes)
   filter.reviewMode.value = settings.value.reviewMode
-  sidebarSize.set(settings.value.sidebarWidth)
-  collapsed.value = settings.value.sidebarCollapsed
   await load(pr)
   emit('refreshed')
 })
@@ -700,19 +754,19 @@ watch(
 </script>
 
 <template>
-  <div class="fixed inset-0 z-40 flex flex-col bg-background text-foreground">
+  <div class="absolute inset-0 flex flex-col bg-background text-foreground">
     <Toolbar
-      :title="info ? `#${pr.number} ${info.title}` : `#${pr.number}`"
+      :title="info?.title ?? ''"
+      :number="pr.number"
       :done="filter.progress.value.done"
       :total="filter.progress.value.total"
       :overall="filter.overallProgress.value"
       :note-count="notesStore.notes.value.filter((n) => !n.resolved).length"
-      :compact="compact"
+      :compact="pane.compact.value"
       :loading="status === 'loading'"
       :failed="status === 'error'"
-      @toggle-sidebar="sidebarOpen = !sidebarOpen"
+      @toggle-sidebar="pane.toggle"
       @open-notes="notesOpen = true"
-      @close="emit('close')"
     >
       <template #lead><slot name="lead" /></template>
       <template #meta>
@@ -725,10 +779,27 @@ watch(
           :conversation="conversation"
           :commit-list="commitList"
           :status="mergeStatus"
+          :can-act="tokenAvailable"
+          :checking="tokenAvailable && !statusMissed"
+          :reading="tokenAvailable && !conversationMissed"
+          @act="onStatusAction"
         />
-        <div v-else-if="status === 'loading'" class="flex h-4 items-center gap-2">
-          <Skeleton class="h-2.5 w-14" /><Skeleton class="h-2.5 w-56" /><Skeleton class="h-2.5 w-16" />
+        <div v-else-if="status === 'loading'" class="flex h-[22px] items-center gap-2">
+          <Skeleton class="size-[15px] rounded-full" /><Skeleton class="h-[22px] w-28 rounded-full" />
+          <Skeleton class="h-[18px] w-52 rounded-md" /><Skeleton class="h-2.5 w-16" /><Skeleton class="h-2.5 w-20" />
         </div>
+      </template>
+      <template #notice>
+        <PushNotice
+          :incoming="pushWaiting ? (incoming ?? {}) : null"
+          :after="afterRefresh"
+          :refreshing="refreshing"
+          :only-updated="onlyUpdated"
+          @refresh="doRefresh"
+          @show-only="toggleOnlyUpdated"
+          @next="nextUpdated"
+          @dismiss="dismissAfterRefresh"
+        />
       </template>
       <template #actions>
         <ReviewActions
@@ -751,21 +822,13 @@ watch(
       </template>
     </Toolbar>
 
-    <StatusBar
-      v-if="status === 'ready' && mergeStatus?.bar"
-      :bar="mergeStatus.bar"
-      :pr="pr"
-      :can-act="tokenAvailable"
-      @act="onStatusAction"
-    />
-
     <PrPanel
       v-if="panel && status === 'ready'"
       :tab="panel"
       :html="info?.descriptionHtml"
       :url="conversationUrl"
       :conversation="conversation"
-      @update:tab="panel = $event"
+      :reading="tokenAvailable && !conversationMissed"
       @close="panel = null"
       @jump="goToThread"
     />
@@ -781,6 +844,7 @@ watch(
       :chips="filter.chips.value"
       :presets="settings.presets"
       :active-preset="filter.activePreset.value?.name ?? ''"
+      :preset-counts="filter.presetCounts.value"
       :hidden-presets="filter.hiddenPresets.value"
       :view-patterns="viewPatterns"
       :listed-count="filter.inScope.value.length"
@@ -803,16 +867,8 @@ watch(
       @toggle-quick="filter.toggleScope"
     />
 
-    <PushNotice
-      :incoming="pushWaiting ? (incoming ?? {}) : null"
-      :after="afterRefresh"
-      :refreshing="refreshing"
-      :only-updated="onlyUpdated"
-      @refresh="doRefresh"
-      @show-only="toggleOnlyUpdated"
-      @next="nextUpdated"
-      @dismiss="dismissAfterRefresh"
-    />
+    <FilterSkeleton v-else-if="status === 'loading'" :saved="settings.presets.length > 0" />
+
     <AssistantNotice
       v-if="status === 'ready' && assistant.result.value"
       :result="assistant.result.value"
@@ -827,8 +883,16 @@ watch(
     </NoticeBar>
 
     <NoticeBar v-if="actionNote">
-      <template #icon><CheckCircle2 class="text-success" /></template>
+      <template #icon><CheckCircle2 class="text-success-fg" /></template>
       {{ actionNote }}
+    </NoticeBar>
+
+    <NoticeBar v-if="actionError" :title="actionError.title" tone="text-destructive">
+      <template #icon><CircleX /></template>
+      {{ actionError.text }}
+      <template #actions>
+        <Button variant="ghost" size="icon-xs" aria-label="Hide" title="Hide" @click="actionError = null"><X /></Button>
+      </template>
     </NoticeBar>
 
     <NoticeBar v-if="!online && status === 'ready'" title="No internet connection">
@@ -845,10 +909,8 @@ watch(
       GitHub is taking longer than usual to answer.
     </NoticeBar>
 
-    <ReviewSkeleton v-if="status === 'loading'" :compact="compact" :sidebar-width="sidebarWidth" />
-
     <LoadProblem
-      v-else-if="status === 'error' && problem"
+      v-if="status === 'error' && problem"
       :problem="problem"
       :owner="pr.owner"
       :repo="pr.repo"
@@ -856,153 +918,61 @@ watch(
       @retry="load(pr)"
     />
 
-    <div
-      v-else
-      class="relative grid min-h-0 flex-1"
-      :class="sidebarSize.dragging.value ? 'select-none' : ''"
-      :style="{ gridTemplateColumns: compact ? '1fr' : `${sidebarWidth}px 1fr` }"
-    >
-      <div v-if="compact && sidebarOpen" class="absolute inset-0 z-20 bg-black/40" @click="sidebarOpen = false" />
-      <aside
-        v-show="!compact || sidebarOpen"
-        class="flex min-h-0 flex-col border-r bg-sidebar"
-        :class="compact ? 'absolute inset-y-0 left-0 z-30 w-[min(22rem,88vw)] shadow-xl' : 'relative'"
-      >
-        <div
-          v-if="!compact && !collapsed"
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize sidebar"
-          title="Drag to resize · double-click to reset"
-          class="group/resize absolute inset-y-0 -right-1 z-20 w-2 cursor-col-resize transition-colors hover:bg-emphasis/25"
-          :class="sidebarSize.dragging.value ? 'bg-emphasis/35' : ''"
-          @pointerdown.prevent="sidebarSize.start"
-          @dblclick="sidebarSize.set(DEFAULTS.sidebarWidth)"
-        >
-          <span
-            class="absolute top-1/2 left-1/2 h-8 w-1 -translate-1/2 rounded-full bg-muted-foreground/50 transition-colors group-hover/resize:bg-emphasis"
-          />
-        </div>
-        <nav v-if="!compact && collapsed" class="flex flex-col items-center gap-1 py-2" aria-label="Sidebar">
-          <Button
-            variant="ghost"
-            size="icon"
-            class="size-8 text-muted-foreground hover:text-foreground"
-            title="Show sidebar"
-            aria-label="Show sidebar"
-            @click="showSidebar()"
-          >
-            <PanelLeftOpen />
-          </Button>
-          <span class="my-1 h-px w-5 bg-border" />
-          <Button
-            variant="ghost"
-            size="icon"
-            class="size-8 text-muted-foreground hover:text-foreground"
-            title="Search files"
-            aria-label="Search files"
-            @click="showSidebar('search')"
-          >
-            <Search />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            class="relative size-8 text-muted-foreground hover:text-foreground"
-            :title="filter.selectedFolder.value ? `Tree · ${filter.selectedFolder.value}` : 'Tree'"
-            aria-label="Show the file tree"
-            @click="showSidebar('tree')"
-          >
-            <FolderTree />
-            <span v-if="filter.selectedFolder.value" class="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-foreground" />
-          </Button>
-        </nav>
-        <template v-else>
-          <div class="flex items-center gap-1.5 border-b px-3.5 py-2.5">
-            <div class="relative flex flex-1 items-center">
-              <Search class="pointer-events-none absolute left-2 size-3.5 text-muted-foreground" />
-              <Input
-                ref="searchInput"
-                v-model="filter.query.value"
-                placeholder="Search files"
-                aria-label="Search files"
-                class="h-7 rounded-md bg-background pr-7 pl-7 text-xs shadow-none md:text-xs dark:bg-background"
-              />
-              <Button
-                v-if="filter.query.value"
-                variant="ghost"
-                size="icon-xs"
-                class="absolute right-0.5"
-                aria-label="Clear search"
-                @click="filter.query.value = ''"
-              >
-                <X />
-              </Button>
-            </div>
-            <SmartFiltersMenu
-              :smart="filter.smart.value"
-              :selected="filter.scopes.value"
-              @toggle="filter.toggleScope"
-              @clear="filter.setScopes([])"
-            />
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              class="-mr-1 size-7 shrink-0 text-muted-foreground hover:text-foreground"
-              title="Hide sidebar"
-              aria-label="Hide sidebar"
-              @click="hideSidebar"
-            >
-              <PanelLeftClose />
-            </Button>
-          </div>
-          <div class="min-h-0 flex-1 overflow-auto">
-            <FileTree
-              :tree="tree"
-              :search="filter.query.value"
-              :selected="filter.selectedFolder.value"
-              :is-viewed="isViewed"
-              :indent="settings.treeIndent"
-              :guides="settings.treeGuides"
-              @select-folder="selectFolder"
-              @jump-folder="
-                (path) => {
-                  jumpToFolder(path)
-                  sidebarOpen = false
-                }
-              "
-              @select-file="
-                (name) => {
-                  goToFile(name)
-                  sidebarOpen = false
-                }
-              "
-              @toggle-viewed="toggleFolder"
-              @toggle-file="setViewed"
-              @hide-folder="hideFolder"
-            />
-          </div>
+    <div v-else class="relative flex min-h-0 flex-1">
+      <SidePane :pane="pane" :active="active" :toggle="!pane.compact.value">
+        <template #search>
+          <Skeleton v-if="status === 'loading'" class="h-9 rounded-lg" />
+          <SearchField v-else v-model="filter.query.value" label="Search files" />
         </template>
-        <div
-          v-if="!(collapsed && !compact)"
-          class="flex items-center gap-1.5 border-t px-3.5 py-2 text-[11px] text-muted-foreground tabular-nums"
-          :title="`${filter.progress.value.done} of ${filter.progress.value.total} files viewed`"
-        >
-          <span class="relative h-1 flex-1 overflow-hidden rounded-full bg-border">
-            <span
-              class="absolute inset-y-0 left-0 bg-emphasis transition-[width]"
-              :style="{ width: `${filter.progress.value.total ? (100 * filter.progress.value.done) / filter.progress.value.total : 0}%` }"
-            />
-          </span>
-          {{ filter.progress.value.done }} of {{ filter.progress.value.total }} viewed
-        </div>
-      </aside>
-      <main ref="main" class="min-h-0 overflow-auto px-4 pb-4">
+        <FilesSkeleton v-if="status === 'loading'" />
+        <template v-else>
+          <FileTree
+            :tree="tree"
+            :progress="filter.progress.value"
+            :search="filter.query.value"
+            :selected="filter.selectedFolder.value"
+            :is-viewed="isViewed"
+            :indent="settings.treeIndent"
+            :guides="settings.treeGuides"
+            @select-folder="selectFolder"
+            @jump-folder="
+              (path) => {
+                jumpToFolder(path)
+                pane.done()
+              }
+            "
+            @select-file="
+              (name) => {
+                goToFile(name)
+                pane.done()
+              }
+            "
+            @toggle-viewed="toggleFolder"
+            @toggle-file="setViewed"
+            @hide-folder="hideFolder"
+          >
+            <template #tools>
+              <SmartFiltersMenu
+                :smart="filter.smart.value"
+                :selected="filter.scopes.value"
+                @toggle="filter.toggleScope"
+                @clear="filter.setScopes([])"
+              />
+            </template>
+          </FileTree>
+        </template>
+      </SidePane>
+      <main
+        ref="main"
+        class="min-h-0 min-w-0 flex-1 overflow-auto px-4 pb-6"
+        :class="pane.host.value || pane.beside.value || pane.compact.value ? '' : 'pl-[53px]'"
+      >
         <!-- Keeps a clean gap above a stuck file header, so code never shows above it. -->
-        <div aria-hidden="true" class="sticky top-0 z-20 -mx-4 h-3 bg-background" />
-        <Empty v-if="allReviewed" class="mx-auto mt-16 max-w-sm border-0">
+        <div aria-hidden="true" class="sticky top-0 z-20 -mx-1 h-3 bg-background" />
+        <ReviewSkeleton v-if="status === 'loading'" />
+        <Empty v-else-if="allReviewed" class="mx-auto mt-16 max-w-sm border-0">
           <EmptyHeader>
-            <EmptyMedia variant="icon"><CheckCircle2 class="text-success" /></EmptyMedia>
+            <EmptyMedia variant="icon"><CheckCircle2 class="text-success-fg" /></EmptyMedia>
             <EmptyTitle class="text-sm">Everything in this view is reviewed</EmptyTitle>
             <EmptyDescription>Nothing left to review here.</EmptyDescription>
           </EmptyHeader>
@@ -1020,8 +990,12 @@ watch(
           </EmptyHeader>
           <Button variant="outline" @click="filter.resetFilters">Reset filters</Button>
         </Empty>
-        <div v-else class="pt-4">
-          <div v-if="commitBanner" class="mb-3 flex items-center gap-2 rounded-md border bg-muted px-3 py-1.5 text-xs" role="status">
+        <div v-else>
+          <div
+            v-if="commitBanner"
+            class="mb-3 flex items-center gap-2 rounded-lg border border-(--edge) bg-muted px-3 py-1.5 text-xs"
+            role="status"
+          >
             <GitCommitHorizontal class="size-3.5 shrink-0 text-muted-foreground" />
             <span class="shrink-0"
               >Showing <span class="font-mono font-medium">{{ commitBanner.what }}</span></span
@@ -1036,8 +1010,7 @@ watch(
 
     <GetStarted v-if="status === 'ready'" :prepare="prepareStep" />
 
-    <SettingsSheet v-model:open="settingsOpen" :section="settingsSection" :files="files" />
-
+    <ClosePullDialog v-if="closing" :pulls="[closing]" @closed="onClosed" @cancel="closing = null" @done="closing = null" />
     <NotesDialog
       v-if="notesOpen"
       v-model:show-resolved="showResolved"
@@ -1050,9 +1023,9 @@ watch(
       @update="notesStore.update"
       @clear="notesStore.clear"
       @jump="
-        (file) => {
+        (file, note) => {
           notesOpen = false
-          goToFile(file)
+          void goToNote(file, note)
         }
       "
     />

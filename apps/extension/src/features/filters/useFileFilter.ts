@@ -71,8 +71,9 @@ export function useFileFilter(
     }))
     const notesChip = {
       ext: NOTES_CHIP,
-      label: 'with notes',
-      count: presetFiles.value.reduce((sum, f) => sum + (openNotes.value.get(f.filename) ?? 0), 0),
+      label: 'Notes',
+      // Every note of the pull request, so the button is there and says the same whichever saved filter is chosen.
+      count: files.value.reduce((sum, f) => sum + (openNotes.value.get(f.filename) ?? 0), 0),
       state: stateOf(NOTES_CHIP),
       custom: false,
     }
@@ -126,7 +127,11 @@ export function useFileFilter(
   const hiddenCount = computed(() => byChip.value.filter(isHidden.value).length)
   const candidates = computed(() => (showHidden.value ? byChip.value : byChip.value.filter((f) => !isHidden.value(f))))
   const inScopeKeys = (f: PrFile) => scopes.value.some((k) => matchesScope(f.filename, k))
-  const pool = computed(() => (reviewMode.value && !onlyFiles.value ? candidates.value.filter((f) => !isViewed(f)) : candidates.value))
+  const pool = computed(() =>
+    reviewMode.value && !onlyFiles.value && !shownOnly.value.includes(NOTES_CHIP)
+      ? candidates.value.filter((f) => !isViewed(f))
+      : candidates.value,
+  )
   const inScope = computed(() => (scopes.value.length ? pool.value.filter(inScopeKeys) : pool.value))
   const scopedAll = computed(() => (scopes.value.length ? candidates.value.filter(inScopeKeys) : candidates.value))
   const viewedInView = computed(() => scopedAll.value.filter(isViewed))
@@ -143,6 +148,19 @@ export function useFileFilter(
   const selectedFolder = computed(() =>
     scopes.value.length === 1 && scopes.value[0]!.startsWith('path:') ? scopes.value[0]!.slice(5) : '',
   )
+
+  /** How many files each saved filter holds, and all of them under ''. */
+  const presetCounts = computed(() => {
+    const byRules = matcher(settings.value.hide)
+    const statuses = new Set(settings.value.hideStatuses)
+    const shown = files.value.filter((f) => showHidden.value || !(byRules(f.filename) || statuses.has(f.status)))
+    const counts = new Map([['', shown.length]])
+    for (const preset of settings.value.presets) {
+      const inPreset = matcher(preset.include)
+      counts.set(preset.name, (preset.includeHidden ? files.value : shown).filter((f) => inPreset(f.filename)).length)
+    }
+    return counts
+  })
 
   const filtersActive = computed(
     () =>
@@ -165,6 +183,8 @@ export function useFileFilter(
     }
     const wasHidden = alwaysHidden.value.includes(key)
     if (wasHidden) alwaysHidden.value = without(alwaysHidden.value, key)
+    // The notes of the pull request are counted whatever is chosen, so where the saved filter has none it steps aside.
+    if (key === NOTES_CHIP && !presetFiles.value.some((f) => matches(f, key))) presetName.value = ''
     shownOnly.value = shownOnly.value.includes(key) || wasHidden ? without(shownOnly.value, key) : [...shownOnly.value, key]
     return wasHidden ? saveSetting('hiddenTypes', alwaysHidden.value) : Promise.resolve()
   }
@@ -222,6 +242,7 @@ export function useFileFilter(
     toggleScope,
     setScopes,
     togglePreset,
+    presetCounts,
     hiddenPresets,
     hidePreset,
   }

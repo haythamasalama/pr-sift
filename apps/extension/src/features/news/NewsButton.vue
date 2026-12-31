@@ -9,6 +9,22 @@ import type { NewsItem } from './news'
 import NewsArt from './NewsArt.vue'
 import { useNews } from './useNews'
 
+const {
+  narrow = false,
+  named = false,
+  onlyNew = false,
+  side = 'bottom',
+} = defineProps<{
+  /** No room for words beside the icon. */
+  narrow?: boolean
+  /** Its name stands beside the icon even when there is nothing new. */
+  named?: boolean
+  /** Shown only while an update has something to say. The way to older news is in Settings then. */
+  onlyNew?: boolean
+  /** Where its card opens. */
+  side?: 'top' | 'bottom'
+}>()
+
 const openSettings = useSettingsOpener()
 const { news, unannounced, markSeen, markShown } = useNews()
 const open = shallowRef(false)
@@ -47,29 +63,36 @@ function readAll() {
 </script>
 
 <template>
-  <!-- One place for it: quiet until an update brings something, and always the way to what changed before. -->
   <Button
-    v-if="!news.length"
+    v-if="!news.length && !onlyNew"
     variant="ghost"
-    size="icon"
-    class="shrink-0 text-muted-foreground"
-    title="What’s new in PR Sift"
+    :size="named ? 'default' : 'icon'"
+    class="h-8 shrink-0 text-muted-foreground"
+    :class="named ? 'gap-2 px-2 text-[13px] font-normal' : 'w-8'"
+    :title="named ? undefined : 'What’s new in PR Sift'"
     aria-label="What’s new"
     @click="openPage('whats-new')"
   >
-    <Sparkles />
+    <Sparkles /><template v-if="named">What’s new</template>
   </Button>
-  <Popover v-else :open="open" @update:open="onOpen">
+  <Popover v-else-if="news.length" :open="open" @update:open="onOpen">
     <PopoverTrigger as-child>
       <button
         type="button"
-        class="news-button inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-foreground px-3 text-xs font-semibold text-background"
+        class="news-button inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-foreground px-2.5 text-xs font-medium text-background"
+        :aria-label="label"
         data-news-button
       >
-        <Sparkles class="size-3.5" aria-hidden="true" /> {{ label }}
+        <Sparkles class="size-3.5" aria-hidden="true" /> <span v-if="!narrow">{{ label }}</span>
       </button>
     </PopoverTrigger>
-    <PopoverContent align="end" :side-offset="10" class="max-h-[80vh] w-80 gap-4 overflow-y-auto p-3" @open-auto-focus.prevent>
+    <PopoverContent
+      :side="side"
+      :align="side === 'top' ? 'start' : 'end'"
+      :side-offset="10"
+      class="max-h-[80vh] w-80 gap-4 overflow-y-auto p-3"
+      @open-auto-focus.prevent
+    >
       <article v-for="item in news" :key="item.id" class="flex flex-col gap-2.5">
         <NewsArt :id="item.id" />
         <div class="flex items-end gap-3 px-1">

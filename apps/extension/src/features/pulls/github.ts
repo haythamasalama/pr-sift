@@ -1,6 +1,6 @@
 import type { CheckState, PullItem, PullState, ReviewDecision } from '@pr-sift/core'
 import type { PullListRef } from '../../lib/types'
-import { GhError, gh, reason } from '../review/github'
+import { GhError, gh, hasToken, reason } from '../review/github'
 
 export const PAGE_SIZE = 50
 const MAX_PAGE = 100
@@ -156,6 +156,29 @@ export async function loadPulls(list: PullListRef, page: PageRequest = {}): Prom
   }
 }
 
+/** How many the list holds, without the list. Missing when GitHub can't say, as for your own pull requests without a token. */
+export async function countPulls(list: PullListRef): Promise<number | undefined> {
+  const token = await hasToken()
+  if (list.scope === 'all') {
+    if (!token) return undefined
+    const found = await graphql<{ waiting: Page<unknown>; mine: Page<unknown> }>(
+      `query { ${searchOf('waiting', SEARCHES.waiting, 'url', 1)} ${searchOf('mine', SEARCHES.mine, 'url', 1)} }`,
+      {},
+    )
+    return (found.waiting.issueCount ?? 0) + (found.mine.issueCount ?? 0)
+  }
+  const { owner, repo } = list
+  if (!token) {
+    const query = encodeURIComponent(`repo:${owner}/${repo} is:pr is:open`)
+    return (await gh<{ total_count: number }>(`/search/issues?q=${query}&per_page=1`)).total_count
+  }
+  const found = await graphql<{ repository: { pullRequests: { totalCount: number } } | null }>(
+    'query($owner: String!, $repo: String!) { repository(owner: $owner, name: $repo) { pullRequests(states: OPEN) { totalCount } } }',
+    { owner, repo },
+  )
+  return found.repository?.pullRequests.totalCount
+}
+
 /** The checks and the merge state of the same pull requests, by address. */
 export async function loadPullStates(list: PullListRef, page: PageRequest = {}): Promise<Map<string, PullState>> {
   const raw =
@@ -181,8 +204,11 @@ export async function loadPullStates(list: PullListRef, page: PageRequest = {}):
   )
 }
 
+/** What closing a pull request needs to know about it. */
+export type ClosablePull = Pick<PullItem, 'url' | 'owner' | 'repo' | 'number' | 'title' | 'branch' | 'canPush' | 'sameRepo'>
+
 /** Closes a pull request without merging it, and deletes its branch when asked. Returns why the branch stayed, if it did. */
-export async function closePull(pull: PullItem, deleteBranch: boolean): Promise<string> {
+export async function closePull(pull: ClosablePull, deleteBranch: boolean): Promise<string> {
   const repo = `/repos/${pull.owner}/${pull.repo}`
   await gh(`${repo}/pulls/${pull.number}`, 'PATCH', { state: 'closed' })
   if (!deleteBranch) return ''

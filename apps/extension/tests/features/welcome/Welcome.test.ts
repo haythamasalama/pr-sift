@@ -1,6 +1,7 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { lineAt, STEPS } from '../../../src/features/welcome/steps'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CODE_ACTS, lineAt, STEPS } from '../../../src/features/welcome/steps'
+import { THEME_STYLES } from '../../../src/features/appearance/useAppearance'
 import Welcome from '../../../src/features/welcome/Welcome.vue'
 import { PULLS_PAGE, SAMPLE_PR_PAGE } from '../../../src/lib/links'
 import { installChrome } from '../../helpers/chrome'
@@ -35,13 +36,13 @@ describe('Welcome', () => {
     const seen: string[] = []
     for (const step of STEPS.slice(0, -1)) {
       seen.push(title())
-      expect(wrapper.find('video').attributes('aria-label')).toContain(step.lines[0]!.text)
+      const shown = step.id === 'code' ? wrapper.find('.code-play [role="img"]') : wrapper.find('video')
+      expect(shown.attributes('aria-label')).toContain(step.lines[0]!.text)
       await press('Next')
     }
-    expect(seen).toEqual(['Open it', 'Hide the noise', 'See what changed', 'Leave a note', 'Ask your AI'])
+    expect(seen).toEqual(['Open it', 'Read the code', 'Hide the noise', 'See what changed', 'Leave a note', 'Ask your AI'])
     expect(title()).toBe('Make it yours')
-    expect(wrapper.find('.welcome-foot a').attributes('href')).toBe(PULLS_PAGE)
-    expect(wrapper.findAll('.welcome-extra a').map((a) => a.attributes('href'))).toEqual([SAMPLE_PR_PAGE])
+    expect(wrapper.findAll('.welcome-foot a').map((a) => a.attributes('href'))).toEqual([SAMPLE_PR_PAGE, PULLS_PAGE])
   })
 
   it('says why it is there after an update, and ends with what is new', async () => {
@@ -50,7 +51,7 @@ describe('Welcome', () => {
     expect(wrapper.find('.welcome-why').text()).toContain('PR Sift was updated')
     await press('Skip')
     expect(wrapper.find('.welcome-why').exists()).toBe(false)
-    expect(wrapper.find('.welcome-foot a').attributes('href')).toBe('./whats-new.html#new')
+    expect(wrapper.find('.welcome-foot a.welcome-next').attributes('href')).toBe('./whats-new.html#new')
     location.hash = ''
     expect(open().wrapper.find('.welcome-why').exists()).toBe(false)
   })
@@ -74,7 +75,7 @@ describe('Welcome', () => {
     await key('ArrowLeft')
     expect(title()).toBe('Open it')
     await key('ArrowRight')
-    expect(title()).toBe('Hide the noise')
+    expect(title()).toBe('Read the code')
     await press('Skip')
     expect(title()).toBe('Make it yours')
     await key('ArrowRight')
@@ -85,6 +86,7 @@ describe('Welcome', () => {
     fake.store.settings = { presets: [{ name: 'Mine', include: ['*.sql'] }] }
     const { wrapper, press } = open()
     await press('Next')
+    await press('Next')
     const names = () => (fake.store.settings as { presets: { name: string }[] }).presets.map((p) => p.name)
     await press('Python')
     expect(names()).toEqual(['Mine', 'Python'])
@@ -93,49 +95,44 @@ describe('Welcome', () => {
     expect(names()).toEqual(['Mine'])
   })
 
-  it('applies a theme on the press, with PR Sift first, and keeps its own look', async () => {
+  it('plays the code on real screens, and its page takes one color', async () => {
+    const { wrapper, press } = open()
+    await press('Next')
+    await vi.waitFor(() => expect(wrapper.find('.live-sheet').text()).toContain('Acme storefront'))
+    expect(wrapper.find('.welcome-flood').attributes('data-field')).toBe('yellow')
+    await vi.waitFor(() => expect(wrapper.find('.welcome-ground').attributes('data-field')).toBe('yellow'))
+    const lines = wrapper.findAll('.welcome-lines button')
+    await lines[1]!.trigger('click')
+    expect(lines[1]!.attributes('aria-current')).toBe('true')
+    await flushPromises()
+    expect(wrapper.find('.live-bar').text()).toBe(CODE_ACTS[1]!.address)
+    expect(wrapper.find('.code-play .clip-play').attributes('aria-label')).toBe('Pause')
+  })
+
+  it('applies a theme on the press, and keeps its own look', async () => {
     const { wrapper, press } = open()
     await press('Skip')
-    expect(wrapper.findAll('.look-tile .look-name').map((t) => t.text())).toEqual(['PR Sift', 'GitHub', 'Minimal', 'Soft', 'Mono'])
-    const line = () => wrapper.find('.welcome-lines [aria-current]').text()
-    expect(line()).toBe('Press the look you like.')
+    expect(wrapper.findAll('.wear-names button').map((t) => t.text())).toEqual(THEME_STYLES.map((t) => t.label))
     await wrapper.find('[data-theme-style="mono"]').trigger('click')
     await wrapper.find('[data-code-theme="gruvbox"]').trigger('click')
     await flushPromises()
     expect(fake.store.settings).toMatchObject({ themeStyle: 'mono', codeTheme: 'gruvbox' })
-    expect(wrapper.find('.look-sample').attributes('data-style')).toBe('mono')
+    expect(wrapper.find('.wear-names [aria-pressed="true"]').text()).toBe('Mono')
     expect(wrapper.attributes('data-style')).toBe('prsift')
-    expect(line()).toBe('It’s saved right away.')
   })
 
-  it('has one plain switch for light and dark, and a sample to try', async () => {
+  it('has light and dark beside the themes', async () => {
     const { wrapper, press } = open()
     await press('Skip')
-    expect(wrapper.findAll('.own-switch button').map((b) => b.text())).toEqual(['System', 'Light', 'Dark'])
     await press('Dark')
     expect(fake.store.settings).toMatchObject({ theme: 'dark' })
-    expect(wrapper.find('.own-switch [aria-pressed="true"]').text()).toBe('Dark')
-    expect(wrapper.find('.welcome-sample').text()).toBe('Try a sample pull request')
-    expect(wrapper.find('.welcome-sample').attributes('href')).toBe(SAMPLE_PR_PAGE)
-  })
-
-  it('goes through the themes with the arrow keys without leaving the step', async () => {
-    const { wrapper, press, title } = open()
-    await press('Skip')
-    await wrapper.find('[data-theme-style="prsift"]').trigger('click')
-    await wrapper.find('.look-tiles').trigger('keydown', { key: 'ArrowRight' })
-    await flushPromises()
-    expect(fake.store.settings).toMatchObject({ themeStyle: 'github' })
-    await wrapper.find('.look-tiles').trigger('keydown', { key: 'ArrowLeft' })
-    await flushPromises()
-    expect(fake.store.settings).toMatchObject({ themeStyle: 'prsift' })
-    expect(title()).toBe('Make it yours')
+    expect(wrapper.find('.wear-head [aria-pressed="true"]').text()).toBe('Dark')
   })
 })
 
 describe('lineAt', () => {
   it('follows the film', () => {
     const hide = STEPS.find((s) => s.id === 'hide')!
-    expect([0, 1.5, 1.7, 5, 6, 60].map((t) => lineAt(hide, t))).toEqual([0, 0, 1, 1, 2, 2])
+    expect([0, 0.8, 1, 5, 6, 60].map((t) => lineAt(hide, t))).toEqual([0, 0, 1, 1, 2, 2])
   })
 })

@@ -1,34 +1,67 @@
 import { computed, shallowRef } from 'vue'
 import { DEFAULTS, getSettings, onSettingsChange, saveSetting } from '../../lib/settings'
-import { installFonts } from '../../lib/fonts'
-import type { Settings, ThemeMode, ThemeStyle } from '../../lib/types'
+import { installThemeFont } from '../../lib/fonts'
+import type { FileIcons, Settings, TabPlace, ThemeMode, ThemeStyle } from '../../lib/types'
 
-export const THEME_STYLES: { value: ThemeStyle; label: string; hint: string }[] = [
-  { value: 'prsift', label: 'PR Sift', hint: 'Like the PR Sift website: black and white, IBM Plex and thin lines' },
+interface ThemeOption {
+  value: ThemeStyle
+  label: string
+  hint: string
+}
+
+export const THEME_STYLES: ThemeOption[] = [
+  { value: 'prsift', label: 'PR Sift', hint: 'Black and white, with thin lines and thin icons' },
   { value: 'github', label: 'GitHub', hint: 'Like github.com: GitHub blue and the system font' },
-  { value: 'minimal', label: 'Minimal', hint: 'Neutral greys and soft corners' },
-  { value: 'soft', label: 'Soft', hint: 'Warm greys and round corners' },
   { value: 'mono', label: 'Mono', hint: 'Square corners and a monospace font' },
+  { value: 'soft', label: 'Soft', hint: 'Lavender, violet ink and round corners' },
+  // Soft in other colours, named after the editor themes they come from.
+  { value: 'catppuccin', label: 'Catppuccin', hint: 'Soft, in lilac and mauve' },
+  { value: 'rose-pine', label: 'Rosé Pine', hint: 'Soft, in rose and warm cream' },
+  { value: 'tokyo-night', label: 'Tokyo Night', hint: 'Soft, in indigo with a cyan sign' },
+  { value: 'everforest', label: 'Everforest', hint: 'Soft, in moss green' },
+  { value: 'gruvbox', label: 'Gruvbox', hint: 'Soft, in burnt orange and yellowed paper' },
 ]
 
-// Names used by earlier test builds, mapped to the theme that replaced them.
+// Themes that are gone, each with the one that looks most like it.
 const RENAMED: Record<string, ThemeStyle> = {
-  shadcn: 'minimal',
-  vega: 'minimal',
-  nova: 'minimal',
-  mira: 'minimal',
+  minimal: 'prsift',
+  nord: 'tokyo-night',
+  solarized: 'tokyo-night',
+  shadcn: 'prsift',
+  vega: 'prsift',
+  nova: 'prsift',
+  mira: 'prsift',
   maia: 'soft',
   lyra: 'mono',
 }
+// A test build had whole themes in these colours too. What was picked there keeps its code colours.
+const WAS_THEME = ['pierre', 'vitesse']
 
+// Only code colours change with these. The interface around the code keeps the theme's own quiet greys.
 export const CODE_THEMES = [
   { value: 'github', label: 'GitHub' },
-  { value: 'one', label: 'One' },
   { value: 'catppuccin', label: 'Catppuccin' },
   { value: 'gruvbox', label: 'Gruvbox' },
+  { value: 'nord', label: 'Nord' },
+  { value: 'rose-pine', label: 'Rosé Pine' },
   { value: 'solarized', label: 'Solarized' },
   { value: 'tokyo-night', label: 'Tokyo Night' },
-  { value: 'night-owl', label: 'Night Owl' },
+  { value: 'vitesse', label: 'Vitesse' },
+  { value: 'vscode', label: 'VS Code' },
+]
+
+const RENAMED_CODE: Record<string, string> = {
+  ayu: 'gruvbox',
+  material: 'tokyo-night',
+  'night-owl': 'tokyo-night',
+  one: 'catppuccin',
+  pierre: 'github',
+}
+
+export const FILE_ICONS: { value: FileIcons; label: string }[] = [
+  { value: 'soft', label: 'Soft' },
+  { value: 'material', label: 'Material' },
+  { value: 'plain', label: 'Plain' },
 ]
 
 // Sizes snap to stops, as in macOS and Figma, so text never lands on a blurry half pixel.
@@ -38,15 +71,16 @@ const nearest = (list: number[], value: unknown, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value)
     ? list.reduce((best, x) => (Math.abs(x - value) < Math.abs(best - value) ? x : best), list[0]!)
     : fallback
-// The next stop up or down from `value`, or the same one at either end.
-export const stepStop = (list: number[], value: number, by: -1 | 1) =>
-  list[Math.min(list.length - 1, Math.max(0, list.indexOf(nearest(list, value, value)) + by))]!
 
 export const codeFor = (theme: string, dark: boolean) => `${theme}-${dark ? 'dark' : 'light'}`
 
 const theme = shallowRef<ThemeMode>(DEFAULTS.theme)
 const themeStyle = shallowRef<ThemeStyle>(DEFAULTS.themeStyle)
 const codeTheme = shallowRef(DEFAULTS.codeTheme)
+/** Code colours being looked at in the menu, before one is picked. */
+const triedCodeTheme = shallowRef('')
+const fileIcons = shallowRef<FileIcons>(DEFAULTS.fileIcons)
+const tabPlace = shallowRef<TabPlace>(DEFAULTS.tabPlace)
 const uiScale = shallowRef(DEFAULTS.uiScale)
 const codeSize = shallowRef(DEFAULTS.codeSize)
 const systemDark = shallowRef(false)
@@ -57,12 +91,18 @@ const pick = <T extends string>(value: string | undefined, options: { value: T }
 
 function apply(settings: Partial<Settings>) {
   theme.value = settings.theme ?? DEFAULTS.theme
-  themeStyle.value = pick(RENAMED[settings.themeStyle ?? ''] ?? settings.themeStyle, THEME_STYLES, DEFAULTS.themeStyle)
-  codeTheme.value = pick(settings.codeTheme, CODE_THEMES, DEFAULTS.codeTheme)
+  const style = settings.themeStyle ?? ''
+  const wasTheme = WAS_THEME.includes(style)
+  themeStyle.value = wasTheme ? 'prsift' : pick(RENAMED[style] ?? settings.themeStyle, THEME_STYLES, DEFAULTS.themeStyle)
+  // 'theme' is from that build as well: the code colours that go with the theme.
+  const code = (settings.codeTheme === 'theme' ? style : settings.codeTheme) ?? ''
+  codeTheme.value = pick(RENAMED_CODE[code] ?? code, CODE_THEMES, DEFAULTS.codeTheme)
+  fileIcons.value = pick(settings.fileIcons, FILE_ICONS, DEFAULTS.fileIcons)
+  tabPlace.value = settings.tabPlace === 'side' ? 'side' : 'top'
   uiScale.value = nearest(UI_SCALES, settings.uiScale, DEFAULTS.uiScale)
   codeSize.value = nearest(CODE_SIZES, settings.codeSize, DEFAULTS.codeSize)
-  // Only the PR Sift theme uses the bundled IBM Plex fonts, so other themes skip decoding them.
-  if (themeStyle.value === 'prsift') installFonts()
+  // The bundled font is decoded only for the theme that uses it.
+  if (themeStyle.value === 'prsift') installThemeFont()
 }
 
 function start() {
@@ -89,13 +129,15 @@ export function useAppearance() {
     theme,
     themeStyle,
     codeTheme,
+    fileIcons,
+    tabPlace,
     systemDark,
     dark,
     // Bind on every .ps-root so the chosen theme and code colours reach it.
-    rootAttrs: computed(() => themeAttrs(themeStyle.value, codeFor(codeTheme.value, dark.value), codeSize.value)),
+    rootAttrs: computed(() => themeAttrs(themeStyle.value, codeFor(triedCodeTheme.value || codeTheme.value, dark.value), codeSize.value)),
     uiScale,
     codeSize,
-    // In the browser the interface size scales PR Sift's own panels; the desktop app zooms its window instead.
+    // The interface size scales PR Sift's own panels, not GitHub's page.
     zoomStyle: computed(() => (uiScale.value === 100 ? undefined : { zoom: uiScale.value / 100 })),
     setUiScale: (value: number) => {
       uiScale.value = nearest(UI_SCALES, value, DEFAULTS.uiScale)
@@ -111,12 +153,22 @@ export function useAppearance() {
     },
     setThemeStyle: (value: ThemeStyle) => {
       themeStyle.value = value
-      if (value === 'prsift') installFonts()
+      if (value === 'prsift') installThemeFont()
       return saveSetting('themeStyle', value)
     },
     setCodeTheme: (value: string) => {
       codeTheme.value = value
       return saveSetting('codeTheme', value)
+    },
+    /** Shows code colours without choosing them. An empty name goes back to the chosen ones. */
+    tryCodeTheme: (value: string) => (triedCodeTheme.value = value),
+    setTabPlace: (value: TabPlace) => {
+      tabPlace.value = value
+      return saveSetting('tabPlace', value)
+    },
+    setFileIcons: (value: FileIcons) => {
+      fileIcons.value = value
+      return saveSetting('fileIcons', value)
     },
   }
 }

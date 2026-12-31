@@ -1,31 +1,24 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { sectionElementId, type SettingsSectionId } from './sections'
 
 const {
   id,
   title,
-  description,
   page = false,
 } = defineProps<{
   id: SettingsSectionId
   title: string
-  description: string
-  /** On the settings page the section has a title of its own. In the review its tab names it, so only screen readers hear one. */
+  /** On the settings page a part has its name over it. In the review the window's head says it, so only screen readers hear one here. */
   page?: boolean
 }>()
-
-const elementId = computed(() => sectionElementId(id))
 </script>
 
 <template>
-  <section :id="elementId" :data-section="id" :aria-labelledby="`${elementId}-title`" class="flex scroll-mt-6 flex-col">
-    <header :class="page ? 'settings-head' : 'sr-only'">
-      <h2 :id="`${elementId}-title`" tabindex="-1" class="outline-none">{{ title }}</h2>
-      <p>{{ description }}</p>
+  <section :id="sectionElementId(id)" :data-section="id" :aria-labelledby="`${sectionElementId(id)}-title`">
+    <header :class="page ? 'set-page-head' : 'sr-only'">
+      <h2 :id="`${sectionElementId(id)}-title`" tabindex="-1" class="outline-none">{{ title }}</h2>
+      <slot name="action" />
     </header>
-    <div class="flex flex-col divide-y divide-border" :class="page ? 'settings-panel' : ''">
-      <slot />
-    </div>
+    <div class="set-part"><slot /></div>
   </section>
 </template>

@@ -35,8 +35,7 @@ menu.
 **Export** in Settings saves your notes, viewed files and settings to a file on your computer. Your token is not in it, and
 the file is not sent anywhere.
 
-**Copy for …** puts your notes on the clipboard. For Claude or ChatGPT it also opens the site in a new tab. You paste
-the notes yourself.
+**Copy prompt** puts your notes on the clipboard. You paste them yourself.
 
 **Check for updates** asks Chrome to look for a new version, as Chrome already does on its own every few hours.
 **What’s new** and **Rate PR Sift** only open a page in a new tab. The clips there and in the welcome are read from GitHub

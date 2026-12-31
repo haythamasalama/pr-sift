@@ -13,24 +13,24 @@ export type SettingsSectionId =
   | 'size'
   | 'tree'
   | 'ai'
-  | 'about'
+  | 'updates'
 
 export const sectionElementId = (id: SettingsSectionId) => `settings-section-${id}`
 
-export type SettingsTab = 'general' | 'files' | 'appearance' | 'ai' | 'about'
+export type SettingsTab = 'general' | 'files' | 'appearance' | 'ai'
 
 export const SETTINGS_TABS: { id: SettingsTab; label: string; beta?: boolean }[] = [
   { id: 'general', label: 'General' },
   { id: 'appearance', label: 'Appearance' },
   { id: 'files', label: 'Filters' },
   { id: 'ai', label: 'MCP', beta: true },
-  { id: 'about', label: 'About' },
 ]
 
 export const TAB_OF: Record<SettingsSectionId, SettingsTab> = {
   general: 'general',
   github: 'general',
   token: 'general',
+  updates: 'general',
   merging: 'general',
   review: 'general',
   files: 'files',
@@ -42,5 +42,4 @@ export const TAB_OF: Record<SettingsSectionId, SettingsTab> = {
   size: 'appearance',
   tree: 'appearance',
   ai: 'ai',
-  about: 'about',
 }

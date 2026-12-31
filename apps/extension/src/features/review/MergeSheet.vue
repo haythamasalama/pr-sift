@@ -14,6 +14,7 @@ import {
   type MergeMethod,
 } from '@pr-sift/core'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { TRACK, TRACK_ITEM } from '@/components/controls'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
@@ -212,14 +213,21 @@ async function submit() {
             <FieldLabel>Merge method</FieldLabel>
             <ToggleGroup
               type="single"
-              variant="outline"
               size="sm"
-              class="w-fit"
+              :spacing="0.5"
+              :class="[TRACK, 'w-fit']"
               :model-value="method"
               aria-label="Merge method"
               @update:model-value="(v) => v && choose(v as MergeMethod)"
             >
-              <ToggleGroupItem v-for="m in METHODS" :key="m.value" :value="m.value" :title="m.hint" :disabled="!context.allowed[m.value]">
+              <ToggleGroupItem
+                v-for="m in METHODS"
+                :key="m.value"
+                :value="m.value"
+                :class="TRACK_ITEM"
+                :title="m.hint"
+                :disabled="!context.allowed[m.value]"
+              >
                 {{ m.label }}
               </ToggleGroupItem>
             </ToggleGroup>
@@ -240,7 +248,7 @@ async function submit() {
             <FieldLegend variant="label">Co-authors</FieldLegend>
             <FieldDescription class="flex items-center gap-1 text-xs">
               Unchecked people stay off next time.
-              <button type="button" class="text-emphasis hover:underline" @click="editSettings('merging')">Edit list</button>
+              <Button variant="link" class="h-auto p-0 text-xs" @click="editSettings('merging')">Edit list</Button>
             </FieldDescription>
             <FieldGroup class="gap-2">
               <p v-if="!people.length" class="text-xs text-muted-foreground">No other authors in these commits.</p>

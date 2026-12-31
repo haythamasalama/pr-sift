@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { CircleAlert, CircleCheck, ListFilter, RefreshCw, X } from '@lucide/vue'
+import { CircleCheck, ListFilter, RefreshCw, X } from '@lucide/vue'
+import CountBadge from '@/components/CountBadge.vue'
 import { Button } from '@/components/ui/button'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import FileStatusIcon from '../diff/FileStatusIcon.vue'
 
@@ -55,6 +57,7 @@ const TITLE: Record<Kind, string> = {
   deleted: 'Files removed from the pull request',
 }
 
+const plain = (c?: number) => (c ? `${c} new commit${c === 1 ? '' : 's'}` : 'New changes')
 const nonZero = (list: Count[]) => list.filter((c) => c.n > 0)
 
 // Changed since last view: files you had viewed that changed. Modified: other files that changed.
@@ -74,6 +77,7 @@ const pushedBy = computed(() => {
   const who = incoming?.author ? `${incoming.author} pushed` : 'Pushed'
   return [`${who} ${c} commit${c === 1 ? '' : 's'}`, incoming?.when].filter(Boolean).join(' · ')
 })
+const counts = computed(() => (incoming ? incomingCounts.value : afterCounts.value))
 const afterCounts = computed(() =>
   after
     ? nonZero([
@@ -88,67 +92,64 @@ const hasUpdated = computed(() => (after?.updated ?? 0) + (after?.added ?? 0) > 
 </script>
 
 <template>
-  <div v-if="incoming" role="status" class="flex items-center gap-3 border-b bg-muted px-3 py-2 text-xs sm:px-4">
-    <CircleAlert class="size-4 shrink-0 text-attention" aria-hidden="true" />
-    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 leading-5">
-      <span class="font-semibold text-foreground">New changes</span>
-      <template v-if="incoming.pending">
-        <Skeleton class="h-5 w-20 rounded-md" />
-        <Skeleton class="h-5 w-16 rounded-md" />
-      </template>
-      <template v-else>
-        <span
-          v-for="c in incomingCounts"
-          :key="c.kind"
-          :data-count="c.kind"
-          :title="TITLE[c.kind]"
-          class="inline-flex h-5 items-center gap-1 rounded-md border bg-background px-1.5 text-muted-foreground"
+  <!-- One button beside Approve, so a push never moves the code you are reading. What changed shows on hover. -->
+  <div v-if="incoming || after" role="status" class="flex shrink-0 items-center gap-0.5">
+    <HoverCard :open-delay="150" :close-delay="120">
+      <HoverCardTrigger as-child>
+        <Button
+          v-if="incoming"
+          variant="outline"
+          class="gap-2 border-attention/55 px-2.5 text-[13px] hover:border-attention"
+          :disabled="refreshing"
+          aria-keyshortcuts="R"
+          @click="emit('refresh')"
         >
-          <span v-if="c.kind === 'changed since last view'" class="size-1.5 rounded-full bg-attention" aria-hidden="true" />
-          <FileStatusIcon v-else :status="STATUS[c.kind]" decorative class="size-3" />
-          <span class="font-semibold text-foreground tabular-nums">{{ c.n }}</span>{{ ' ' }}{{ c.kind }}
-        </span>
-        <span v-if="pushedBy" class="truncate text-muted-foreground">{{ pushedBy }}</span>
-      </template>
-    </div>
+          <RefreshCw class="text-attention" :class="refreshing ? 'animate-spin' : ''" />
+          {{ refreshing ? 'Refreshing' : 'Refresh' }}
+          <Skeleton v-if="incoming.pending" class="h-2.5 w-20 @max-[900px]:hidden" />
+          <span v-else class="font-normal text-muted-foreground @max-[900px]:hidden">{{ plain(incoming.commits) }}</span>
+          <kbd class="rounded-[min(var(--radius),4px)] border border-attention/45 px-1 font-sans text-[10px] leading-4 font-normal">R</kbd>
+        </Button>
+        <Button v-else-if="hasUpdated" variant="outline" class="gap-2 px-2.5 text-[13px]" aria-keyshortcuts="U" @click="emit('next')">
+          <CircleCheck class="text-success-fg" /> Next changed
+          <kbd class="rounded-[min(var(--radius),4px)] border px-1 font-sans text-[10px] leading-4 font-normal text-muted-foreground"
+            >U</kbd
+          >
+        </Button>
+        <span v-else class="flex h-8 items-center gap-1.5 px-1.5 text-[13px]"
+          ><CircleCheck class="size-4 text-success-fg" /> Up to date</span
+        >
+      </HoverCardTrigger>
+      <HoverCardContent align="end" class="flex w-72 flex-col gap-1 p-2 text-xs">
+        <p class="px-2 pt-1 text-[13px] font-medium">{{ incoming ? 'New changes' : 'Up to date' }}</p>
+        <p v-if="incoming && pushedBy" class="px-2 pb-1 text-muted-foreground">{{ pushedBy }}</p>
+        <p v-for="c in counts" :key="c.kind" :data-kind="c.kind" :title="TITLE[c.kind]" class="flex h-7 items-center gap-2 px-2">
+          <span v-if="c.kind === 'changed since last view'" class="mx-1 size-1.5 rounded-full bg-attention" aria-hidden="true" />
+          <FileStatusIcon v-else :status="STATUS[c.kind]" decorative class="size-3.5" />
+          <span class="flex-1 first-letter:uppercase">{{ c.kind }}</span>
+          <CountBadge :count="c.n" />
+        </p>
+        <Button
+          v-if="!incoming && hasUpdated"
+          size="sm"
+          variant="outline"
+          class="m-1"
+          :aria-pressed="onlyUpdated"
+          @click="emit('showOnly')"
+        >
+          <ListFilter /> {{ onlyUpdated ? 'Show all files' : 'Show only these' }}
+        </Button>
+      </HoverCardContent>
+    </HoverCard>
     <Button
-      size="sm"
-      class="shrink-0 gap-2 bg-attention-emphasis text-attention-emphasis-foreground hover:bg-attention-emphasis/90"
-      :disabled="refreshing"
-      aria-keyshortcuts="R"
-      @click="emit('refresh')"
-    >
-      <RefreshCw :class="refreshing ? 'animate-spin' : ''" />
-      {{ refreshing ? 'Refreshing' : 'Refresh' }}
-      <kbd class="rounded-[3px] border border-attention-emphasis-foreground/40 px-1 font-sans text-[10px] leading-4">R</kbd>
-    </Button>
-  </div>
-
-  <div v-else-if="after" role="status" class="flex items-center gap-3 border-b bg-muted px-3 py-2 text-xs sm:px-4">
-    <CircleCheck class="size-4 shrink-0 text-success" aria-hidden="true" />
-    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 leading-5">
-      <span class="font-semibold text-foreground">Up to date</span>
-      <span
-        v-for="c in afterCounts"
-        :key="c.kind"
-        :data-count="c.kind"
-        :title="TITLE[c.kind]"
-        class="inline-flex h-5 items-center gap-1 rounded-md border bg-background px-1.5 text-muted-foreground"
-      >
-        <span v-if="c.kind === 'changed since last view'" class="size-1.5 rounded-full bg-attention" aria-hidden="true" />
-        <FileStatusIcon v-else :status="STATUS[c.kind]" decorative class="size-3" />
-        <span class="font-semibold text-foreground tabular-nums">{{ c.n }}</span>{{ ' ' }}{{ c.kind }}
-      </span>
-    </div>
-    <template v-if="hasUpdated">
-      <Button size="sm" variant="outline" class="shrink-0" :aria-pressed="onlyUpdated" @click="emit('showOnly')">
-        <ListFilter /> {{ onlyUpdated ? 'Show all files' : 'Show only these' }}
-      </Button>
-      <Button size="sm" variant="outline" class="shrink-0 gap-2" aria-keyshortcuts="U" @click="emit('next')">
-        Next changed
-        <kbd class="rounded-[3px] border px-1 font-sans text-[10px] leading-4 text-muted-foreground">U</kbd>
-      </Button>
-    </template>
-    <Button variant="ghost" size="icon-sm" class="shrink-0" aria-label="Close" @click="emit('dismiss')"><X /></Button>
+      v-if="!incoming"
+      variant="ghost"
+      size="icon-sm"
+      class="text-muted-foreground"
+      aria-label="Close"
+      title="Close"
+      @click="emit('dismiss')"
+      ><X
+    /></Button>
   </div>
 </template>

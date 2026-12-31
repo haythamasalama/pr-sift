@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Rows2, Rows4 } from '@lucide/vue'
+import { TRACK, TRACK_ITEM } from '@/components/controls'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { TRACK, TRACK_ITEM } from './controls'
 import type { PullDensity } from './usePullView'
 
 const model = defineModel<PullDensity>({ required: true })

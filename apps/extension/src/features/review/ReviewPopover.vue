@@ -97,27 +97,28 @@ async function submit() {
 
 <template>
   <Popover v-model:open="open">
-    <PopoverTrigger v-if="mine && !blocked" as-child>
+    <!-- What you said stays after the merge too. -->
+    <PopoverTrigger v-if="mine" as-child>
       <Button
         v-if="mine === 'approved'"
         variant="outline"
-        class="shrink-0 border-success-fg/30 bg-success-fg/10 px-3 text-[13px] text-success-fg hover:bg-success-fg/15 hover:text-success-fg"
-        title="You approved this pull request. Review it again."
+        class="shrink-0 border-success-fg/45 h-[34px] px-3.5 text-[13px] text-success-fg hover:border-success-fg hover:text-success-fg"
+        :title="`You approved this pull request. ${blocked || 'Review it again.'}`"
       >
         <CheckCheck /><span class="hidden sm:inline">Approved</span>
       </Button>
       <Button
         v-else-if="mine === 'changes_requested'"
         variant="outline"
-        class="shrink-0 px-3 text-[13px] text-destructive hover:text-destructive"
-        title="You requested changes. Review it again."
+        class="shrink-0 h-[34px] px-3.5 text-[13px] text-destructive hover:text-destructive"
+        :title="`You requested changes. ${blocked || 'Review it again.'}`"
       >
         <FileDiff /><span class="hidden sm:inline">Changes requested</span>
       </Button>
     </PopoverTrigger>
-    <div v-if="blocked" class="flex shrink-0">
+    <div v-else-if="blocked" class="flex shrink-0">
       <span class="flex cursor-not-allowed" :title="blocked" tabindex="0" :aria-label="`Approve: ${blocked}`">
-        <Button variant="success" class="rounded-r-none border-r-0 px-3 text-[13px]" disabled>
+        <Button variant="success" class="rounded-r-none border-r-0 h-[34px] px-3.5 text-[13px]" disabled>
           <Check /><span class="hidden sm:inline">Approve</span>
         </Button>
       </span>
@@ -125,7 +126,7 @@ async function submit() {
         <Button
           variant="success"
           size="icon"
-          class="w-7 rounded-l-none border-l-0 shadow-[inset_1px_0_0_color-mix(in_oklab,var(--success-foreground)_30%,var(--success))] [&_svg:not([class*=size-])]:size-3.5"
+          class="h-[34px] w-[30px] rounded-l-none border-l-0 shadow-[inset_1px_0_0_color-mix(in_oklab,var(--success-foreground)_30%,var(--success))] [&_svg:not([class*=size-])]:size-3.5"
           :aria-label="changesBlocked ? 'Comment on this pull request' : 'Request changes or comment'"
           :title="changesBlocked ? 'Comment on this pull request' : 'Request changes or comment'"
         >
@@ -133,10 +134,10 @@ async function submit() {
         </Button>
       </PopoverTrigger>
     </div>
-    <div v-else-if="!mine" class="flex shrink-0">
+    <div v-else class="flex shrink-0">
       <Button
         variant="success"
-        class="rounded-r-none border-r-0 px-3 text-[13px]"
+        class="rounded-r-none border-r-0 h-[34px] px-3.5 text-[13px]"
         :disabled="busy"
         :title="canAct ? 'Approve this pull request' : 'Approve, request changes or comment'"
         @click="approveNow"
@@ -147,7 +148,7 @@ async function submit() {
         <Button
           variant="success"
           size="icon"
-          class="w-7 rounded-l-none border-l-0 shadow-[inset_1px_0_0_color-mix(in_oklab,var(--success-foreground)_30%,var(--success))] [&_svg:not([class*=size-])]:size-3.5"
+          class="h-[34px] w-[30px] rounded-l-none border-l-0 shadow-[inset_1px_0_0_color-mix(in_oklab,var(--success-foreground)_30%,var(--success))] [&_svg:not([class*=size-])]:size-3.5"
           aria-label="Approve with a comment, request changes or comment"
           title="Approve with a comment, request changes or comment"
         >
@@ -162,7 +163,7 @@ async function submit() {
           v-model="comment"
           aria-label="Comment"
           rows="3"
-          class="max-h-40 min-h-16 resize-none text-xs focus-visible:ring-2 focus-visible:ring-ring/25"
+          class="max-h-40 min-h-16 resize-none text-xs focus-visible:border-foreground/30 focus-visible:ring-0"
           :placeholder="event === 'APPROVE' ? 'Comment (optional)' : 'Comment (required)'"
           @keydown.enter.ctrl.prevent="submit"
           @keydown.enter.meta.prevent="submit"
@@ -177,10 +178,8 @@ async function submit() {
             v-for="e in EVENTS"
             :key="e.value"
             :for="`review-${e.value}`"
-            class="flex w-full items-start gap-2.5 border-b px-2.5 py-2 font-normal last:border-b-0"
-            :class="
-              reasonFor(e.value) ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-muted/50 has-data-[state=checked]:bg-muted'
-            "
+            class="flex w-full items-start gap-2.5 border-b px-2.5 py-2 font-normal last:border-b-0 has-data-checked:border-border has-data-checked:bg-chosen dark:has-data-checked:border-border dark:has-data-checked:bg-chosen"
+            :class="reasonFor(e.value) ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-accent'"
             :title="reasonFor(e.value) || undefined"
           >
             <RadioGroupItem :id="`review-${e.value}`" :value="e.value" :disabled="!!reasonFor(e.value)" class="mt-px" />

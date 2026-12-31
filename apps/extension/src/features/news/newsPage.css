@@ -5,12 +5,15 @@
   margin: 0 auto;
   padding: 0 32px 96px;
 }
+/* The review's own size, 13px, is too small for a page that is read. */
+.news {
+  font-size: 17px;
+}
 .news-head {
   max-width: 820px;
   padding: clamp(40px, 8vh, 88px) 0 clamp(40px, 7vh, 72px);
 }
-.news-head p:first-child,
-.news-earlier {
+.news-head p:first-child {
   color: var(--soft);
   font-size: 16px;
   font-weight: 500;
@@ -70,10 +73,94 @@
 .news-where + .own-button {
   margin-top: 18px;
 }
-.news-earlier {
-  margin-bottom: 22px;
-  padding-top: clamp(32px, 6vh, 56px);
+/* A wide film takes the whole page, with its words under it in two parts. */
+.news-feature[data-wide='true'] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 30px;
+}
+.news-feature[data-wide='true'] .clip {
+  order: 0;
+}
+.news-feature[data-wide='true'] > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: clamp(28px, 4.5vw, 64px);
+  align-items: start;
+}
+.news-feature[data-wide='true'] h2 {
+  grid-row: 1 / span 4;
+  margin: 0;
+  font-size: clamp(30px, 3.6vw, 44px);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.news-feature[data-wide='true'] p:not(.news-where) {
+  font-size: 20px;
+}
+.news-feature[data-wide='true'] .own-button {
+  justify-self: start;
+}
+/* The newest version: the story and the themes take the whole page, and the rest is plain rows. */
+.fresh-small,
+.fresh-end {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(110px, 20vh, 220px) 32px 0;
+}
+.fresh-small h2 {
+  margin-bottom: clamp(28px, 5vh, 56px);
+  font-size: clamp(40px, 5.6vw, 80px);
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.fresh-small dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: baseline;
+  gap: 24px;
+  padding: 19px 0;
   border-top: 1px solid var(--line);
+}
+.fresh-small dt {
+  font-size: clamp(21px, 2vw, 28px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.fresh-small dd {
+  margin: 0;
+  color: var(--soft);
+  font-size: 19px;
+}
+.fresh-end {
+  padding-bottom: 110px;
+}
+.fresh-end h2 {
+  margin-bottom: 30px;
+  font-size: clamp(52px, 9.4vw, 142px);
+  letter-spacing: -0.05em;
+  line-height: 0.92;
+}
+.fresh-end nav {
+  display: grid;
+  margin-top: clamp(90px, 16vh, 170px);
+}
+.fresh-end nav a {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  padding: 15px 0;
+  color: var(--word);
+  font-size: 19px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.fresh-end nav a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+.fresh-end nav span {
+  display: inline-block;
+  color: var(--soft);
 }
 
 /* Changelog: the month stays at the side while its versions pass. A version worth a look gets a film and room, and the
@@ -134,7 +221,7 @@
 .log-when i {
   padding: 1px 10px;
   border-radius: 9px;
-  background: var(--raised);
+  background: var(--panel);
   box-shadow: var(--rim);
   color: var(--word);
   font-size: 13px;
@@ -176,7 +263,7 @@
   width: 44px;
   height: 44px;
   border-radius: 13px;
-  background: var(--raised);
+  background: var(--panel);
   box-shadow: var(--rim);
 }
 .log-icon svg {
@@ -198,7 +285,7 @@
 .log-small {
   padding: 24px 28px 10px;
   border-radius: 24px;
-  background: var(--raised);
+  background: var(--panel);
   box-shadow: var(--rim);
 }
 .log-small > h3 {
@@ -236,6 +323,13 @@
   .news-feature:nth-of-type(even) .clip {
     order: 0;
   }
+  .news-feature[data-wide='true'] > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .news-feature[data-wide='true'] h2 {
+    grid-row: auto;
+    margin-bottom: 14px;
+  }
   .log-month {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -247,6 +341,14 @@
   }
 }
 @media (max-width: 620px) {
+  .fresh-small,
+  .fresh-end {
+    padding-inline: 20px;
+  }
+  .fresh-small dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
   .log-big ul,
   .log-small article {
     grid-template-columns: minmax(0, 1fr);
