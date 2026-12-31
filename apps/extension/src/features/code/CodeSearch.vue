@@ -86,7 +86,10 @@ const trouble = computed(() => {
 </script>
 
 <template>
-  <div class="-mx-1 h-full overflow-auto mask-b-from-[calc(100%-16px)] px-1 pb-4 text-[13px]" data-results>
+  <div
+    class="-mr-3 -ml-1 h-full overflow-auto mask-b-from-[calc(100%-16px)] pr-3 pb-4 pl-1 text-[13px] [scrollbar-width:thin]"
+    data-results
+  >
     <section v-if="named.length" aria-label="Files">
       <h2 class="flex h-9 items-center gap-1.5 px-2.5 pt-1 text-xs font-medium text-muted-foreground">
         Files <CountBadge :count="named.length.toLocaleString()" />

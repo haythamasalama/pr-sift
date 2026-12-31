@@ -98,7 +98,7 @@ onMounted(() => {
   <nav
     ref="scroller"
     aria-label="Files"
-    class="-mx-1 h-full overflow-auto mask-b-from-[calc(100%-16px)] px-1 pb-4 text-[13px]"
+    class="-mr-3 -ml-1 h-full overflow-auto mask-b-from-[calc(100%-16px)] pr-3 pb-4 pl-1 text-[13px] [scrollbar-width:thin]"
     @scroll.passive="top = scroller?.scrollTop ?? 0"
   >
     <p v-if="!rows.length" class="px-2.5 py-2 text-muted-foreground">No files match.</p>
