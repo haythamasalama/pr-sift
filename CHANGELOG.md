@@ -73,6 +73,8 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Tree: The number beside All folders keeps counting while viewed files are hidden, where it used to stay at 0.
 - Tree: The sidebar hides and comes back with one button, which stays in the same place on every page.
 - Tree: Smart filters has the filter icon. The stars now always mean **What's new**.
+- Review: **Skip** closes **Get started** for good, and the circle beside each step marks it as done without trying it. The X
+  still puts the list away beside the Settings gear.
 
 ### Removed
 
