@@ -3,6 +3,13 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## Unreleased
+
+### Changed
+
+- Review: **Skip** closes **Get started** for good, and the circle beside each step marks it as done without trying it. The X
+  still puts the list away in the top bar.
+
 ## 1.11.0 - 2026-12-30
 
 ### Added
