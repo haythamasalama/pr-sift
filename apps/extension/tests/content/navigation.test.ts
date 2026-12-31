@@ -30,7 +30,7 @@ async function openLooks(wrapper: VueWrapper) {
   return (name: string, group: string) =>
     wrapper
       .findAll('[role="menu"] [role="group"]')
-      .find((g) => g.text().startsWith(group))!
+      .find((g) => g.attributes('aria-label') === group)!
       .findAll('[role="menuitemradio"]')
       .find((i) => i.text().endsWith(name))!
 }
@@ -319,18 +319,27 @@ describe('Moving between tabs', () => {
     const choice = await openLooks(wrapper)
     const root = () => wrapper.get('.ps-root').attributes()
 
+    const part = async (name: string) => {
+      await choice(name, 'What to change').trigger('click')
+      await flushPromises()
+    }
+
     // Code colours show as soon as they are reached. A theme waits until it is picked.
+    await part('Code colors')
     choice('Nord', 'Code colors').element.dispatchEvent(new FocusEvent('focus'))
     await flushPromises()
     expect(root()['data-code']).toBe('nord-light')
+    await part('Theme')
     choice('Mono', 'Theme').element.dispatchEvent(new FocusEvent('focus'))
     await flushPromises()
     expect(root()).toMatchObject({ 'data-code': 'github-light', 'data-style': 'prsift' })
 
     await choice('Mono', 'Theme').trigger('click')
     await flushPromises()
+    await part('Code colors')
     await choice('Nord', 'Code colors').trigger('click')
     await flushPromises()
+    await part('File icons')
     await choice('Material', 'File icons').trigger('click')
     await flushPromises()
     expect(store.settings).toMatchObject({ themeStyle: 'mono', codeTheme: 'nord', fileIcons: 'material' })

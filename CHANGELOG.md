@@ -28,8 +28,8 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Review: Close a pull request without leaving the review. Press its state, then Close pull request. PR Sift asks first, and
   can delete the branch too.
 - Appearance: Pick the theme, the file icons, the code colors and the place of the tabs from one menu at the foot of the sidebar,
-  or at the top of PR Sift. Each choice shows a sample beside its name, and moving through the code colors shows each set on the
-  code behind it.
+  or at the top of PR Sift. It is small and stays the same size: one list at a time, which opens at what is on now. Each choice
+  shows a sample beside its name, and moving through the code colors shows each set on the code behind it.
 - Appearance: Five more themes in the shape of Soft, in the colors of well-known editor themes: Catppuccin, Rosé Pine, Tokyo
   Night, Everforest and Gruvbox. Each has a light and a dark version.
 - Appearance: Code colors has four more sets: Nord, Rosé Pine, Vitesse and VS Code. Every set, old and new, was tuned to read
