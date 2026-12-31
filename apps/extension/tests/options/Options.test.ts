@@ -1,8 +1,7 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import Options from '../../src/options/Options.vue'
-import { FEEDBACK_URL, WEBSITE_URL } from '../../src/lib/links'
-import { REVIEWS_URL } from '../../src/lib/updates'
+import { SAMPLE_PR_URL } from '../../src/lib/links'
 import { installChrome } from '../helpers/chrome'
 
 type Wrapper = ReturnType<typeof mount>
@@ -64,7 +63,7 @@ describe('Options page', () => {
     expect(wrapper.find('[data-section="general"]').isVisible()).toBe(true)
   })
 
-  it('keeps PR Sift’s own look, and shows the picked theme in the preview', async () => {
+  it('keeps PR Sift’s own look, and shows the picked theme in the samples', async () => {
     installChrome()
     const wrapper = mount(Options, { attachTo: document.body })
     await flushPromises()
@@ -74,8 +73,7 @@ describe('Options page', () => {
     mono.click()
     await flushPromises()
     expect(wrapper.attributes('data-style')).toBe('prsift')
-    expect(wrapper.find('.settings-window .ps-root').attributes('data-style')).toBe('mono')
-    expect(wrapper.find('.settings-window').attributes('aria-label')).toBe('A review in the mono theme')
+    expect(wrapper.findAll('.set-sample').map((sample) => sample.attributes('data-style'))).toEqual(['mono', 'mono'])
   })
 
   it('opens the Code colors menu inside the themed page, so its choices are visible', async () => {
@@ -90,43 +88,49 @@ describe('Options page', () => {
     expect([...menu!.querySelectorAll('[role="menuitemradio"]')].map((i) => i.textContent?.trim())).toContain('Gruvbox')
   })
 
-  it('keeps the sizes in a part of their own', async () => {
+  it('keeps each choice in the card it changes', async () => {
     const { store } = installChrome()
     const wrapper = mount(Options, { attachTo: document.body })
     await flushPromises()
-    const size = wrapper.find('[data-section="size"]')
-    expect(size.find('h3').text()).toBe('Size')
-    expect(size.findAll(':is([data-slot="field-label"], [data-slot="field-title"])').map((r) => r.text())).toEqual([
-      'Interface size',
-      'Code size',
-      'Folder indent',
-      'Guide lines',
-    ])
-    await size.find('[aria-label="Larger folder indent"]').trigger('click')
-    await size.find('[role="switch"]').trigger('click')
+    const look = wrapper.find('[data-section="appearance"]')
+    const labels = (card: string) => look.findAll(`${card} .set-row > .set-lab`).map((row) => row.text())
+    expect(look.findAll('h3').map((h) => h.text())).toEqual(['Code', 'Files'])
+    expect(labels('.set-card:not(.set-look)')).toEqual(['Mode', 'Theme', 'Interface size'])
+    expect(labels('.set-look')).toEqual(['Colors', 'Size', 'Icons', 'Indent', 'Guide lines'])
+    await look.find('[aria-label="Larger folder indent"]').trigger('click')
+    await look.find('[role="switch"]').trigger('click')
     await flushPromises()
     expect(store.settings).toMatchObject({ treeIndent: 8, treeGuides: false })
   })
 
-  it('keeps a few quiet links under its parts, and what is new in the bar at the top', async () => {
-    const { sent } = installChrome()
+  it('has nothing under its parts, and what is new in the bar at the top', async () => {
+    installChrome()
     const wrapper = mount(Options, { attachTo: document.body })
     await flushPromises()
     expect(updates(wrapper).text()).toBe('PR Sift 1.1.0 Check for updates')
-    const links = wrapper.find('[data-settings-links]')
-    expect(links.findAll('a').map((a) => a.attributes('href'))).toEqual([WEBSITE_URL, FEEDBACK_URL, REVIEWS_URL])
-    expect(links.text()).not.toContain('What’s new')
-    expect(wrapper.find('nav[aria-label="Settings"]').findAll('a')).toHaveLength(0)
+    expect(wrapper.find('aside').text()).toBe('SettingsGeneralAppearanceFiltersMCPBeta')
+    expect(wrapper.find('nav[aria-label="Pages"]').text()).toContain('What’s new')
     expect(wrapper.find('nav[aria-label="Pages"] [aria-current]').attributes('aria-label')).toBe('Settings')
-    await links.find('button').trigger('click')
-    expect(sent.filter((m) => m.type === 'page').map((m) => m.page)).toEqual(['welcome'])
     expect(button(wrapper, 'Restart to update')).toBeUndefined()
   })
 
+  it('offers a sample until a review was opened', async () => {
+    const { store } = installChrome()
+    store.start = { fresh: true, opens: 0 }
+    const sample = (wrapper: Wrapper) => wrapper.find(`a[href="${SAMPLE_PR_URL}"]`)
+    const first = mount(Options, { attachTo: document.body })
+    await flushPromises()
+    expect(sample(first).text()).toBe('Try a sample')
+    store.start = { fresh: true, opens: 1 }
+    const later = mount(Options, { attachTo: document.body })
+    await flushPromises()
+    expect(sample(later).exists()).toBe(false)
+  })
+
   it.each([
-    [{ status: 'no_update' }, 'You have the latest version'],
+    [{ status: 'no_update' }, 'Up to date'],
     [{ status: 'update_available', version: '1.2.0' }, 'Downloading 1.2.0…'],
-    [{ status: 'throttled' }, 'Chrome limits this check. It updates PR Sift on its own within a few hours.'],
+    [{ status: 'throttled' }, 'Chrome updates it by itself within hours'],
     [{ status: 'error' }, 'Could not check for updates'],
   ])('reports %o from a check', async (answer, text) => {
     const wrapper = await checkWith(answer)
@@ -151,9 +155,10 @@ describe('Options page', () => {
     store.updateReady = '1.2.0'
     const wrapper = mount(Options, { attachTo: document.body })
     await flushPromises()
-    expect(updates(wrapper).text()).toContain('Reload open GitHub tabs afterwards.')
     expect(button(wrapper, 'Check for updates')).toBeUndefined()
-    await button(wrapper, 'Restart to update to 1.2.0')!.trigger('click')
+    const restart = button(wrapper, 'Restart to update')!
+    expect(restart.attributes('title')).toBe('PR Sift 1.2.0 is here. Reload your open GitHub tabs afterwards.')
+    await restart.trigger('click')
     expect(sent).toContainEqual({ type: 'apply-update' })
   })
 })

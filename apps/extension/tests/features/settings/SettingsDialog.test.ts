@@ -42,7 +42,7 @@ describe('SettingsDialog', () => {
   it('scrolls to the requested section when it opens', async () => {
     const wrapper = mount(SettingsDialog, { props: { open: true, section: 'filters' }, attachTo: document.body })
     await flushPromises()
-    expect(scrolled).toEqual([sectionIn('filters')])
+    expect(scrolled).toEqual([sectionIn('filters')?.querySelector('h3')])
     expect(document.activeElement).toBe(sectionIn('filters')?.querySelector('h3'))
     wrapper.unmount()
   })
@@ -63,19 +63,14 @@ describe('SettingsDialog', () => {
     wrapper.unmount()
   })
 
-  it('leads to what is new, the welcome and the website under its parts', async () => {
+  it('has what is new at its foot with the version, and no other link', async () => {
     const { sent } = installChrome()
     const wrapper = mount(SettingsDialog, { props: { open: true }, attachTo: document.body })
     await flushPromises()
-    const links = content()!.querySelector('[data-settings-links]')!
-    expect([...links.children].map((l) => l.textContent!.trim())).toEqual([
-      'What’s new',
-      'Welcome',
-      'Website',
-      'Send feedback',
-      'Rate PR Sift',
-    ])
-    links.querySelector('button')!.click()
+    const foot = content()!.querySelector<HTMLButtonElement>('aside > button')!
+    expect(foot.textContent!.trim()).toBe('What’s new1.1.0')
+    expect(content()!.querySelectorAll('a')).toHaveLength(0)
+    foot.click()
     expect(sent).toContainEqual({ type: 'page', page: 'whats-new' })
     wrapper.unmount()
   })

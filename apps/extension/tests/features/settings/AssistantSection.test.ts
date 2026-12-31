@@ -45,16 +45,29 @@ describe('AssistantSection', () => {
     expect(store.assistantKey).toBe('key')
   })
 
-  it('shows what to ask only when pressed, and says nothing about a connection while it is off', async () => {
+  it('is one switch while it is off', async () => {
     installChrome()
     const wrapper = mount(AssistantSection, { props: { modelValue: false } })
     await flushPromises()
     expect(wrapper.find('[data-link-status]').exists()).toBe(false)
+    expect(wrapper.findAll('button').map((b) => b.attributes('role'))).toEqual(['switch'])
+  })
+
+  it('shows what to ask only when pressed, and copies a question with a press', async () => {
+    installChrome()
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    const wrapper = mount(AssistantSection, { props: { modelValue: true } })
+    await flushPromises()
     expect(wrapper.findAll('[data-mcp-question]')).toHaveLength(0)
     await wrapper
       .findAll('button')
       .find((b) => b.text() === 'What you can ask')!
       .trigger('click')
-    expect(wrapper.findAll('[data-mcp-question]')).toHaveLength(3)
+    const questions = wrapper.findAll('[data-mcp-question]')
+    expect(questions).toHaveLength(3)
+    await questions[1]!.trigger('click')
+    await flushPromises()
+    expect(writeText).toHaveBeenCalledWith('Which file should I read first?')
+    expect(questions[1]!.find('[aria-label="Copied"]').exists()).toBe(true)
   })
 })

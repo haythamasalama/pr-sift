@@ -88,6 +88,7 @@ watch(
 
 const menuOpen = shallowRef(false)
 const nameField = useTemplateRef<HTMLInputElement>('nameField')
+const addButton = useTemplateRef<{ $el: HTMLElement }>('addButton')
 
 function put(filter: FilterDraft) {
   if (!draft.value.length) offering.value = true
@@ -124,6 +125,8 @@ function remove(index: number) {
   draft.value.splice(index, 1)
   editing.value = undefined
   save()
+  // The bin is gone with its filter, so the keyboard goes on from Add.
+  addButton.value?.$el.focus()
 }
 
 function setIncludeHidden(filter: FilterDraft, value: boolean) {
@@ -138,7 +141,7 @@ function setIncludeHidden(filter: FilterDraft, value: boolean) {
       <h3 class="set-h" tabindex="-1">Saved filters</h3>
       <DropdownMenu v-model:open="menuOpen">
         <DropdownMenuTrigger as-child>
-          <Button variant="outline" class="set-b"><Plus /> Add</Button>
+          <Button ref="addButton" variant="outline" class="set-b"><Plus /> Add</Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent v-if="menuOpen" align="end" class="set-menu" @close-auto-focus="afterMenu">
           <DropdownMenuItem class="set-item" @select="add"><Plus /> New filter</DropdownMenuItem>
