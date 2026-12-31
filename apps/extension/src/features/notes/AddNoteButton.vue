@@ -10,7 +10,7 @@ const emit = defineEmits<{ drag: []; open: [] }>()
   <Button
     variant="emphasis"
     size="icon-xs"
-    class="z-10 size-4 rounded-[min(var(--radius),4px)] active:not-aria-[haspopup]:translate-y-0 data-guided:visible"
+    class="z-10 size-4 rounded-[min(var(--radius),4px)] transition-colors active:not-aria-[haspopup]:translate-y-0 data-guided:visible"
     title="Add a private note"
     data-guide="note"
     aria-label="Add a private note"
