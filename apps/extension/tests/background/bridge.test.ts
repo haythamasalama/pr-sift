@@ -30,7 +30,6 @@ class FakeSocket {
   }
 }
 
-
 let fake: ReturnType<typeof installChrome>
 
 function openReview() {
