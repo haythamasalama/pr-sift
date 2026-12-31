@@ -124,12 +124,9 @@ const NAV = [
   ['Changelog', 'changelog/'],
 ]
 
-// The name with the released version under it.
-const NAME = `<span class="name"><b>PR Sift</b><small>v${VERSION}</small></span>`
-
 const header = (path) => `<header class="top-bar">
     <nav class="menu" aria-label="Main"><i class="menu-mark"></i>
-      <a href="${link()}" class="menu-home" aria-label="PR Sift, home">${logo('')}${NAME}</a>
+      <a href="${link()}" class="menu-home" aria-label="PR Sift, home">${logo('')}<b class="name">PR Sift</b></a>
       ${NAV.map(([label, href]) => `<a href="${link(href)}"${href === path ? ' aria-current="page"' : ''} class="menu-link">${label}</a>`).join('\n      ')}
       <a href="${storeLink('header')}" class="menu-add">${brandIcon('googlechrome', '')}${esc(home.hero.cta)}</a>
     </nav>
@@ -190,7 +187,10 @@ function footer() {
   return `<section class="last" data-ground style="--field:var(--yellow)"><h2>Make your next big review the easy one.</h2><div>${installButton('footer')}${rating()}</div></section>
   <footer class="foot">
     <div class="foot-columns">
-      <a href="${link()}" class="foot-brand" aria-label="PR Sift, home">${logo('')}${NAME}</a>
+      <div class="foot-brand">
+        <a href="${link()}" aria-label="PR Sift, home">${logo('')}<b class="name">PR Sift</b></a>
+        <span class="foot-version">v${VERSION}</span>
+      </div>
       ${FOOTER.map(([title, items]) => `<div><p>${title}</p><ul>${items.map(([label, href]) => `<li><a href="${link(href)}">${esc(label)}</a></li>`).join('')}</ul>${title === 'Project' ? theme : ''}</div>`).join('\n      ')}
     </div>
     <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-line pt-5 text-sm">
