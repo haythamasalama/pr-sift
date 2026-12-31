@@ -36,6 +36,10 @@ goes under `## Unreleased` until the next release moves it under its version and
   well in light and dark.
 - Tree: Files and folders have icons for what they are, in the review and in the code. Settings > Appearance > File icons
   picks Soft, in the theme's colours, Material, as in VS Code, or Plain, the grey icons from before.
+- What's new: The page tells this version with five films of the real screens, large enough to read, and says where each thing is.
+  It opens once by itself after this update, in a tab behind the first pull request you look at. Whoever comes from a version
+  before 1.11 gets the welcome instead, which ends there.
+- Welcome: Its films show the new look, and the last step has all nine themes to try.
 
 ### Changed
 

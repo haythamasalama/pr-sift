@@ -1,13 +1,21 @@
 import { compareVersions } from '@pr-sift/core'
 import { NEWS } from '../features/news/news'
-import { WELCOME_DUE } from '../features/welcome/dueWelcome'
+import { WELCOME_DUE, type WelcomeDue } from '../features/welcome/dueWelcome'
 
 // PR Sift had no welcome before this version, so whoever comes from an older one gets it too, once.
 const WELCOME_SINCE = '1.11.0'
+// The newest version that looks and works differently enough to be shown to everyone who has it, once.
+const SHOWN_SINCE = '1.12.0'
 
-/** What to remember on an update. The welcome says it all that time, so the card above the button stays quiet. */
-export const welcomeAfter = (previousVersion: string | undefined) =>
-  previousVersion && compareVersions(previousVersion, WELCOME_SINCE) < 0 ? { [WELCOME_DUE]: true, newsShown: NEWS.map(({ id }) => id) } : {}
+const PAGES: Record<'welcome' | 'whats-new', string> = { welcome: 'welcome.html#updated', 'whats-new': 'whats-new.html#new' }
+
+/** What to remember on an update. The page says it all that time, so the card above the button stays quiet. */
+export function welcomeAfter(previousVersion: string | undefined, current: string): Record<string, unknown> {
+  const from = (version: string) =>
+    previousVersion && compareVersions(previousVersion, version) < 0 && compareVersions(current, version) >= 0
+  const page: WelcomeDue | '' = from(WELCOME_SINCE) ? 'welcome' : from(SHOWN_SINCE) ? 'whats-new' : ''
+  return page ? { [WELCOME_DUE]: page, newsShown: NEWS.map(({ id }) => id) } : {}
+}
 
 let opening = Promise.resolve()
 
@@ -17,10 +25,11 @@ export function showDueWelcome(tab: chrome.tabs.Tab | undefined) {
   if (!tab || tab.incognito) return
   opening = opening
     .then(async () => {
-      if (!(await chrome.storage.local.get(WELCOME_DUE))[WELCOME_DUE]) return
+      const due = (await chrome.storage.local.get(WELCOME_DUE))[WELCOME_DUE] as WelcomeDue | undefined
+      if (!due) return
       await chrome.storage.local.remove(WELCOME_DUE)
       await chrome.tabs.create({
-        url: chrome.runtime.getURL('dist/welcome.html#updated'),
+        url: chrome.runtime.getURL(`dist/${PAGES[due === true ? 'welcome' : due]}`),
         active: false,
         windowId: tab.windowId,
         index: tab.index + 1,

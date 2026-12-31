@@ -182,7 +182,7 @@ async function showInOpenTabs() {
 
 async function onUpdated(previousVersion: string | undefined) {
   await chrome.storage.local.remove(['updateReady', 'updated'])
-  await chrome.storage.local.set(welcomeAfter(previousVersion))
+  await chrome.storage.local.set(welcomeAfter(previousVersion, chrome.runtime.getManifest().version))
   const { newsFrom } = await chrome.storage.local.get('newsFrom')
   if (!newsFrom && previousVersion) await chrome.storage.local.set({ newsFrom: previousVersion })
 }
@@ -191,8 +191,7 @@ chrome.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
   if (reason === 'install') {
     void chrome.storage.local.set({ newsFrom: chrome.runtime.getManifest().version, [START_KEY]: FRESH_START })
     void showInOpenTabs()
-    // The only page PR Sift ever opens by itself, and once: here, or beside the first pull request after an update from a
-    // version that did not have it yet.
+    // PR Sift opens a page by itself only here, and once beside the first pull request after an update that changes a lot.
     void showPage('welcome')
   }
   if (reason === 'update') void onUpdated(previousVersion)

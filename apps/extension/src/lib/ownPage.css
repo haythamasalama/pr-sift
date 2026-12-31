@@ -298,6 +298,9 @@
   border-radius: 28px;
   background: var(--field);
 }
+.clip[data-wide='true'] {
+  aspect-ratio: 8 / 5;
+}
 .clip-frame {
   position: absolute;
   inset: 0;

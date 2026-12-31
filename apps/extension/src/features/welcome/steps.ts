@@ -1,7 +1,5 @@
-import type { ClipId } from '../../lib/clips'
-
 export interface Step {
-  id: Exclude<ClipId, 'pull-list'> | 'looks'
+  id: 'open' | 'hide' | 'push' | 'note' | 'ai' | 'looks'
   name: string
   /** When each line lights up, in seconds of its clip. */
   lines: readonly { at: number; text: string }[]
@@ -14,17 +12,17 @@ export const STEPS: readonly Step[] = [
     name: 'Open it',
     lines: [
       { at: 0, text: 'Open a pull request on GitHub.' },
-      { at: 2.6, text: 'Press PR Sift, bottom right.' },
-      { at: 4.5, text: 'Read, filter and approve there.' },
+      { at: 2.3, text: 'Press PR Sift, bottom right.' },
+      { at: 3.5, text: 'Read, filter and approve there.' },
     ],
   },
   {
     id: 'hide',
     name: 'Hide the noise',
     lines: [
-      { at: 0, text: '212 files, and most are noise.' },
-      { at: 1.7, text: 'Shift-click a folder to hide it.' },
-      { at: 5.8, text: '13 files left. Start here.' },
+      { at: 0, text: '208 files, and most are noise.' },
+      { at: 1, text: 'Shift-click a folder to hide it.' },
+      { at: 5.4, text: '10 files left. Start here.' },
     ],
   },
   {
@@ -32,8 +30,8 @@ export const STEPS: readonly Step[] = [
     name: 'See what changed',
     lines: [
       { at: 0, text: 'You read every file.' },
-      { at: 2, text: 'Then a new push lands.' },
-      { at: 5.2, text: 'Read only the 3 that changed.' },
+      { at: 1.6, text: 'Then a new push lands.' },
+      { at: 4.1, text: 'Read only the 3 that changed.' },
     ],
   },
   {
@@ -41,8 +39,8 @@ export const STEPS: readonly Step[] = [
     name: 'Leave a note',
     lines: [
       { at: 0, text: 'A question about some lines?' },
-      { at: 1.7, text: 'Drag over them and write it.' },
-      { at: 6, text: 'Only you see it, until you post it.' },
+      { at: 2, text: 'Drag over them and write it.' },
+      { at: 6.8, text: 'Only you see it, until you post it.' },
     ],
   },
   {
@@ -50,8 +48,8 @@ export const STEPS: readonly Step[] = [
     name: 'Ask your AI',
     lines: [
       { at: 0, text: 'Ask the AI you already use.' },
-      { at: 4.3, text: 'It marks the easy files for you.' },
-      { at: 5.6, text: '12 files left to read.' },
+      { at: 2.4, text: 'It marks the easy files for you.' },
+      { at: 4.6, text: '10 files left to read.' },
     ],
   },
   {

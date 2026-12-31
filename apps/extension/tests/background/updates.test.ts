@@ -91,6 +91,7 @@ describe('background update handling', () => {
   })
 
   it('opens the welcome once for someone who comes from a version without it, behind the pull request that asks', async () => {
+    fake.chrome.runtime.getManifest.mockReturnValue({ version: '1.11.2', action: { default_title: 'PR Sift' } })
     const tab = { id: 7, index: 2, windowId: 3, incognito: false }
     const ask = (from: object) => worker.message({ type: 'welcome-due' }, { ...self, tab: from }, vi.fn())
     ask(tab)
@@ -110,6 +111,21 @@ describe('background update handling', () => {
     await flushPromises()
     expect(fake.chrome.tabs.create.mock.calls).toEqual([
       [{ url: 'chrome-extension://test-extension/dist/welcome.html#updated', active: false, windowId: 3, index: 3, openerTabId: 7 }],
+    ])
+  })
+
+  it('opens what is new once for someone who comes to the version with the new look, behind the pull request that asks', async () => {
+    fake.chrome.runtime.getManifest.mockReturnValue({ version: '1.12.0', action: { default_title: 'PR Sift' } })
+    const tab = { id: 7, index: 2, windowId: 3 }
+    const ask = () => worker.message({ type: 'welcome-due' }, { ...self, tab }, vi.fn())
+    worker.installed({ reason: 'update', previousVersion: '1.11.2' })
+    await flushPromises()
+    expect(fake.store.newsShown).toEqual(NEWS.map(({ id }) => id))
+    ask()
+    ask()
+    await flushPromises()
+    expect(fake.chrome.tabs.create.mock.calls).toEqual([
+      [{ url: 'chrome-extension://test-extension/dist/whats-new.html#new', active: false, windowId: 3, index: 3, openerTabId: 7 }],
     ])
   })
 

@@ -137,6 +137,6 @@ describe('Welcome', () => {
 describe('lineAt', () => {
   it('follows the film', () => {
     const hide = STEPS.find((s) => s.id === 'hide')!
-    expect([0, 1.5, 1.7, 5, 6, 60].map((t) => lineAt(hide, t))).toEqual([0, 0, 1, 1, 2, 2])
+    expect([0, 0.8, 1, 5, 6, 60].map((t) => lineAt(hide, t))).toEqual([0, 0, 1, 1, 2, 2])
   })
 })

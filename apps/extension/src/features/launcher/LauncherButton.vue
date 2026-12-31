@@ -82,7 +82,7 @@ function readNews() {
     <div v-if="card" :id="cardId" class="launcher-card" :data-card="card">
       <button type="button" class="launcher-close" aria-label="Close this card" @click="closeCard"><X /></button>
       <template v-if="card === 'news'">
-        <NewsArt :id="newest!.id" />
+        <NewsArt :id="newest!.id" :dark="dark" />
         <div class="launcher-words">
           <b>{{ newest!.name }}</b>
           <span>{{ newest!.text }}</span>

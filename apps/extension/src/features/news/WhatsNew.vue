@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ClipStage from '../../components/ClipStage.vue'
 import { openOptions } from '../../lib/extension'
+import { WIDE_CLIPS } from '../../lib/clips'
 import { STORIES } from './stories'
 
 defineProps<{ dark: boolean }>()
@@ -15,7 +16,7 @@ defineProps<{ dark: boolean }>()
         <p>{{ story.text }}</p>
       </header>
       <p v-else class="news-earlier">Earlier, in {{ story.version }}</p>
-      <section v-for="f in story.features" :key="f.clip" class="news-feature">
+      <section v-for="f in story.features" :key="f.clip" class="news-feature" :data-wide="WIDE_CLIPS.has(f.clip)">
         <ClipStage :id="f.clip" :dark="dark" :label="`${f.title}. ${f.text[0]}`" />
         <div>
           <h2>{{ f.title }}</h2>
@@ -28,6 +29,16 @@ defineProps<{ dark: boolean }>()
             </button>
           </template>
         </div>
+      </section>
+      <section v-if="story.also" class="news-also">
+        <h2>And the small things</h2>
+        <ul>
+          <li v-for="item in story.also" :key="item.name">
+            <span class="log-icon"><component :is="item.icon" /></span>
+            <h3>{{ item.name }}</h3>
+            <p>{{ item.text }}</p>
+          </li>
+        </ul>
       </section>
     </template>
     <a href="#changelog" class="own-button own-button-soft">See every version</a>
