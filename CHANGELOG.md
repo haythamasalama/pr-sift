@@ -74,6 +74,7 @@ goes under `## Unreleased` until the next release moves it under its version and
   wherever the pointer is on that half. The lines you chose go one shade deeper and stay green or red. The note is one white card
   with its lines, Cancel and Save in one row, and it looks the same once saved. Press the lines to change them.
 - Notes: Pressing + on another line while you write takes the note there with its words.
+- Notes: A note in Arabic or Hebrew reads from the right.
 - Tree: The number beside All folders keeps counting while viewed files are hidden, where it used to stay at 0.
 - Tree: The sidebar hides and comes back with one button, which stays in the same place on every page.
 - Tree: Smart filters has the filter icon. The stars now always mean **What's new**.

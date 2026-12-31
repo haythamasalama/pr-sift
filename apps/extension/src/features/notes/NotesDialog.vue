@@ -169,6 +169,7 @@ function clear() {
           <div v-if="editingId === n.id" class="flex flex-col gap-2">
             <Textarea
               v-model="draft"
+              dir="auto"
               rows="3"
               class="min-h-16 bg-background text-[13px] leading-5 md:text-[13px]"
               @keydown.enter.ctrl.prevent="saveEdit"
@@ -180,7 +181,7 @@ function clear() {
               <Button size="sm" :class="NOTE_SAVE" :disabled="!draft.trim()" @click="saveEdit">Save note</Button>
             </div>
           </div>
-          <p v-else class="text-sm break-words whitespace-pre-wrap">{{ n.text }}</p>
+          <p v-else dir="auto" class="text-sm break-words whitespace-pre-wrap">{{ n.text }}</p>
         </article>
       </section>
     </div>

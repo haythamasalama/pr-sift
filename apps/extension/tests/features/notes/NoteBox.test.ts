@@ -19,6 +19,11 @@ describe('NoteBox', () => {
     expect(wrapper.text()).toContain('x')
   })
 
+  it('lets a note follow the direction of its own language', () => {
+    const wrapper = mountBox()
+    expect(wrapper.get('p[dir]').attributes('dir')).toBe('auto')
+  })
+
   it('posts to the team in one click', async () => {
     const context = notesContext({ canPost: shallowRef(true) })
     const wrapper = mountBox(context)

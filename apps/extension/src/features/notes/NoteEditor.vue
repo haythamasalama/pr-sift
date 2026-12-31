@@ -47,6 +47,7 @@ function save() {
         ref="area"
         v-model="text"
         rows="2"
+        dir="auto"
         placeholder="Private note, only you see it"
         aria-label="Private note"
         class="min-h-14 resize-none border-0 bg-transparent px-3 pt-2.5 pb-1 text-[13px] leading-5 md:text-[13px] dark:bg-transparent"

@@ -119,7 +119,7 @@ async function post() {
       </header>
       <div class="flex min-w-0 flex-col gap-1.5 px-3 pb-2.5">
         <CodeQuote v-if="note.quote" :code="note.quote" :filename="note.file" :class="NOTE_QUOTE" />
-        <p class="text-[13px] leading-5 break-words whitespace-pre-wrap">{{ note.text }}</p>
+        <p dir="auto" class="text-[13px] leading-5 break-words whitespace-pre-wrap">{{ note.text }}</p>
         <p v-if="error" class="text-xs text-destructive">{{ error }}</p>
       </div>
     </article>
