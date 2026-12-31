@@ -132,7 +132,7 @@ Syntax colours also follow GitHub (keyword `#cf222e` / `#ff7b72`, entity `#8250d
 
 In extension code use the shadcn-vue semantic tokens (`bg-background`, `text-muted-foreground`), never raw colours.
 `primary` is neutral to match the brand. GitHub's blue (`emphasis`, the Button `emphasis` variant) is kept for the
-places GitHub itself uses blue: the add-note button on a diff line, the sidebar resize handle, the branch names under
+places GitHub itself uses blue: the sidebar resize handle, the branch names under
 the title and the progress ring (blue while files are left, `success` green when all are viewed). GitHub's green (the
 Button `success` variant, white text from `success-foreground`) is kept for the actions that finish a review, as on
 GitHub: Merge and the confirm buttons in the Approve and Merge dialogs. Approve in the top bar is a green outline, so
@@ -140,11 +140,21 @@ Merge stays the strongest button.
 
 - `sidebar` (`#ffffff` light, `#010409` dark) is the panel chrome: the top bar, the filter bar and the sidebar. The
   file list sits on `background`, so the chrome and the content read as two layers.
-- `selected` (`rgb(212 167 44 / .28)` light, `rgb(187 128 9 / .3)` dark) marks the lines of a note range. It is
-  painted over the diff colours, never instead of them.
-- In the GitHub theme the radius scale comes from `--radius` (6 px, GitHub's own). Small buttons and toggles get
-  4 px, inputs and default buttons 6 px, cards, dialogs and sheets 8 px. Badges and chips use the base radius too, so
-  nothing is drawn as a pill except switches and avatars. Don't override corners per component.
+- `selected` (8% of `foreground`) marks the lines of a note while it is written or pointed at. It is painted over the diff
+  colours, never instead of them: an added line stays green, one shade deeper. A saved note keeps a 2 px line of ink along its
+  lines and into its card.
+
+### Corners and buttons
+
+- Every corner comes from the theme's `--radius`: PR Sift 10 px, GitHub 8, Soft and its siblings 13, Mono 0. Buttons, inputs and
+  cards take it whole. Small buttons (28 px high and less), chips and menu rows take it minus `--radius-step`, so PR Sift's are 8.
+  Something smaller than that, such as a checkbox, takes `min(var(--radius), 4px)`, so it is square in Mono too.
+- A fixed corner never goes on a control. `tests/components/corners.test.ts` fails when one does. Only counts, dots, labels,
+  avatars and switches are round.
+- Every button is `components/ui/button`, never the browser's own. A window has one filled button, the thing it is for. The rest
+  are `outline`, and an icon that repeats on every row is `ghost`. One that can't be pressed yet keeps its line and goes quiet.
+- A choice between a few views (Open, Resolved, All) is the grey track with a white piece, `TRACK` in `components/controls.ts`.
+- A window over the review is 720 by 540 px: its name and close button in a 52 px head, and its buttons at the foot.
 
 ### Themes
 
@@ -246,14 +256,14 @@ The signature move of the brand: a headline written as a two-line diff.
 
 ## Shape and space
 
-| Element                                                | Radius                                             |
-| :----------------------------------------------------- | :------------------------------------------------- |
-| Logo tile                                              | 22 % of its size                                   |
-| The colour behind a window, the comparison, the footer | 32 px, 22 to 24 px on phones                       |
-| Feature cards                                          | 24 px                                              |
-| Windows, large buttons                                 | 14 px, windows 9 px on phones                      |
-| Small buttons                                          | 9 or 10 px: the outer corner minus the gap         |
-| Extension components                                   | Per theme, see [Themes](#themes) (4 px in PR Sift) |
+| Element                                                | Radius                                                     |
+| :----------------------------------------------------- | :--------------------------------------------------------- |
+| Logo tile                                              | 22 % of its size                                           |
+| The colour behind a window, the comparison, the footer | 32 px, 22 to 24 px on phones                               |
+| Feature cards                                          | 24 px                                                      |
+| Windows, large buttons                                 | 14 px, windows 9 px on phones                              |
+| Small buttons                                          | 9 or 10 px: the outer corner minus the gap                 |
+| Extension components                                   | Per theme, see [Corners and buttons](#corners-and-buttons) |
 
 - Site content is 1200 px wide.
 - Separate sections with space. Only the windows have a shadow.

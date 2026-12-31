@@ -102,7 +102,8 @@ const trouble = computed(() => {
       >
         <FileIcon :path="name.path" />
         <span class="max-w-[75%] shrink-0 truncate"
-          >{{ name.before }}<mark v-if="name.match" class="rounded-[2px] bg-attention/30 text-inherit">{{ name.match }}</mark
+          >{{ name.before
+          }}<mark v-if="name.match" class="rounded-[min(var(--radius),2px)] bg-attention/30 text-inherit">{{ name.match }}</mark
           >{{ name.after }}</span
         >
         <span class="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">{{ folderOf(name.path) }}</span>
@@ -172,7 +173,7 @@ const trouble = computed(() => {
           >
             <span class="min-w-[3ch] shrink-0 text-right text-muted-foreground">{{ l.line }}</span>
             <span class="truncate"
-              >{{ l.before }}<mark class="rounded-[2px] bg-attention/30 text-inherit">{{ l.match }}</mark
+              >{{ l.before }}<mark class="rounded-[min(var(--radius),2px)] bg-attention/30 text-inherit">{{ l.match }}</mark
               >{{ l.after }}</span
             >
           </button>

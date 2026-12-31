@@ -108,11 +108,13 @@ const hasUpdated = computed(() => (after?.updated ?? 0) + (after?.added ?? 0) > 
           {{ refreshing ? 'Refreshing' : 'Refresh' }}
           <Skeleton v-if="incoming.pending" class="h-2.5 w-20 @max-[900px]:hidden" />
           <span v-else class="font-normal text-muted-foreground @max-[900px]:hidden">{{ plain(incoming.commits) }}</span>
-          <kbd class="rounded-[4px] border border-attention/45 px-1 font-sans text-[10px] leading-4 font-normal">R</kbd>
+          <kbd class="rounded-[min(var(--radius),4px)] border border-attention/45 px-1 font-sans text-[10px] leading-4 font-normal">R</kbd>
         </Button>
         <Button v-else-if="hasUpdated" variant="outline" class="gap-2 px-2.5 text-[13px]" aria-keyshortcuts="U" @click="emit('next')">
           <CircleCheck class="text-success-fg" /> Next changed
-          <kbd class="rounded-[4px] border px-1 font-sans text-[10px] leading-4 font-normal text-muted-foreground">U</kbd>
+          <kbd class="rounded-[min(var(--radius),4px)] border px-1 font-sans text-[10px] leading-4 font-normal text-muted-foreground"
+            >U</kbd
+          >
         </Button>
         <span v-else class="flex h-8 items-center gap-1.5 px-1.5 text-[13px]"
           ><CircleCheck class="size-4 text-success-fg" /> Up to date</span

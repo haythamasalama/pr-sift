@@ -105,7 +105,7 @@ onBeforeUnmount(() => {
   <aside
     v-if="shown"
     ref="root"
-    class="absolute right-4 bottom-4 z-20 w-[19rem] rounded-[16px] border bg-popover p-2 text-popover-foreground shadow-[0_4px_16px_rgb(0_0_0/0.06)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2"
+    class="absolute right-4 bottom-4 z-20 w-[19rem] rounded-xl border bg-popover p-2 text-popover-foreground shadow-[0_4px_16px_rgb(0_0_0/0.06)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2"
     aria-label="Get started"
     data-get-started
   >
@@ -128,14 +128,14 @@ onBeforeUnmount(() => {
       <li v-for="step in STEPS" :key="step.id" class="relative">
         <button
           type="button"
-          class="group flex w-full cursor-pointer items-center gap-3 rounded-[11px] p-2 text-left outline-none hover:bg-accent focus-visible:bg-accent"
+          class="group flex w-full cursor-pointer items-center gap-3 rounded-lg p-2 text-left outline-none hover:bg-accent focus-visible:bg-accent"
           :class="step.id === next ? 'bg-accent ring-1 ring-border ring-inset' : ''"
           :aria-current="step.id === next ? 'step' : undefined"
           :data-step="step.id"
           @click="run(step)"
         >
           <span
-            class="grid size-9 shrink-0 place-items-center rounded-[10px]"
+            class="grid size-9 shrink-0 place-items-center rounded-md"
             :class="done.includes(step.id) ? 'bg-foreground text-background' : 'border bg-background'"
           >
             <component :is="done.includes(step.id) ? Check : step.icon" class="size-[18px]" aria-hidden="true" />
@@ -151,7 +151,7 @@ onBeforeUnmount(() => {
         <button
           v-if="!done.includes(step.id)"
           type="button"
-          class="group/mark absolute inset-y-0 right-0 grid w-11 cursor-pointer place-items-center rounded-[11px] outline-none"
+          class="group/mark absolute inset-y-0 right-0 grid w-11 cursor-pointer place-items-center rounded-lg outline-none"
           :aria-label="`Mark “${step.label}” as done`"
           :data-mark="step.id"
           @click="tickSteps([step.id])"

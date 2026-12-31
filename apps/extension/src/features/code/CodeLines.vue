@@ -97,7 +97,11 @@ watch(() => [line, lines] as const, goToLine)
         >
           {{ b.numbers }}
         </div>
-        <div data-code-block class="pr-4 [&_mark]:rounded-[2px] [&_mark]:bg-attention/30 [&_mark]:text-inherit" v-html="b.html" />
+        <div
+          data-code-block
+          class="pr-4 [&_mark]:rounded-[min(var(--radius),2px)] [&_mark]:bg-attention/30 [&_mark]:text-inherit"
+          v-html="b.html"
+        />
       </div>
     </div>
   </div>
