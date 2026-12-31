@@ -97,7 +97,7 @@ function weight(bytes: number) {
 </script>
 
 <template>
-  <div ref="el" data-image class="grid gap-3 p-3" :class="sides.length > 1 ? 'grid-cols-2' : ''">
+  <div ref="el" class="grid gap-3 p-3" :class="sides.length > 1 ? 'grid-cols-2' : ''">
     <figure v-for="side in sides" :key="side" class="flex min-w-0 flex-col gap-2">
       <figcaption
         v-if="sides.length > 1"

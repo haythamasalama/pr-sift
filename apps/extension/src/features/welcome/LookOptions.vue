@@ -14,14 +14,7 @@ const MODES: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
 
 <template>
   <div class="own-switch" role="group" aria-label="Light or dark">
-    <button
-      v-for="m in MODES"
-      :key="m.value"
-      type="button"
-      :aria-pressed="theme === m.value"
-      :data-mode="m.value"
-      @click="setTheme(m.value)"
-    >
+    <button v-for="m in MODES" :key="m.value" type="button" :aria-pressed="theme === m.value" @click="setTheme(m.value)">
       <component :is="m.icon" />{{ m.label }}
     </button>
   </div>

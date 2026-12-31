@@ -71,9 +71,6 @@ const nearest = (list: number[], value: unknown, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value)
     ? list.reduce((best, x) => (Math.abs(x - value) < Math.abs(best - value) ? x : best), list[0]!)
     : fallback
-// The next stop up or down from `value`, or the same one at either end.
-export const stepStop = (list: number[], value: number, by: -1 | 1) =>
-  list[Math.min(list.length - 1, Math.max(0, list.indexOf(nearest(list, value, value)) + by))]!
 
 export const codeFor = (theme: string, dark: boolean) => `${theme}-${dark ? 'dark' : 'light'}`
 

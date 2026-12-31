@@ -320,7 +320,7 @@ function clearAll(e: Event) {
         </PopoverContent>
       </Popover>
       <!-- Last in the row, and its place is kept while it is away, so showing it never moves or folds the chip that was just clicked. -->
-      <div class="flex h-7 min-w-14 items-center" data-filters-reset>
+      <div class="flex h-7 min-w-14 items-center">
         <template v-if="filtersActive">
           <Button
             variant="ghost"

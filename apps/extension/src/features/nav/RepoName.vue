@@ -34,9 +34,7 @@ watch(
 <template>
   <div ref="name" class="flex min-w-0 items-center">
     <Button v-if="back" as-child variant="ghost" size="icon-sm" class="mr-1 -ml-1.5 shrink-0 text-muted-foreground">
-      <a :href="back.href" :title="back.title" :aria-label="back.title" data-back @click="plainClick($event, () => emit('back'))"
-        ><ArrowLeft
-      /></a>
+      <a :href="back.href" :title="back.title" :aria-label="back.title" @click="plainClick($event, () => emit('back'))"><ArrowLeft /></a>
     </Button>
     <h1 class="flex min-w-0 items-center gap-2 text-sm leading-5 font-semibold" :title="repo ? `${repo.owner}/${repo.repo}` : undefined">
       <OwnerIcon v-if="repo" :key="repo.owner" :owner="repo.owner" class="size-[22px] shrink-0" />

@@ -57,7 +57,7 @@ useTabInView(useTemplateRef<HTMLElement>('row'), () => [current, open.length])
     </nav>
     <div ref="host" class="flex min-h-0 flex-1 flex-col pt-1" />
     <!-- The files scroll up to this line, from one edge of the column to the other, so the last one never looks cut off. -->
-    <div class="-mx-3 -mt-3 flex shrink-0 flex-wrap items-center gap-0.5 border-t border-(--tab-line) px-2.5 pt-2" data-foot>
+    <div class="-mx-3 -mt-3 flex shrink-0 flex-wrap items-center gap-0.5 border-t border-(--tab-line) px-2.5 pt-2">
       <slot name="tools" />
     </div>
   </header>

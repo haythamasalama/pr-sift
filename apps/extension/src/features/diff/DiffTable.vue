@@ -21,7 +21,6 @@ const {
   mode,
   expandable = false,
 } = defineProps<{ filename: string; patch: string; mode: DiffMode; expandable?: boolean }>()
-const emit = defineEmits<{ editing: [value: boolean] }>()
 const ctx = useNotesContext()
 const fileContext = useFileContext()
 
@@ -164,10 +163,6 @@ const draft = shallowRef<(Span & { quote: string }) | null>(null)
 const words = shallowRef('')
 const draftAt = computed(() => (draft.value ? rowAt.value.get(`${draft.value.side}:${draft.value.end}`) : undefined))
 const active = shallowRef<Span | null>(null)
-watch(
-  () => active.value !== null || draft.value !== null,
-  (value) => emit('editing', value),
-)
 const drag = shallowRef<{ from: number } | null>(null)
 const floating = shallowRef<{ x: number; y: number; from: number; to: number; quote: string } | null>(null)
 const root = useTemplateRef<HTMLElement>('root')

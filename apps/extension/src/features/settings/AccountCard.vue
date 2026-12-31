@@ -110,11 +110,11 @@ onMounted(async () => {
 <template>
   <div class="set-card">
     <template v-if="!editing">
-      <div v-if="state === 'checking'" class="set-row set-who" data-account="checking">
+      <div v-if="state === 'checking'" class="set-row set-who">
         <Skeleton class="set-bone" />
         <div class="set-lab"><Skeleton class="set-word" /></div>
       </div>
-      <div v-else class="set-row set-who" :data-account="state">
+      <div v-else class="set-row set-who">
         <Avatar v-if="state === 'connected'">
           <AvatarImage v-if="account?.avatar" :src="account.avatar" alt="" />
           <AvatarFallback class="text-xs uppercase">{{ account?.login.slice(0, 2) }}</AvatarFallback>

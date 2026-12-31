@@ -49,7 +49,6 @@ onBeforeUnmount(leave)
   <li
     class="relative flex items-center gap-4 rounded-xl px-3.5 before:absolute before:inset-x-3.5 before:top-0 before:h-px before:bg-(--row-line) before:content-['']"
     :class="selected.has(pull.url) ? 'ps-chosen' : 'hover:bg-accent'"
-    :data-ticked="selected.has(pull.url) || undefined"
   >
     <span class="relative z-1 flex" :title="locked ? 'There is nothing for you to do on this one' : undefined">
       <Checkbox

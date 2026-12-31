@@ -72,5 +72,3 @@ export function useReviewTabs() {
 
   return { tabs, find, open, update, replace, close }
 }
-
-export type ReviewTabs = ReturnType<typeof useReviewTabs>
