@@ -89,6 +89,8 @@ function onPressOutside(event: CustomEvent<{ originalEvent: Event }>) {
 /** For whoever knows it already: every step counts as done, so the list is gone for good and says no goodbye. */
 function skipAll() {
   skipped = true
+  // A step that is still looking for its place to point at must not come up after this.
+  asked++
   stopHint()
   void tickSteps(STEP_IDS)
 }
