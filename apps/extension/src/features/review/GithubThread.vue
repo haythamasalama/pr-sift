@@ -16,7 +16,7 @@ const count = computed(() => `${thread.comments.length} comment${thread.comments
 </script>
 
 <template>
-  <section :data-thread="thread.id" class="border-y bg-muted/50 font-sans">
+  <section :data-thread="thread.id" class="border-y bg-muted/50 font-app">
     <div class="flex items-center gap-2 px-3 py-1.5 text-[11px] text-muted-foreground">
       <button type="button" class="flex min-w-0 flex-1 items-center gap-1.5 text-left hover:text-foreground" @click="open = !open">
         <MessageSquare class="size-3.5 shrink-0" />

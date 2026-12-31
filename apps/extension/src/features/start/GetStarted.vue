@@ -159,7 +159,7 @@ onBeforeUnmount(() => {
           <span
             class="grid size-5 place-items-center rounded-full border border-foreground/25 bg-background text-transparent transition-colors group-hover/mark:border-foreground group-hover/mark:bg-foreground group-hover/mark:text-background group-focus-visible/mark:border-foreground group-focus-visible/mark:bg-foreground group-focus-visible/mark:text-background"
           >
-            <Check class="size-3" stroke-width="3" aria-hidden="true" />
+            <Check class="size-3 stroke-3" aria-hidden="true" />
           </span>
         </button>
       </li>

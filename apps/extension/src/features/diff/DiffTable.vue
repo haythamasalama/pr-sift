@@ -113,9 +113,9 @@ const notesByRow = computed(() => {
   return map
 })
 
-/** The rows that a note on screen is about. A line of ink runs along them and into its card. */
+/** The rows that a note on screen is about. Their numbers are marked. */
 const notedRows = computed(() => {
-  const map = new Map<number, 'first' | 'on'>()
+  const rowsOf = new Set<number>()
   for (const [last, list] of notesByRow.value)
     for (const n of list) {
       let first = last
@@ -125,15 +125,15 @@ const notedRows = computed(() => {
         first = i
         break
       }
-      for (let i = first; i <= last; i++) if (i > first || !map.has(i)) map.set(i, i === first ? 'first' : 'on')
+      for (let i = first; i <= last; i++) rowsOf.add(i)
     }
-  return map
+  return rowsOf
 })
-/** Side by side, the line stays on the half the note is about. */
+/** Side by side, only the half that the note is about. */
 const notedOn = (index: number | null, side: Note['side']) => {
-  if (index === null || !notedRows.value.has(index)) return undefined
+  if (index === null || !notedRows.value.has(index)) return false
   const a = anchorOf(rows.value[index]!)
-  return !a || a.side === side || rows.value[index]!.kind === 'ctx' ? notedRows.value.get(index) : undefined
+  return !a || a.side === side || rows.value[index]!.kind === 'ctx'
 }
 const pointed = shallowRef<Span | null>(null)
 const point = (n: Note, on: boolean) => (pointed.value = on ? { side: n.side, start: n.startLine ?? n.line, end: n.line } : null)
@@ -310,7 +310,7 @@ function cellClass(index: number | null, side: 'left' | 'right') {
             <td class="pr-3 whitespace-pre">{{ row.text }}</td>
           </tr>
           <tr v-else :data-i="i" class="group" :class="[rowClass[row.kind], isActive(i) ? lit : '']">
-            <td class="relative w-7 p-0 select-none" :data-noted="notedRows.get(i)">
+            <td class="relative w-7 p-0 select-none" :data-noted="notedRows.has(i) || undefined">
               <AddNoteButton
                 v-if="anchorOf(row)"
                 class="invisible inset-y-0 left-1 my-auto group-hover:visible"
@@ -318,8 +318,22 @@ function cellClass(index: number | null, side: 'left' | 'right') {
                 @open="openRange(i, i, '')"
               />
             </td>
-            <td v-if="hasOld" data-line class="w-px min-w-8 px-1.5 text-right text-muted-foreground select-none">{{ row.oldNo }}</td>
-            <td v-if="hasNew" data-line class="w-px min-w-8 px-1.5 text-right text-muted-foreground select-none">{{ row.newNo }}</td>
+            <td
+              v-if="hasOld"
+              data-line
+              :data-noted="notedRows.has(i) || undefined"
+              class="w-px min-w-8 px-1.5 text-right text-muted-foreground select-none"
+            >
+              {{ row.oldNo }}
+            </td>
+            <td
+              v-if="hasNew"
+              data-line
+              :data-noted="notedRows.has(i) || undefined"
+              class="w-px min-w-8 px-1.5 text-right text-muted-foreground select-none"
+            >
+              {{ row.newNo }}
+            </td>
             <td class="w-4 text-center select-none" :class="row.kind === 'add' ? 'text-add-fg' : 'text-del-fg'">{{ sign[row.kind] }}</td>
             <td v-if="highlighted.has(i)" class="pr-3 whitespace-pre" v-html="highlighted.get(i)" />
             <td v-else class="pr-3 whitespace-pre">{{ row.text }}</td>
@@ -333,7 +347,7 @@ function cellClass(index: number | null, side: 'left' | 'right') {
           </tr>
           <tr v-for="n in notesFor(i)" :key="n.id">
             <td :colspan="unifiedColumns" class="p-0">
-              <div class="sticky left-0" data-noted="card" :style="{ width: viewport }">
+              <div class="sticky left-0" :style="{ width: viewport }">
                 <NoteBox :note="n" :rows="rows" @range="active = $event ? { side: n.side, ...$event } : null" @point="point(n, $event)" />
               </div>
             </td>
@@ -387,7 +401,7 @@ function cellClass(index: number | null, side: 'left' | 'right') {
             <td
               :data-i="row.left ?? undefined"
               data-line="left"
-              :data-noted="notedOn(row.left, 'old')"
+              :data-noted="notedOn(row.left, 'old') || undefined"
               class="relative px-2 text-right align-top text-muted-foreground select-none"
               :class="cellClass(row.left, 'left')"
             >
@@ -414,7 +428,7 @@ function cellClass(index: number | null, side: 'left' | 'right') {
             <td
               :data-i="row.right ?? undefined"
               data-line="right"
-              :data-noted="notedOn(row.right, 'new')"
+              :data-noted="notedOn(row.right, 'new') || undefined"
               class="relative px-2 text-right align-top text-muted-foreground select-none"
               :class="cellClass(row.right, 'right')"
             >
