@@ -95,7 +95,7 @@ describe('ReviewActions', () => {
     const status = prStatus({ state: 'open', mergeableState: 'dirty', approvals: 0, changesRequested: 0, base: 'main' })
     const wrapper = mountActions({ status })
     expect(mergeButton(wrapper).attributes('disabled')).toBeDefined()
-    expect(mergeButton(wrapper).element.parentElement!.getAttribute('title')).toBe('Can’t merge: Has merge conflicts')
+    expect(mergeButton(wrapper).element.parentElement!.getAttribute('title')).toBe('Can’t merge\nHas merge conflicts')
   })
 
   it('keeps Approve and Merge in place once the pull request is merged, both disabled', () => {

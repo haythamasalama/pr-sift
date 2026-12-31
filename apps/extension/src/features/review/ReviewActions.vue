@@ -79,7 +79,7 @@ const mergeBlocked = computed(() => {
 const mergeLabel = computed(() => (state.value === 'merged' ? 'Merged' : current.value.action))
 const mergeTitle = computed(() =>
   mergeBlocked.value
-    ? `Can’t merge: ${mergeBlocked.value}`
+    ? `Can’t merge\n${mergeBlocked.value}`
     : [current.value.action, ...(status?.pills.map((pill) => pill.label) ?? [])].join(' · '),
 )
 
