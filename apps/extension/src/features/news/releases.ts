@@ -47,6 +47,11 @@ export interface Release {
 // from that file.
 export const RELEASES: readonly Release[] = [
   {
+    version: '1.11.2',
+    title: 'Descriptions are back',
+    items: [{ name: 'Description', text: 'It shows again on GitHub’s new pull request page.' }],
+  },
+  {
     version: '1.11.1',
     title: 'Skip the first steps',
     items: [{ name: 'Get started', text: 'Skip closes it for good. The circle beside a step marks it as done.' }],

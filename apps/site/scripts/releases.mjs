@@ -3,6 +3,11 @@
 // room; fewer are a fix or two and take one row.
 export const RELEASES = [
   {
+    version: '1.11.2',
+    title: 'Descriptions are back',
+    items: [['', 'Description', 'It shows again on GitHub’s new pull request page.']],
+  },
+  {
     version: '1.11.1',
     title: 'Skip the first steps',
     items: [['', 'Get started', 'Skip closes it for good. The circle beside a step marks it as done.']],
