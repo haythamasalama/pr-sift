@@ -3,6 +3,16 @@
 // room; fewer are a fix or two and take one row.
 export const RELEASES = [
   {
+    version: '1.12.0',
+    title: 'Everything in one place',
+    text: 'The code, the pull requests and every review you open, side by side.',
+    items: [
+      ['panel-top', 'Tabs', 'Each one stays where you left it. On top, or on the side.'],
+      ['search', 'Browse and search the code', 'Files, folders, branches and words, beside your reviews.'],
+      ['palette', 'Nine themes', 'Five are new, with four new sets of code colors.'],
+    ],
+  },
+  {
     version: '1.11.2',
     title: 'Descriptions are back',
     items: [['', 'Description', 'It shows again on GitHub’s new pull request page.']],
