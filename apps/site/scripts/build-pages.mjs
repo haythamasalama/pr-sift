@@ -318,8 +318,11 @@ function matrix() {
       <div class="versus-key"><button type="button" class="soft-button" data-all-rows>Show all ${rows.length} rows</button><p>${mark('yes')}Yes${mark('partial')}Partly${mark('no')}No, or not listed</p></div>`
 }
 const checkedDates = () => {
-  const [first, ...rest] = [...new Set([CHECKED, ...compare.map((c) => c.checked).filter(Boolean)])]
-  return [first, ...rest].join(' and ')
+  const dates = [...new Set([CHECKED, ...compare.map((c) => c.checked).filter(Boolean)])]
+  // "10 and 16 November 2026", not the month and the year twice.
+  const month = dates[0].split(' ').slice(1).join(' ')
+  const sameMonth = dates.every((date) => date.endsWith(month))
+  return sameMonth ? `${dates.map((date) => date.split(' ')[0]).join(' and ')} ${month}` : dates.join(' and ')
 }
 
 // The real extension on a demo pull request, in a window as wide as a laptop's (main.js scales it to fit).
@@ -426,16 +429,16 @@ function homePage() {
 }
 
 function whatsNewPage() {
-  const scene = (s) => {
+  const scene = (s, heading = 'h3') => {
     const [w, height] = FILMS[s.film].size
-    return `<section class="scene wrap${w / height < 1.5 ? ' scene-side' : ''}">${film(s.film, s.field, s)}<div class="scene-text"><h3>${esc(s.title)}</h3><div><p>${esc(s.text)}</p><p class="where">Where to find it <b>${esc(s.where)}</b></p>${s.assistants ? `<ul class="assistants">${MCP_CLIENTS.map(([slug, name]) => `<li>${brandIcon(slug, '')}${name}</li>`).join('')}</ul>` : ''}</div></div></section>`
+    return `<section class="scene wrap${w / height < 1.5 ? ' scene-side' : ''}">${film(s.film, s.field, s)}<div class="scene-text"><${heading}>${esc(s.title)}</${heading}><div><p>${esc(s.text)}</p><p class="where">Where to find it <b>${esc(s.where)}</b></p>${s.assistants ? `<ul class="assistants">${MCP_CLIENTS.map(([slug, name]) => `<li>${brandIcon(slug, '')}${name}</li>`).join('')}</ul>` : ''}</div></div></section>`
   }
   const line = (version) =>
     `<p class="version-line"><span class="version">${version}</span><time datetime="${dateOf(version)}">${longDate(dateOf(version))}, ${dateOf(version).slice(0, 4)}</time></p>`
   const [latest, ...older] = STORIES
   const body = `<div class="issue wrap" id="${releaseId(latest.version)}">${line(latest.version)}<h1>${esc(latest.title)}</h1><p class="lead">${esc(latest.lead)}</p></div>
-    ${latest.scenes.map(scene).join('')}
-    ${older.map((s) => `<div class="older" id="${releaseId(s.version)}"><div class="wrap">${line(s.version)}<h2>${esc(s.title)}</h2></div>${s.scenes.map(scene).join('')}</div>`).join('')}
+    ${latest.scenes.map((s) => scene(s, 'h2')).join('')}
+    ${older.map((s) => `<div class="older" id="${releaseId(s.version)}"><div class="wrap">${line(s.version)}<h2>${esc(s.title)}</h2></div>${s.scenes.map((x) => scene(x)).join('')}</div>`).join('')}
     <p class="wrap mt-24 text-center"><a class="soft-button" href="${link('changelog/')}">See every version</a></p>`
   return layout({
     path: 'whats-new/',
@@ -476,7 +479,8 @@ function article({
     </div>`
   return layout({
     path,
-    title: `${title} | PR Sift`,
+    // Search results cut a title near 65 characters, so a long one goes without the name, which they show above it anyway.
+    title: title.length > 55 || title.includes('PR Sift') ? title : `${title} | PR Sift`,
     description: metaDescription,
     body: content,
     type: 'article',
@@ -705,7 +709,6 @@ function changelogPage() {
               name: `PR Sift ${r.version}`,
               url: releaseUrl(r.version),
               datePublished: r.date,
-              text: r.sections.map((sec) => `${sec.kind}: ${sec.items.map((it) => `${areaLabel(it)}: ${it.text}`).join(' ')}`).join(' '),
             },
           })),
         },
