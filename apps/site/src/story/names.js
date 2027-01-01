@@ -20,6 +20,10 @@ class Names {
     })
     addEventListener('scroll', () => this.draw(), { passive: true })
     this.draw()
+    // The first drawing plays when people get to it, not while they are still far above.
+    new IntersectionObserver(([entry]) => section.classList.toggle('is-seen', entry.isIntersecting), {
+      threshold: 0.6,
+    }).observe(this.stage)
   }
 
   draw() {
