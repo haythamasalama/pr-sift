@@ -174,7 +174,7 @@ export const guides = [
       [
         'git-merge',
         'Merge from the review',
-        'Press Squash and merge in PR Sift. The commit message and the co-authors open in a side sheet.',
+        'Press Squash and merge in PR Sift. A small window opens under the button, and Message and co-authors shows who is on the commit.',
       ],
       [
         'mouse-pointer-click',

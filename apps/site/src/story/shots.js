@@ -61,6 +61,7 @@ const REVIEW_SHOTS = [
   { chapter: 'push', step: 1, screen: 'pushed', press: 'refresh', length: 0.34, address: REVIEW },
   { chapter: 'push', step: 2, screen: 'back3', press: 'viewed', length: 0.36, address: REVIEW },
   { chapter: 'merge', step: 0, screen: 'done', press: 'merge', length: 0.34, address: REVIEW },
+  { chapter: 'merge', step: 1, screen: 'asks', press: 'fold', length: 0.3, address: REVIEW },
   { chapter: 'merge', step: 1, screen: 'authors', press: 'claude', look: true, length: 0.3, address: REVIEW },
   { chapter: 'merge', step: 2, screen: 'authors', press: 'confirm', length: 0.32, address: REVIEW },
   { chapter: 'merge', step: 2, screen: 'mergedAll', length: 0.3, address: REVIEW },

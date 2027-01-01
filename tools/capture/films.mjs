@@ -10,7 +10,7 @@ import { availableParallelism, tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { IMPORTANT } from './big-pr.mjs'
 import { API, MATTERS, NOTES, open } from './page.mjs'
-import { FPS, cursor, ease, encode, filmer, launch, report, step } from './stage.mjs'
+import { FPS, cursor, encode, filmer, launch, report, step } from './stage.mjs'
 
 const root = (path) => fileURLToPath(new URL(`../../${path}`, import.meta.url))
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -150,7 +150,7 @@ const FILMS = {
   merge: {
     size: { width: 820, height: 740 },
     title: 'Bill by usage',
-    async play({ start, page, set, hold, go, click, draw, mark }) {
+    async play({ start, page, set, hold, go, click, mark }) {
       await start()
       await set()
       mark('press')
@@ -163,45 +163,21 @@ const FILMS = {
       )
       await wait(200)
       await hold(0.9)
+      const dialog = page().getByRole('dialog', { name: 'Merge' })
+      await click(dialog.getByRole('button', { name: /^Message and co-authors/ }), 0.8)
+      await wait(200)
+      await hold(0.7)
       mark('unchecked')
-      await go([660, 480], 0.5)
-      const codex = page()
-        .getByText(/Codex </)
-        .first()
-      for (let i = 1; i <= 18; i++) {
-        await codex.evaluate(
-          (el, part) => {
-            let list = el
-            while (list && !(list.scrollHeight > list.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(list).overflowY)))
-              list = list.parentElement ?? list.getRootNode().host
-            if (list) list.scrollTop = (list.scrollHeight - list.clientHeight) * part
-          },
-          ease(i / 18),
-        )
-        await draw()
-      }
       for (const [name, seconds, pause] of [
-        [
-          page()
-            .getByText(/Claude </)
-            .first(),
-          0.9,
-          1.2,
-        ],
-        [codex, 0.4, 0.9],
+        [/Claude </, 0.8, 1.2],
+        [/Codex </, 0.4, 0.9],
       ]) {
-        const box = await name.boundingBox()
-        await go([box.x + 232, box.y + 10], seconds)
+        const box = await dialog.getByText(name).first().boundingBox()
+        await go([box.x + 190, box.y + 10], seconds)
         await hold(pause)
       }
       mark('people stay')
-      await go(
-        page()
-          .getByRole('dialog')
-          .getByRole('button', { name: /^Squash and merge/ })
-          .last(),
-        0.9,
-      )
+      await go(dialog.getByRole('button', { name: /^Squash and merge/ }), 0.9)
       await hold(2)
     },
   },
