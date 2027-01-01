@@ -191,9 +191,9 @@ const { dragged, grab } = useTabDrag<{ tab: FileTab; from: number }, RowPlace>({
   area: () => area.value,
   at: () => (shown.value ? at.value : 50),
   place: rowPlace,
-  drop({ tab, from }, side, to) {
-    if (to) return moveTab(tab, from, to.id, to.index)
-    if (!shown.value) return !isSplit.value && splitOff(tab, side!)
+  dropAt: ({ tab, from }, to) => moveTab(tab, from, to.id, to.index),
+  drop({ tab, from }, side) {
+    if (!shown.value) return isSplit.value || pane.compact.value ? undefined : splitOff(tab, side)
     const target = halves.value[side === 'left' ? 0 : 1]!
     if (target.id !== from) moveTab(tab, from, target.id)
   },

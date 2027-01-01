@@ -32,7 +32,8 @@ export function useTabDrag<T, P = never>(options: {
   at: () => number
   /** Gives the same object for the same place, so the page is drawn again only when it changes. */
   place?: (event: PointerEvent, tab: T) => P | undefined
-  drop: (tab: T, side: Side | undefined, place: P | undefined) => void
+  drop: (tab: T, side: Side) => void
+  dropAt?: (tab: T, place: P) => void
 }) {
   const dragged = shallowRef<Dragged<T, P> | null>(null)
   let stop = () => {}
@@ -68,7 +69,8 @@ export function useTabDrag<T, P = never>(options: {
       }
       window.addEventListener('click', swallow, { capture: true, once: true })
       setTimeout(() => window.removeEventListener('click', swallow, true))
-      if (last.side || last.place) options.drop(last.tab, last.side, last.place)
+      if (last.place) options.dropAt?.(last.tab, last.place)
+      else if (last.side) options.drop(last.tab, last.side)
     }
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || !dragged.value) return
