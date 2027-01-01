@@ -19,14 +19,14 @@ function setup(files: PrFile[], overrides: Partial<Settings> = {}, viewed: strin
 const names = (list: PrFile[]) => list.map((f) => f.filename)
 
 describe('progress', () => {
-  it('follows the chips and folders, and keeps the whole pull request apart', async () => {
+  it('follows the chips, folders and search, and keeps the whole pull request apart', async () => {
     const { filter } = setup([file('src/a.php'), file('src/b.ts'), file('docs/readme.md'), file('composer.lock')], {}, ['src/a.php'])
     expect(filter.progress.value).toEqual({ total: 3, done: 1, left: 2 })
     await filter.toggleChip('.php')
     expect(filter.progress.value).toEqual({ total: 1, done: 1, left: 0 })
     expect(filter.overallProgress.value).toEqual({ total: 3, done: 1, left: 2 })
     await filter.toggleChip('.php')
-    filter.onlyFiles.value = new Set(['docs/readme.md'])
+    filter.query.value = 'readme'
     expect(filter.progress.value).toEqual({ total: 1, done: 0, left: 1 })
   })
 
@@ -166,7 +166,7 @@ describe('useFileFilter', () => {
   it('keeps an active filter visible even when no file matches its chip any more', async () => {
     const { filter } = setup(files)
     await filter.toggleChip('.ts')
-    filter.onlyFiles.value = new Set(['docs/readme.md'])
+    filter.query.value = 'readme'
     const chip = filter.chips.value.find((c) => c.ext === '.ts')
     expect(chip).toMatchObject({ count: 0, state: 'include' })
   })
@@ -182,10 +182,12 @@ describe('useFileFilter', () => {
     const filter = useFileFilter(shallowRef(files), shallowRef(DEFAULTS), () => false)
     await filter.toggleChip('.md', true)
     await filter.toggleChip('.ts')
+    filter.query.value = 'x'
     filter.setScopes(['path:src'])
     filter.showHidden.value = true
     await filter.resetFilters()
     expect(filter.filtersActive.value).toBe(false)
+    expect(filter.query.value).toBe('')
     expect(filter.scopes.value).toEqual([])
     expect(chrome.store.settings).toMatchObject({ hiddenTypes: [] })
   })
@@ -198,6 +200,14 @@ describe('useFileFilter', () => {
     expect(filter.inScope.value).toEqual([])
     await filter.resetFilters({ keepHidden: true })
     expect(names(filter.inScope.value)).toEqual(['src/a.php', 'src/b.ts'])
+  })
+
+  it('filters by file name or by suffix when the query starts with a dot', () => {
+    const { filter } = setup(files)
+    filter.query.value = 'readme'
+    expect(names(filter.inScope.value)).toEqual(['docs/readme.md'])
+    filter.query.value = '.ts'
+    expect(names(filter.inScope.value)).toEqual(['src/b.ts'])
   })
 
   it('combines several scopes as a union', () => {

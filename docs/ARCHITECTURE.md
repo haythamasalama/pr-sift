@@ -156,7 +156,7 @@ Build it with `pnpm --filter pr-sift-mcp build` and try it with
    fresh copy loads; if the fresh copy differs, the review offers a refresh. Hovering the PR Sift button starts the
    load early. With a token, `fetchConversation` reads comment threads, the
    conversation, reviews and merge readiness from the API.
-2. `useFileFilter` derives the visible files from filters, hidden rules and viewed marks.
+2. `useFileFilter` derives the visible files from filters, search, hidden rules and viewed marks.
 3. `FileList` renders cards progressively; `DiffTable` renders rows and notes.
 4. Settings, viewed marks and notes are stored in `chrome.storage.local`. Open reviews listen for storage changes.
 
@@ -179,14 +179,6 @@ Build it with `pnpm --filter pr-sift-mcp build` and try it with
 The greys that themes start from stand once at the top of `content/themes.css`. A theme adds its own tones, ink, status colours,
 corners and fonts, and `--edge`, the line round a grey thing, which only PR Sift draws. `components/controls.ts` holds the shapes
 that the review, the code and the list share.
-
-## Searching a review
-
-`useDiffSearch` finds names and words in the patches that are already here, so GitHub is asked nothing. That is the added and deleted
-lines and those around them, not the rest of a file. The box over the files looks in every file the filters let through, viewed ones
-too, and `FindBar` walks the files on the page. `DiffTable` marks the matches it gets through `foundKey`; which one is walked to
-is kept apart from them, so a step draws two files again and not all of them. `useFindKeys` holds the keys that the review and
-the code share.
 
 ## Browsing code
 

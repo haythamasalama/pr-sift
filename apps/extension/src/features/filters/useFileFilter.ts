@@ -19,6 +19,7 @@ export function useFileFilter(
 
   const presetName = shallowRef('')
   const scopes = shallowRef<string[]>([])
+  const query = shallowRef('')
   const showHidden = shallowRef(false)
   const reviewMode = shallowRef(true)
   const shownOnly = shallowRef<string[]>([])
@@ -30,8 +31,10 @@ export function useFileFilter(
 
   const presetFiles = computed(() => {
     const inPreset = activePreset.value ? matcher(activePreset.value.include) : () => true
+    const q = query.value.trim().toLowerCase()
+    const matchesQuery = (name: string) => !q || (q.startsWith('.') ? name.toLowerCase().endsWith(q) : name.toLowerCase().includes(q))
     const picked = (name: string) => onlyFiles.value?.has(name) ?? true
-    return files.value.filter((f) => picked(f.filename) && inPreset(f.filename))
+    return files.value.filter((f) => picked(f.filename) && inPreset(f.filename) && matchesQuery(f.filename))
   })
 
   const stateOf = (key: string): ExtChip['state'] =>
@@ -164,6 +167,7 @@ export function useFileFilter(
       shownOnly.value.length > 0 ||
       alwaysHidden.value.length > 0 ||
       scopes.value.length > 0 ||
+      query.value.trim().length > 0 ||
       presetName.value !== '' ||
       onlyFiles.value !== null ||
       showHidden.value,
@@ -190,6 +194,7 @@ export function useFileFilter(
   function resetFilters(options: { persist?: boolean; keepHidden?: boolean } = {}) {
     shownOnly.value = []
     scopes.value = []
+    query.value = ''
     presetName.value = ''
     showHidden.value = false
     onlyFiles.value = null
@@ -215,6 +220,7 @@ export function useFileFilter(
 
   return {
     activePreset,
+    query,
     scopes,
     showHidden,
     reviewMode,

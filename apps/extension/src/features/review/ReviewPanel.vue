@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
-import { refDebounced, useMediaQuery } from '@vueuse/core'
+import { useMediaQuery } from '@vueuse/core'
 import { CheckCircle2, CircleX, GitCommitHorizontal, Hourglass, KeyRound, RefreshCw, WifiOff, X } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
@@ -76,12 +76,7 @@ import SidePane from '../nav/SidePane.vue'
 import { usePane } from '../nav/pane'
 import type { ReviewFacts } from '../nav/reviewTabs'
 import { useOpenCode, usePanelFiles } from '../nav/shell'
-import FindBar from '../code/FindBar.vue'
 import { codeUrl } from '../code/source'
-import { useFindKeys, walkResults } from '../code/useFindKeys'
-import type { FileMatch } from '../diff/found'
-import DiffSearch from './DiffSearch.vue'
-import { useDiffSearch } from './useDiffSearch'
 
 const {
   pr,
@@ -596,93 +591,18 @@ function setReviewMode(value: boolean) {
   return saveSetting('reviewMode', value)
 }
 
-/** Puts a file back on the page when a filter or Hide viewed took it away, the mildest way first. */
-async function bringBack(name: string) {
-  const shown = () => filter.inScope.value.some((f) => f.filename === name)
-  if (!shown() && filter.candidates.value.some((f) => f.filename === name)) {
-    if (files.value.some((f) => f.filename === name && isViewed(f))) filter.reviewMode.value = false
-    if (!shown()) filter.setScopes([])
-  }
-  if (!shown()) await filter.resetFilters({ persist: false })
-  if (!shown()) {
-    filter.reviewMode.value = false
-    filter.showHidden.value = true
-  }
-  await nextTick()
-}
-
 async function goToFile(name: string) {
-  await bringBack(name)
-  await list.value?.scrollTo(name)
-}
-
-const search = useDiffSearch(filter.candidates, filter.inScope)
-const sidebar = useTemplateRef('sidebar')
-const bar = useTemplateRef('bar')
-const onArrows = (event: KeyboardEvent) => walkResults(event, sidebar.value?.el)
-
-// Cards above the match are still being drawn as it comes on screen, so it is looked at once more.
-async function showMatch() {
-  const match = search.now.value
-  if (!match) return
-  await nextTick()
-  await list.value?.reveal(match.path)
-  const look = () => {
-    const mark = search.now.value === match && main.value?.querySelector('mark[data-now]')
-    if (!mark) return
-    const box = mark.getBoundingClientRect()
-    const view = main.value!.getBoundingClientRect()
-    const onScreen = box.top > view.top + 64 && box.bottom < view.bottom - 24
-    mark.scrollIntoView({ block: onScreen ? 'nearest' : 'center', inline: 'nearest' })
+  const shown = () => filter.inScope.value.some((f) => f.filename === name)
+  if (!shown()) {
+    await filter.resetFilters({ persist: false })
+    if (!shown()) {
+      filter.reviewMode.value = false
+      filter.showHidden.value = true
+    }
+    await nextTick()
   }
-  look()
-  setTimeout(look, 150)
-}
-
-const findWords = shallowRef('')
-const findSettled = refDebounced(findWords, 120)
-watch(findSettled, (words) => {
-  if (!search.finding.value || search.finding.value.words === words) return
-  search.start(words, search.finding.value)
-  void showMatch()
-})
-/** From the first file on screen down. */
-function startFind() {
-  if (search.finding.value) return void bar.value?.focus()
-  const top = main.value!.getBoundingClientRect().top + 24
-  const cards = [...main.value!.querySelectorAll<HTMLElement>('section[data-file]')]
-  const first = cards.find((card) => card.getBoundingClientRect().bottom > top)
-  findWords.value = ''
-  search.start('', { path: first?.dataset.file ?? '', row: 0, col: 0 })
-}
-function step(by: 1 | -1) {
-  search.step(by)
-  void showMatch()
-}
-useFindKeys(main, {
-  canFind: () => active && status.value === 'ready' && !notesOpen.value,
-  isOpen: () => active && !!search.finding.value,
-  open: startFind,
-  close: search.stop,
-})
-
-async function openMatch(match: FileMatch) {
-  const words = search.settled.value.trim()
-  pane.done()
-  await bringBack(match.path)
-  findWords.value = words
-  search.start(words, match)
-  await showMatch()
-}
-function openFound(name: string) {
-  pane.done()
-  return goToFile(name)
-}
-function onEnter() {
-  const first = search.named.value[0]
-  const match = search.hits.value?.[0]?.matches[0]
-  if (first) void openFound(first.filename)
-  else if (match) void openMatch(match)
+  await nextTick()
+  await list.value?.scrollTo(name)
 }
 
 async function goToNote(file: string, id?: string) {
@@ -999,33 +919,17 @@ watch(
     />
 
     <div v-else class="relative flex min-h-0 flex-1">
-      <SidePane ref="sidebar" :pane="pane" :active="active" :toggle="!pane.compact.value">
+      <SidePane :pane="pane" :active="active" :toggle="!pane.compact.value">
         <template #search>
           <Skeleton v-if="status === 'loading'" class="h-9 rounded-lg" />
-          <SearchField
-            v-else
-            v-model="search.words.value"
-            label="Search files and code"
-            data-search
-            @keydown="onArrows"
-            @keydown.enter="onEnter"
-          />
+          <SearchField v-else v-model="filter.query.value" label="Search files" />
         </template>
         <FilesSkeleton v-if="status === 'loading'" />
-        <DiffSearch
-          v-else-if="search.searching.value"
-          :words="search.settled.value"
-          :named="search.named.value"
-          :hits="search.hits.value"
-          :now="search.now.value"
-          @keydown="onArrows"
-          @open="openFound"
-          @open-hit="openMatch"
-        />
         <template v-else>
           <FileTree
             :tree="tree"
             :progress="filter.progress.value"
+            :search="filter.query.value"
             :selected="filter.selectedFolder.value"
             :is-viewed="isViewed"
             :indent="settings.treeIndent"
@@ -1058,63 +962,50 @@ watch(
           </FileTree>
         </template>
       </SidePane>
-      <div class="flex min-w-0 flex-1 flex-col">
-        <div v-if="search.finding.value" class="flex shrink-0 justify-end pt-2 pr-3 pl-4">
-          <FindBar
-            ref="bar"
-            v-model="findWords"
-            label="Find in the changes"
-            :at="search.at.value + 1"
-            :total="search.found.value.length"
-            @step="step"
-            @close="search.stop"
-          />
-        </div>
-        <main
-          ref="main"
-          class="min-h-0 flex-1 overflow-auto px-4 pb-6"
-          :class="pane.host.value || pane.beside.value || pane.compact.value ? '' : 'pl-[53px]'"
-        >
-          <!-- Keeps a clean gap above a stuck file header, so code never shows above it. -->
-          <div aria-hidden="true" class="sticky top-0 z-20 -mx-1 h-3 bg-background" />
-          <ReviewSkeleton v-if="status === 'loading'" />
-          <Empty v-else-if="allReviewed" class="mx-auto mt-16 max-w-sm border-0">
-            <EmptyHeader>
-              <EmptyMedia variant="icon"><CheckCircle2 class="text-success-fg" /></EmptyMedia>
-              <EmptyTitle class="text-sm">Everything in this view is reviewed</EmptyTitle>
-              <EmptyDescription>Nothing left to review here.</EmptyDescription>
-            </EmptyHeader>
-            <Button variant="outline" @click="filter.reviewMode.value = false"
-              >Show the {{ filter.viewedInView.value.length }} viewed files</Button
+      <main
+        ref="main"
+        class="min-h-0 min-w-0 flex-1 overflow-auto px-4 pb-6"
+        :class="pane.host.value || pane.beside.value || pane.compact.value ? '' : 'pl-[53px]'"
+      >
+        <!-- Keeps a clean gap above a stuck file header, so code never shows above it. -->
+        <div aria-hidden="true" class="sticky top-0 z-20 -mx-1 h-3 bg-background" />
+        <ReviewSkeleton v-if="status === 'loading'" />
+        <Empty v-else-if="allReviewed" class="mx-auto mt-16 max-w-sm border-0">
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><CheckCircle2 class="text-success-fg" /></EmptyMedia>
+            <EmptyTitle class="text-sm">Everything in this view is reviewed</EmptyTitle>
+            <EmptyDescription>Nothing left to review here.</EmptyDescription>
+          </EmptyHeader>
+          <Button variant="outline" @click="filter.reviewMode.value = false"
+            >Show the {{ filter.viewedInView.value.length }} viewed files</Button
+          >
+          <Button as-child variant="link" size="sm" class="h-auto whitespace-normal text-muted-foreground">
+            <a :href="REVIEWS_URL" target="_blank" rel="noopener noreferrer">Enjoying PR Sift? Rate it on the Chrome Web Store</a>
+          </Button>
+        </Empty>
+        <Empty v-else-if="filter.inScope.value.length === 0 && filter.filtersActive.value" class="mx-auto mt-16 max-w-sm border-0">
+          <EmptyHeader>
+            <EmptyTitle class="text-sm">No files match these filters</EmptyTitle>
+            <EmptyDescription>Nothing in this pull request fits the current type, folder or search filters.</EmptyDescription>
+          </EmptyHeader>
+          <Button variant="outline" @click="filter.resetFilters">Reset filters</Button>
+        </Empty>
+        <div v-else>
+          <div
+            v-if="commitBanner"
+            class="mb-3 flex items-center gap-2 rounded-lg border border-(--edge) bg-muted px-3 py-1.5 text-xs"
+            role="status"
+          >
+            <GitCommitHorizontal class="size-3.5 shrink-0 text-muted-foreground" />
+            <span class="shrink-0"
+              >Showing <span class="font-mono font-medium">{{ commitBanner.what }}</span></span
             >
-            <Button as-child variant="link" size="sm" class="h-auto whitespace-normal text-muted-foreground">
-              <a :href="REVIEWS_URL" target="_blank" rel="noopener noreferrer">Enjoying PR Sift? Rate it on the Chrome Web Store</a>
-            </Button>
-          </Empty>
-          <Empty v-else-if="filter.inScope.value.length === 0 && filter.filtersActive.value" class="mx-auto mt-16 max-w-sm border-0">
-            <EmptyHeader>
-              <EmptyTitle class="text-sm">No files match these filters</EmptyTitle>
-              <EmptyDescription>Nothing in this pull request fits the current type or folder filters.</EmptyDescription>
-            </EmptyHeader>
-            <Button variant="outline" @click="filter.resetFilters">Reset filters</Button>
-          </Empty>
-          <div v-else>
-            <div
-              v-if="commitBanner"
-              class="mb-3 flex items-center gap-2 rounded-lg border border-(--edge) bg-muted px-3 py-1.5 text-xs"
-              role="status"
-            >
-              <GitCommitHorizontal class="size-3.5 shrink-0 text-muted-foreground" />
-              <span class="shrink-0"
-                >Showing <span class="font-mono font-medium">{{ commitBanner.what }}</span></span
-              >
-              <span class="min-w-0 truncate text-muted-foreground">{{ commitError || commitBanner.detail }}</span>
-              <Button variant="ghost" size="xs" class="ml-auto h-6 shrink-0 text-xs" @click="commitRange = null"><X /> All changes</Button>
-            </div>
-            <FileList ref="list" :files="filter.inScope.value" :viewed="viewed" @set-viewed="setViewed" />
+            <span class="min-w-0 truncate text-muted-foreground">{{ commitError || commitBanner.detail }}</span>
+            <Button variant="ghost" size="xs" class="ml-auto h-6 shrink-0 text-xs" @click="commitRange = null"><X /> All changes</Button>
           </div>
-        </main>
-      </div>
+          <FileList ref="list" :files="filter.inScope.value" :viewed="viewed" @set-viewed="setViewed" />
+        </div>
+      </main>
     </div>
 
     <GetStarted v-if="status === 'ready'" :prepare="prepareStep" />

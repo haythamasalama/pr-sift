@@ -6,12 +6,10 @@ import { Button } from '@/components/ui/button'
 /** Walks what was found: the matches in the open file or, with `name`, the places that use a function. */
 const {
   name = '',
-  label = 'Find in this file',
   at,
   total,
 } = defineProps<{
   name?: string
-  label?: string
   /** Counted from 1. */
   at: number
   total: number
@@ -41,7 +39,7 @@ const STEP = 'size-[26px] shrink-0 rounded-md text-muted-foreground hover:text-f
     class="mr-1 flex h-8 min-w-0 shrink items-center rounded-lg border border-(--edge) bg-field pr-[3px] pl-2.5 text-muted-foreground focus-within:border-foreground/30"
     :class="name ? '' : 'w-[300px]'"
     :role="name ? 'group' : 'search'"
-    :aria-label="name ? `Uses of ${name}` : label"
+    :aria-label="name ? `Uses of ${name}` : 'Find in this file'"
     @keydown.esc.stop="emit('close')"
   >
     <span v-if="name" class="truncate font-mono text-xs font-medium text-foreground">{{ name }}</span>
@@ -51,8 +49,8 @@ const STEP = 'size-[26px] shrink-0 rounded-md text-muted-foreground hover:text-f
         ref="box"
         v-model="words"
         data-find
-        :placeholder="label"
-        :aria-label="label"
+        placeholder="Find in this file"
+        aria-label="Find in this file"
         autocomplete="off"
         spellcheck="false"
         class="h-full min-w-0 flex-1 bg-transparent px-2 text-[13px] text-foreground outline-hidden placeholder:text-muted-foreground"

@@ -2,10 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { MessageSquarePlus } from '@lucide/vue'
 import { useNotesContext } from '../notes/useNotes'
-import { anchorOf, buildSplitRows, expandPatch, lineText, parsePatch, revealMore, wrapRanges, type Reveal } from '@pr-sift/core'
-import { MARKED } from '@/components/controls'
-import { lineKey, useFound, type FileMatch } from './found'
-import { highlightRows, plainSnippet } from './highlight'
+import { anchorOf, buildSplitRows, expandPatch, lineText, parsePatch, revealMore, type Reveal } from '@pr-sift/core'
+import { highlightRows } from './highlight'
 import { whenIdle } from '../../lib/idle'
 import type { DiffMode, DiffRow, Note } from '../../lib/types'
 import AddNoteButton from '../notes/AddNoteButton.vue'
@@ -103,30 +101,6 @@ const rowAt = computed(() => {
   })
   return index
 })
-
-const found = useFound()
-const matches = computed(() => found?.matches.value.get(filename))
-const now = computed(() => (found?.now.value?.path === filename ? found.now.value : null))
-// What was found can stand below the first lines of a long file.
-watch(
-  now,
-  (match) => {
-    if (match && (rowAt.value.get(lineKey(match)) ?? 0) >= LIMIT) showAll.value = true
-  },
-  { immediate: true },
-)
-const isNow = (match: FileMatch) => match.row === now.value?.row && match.col === now.value.col
-
-/** A line as HTML: in its colours, with what was found in it marked. Undefined while it is only text. */
-function codeOf(index: number): string | undefined {
-  const colored = highlighted.value.get(index)
-  const row = rows.value[index]!
-  const anchor = matches.value && anchorOf(row)
-  const here = anchor && matches.value!.get(lineKey(anchor))
-  if (!here) return colored
-  const ranges = here.map((match) => ({ from: match.col, to: match.col + found!.length.value, now: isNow(match) }))
-  return wrapRanges(colored ?? plainSnippet(row.text), ranges, (range) => (range.now ? '<mark data-now>' : '<mark>'), '</mark>')
-}
 
 const notesByRow = computed(() => {
   const map = new Map<number, Note[]>()
@@ -315,11 +289,7 @@ function cellClass(index: number | null, side: 'left' | 'right') {
 
 <template>
   <div ref="root" class="overflow-x-auto" @mouseup="onMouseUp" @mousedown="floating = null">
-    <table
-      v-if="mode === 'unified'"
-      class="w-full border-collapse font-mono text-[length:var(--ps-code-size,12px)] leading-[1.75]"
-      :class="MARKED"
-    >
+    <table v-if="mode === 'unified'" class="w-full border-collapse font-mono text-[length:var(--ps-code-size,12px)] leading-[1.75]">
       <tbody>
         <template v-for="(row, i) in visibleRows" :key="i">
           <tr v-if="row.kind === 'hunk'" :class="rowClass.hunk">
@@ -354,7 +324,7 @@ function cellClass(index: number | null, side: 'left' | 'right') {
               {{ row.newNo }}
             </td>
             <td class="w-4 text-center select-none" :class="row.kind === 'add' ? 'text-add-fg' : 'text-del-fg'">{{ sign[row.kind] }}</td>
-            <td v-if="codeOf(i) !== undefined" class="pr-3 whitespace-pre" v-html="codeOf(i)" />
+            <td v-if="highlighted.has(i)" class="pr-3 whitespace-pre" v-html="highlighted.get(i)" />
             <td v-else class="pr-3 whitespace-pre">{{ row.text }}</td>
           </tr>
           <tr v-for="t in threadsFor(i)" :key="`thread-${t.id}`">
@@ -390,11 +360,7 @@ function cellClass(index: number | null, side: 'left' | 'right') {
       </tbody>
     </table>
 
-    <table
-      v-else
-      class="w-full table-fixed border-collapse font-mono text-[length:var(--ps-code-size,12px)] leading-[1.75]"
-      :class="MARKED"
-    >
+    <table v-else class="w-full table-fixed border-collapse font-mono text-[length:var(--ps-code-size,12px)] leading-[1.75]">
       <colgroup>
         <col class="w-12" />
         <col />
@@ -440,7 +406,7 @@ function cellClass(index: number | null, side: 'left' | 'right') {
             >
               <span v-if="row.left !== null" class="mr-1 text-del-fg select-none">{{
                 rows[row.left]!.kind === 'del' ? '−' : ''
-              }}</span><span v-if="row.left !== null && codeOf(row.left) !== undefined" v-html="codeOf(row.left)" /><template v-else>{{
+              }}</span><span v-if="row.left !== null && highlighted.has(row.left)" v-html="highlighted.get(row.left)" /><template v-else>{{
                 row.left !== null ? rows[row.left]!.text : ''
               }}</template>
             </td>
@@ -468,9 +434,10 @@ function cellClass(index: number | null, side: 'left' | 'right') {
             >
               <span v-if="row.right !== null" class="mr-1 text-add-fg select-none">{{
                 rows[row.right]!.kind === 'add' ? '+' : ''
-              }}</span><span v-if="row.right !== null && codeOf(row.right) !== undefined" v-html="codeOf(row.right)" /><template v-else>{{
-                row.right !== null ? rows[row.right]!.text : ''
-              }}</template>
+              }}</span><span v-if="row.right !== null && highlighted.has(row.right)" v-html="highlighted.get(row.right)" /><template
+                v-else
+                >{{ row.right !== null ? rows[row.right]!.text : '' }}</template
+              >
             </td>
           </tr>
           <tr v-for="t in threadsFor(row.left, row.right)" :key="`thread-${t.id}`">
