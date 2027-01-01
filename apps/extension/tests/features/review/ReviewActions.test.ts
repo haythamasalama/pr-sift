@@ -47,6 +47,14 @@ describe('ReviewActions', () => {
     await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull())
   })
 
+  it('opens the merge beside its button, and a second press puts it away', async () => {
+    const wrapper = mountActions()
+    await mergeButton(wrapper).trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull())
+    await mergeButton(wrapper).trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull())
+  })
+
   it('leads with Approve until you approve, then with Merge', () => {
     const before = mountActions()
     expect(before.text()).toContain('Approve')

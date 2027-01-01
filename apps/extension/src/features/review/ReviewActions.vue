@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
+import { computed, shallowRef, useTemplateRef } from 'vue'
 import { ChevronDown, GitMerge } from '@lucide/vue'
 import type { MergeMethod, PrStatus, ReviewEvent, ReviewVerdict } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
@@ -11,9 +11,10 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import type { PrInfo, PrRef } from '../../lib/types'
 import type { Conversation } from './conversation'
-import MergeSheet from './MergeSheet.vue'
+import MergeForm from './MergeForm.vue'
 import ReviewPopover from './ReviewPopover.vue'
 import { pageViewer } from './github'
 
@@ -41,7 +42,8 @@ const METHODS: { value: MergeMethod; action: string; hint: string }[] = [
   { value: 'rebase', action: 'Rebase and merge', hint: 'Every commit, without a merge commit' },
 ]
 
-const sheetOpen = shallowRef(false)
+const mergeOpen = shallowRef(false)
+const merging = shallowRef(false)
 const withoutAi = shallowRef(false)
 const verdict = shallowRef<ReviewVerdict | null | undefined>(undefined)
 
@@ -83,14 +85,22 @@ const mergeTitle = computed(() =>
     : [current.value.action, ...(status?.pills.map((pill) => pill.label) ?? [])].join(' · '),
 )
 
-function openSheet(leaveOutAi = false) {
+function showMerge(leaveOutAi = false) {
   withoutAi.value = leaveOutAi
-  sheetOpen.value = true
+  mergeOpen.value = true
+}
+
+// The button also closes it, so a press on it is not a press outside. A merge on its way keeps it open for its answer.
+const mergeBox = useTemplateRef<HTMLElement>('mergeBox')
+function onOutside(event: Event) {
+  // In the shadow root the event's own target is the host by now. Its path still starts where the press was.
+  const path = (event as CustomEvent<{ originalEvent: Event }>).detail.originalEvent.composedPath()
+  if (merging.value || path.includes(mergeBox.value!)) event.preventDefault()
 }
 
 /** Opens the merge window as the button does. Gives the reason instead when the button is off. */
 function openMerge(leaveOutAi: boolean): string {
-  if (!mergeBlocked.value) openSheet(leaveOutAi)
+  if (!mergeBlocked.value) showMerge(leaveOutAi)
   return mergeBlocked.value
 }
 defineExpose({ openMerge })
@@ -112,66 +122,74 @@ function onReviewed(event: ReviewEvent) {
     :changes-blocked="changesBlocked"
     @reviewed="onReviewed"
   />
-  <div
-    class="flex shrink-0"
-    :class="mergeBlocked ? 'cursor-not-allowed' : ''"
-    :title="mergeBlocked ? mergeTitle : undefined"
-    :tabindex="mergeBlocked ? 0 : undefined"
-  >
-    <Button
-      :variant="mergeIsPrimary ? 'success' : 'secondary'"
-      :disabled="!!mergeBlocked"
-      class="relative h-[34px] rounded-r-none border-r-0 px-3.5 text-[13px]"
-      :title="mergeTitle"
-      :aria-label="mergeBlocked ? `${mergeLabel}, not possible: ${mergeBlocked}` : mergeTitle"
-      @click="openSheet()"
-    >
-      <GitMerge />
-      <span class="hidden sm:inline lg:hidden">Merge</span><span class="hidden lg:inline">{{ mergeLabel }}</span>
-    </Button>
-    <DropdownMenu>
-      <DropdownMenuTrigger as-child>
+  <Popover :open="mergeOpen" @update:open="(open) => (mergeOpen = open || merging)">
+    <PopoverAnchor as-child>
+      <div
+        ref="mergeBox"
+        class="flex shrink-0"
+        :class="mergeBlocked ? 'cursor-not-allowed' : ''"
+        :title="mergeBlocked ? mergeTitle : undefined"
+        :tabindex="mergeBlocked ? 0 : undefined"
+      >
         <Button
           :variant="mergeIsPrimary ? 'success' : 'secondary'"
           :disabled="!!mergeBlocked"
-          size="icon"
-          class="h-[34px] w-[30px] rounded-l-none border-l-0 [&_svg:not([class*=size-])]:size-3.5"
-          :class="
-            mergeIsPrimary
-              ? 'shadow-[inset_1px_0_0_color-mix(in_oklab,var(--success-foreground)_30%,var(--success))]'
-              : 'shadow-[inset_1px_0_0_var(--input)]'
-          "
-          aria-label="Choose how to merge"
+          class="relative h-[34px] rounded-r-none border-r-0 px-3.5 text-[13px]"
+          :title="mergeTitle"
+          :aria-label="mergeBlocked ? `${mergeLabel}, not possible: ${mergeBlocked}` : mergeTitle"
+          :aria-expanded="mergeOpen"
+          @click="mergeOpen ? (mergeOpen = merging) : showMerge()"
         >
-          <ChevronDown />
+          <GitMerge />
+          <span class="hidden sm:inline lg:hidden">Merge</span><span class="hidden lg:inline">{{ mergeLabel }}</span>
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" class="w-60">
-        <DropdownMenuLabel class="text-xs">Merge method</DropdownMenuLabel>
-        <DropdownMenuRadioGroup :model-value="method" @update:model-value="(v) => (method = v as MergeMethod)">
-          <DropdownMenuRadioItem v-for="m in METHODS" :key="m.value" :value="m.value" class="items-start">
-            <span class="flex flex-col">
-              <span>{{ m.action }}</span>
-              <span class="text-[11px] text-muted-foreground">{{ m.hint }}</span>
-            </span>
-          </DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  </div>
-  <MergeSheet
-    v-if="sheetOpen"
-    :pr="pr"
-    :info="info"
-    :can-act="canAct"
-    :method="withoutAi ? 'squash' : method"
-    :without-ai="withoutAi"
-    @close="sheetOpen = false"
-    @merged="
-      (sha) => {
-        sheetOpen = false
-        emit('merged', sha)
-      }
-    "
-  />
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button
+              :variant="mergeIsPrimary ? 'success' : 'secondary'"
+              :disabled="!!mergeBlocked"
+              size="icon"
+              class="h-[34px] w-[30px] rounded-l-none border-l-0 [&_svg:not([class*=size-])]:size-3.5"
+              :class="
+                mergeIsPrimary
+                  ? 'shadow-[inset_1px_0_0_color-mix(in_oklab,var(--success-foreground)_30%,var(--success))]'
+                  : 'shadow-[inset_1px_0_0_var(--input)]'
+              "
+              aria-label="Choose how to merge"
+            >
+              <ChevronDown />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" class="w-60">
+            <DropdownMenuLabel class="text-xs">Merge method</DropdownMenuLabel>
+            <DropdownMenuRadioGroup :model-value="method" @update:model-value="(v) => (method = v as MergeMethod)">
+              <DropdownMenuRadioItem v-for="m in METHODS" :key="m.value" :value="m.value" class="items-start">
+                <span class="flex flex-col">
+                  <span>{{ m.action }}</span>
+                  <span class="text-[11px] text-muted-foreground">{{ m.hint }}</span>
+                </span>
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </PopoverAnchor>
+    <PopoverContent align="end" class="w-[380px] gap-3 p-3" aria-label="Merge" @interact-outside="onOutside">
+      <MergeForm
+        v-model:busy="merging"
+        :pr="pr"
+        :info="info"
+        :can-act="canAct"
+        :method="withoutAi ? 'squash' : method"
+        :without-ai="withoutAi"
+        @close="mergeOpen = false"
+        @merged="
+          (sha) => {
+            mergeOpen = false
+            emit('merged', sha)
+          }
+        "
+      />
+    </PopoverContent>
+  </Popover>
 </template>

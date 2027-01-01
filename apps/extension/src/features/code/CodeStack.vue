@@ -8,11 +8,11 @@ import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { cardsExpandKey, type ExpandCommand } from '../tree/expandContext'
 import CodeCard from './CodeCard.vue'
 import CodePath from './CodePath.vue'
-import type { Place } from './place'
+import type { PickedName, Place } from './place'
 import type { CodeTree, RepoRef } from './source'
 
 const { path, files, repo, tree } = defineProps<{ path: string; files: PrFile[]; repo: RepoRef; tree: CodeTree }>()
-const emit = defineEmits<{ openFolder: [path: string]; open: [place: Place] }>()
+const emit = defineEmits<{ openFolder: [path: string]; open: [place: Place]; pick: [path: string, name: PickedName] }>()
 
 // More cards are added as the end comes near, so a folder with thousands of files does not read them all.
 const BATCH = 30
@@ -87,6 +87,7 @@ onBeforeUnmount(() => observer?.disconnect())
         :under="path"
         @open-folder="emit('openFolder', $event)"
         @open="emit('open', $event)"
+        @pick="emit('pick', f.filename, $event)"
       />
       <div ref="end" aria-hidden="true" />
     </div>

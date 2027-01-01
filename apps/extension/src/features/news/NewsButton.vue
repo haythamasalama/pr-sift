@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, watch } from 'vue'
-import { Sparkles } from '@lucide/vue'
+import { shallowRef, watch } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { openPage } from '../../lib/extension'
@@ -9,33 +8,21 @@ import type { NewsItem } from './news'
 import NewsArt from './NewsArt.vue'
 import { useNews } from './useNews'
 
-const {
-  narrow = false,
-  named = false,
-  onlyNew = false,
-  side = 'bottom',
-} = defineProps<{
-  /** No room for words beside the icon. */
-  narrow?: boolean
-  /** Its name stands beside the icon even when there is nothing new. */
-  named?: boolean
-  /** Shown only while an update has something to say. The way to older news is in Settings then. */
-  onlyNew?: boolean
+const { side = 'bottom' } = defineProps<{
   /** Where its card opens. */
   side?: 'top' | 'bottom'
 }>()
 
 const openSettings = useSettingsOpener()
-const { news, unannounced, markSeen, markShown } = useNews()
+const { news, fresh, unannounced, markSeen, markShown } = useNews()
 const open = shallowRef(false)
 const byHand = shallowRef(false)
-const label = computed(() => (news.value.length === 1 ? `New: ${news.value[0]!.name}` : `${news.value.length} new things`))
 
 // With PR Sift opening by itself, the button on GitHub's page and its card are never seen, so the card comes up here, once.
 watch(
   unannounced,
-  (fresh) => {
-    if (!fresh) return
+  (waiting) => {
+    if (!waiting) return
     open.value = true
     void markShown()
   },
@@ -44,6 +31,8 @@ watch(
 
 // Opened on purpose and closed is read. A card that came up by itself and was clicked away leaves its mark in the bar.
 function onOpen(next: boolean) {
+  // With nothing to show in a card, the page tells it.
+  if (next && !news.value.length) return readAll()
   open.value = next
   if (next) byHand.value = true
   else if (byHand.value) void markSeen()
@@ -63,28 +52,17 @@ function readAll() {
 </script>
 
 <template>
-  <Button
-    v-if="!news.length && !onlyNew"
-    variant="ghost"
-    :size="named ? 'default' : 'icon'"
-    class="h-8 shrink-0 text-muted-foreground"
-    :class="named ? 'gap-2 px-2 text-[13px] font-normal' : 'w-8'"
-    :title="named ? undefined : 'What’s new in PR Sift'"
-    aria-label="What’s new"
-    @click="openPage('whats-new')"
-  >
-    <Sparkles /><template v-if="named">What’s new</template>
-  </Button>
-  <Popover v-else-if="news.length" :open="open" @update:open="onOpen">
+  <Popover :open="open" @update:open="onOpen">
     <PopoverTrigger as-child>
-      <button
-        type="button"
-        class="news-button inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-foreground px-2.5 text-xs font-medium text-background"
-        :aria-label="label"
+      <Button
+        variant="ghost"
+        class="h-8 shrink-0 gap-1.5 px-2 text-[13px] font-normal text-muted-foreground hover:text-foreground"
+        :aria-label="fresh ? 'What’s new, not read yet' : undefined"
         data-news-button
       >
-        <Sparkles class="size-3.5" aria-hidden="true" /> <span v-if="!narrow">{{ label }}</span>
-      </button>
+        What’s new
+        <span v-if="fresh" data-news-dot class="size-1.5 shrink-0 rounded-full bg-(--link,var(--primary))" />
+      </Button>
     </PopoverTrigger>
     <PopoverContent
       :side="side"

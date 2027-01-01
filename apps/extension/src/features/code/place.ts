@@ -11,6 +11,23 @@ export interface Place {
   heading?: string
 }
 
+/** Something marked in a line of code, by its columns. */
+export interface Mark {
+  from: number
+  to: number
+  /** A match, the one that is walked to, or another place with the pressed name. */
+  kind: 'hit' | 'now' | 'same'
+}
+
+/** A function or a class that was pressed in the code. */
+export interface PickedName {
+  name: string
+  line: number
+  col: number
+  /** Pressed with Cmd or Ctrl: go to where it is defined, without asking. */
+  direct: boolean
+}
+
 /** Where a repository opens: the file or folder its page was on, or else its README. */
 export function firstPlace(tree: CodeTree): Place {
   if (tree.path) {

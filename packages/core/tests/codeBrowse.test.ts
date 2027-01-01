@@ -3,14 +3,15 @@ import {
   codeFile,
   codeFromPath,
   excerpt,
+  findMatches,
   findNames,
   folderPaths,
   foldersAbove,
   frontFile,
-  markMatches,
   matchingLines,
   splitRef,
   treeRows,
+  wrapRanges,
 } from '../src/codeBrowse'
 import { buildTree, compactTree } from '../src/tree'
 
@@ -89,15 +90,35 @@ describe('matches', () => {
     expect(far.match).toBe('coupon')
   })
 
+  const markMatches = (html: string, text: string, words: string) =>
+    wrapRanges(
+      html,
+      findMatches([text], words).map(({ col }) => ({ from: col, to: col + words.length })),
+      () => '<mark>',
+      '</mark>',
+    )
+
   it('marks matches in highlighted code, across colours and escaped characters', () => {
-    expect(markMatches('<span class="k">use</span> Coupon', 'coupon')).toBe('<span class="k">use</span> <mark>Coupon</mark>')
-    expect(markMatches('a<span>b</span>c', 'abc')).toBe('<mark>a</mark><span><mark>b</mark></span><mark>c</mark>')
-    expect(markMatches('x -&gt; y', '-> y')).toBe('x <mark>-&gt; y</mark>')
-    expect(markMatches('aXbX', 'x')).toBe('a<mark>X</mark>b<mark>X</mark>')
+    expect(markMatches('<span class="k">use</span> Coupon', 'use Coupon', 'coupon')).toBe('<span class="k">use</span> <mark>Coupon</mark>')
+    expect(markMatches('a<span>b</span>c', 'abc', 'abc')).toBe('<mark>a</mark><span><mark>b</mark></span><mark>c</mark>')
+    expect(markMatches('x -&gt; y', 'x -> y', '-> y')).toBe('x <mark>-&gt; y</mark>')
+    expect(markMatches('aXbX', 'aXbX', 'x')).toBe('a<mark>X</mark>b<mark>X</mark>')
+    expect(markMatches('aaaa', 'aaaa', 'aa')).toBe('<mark>aa</mark><mark>aa</mark>')
   })
 
   it('leaves a line without a match alone, and never matches inside a tag', () => {
-    expect(markMatches('<span class="hljs">a</span>', 'hljs')).toBe('<span class="hljs">a</span>')
+    expect(markMatches('<span class="hljs">a</span>', 'a', 'hljs')).toBe('<span class="hljs">a</span>')
+  })
+})
+
+describe('findMatches', () => {
+  it('gives every match its line and column', () => {
+    expect(findMatches(['use Cart;', '', 'cart(cart)'], 'cart').map((m) => [m.line, m.col])).toEqual([
+      [1, 4],
+      [3, 0],
+      [3, 5],
+    ])
+    expect(findMatches(['a'], '')).toEqual([])
   })
 })
 

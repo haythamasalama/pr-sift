@@ -27,8 +27,7 @@ const openSettings = useSettingsOpener()
 
 <template>
   <StartButton v-if="reviewing" :class="side ? 'w-full justify-start' : ''" />
-  <!-- Only what is opened often stays here. What's new waits in Settings, and comes up by itself when there is something. -->
-  <NewsButton :narrow="narrow" :named="side" :only-new="!side" :side="side ? 'top' : 'bottom'" />
+  <NewsButton :side="side ? 'top' : 'bottom'" />
   <span v-if="side" class="flex-1" />
   <McpButton :reviewing="reviewing" />
   <AppearanceMenu :places="!narrow" :side="side ? 'top' : 'bottom'" />

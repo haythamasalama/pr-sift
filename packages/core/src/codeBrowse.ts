@@ -125,10 +125,10 @@ export interface Excerpt {
 const LEAD = 22
 const KEEP = 14
 
-/** One matching line for a narrow list: no indent, and cut in front when the match sits far to the right. */
-export function excerpt(text: string, query: string): Excerpt {
+/** One matching line for a narrow list: no indent, and cut in front when the match sits far to the right. `col` says which match. */
+export function excerpt(text: string, query: string, col?: number): Excerpt {
   const line = text.trimStart()
-  const at = line.toLowerCase().indexOf(query.toLowerCase())
+  const at = col === undefined ? line.toLowerCase().indexOf(query.toLowerCase()) : col - (text.length - line.length)
   if (at < 0) return { before: line, match: '', after: '' }
   const from = at > LEAD ? at - KEEP : 0
   return {
@@ -138,30 +138,55 @@ export function excerpt(text: string, query: string): Excerpt {
   }
 }
 
-const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#x27;': "'", '&#39;': "'" }
+export interface Range {
+  from: number
+  to: number
+}
 
-/** Wraps every match in a highlighted line in `<mark>`. A match can start in one colour and end in another. */
-export function markMatches(html: string, query: string): string {
-  const pieces = html.match(/<[^>]*>|&[a-z#0-9]+;|[^]/gi) ?? []
-  const isTag = (piece: string) => piece.length > 1 && piece.startsWith('<')
-  const chars = pieces.filter((piece) => !isTag(piece)).map((piece) => ENTITIES[piece] ?? piece)
-  const text = chars.join('').toLowerCase()
+/** Every place in the lines that holds the words, in order. */
+export function findMatches(lines: readonly string[], query: string): { line: number; col: number; text: string }[] {
   const q = query.toLowerCase()
-  if (!q || !text.includes(q)) return html
-  const marked = new Uint8Array(text.length)
-  for (let at = text.indexOf(q); at >= 0; at = text.indexOf(q, at + q.length)) marked.fill(1, at, at + q.length)
+  if (!q) return []
+  return lines.flatMap((text, i) => {
+    const line = text.toLowerCase()
+    const found = []
+    for (let col = line.indexOf(q); col >= 0; col = line.indexOf(q, col + q.length)) found.push({ line: i + 1, col, text })
+    return found
+  })
+}
+
+/**
+ * Puts a tag round parts of a highlighted line, given by their columns, in order and apart from each other. A part can start in
+ * one colour and end in another, and then it gets a tag in each.
+ */
+export function wrapRanges<T extends Range>(html: string, ranges: readonly T[], open: (range: T) => string, close: string): string {
+  if (!ranges.length) return html
   let out = ''
-  let i = 0
-  let open = false
-  const set = (on: boolean) => {
-    if (on !== open) out += on ? '<mark>' : '</mark>'
-    open = on
+  let col = 0
+  let next = 0
+  let inside = false
+  const end = () => {
+    if (inside) out += close
+    inside = false
   }
-  for (const piece of pieces) {
-    if (isTag(piece)) set(false)
-    else set(marked[i++] === 1)
+  for (const piece of html.match(/<[^>]*>|&[a-z#0-9]+;|[^<&]|[<&]/gi) ?? []) {
+    if (piece.length > 1 && piece.startsWith('<')) {
+      end()
+      out += piece
+      continue
+    }
+    while (next < ranges.length && col >= ranges[next]!.to) {
+      end()
+      next++
+    }
+    const range = ranges[next]
+    if (range && col >= range.from && !inside) {
+      out += open(range)
+      inside = true
+    }
     out += piece
+    col++
   }
-  set(false)
+  end()
   return out
 }

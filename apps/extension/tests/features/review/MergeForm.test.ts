@@ -1,7 +1,7 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { shallowRef } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import MergeSheet from '../../../src/features/review/MergeSheet.vue'
+import MergeForm from '../../../src/features/review/MergeForm.vue'
 import { portalTargetKey } from '../../../src/lib/portal'
 import { PR } from '@pr-sift/core/testing'
 import { installChrome } from '../../helpers/chrome'
@@ -39,7 +39,7 @@ function github() {
 function mountDialog(canAct = true, method?: 'squash' | 'merge' | 'rebase', withoutAi = false) {
   const target = document.createElement('div')
   document.body.appendChild(target)
-  return mount(MergeSheet, {
+  return mount(MergeForm, {
     props: { pr: PR, info: { title: 'Ship invoices', base: 'main', head: 'feat/x' }, canAct, method, withoutAi },
     global: { provide: { [portalTargetKey as symbol]: shallowRef(target) } },
     attachTo: document.body,
@@ -47,14 +47,36 @@ function mountDialog(canAct = true, method?: 'squash' | 'merge' | 'rebase', with
 }
 
 const button = (text: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!
+/** Opens the folded part, once the merge has loaded. */
+async function openDetails() {
+  const fold = () => document.querySelector<HTMLElement>('[data-slot="collapsible-trigger"]')
+  await vi.waitFor(() => expect(fold()).not.toBeNull())
+  fold()!.click()
+  await flushPromises()
+}
 const checked = (id: string) => document.querySelector(`#${id}`)?.getAttribute('aria-checked')
 
-describe('MergeSheet', () => {
+describe('MergeForm', () => {
+  it('stays short: the message and the people are folded, and the line says who is left out', async () => {
+    const { sent } = github()
+    const wrapper = mountDialog()
+    await vi.waitFor(() => expect(document.querySelector('[aria-label="Commit title"]')).not.toBeNull())
+    expect(document.querySelector('textarea')).toBeNull()
+    expect(document.querySelector('#co-author-0')).toBeNull()
+    expect(document.querySelector('[data-slot="collapsible-trigger"]')!.textContent).toContain('Without Claude')
+
+    button('Squash and merge').click()
+    await vi.waitFor(() => expect(wrapper.emitted('merged')).toBeTruthy())
+    expect((sent.find((m) => m.method === 'PUT')!.body as { commit_message: string }).commit_message).toBe(
+      '* feat: invoices\n\n* fix: totals\n\nCo-authored-by: Sam <sam@x.dev>',
+    )
+  })
+
   it('leaves AI co-authors out when asked to, also with the setting off', async () => {
     const { store } = github()
     store.settings = { leaveOutCoAuthors: false }
     mountDialog(true, 'squash', true)
-    await vi.waitFor(() => expect(document.querySelector('#co-author-0')).not.toBeNull())
+    await openDetails()
     const ai = [...document.querySelectorAll('label')].find((l) => l.textContent?.includes('Claude'))!
     expect(checked(ai.getAttribute('for')!)).toBe('false')
   })
@@ -62,6 +84,7 @@ describe('MergeSheet', () => {
   it('opens on the method picked on the button and explains co-authors outside a squash', async () => {
     github()
     mountDialog(true, 'merge')
+    await openDetails()
     await vi.waitFor(() => expect(document.body.textContent).toContain('Merge commit keeps every commit as it is'))
     expect(document.querySelector('[data-state="on"]')?.textContent?.trim()).toBe('Merge commit')
     expect(document.body.textContent).toContain('Claude <noreply@anthropic.com>')
@@ -75,7 +98,7 @@ describe('MergeSheet', () => {
   it('leaves AI co-authors out of a squash merge by default', async () => {
     const { sent, store } = github()
     const wrapper = mountDialog()
-    await vi.waitFor(() => expect(document.querySelector('#co-author-1')).not.toBeNull())
+    await openDetails()
 
     expect(document.body.textContent).toContain('Claude <noreply@anthropic.com>')
     expect(checked('co-author-0')).toBe('false')
@@ -99,7 +122,7 @@ describe('MergeSheet', () => {
   it('remembers a co-author you uncheck for the next merge', async () => {
     const { sent, store } = github()
     const wrapper = mountDialog()
-    await vi.waitFor(() => expect(document.querySelector('#co-author-1')).not.toBeNull())
+    await openDetails()
 
     document.querySelector<HTMLElement>('#co-author-1')!.click()
     await flushPromises()
@@ -114,7 +137,7 @@ describe('MergeSheet', () => {
     const { store } = github()
     store.settings = { leaveOutCoAuthors: false, removedCoAuthors: ['bot@example.com'] }
     const wrapper = mountDialog()
-    await vi.waitFor(() => expect(document.querySelector('#co-author-1')).not.toBeNull())
+    await openDetails()
     expect(checked('co-author-0')).toBe('true')
 
     document.querySelector<HTMLElement>('#co-author-1')!.click()
@@ -128,7 +151,7 @@ describe('MergeSheet', () => {
   it('adds a co-author typed by hand', async () => {
     const { sent } = github()
     const wrapper = mountDialog()
-    await vi.waitFor(() => expect(document.querySelector('#co-author-1')).not.toBeNull())
+    await openDetails()
 
     const input = document.querySelector<HTMLInputElement>('[aria-label="Add a co-author"]')!
     input.value = 'Lee <lee@x.dev>'
@@ -148,7 +171,7 @@ describe('MergeSheet', () => {
     const { store } = github()
     store.settings = { leaveOutCoAuthors: false }
     mountDialog()
-    await vi.waitFor(() => expect(document.querySelector('#co-author-1')).not.toBeNull())
+    await openDetails()
     expect(checked('co-author-0')).toBe('true')
     expect(checked('co-author-1')).toBe('true')
   })
@@ -181,7 +204,7 @@ describe('MergeSheet', () => {
     const wrapper = mountDialog(false)
     await vi.waitFor(() => expect(document.body.textContent).toContain('needs a classic GitHub token'))
     await wrapper.setProps({ canAct: true })
-    await vi.waitFor(() => expect(document.querySelector('#co-author-1')).not.toBeNull())
+    await vi.waitFor(() => expect(document.querySelector('[aria-label="Commit title"]')).not.toBeNull())
     expect(button('Squash and merge').hasAttribute('disabled')).toBe(false)
   })
 })

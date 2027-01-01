@@ -18,6 +18,8 @@ export const CHIP_HIDDEN = '[--hue:var(--destructive)] border-(--hue)/40 text-(-
 export const TOOL =
   'h-7 gap-1.5 rounded-md px-[9px] text-xs font-normal text-muted-foreground shadow-none hover:text-foreground [&_svg:not([class*=size-])]:size-3.5'
 export const TOOL_ICON = 'size-7 rounded-md text-muted-foreground hover:text-foreground [&_svg:not([class*=size-])]:size-3.5'
+/** An icon button in the header of a file. */
+export const HEAD_ICON = 'size-[30px] text-muted-foreground [&_svg:not([class*=size-])]:size-[15px]'
 /** The box over a list of files, pull requests or code. */
 export const SEARCH =
   'h-9 rounded-lg border-(--edge) bg-field pl-[35px] text-[13px] shadow-none focus-visible:border-foreground/30 focus-visible:ring-0 md:text-[13px] dark:bg-field'
