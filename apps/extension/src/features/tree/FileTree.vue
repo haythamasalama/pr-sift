@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide, shallowRef, watch } from 'vue'
+import { computed, provide, shallowRef } from 'vue'
 import { ChevronsDownUp, ChevronsUpDown } from '@lucide/vue'
 import CountBadge from '@/components/CountBadge.vue'
 import { TOOL, TOOL_ICON } from '@/components/controls'
@@ -16,14 +16,12 @@ const {
   progress,
   selected,
   isViewed,
-  search = '',
   indent = 6,
   guides = true,
 } = defineProps<{
   tree: TreeNode
   /** Files viewed in this view. The tree can't tell: it leaves them out while viewed files are hidden. */
   progress: { done: number; total: number }
-  search?: string
   indent?: number
   guides?: boolean
   selected: string
@@ -47,13 +45,6 @@ provide(
 )
 provide(treeOpenFileKey, shallowRef(''))
 const setAll = (open: boolean) => (expand.value = { open, n: expand.value.n + 1 })
-
-watch(
-  () => search.trim(),
-  (query) => {
-    if (query) setAll(true)
-  },
-)
 
 function showAll() {
   emit('selectFolder', '')

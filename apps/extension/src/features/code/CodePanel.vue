@@ -54,6 +54,7 @@ import type { Mark, PickedName, Place } from './place'
 import { readFile } from './source'
 import { useCode } from './useCode'
 import { MIN_QUERY, useCodeSearch } from './useCodeSearch'
+import { useFindKeys, walkResults } from './useFindKeys'
 import { useUses, type Use } from './useUses'
 
 const { spot, active = true } = defineProps<{
@@ -280,33 +281,12 @@ function onOutside(event: Event) {
   if (picked.value && press instanceof Element && press.closest('[data-at]') === symbolAt(picked.value)) event.preventDefault()
 }
 
-const isFindKey = (e: KeyboardEvent) => (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.code === 'KeyF'
-const isInside = (e: Event, selector: string) => e.composedPath().some((el) => el instanceof Element && el.matches(selector))
-function onKey(e: KeyboardEvent) {
-  if (!active) return
-  if (isFindKey(e)) {
-    // Pressed again in its own box, it is the browser's.
-    if (!text.value || isInside(e, '[data-find], [role="dialog"]')) return
-    e.preventDefault()
-    startFind()
-  } else if (e.key === 'Escape' && (finding.value || walking.value) && !isInside(e, 'input, textarea, [role="dialog"], [role="menu"]')) {
-    e.stopPropagation()
-    endWalk()
-  }
-}
-// A key pressed inside PR Sift can only be kept from the browser there (lib/isolate.ts), and one on GitHub's page only outside.
 const panel = useTemplateRef<HTMLElement>('panel')
-let scope: Node | undefined
-const onKeyInside = (e: Event) => onKey(e as KeyboardEvent)
-const onKeyOutside = (e: KeyboardEvent) => scope && !e.composedPath().includes(scope) && onKey(e)
-onMounted(() => {
-  scope = panel.value!.getRootNode()
-  scope.addEventListener('keydown', onKeyInside, true)
-  window.addEventListener('keydown', onKeyOutside, true)
-})
-onBeforeUnmount(() => {
-  scope?.removeEventListener('keydown', onKeyInside, true)
-  window.removeEventListener('keydown', onKeyOutside, true)
+useFindKeys(panel, {
+  canFind: () => active && !!text.value,
+  isOpen: () => active && !!(finding.value || walking.value),
+  open: startFind,
+  close: endWalk,
 })
 const FIND_KEYS = /Mac|iP/.test(navigator.platform) ? '⌘F' : 'Ctrl+F'
 
@@ -337,16 +317,8 @@ function onEnter() {
   else void search.search()
 }
 
-// The arrow keys walk from the box through the results and back.
 const sidebar = useTemplateRef('sidebar')
-function onArrows(event: KeyboardEvent) {
-  const by = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
-  const rows = [...(sidebar.value?.el?.querySelectorAll<HTMLElement>('[data-search], [data-results] button') ?? [])]
-  const at = rows.indexOf(event.target as HTMLElement)
-  if (!by || at < 0 || rows.length < 2) return
-  event.preventDefault()
-  rows[Math.max(0, Math.min(rows.length - 1, at + by))]!.focus()
-}
+const onArrows = (event: KeyboardEvent) => walkResults(event, sidebar.value?.el)
 
 function resetFilters() {
   words.value = ''

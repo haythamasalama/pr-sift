@@ -12,9 +12,13 @@ goes under `## Unreleased` until the next release moves it under its version and
 - Code: Press a function or a class to see where it is defined and every place that uses it, then press a line to go there. The
   arrows in the header walk the uses from file to file, and the arrow before the path takes you back. Cmd/Ctrl and a press
   go straight to the definition. Uses are found by name, so functions with the same name show together.
+- Review: The search box over the files now looks inside the changes too: file names first, then every added, deleted or
+  nearby line with the words. Press a line to go there, also in a file you already viewed. Cmd/Ctrl+F finds in the changes
+  and walks the matches from file to file.
 
 ### Changed
 
+- Review: Typing in the search box lists what was found in place of the file tree, and no longer hides files from the page.
 - Views: What's new stands beside the tabs wherever they are, on top or on the side. A dot marks a new version
   until you open it.
 - Review: Merge opens a small window under its button instead of a tall panel. The commit message and the co-authors are one

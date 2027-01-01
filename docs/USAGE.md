@@ -12,7 +12,8 @@
 | Always hide a folder         | Shift-click or right-click it in the tree, or the eye button on hover                                  |
 | Add your own type            | **+ type**, e.g. `.blade.php`, `.test.ts`                                                              |
 | Undo every filter            | **Reset**                                                                                              |
-| Jump to a folder or file     | Click it in the tree; search above the tree opens matching folders                                     |
+| Jump to a folder or file     | Click it in the tree, or type its name in the search box and press Enter                               |
+| Find words in the changes    | The same box, under the names, or Cmd/Ctrl+F; Enter and Shift+Enter walk from file to file             |
 | Use a smart filter           | The sparkle button over the tree: categories, recurring folders and parent folders                     |
 | Expand or collapse a subtree | The two icons that show when you hover a folder row; the ones beside **All folders** do the whole tree |
 | Mark a folder as viewed      | The box before the folder's name                                                                       |
