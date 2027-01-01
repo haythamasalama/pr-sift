@@ -16,7 +16,8 @@ pnpm build      # then load apps/extension as an unpacked extension to try chang
 ```
 apps/extension    the Chrome extension (Vue 3, Vite, Tailwind, shadcn-vue)
 apps/site         the website
-packages/core     diff parsing, file tree, smart filters, notes. No browser APIs
+packages/core     diff parsing, file tree, smart filters, notes, finding functions. No browser APIs
+packages/mcp      the MCP server that connects an AI assistant to an open review
 tools/capture     films, stills and the social image
 ```
 
@@ -43,7 +44,7 @@ coding agent? [AGENTS.md](AGENTS.md) and `.claude/skills` hold the project's rul
 
 After a visible change, run `pnpm capture`. It builds the extension, opens a demo pull request in Playwright, films each
 feature in light and dark (`media/films`, `media/stills`), then renders the social image. Commit the new files. To film only one,
-run `node films.mjs hide` in `tools/capture`. `media/store` and `media/product-hunt` are made by hand, and [BRAND.md](BRAND.md#imagery)
+run `node films.mjs hide` in `tools/capture`. `media/readme`, `media/store` and `media/product-hunt` are made by hand, and [BRAND.md](BRAND.md#imagery)
 has the rules for every picture. Install the browser once with `pnpm --filter @pr-sift/capture exec playwright install chromium`.
 
 ## Reporting bugs and ideas
