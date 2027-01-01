@@ -13,20 +13,29 @@ export const keepBoth = (at: number) => Math.min(100 - LEAST, Math.max(LEAST, at
 export const halfStyle = (side: Side) => ({ gridColumn: side === 'left' ? '1 / 2' : '2 / 3' })
 export const columns = (at: number) => `minmax(0, ${at}fr) minmax(0, ${100 - at}fr)`
 
-export interface Dragged<T> {
+export interface Dragged<T, P = unknown> {
   tab: T
   /** In percent of the area, so the page's zoom does not matter. Only what draws the tab under the pointer reads it. */
   spot: ShallowRef<{ x: number; y: number }>
   /** The half under the pointer. */
   side?: Side
+  /** A place of the area's own under the pointer, such as one in a row of tabs. It goes before the half. */
+  place?: P
 }
 
 /** A pointer that moved less is still a click. */
 const SLACK = 6
 
 /** Dragging a tab onto one half of an area. A press that does not move stays a click. */
-export function useTabDrag<T>(options: { area: () => HTMLElement | null; at: () => number; drop: (tab: T, side: Side) => void }) {
-  const dragged = shallowRef<Dragged<T> | null>(null)
+export function useTabDrag<T, P = never>(options: {
+  area: () => HTMLElement | null
+  at: () => number
+  /** Gives the same object for the same place, so the page is drawn again only when it changes. */
+  place?: (event: PointerEvent, tab: T) => P | undefined
+  drop: (tab: T, side: Side) => void
+  dropAt?: (tab: T, place: P) => void
+}) {
+  const dragged = shallowRef<Dragged<T, P> | null>(null)
   let stop = () => {}
 
   function grab(event: PointerEvent, tab: T) {
@@ -44,9 +53,10 @@ export function useTabDrag<T>(options: { area: () => HTMLElement | null; at: () 
       const x = ((e.clientX - box.left) / box.width) * 100
       const y = ((e.clientY - box.top) / box.height) * 100
       const over = x >= 0 && x <= 100 && y >= 0 && y <= 100
-      const side = over ? (x < options.at() ? 'left' : 'right') : undefined
+      const place = over ? options.place?.(e, tab) : undefined
+      const side = over && !place ? (x < options.at() ? 'left' : 'right') : undefined
       spot.value = { x, y }
-      if (!dragged.value || dragged.value.side !== side) dragged.value = { tab, spot, side }
+      if (!dragged.value || dragged.value.side !== side || dragged.value.place !== place) dragged.value = { tab, spot, side, place }
     }
     const up = () => {
       const last = dragged.value
@@ -59,7 +69,8 @@ export function useTabDrag<T>(options: { area: () => HTMLElement | null; at: () 
       }
       window.addEventListener('click', swallow, { capture: true, once: true })
       setTimeout(() => window.removeEventListener('click', swallow, true))
-      if (last.side) options.drop(last.tab, last.side)
+      if (last.place) options.dropAt?.(last.tab, last.place)
+      else if (last.side) options.drop(last.tab, last.side)
     }
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || !dragged.value) return
