@@ -4,6 +4,8 @@ export interface Act {
   /** What the browser's address says there. */
   address?: string
   spot?: string
+  /** It holds what the last press took, and lets it go there. */
+  carry?: true
   /** Words that are written on the way: after the press when they go into the place itself, before it when they don't. */
   type?: { into: string; text: string }
 }

@@ -114,11 +114,11 @@ describe('background update handling', () => {
     ])
   })
 
-  it('opens what is new once for someone who comes to the version with the new look, behind the pull request that asks', async () => {
-    fake.chrome.runtime.getManifest.mockReturnValue({ version: '1.12.0', action: { default_title: 'PR Sift' } })
+  it('opens what is new once for someone who comes to the version that shows it, behind the pull request that asks', async () => {
+    fake.chrome.runtime.getManifest.mockReturnValue({ version: '1.15.0', action: { default_title: 'PR Sift' } })
     const tab = { id: 7, index: 2, windowId: 3 }
     const ask = () => worker.message({ type: 'welcome-due' }, { ...self, tab }, vi.fn())
-    worker.installed({ reason: 'update', previousVersion: '1.11.2' })
+    worker.installed({ reason: 'update', previousVersion: '1.14.0' })
     await flushPromises()
     expect(fake.store.newsShown).toEqual(NEWS.map(({ id }) => id))
     ask()

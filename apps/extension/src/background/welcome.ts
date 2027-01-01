@@ -5,7 +5,7 @@ import { WELCOME_DUE, type WelcomeDue } from '../features/welcome/dueWelcome'
 // PR Sift had no welcome before this version, so whoever comes from an older one gets it too, once.
 const WELCOME_SINCE = '1.11.0'
 // The newest version that looks and works differently enough to be shown to everyone who has it, once.
-const SHOWN_SINCE = '1.12.0'
+const SHOWN_SINCE = '1.15.0'
 
 const PAGES: Record<'welcome' | 'whats-new', string> = { welcome: 'welcome.html#updated', 'whats-new': 'whats-new.html#new' }
 

@@ -44,6 +44,32 @@
   border: 2px solid var(--bar);
   border-radius: 50%;
 }
+.news-art[data-art='split'] {
+  gap: 5px;
+}
+.news-half {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100px;
+  height: 78px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: var(--tile);
+  box-shadow: 0 0 0 1px var(--rim);
+}
+.news-half b {
+  width: 34px;
+  height: 9px;
+  margin-bottom: 2px;
+  border-radius: 4px;
+  background: var(--mark);
+}
+.news-half i {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--bar);
+}
 .news-art[data-art='looks'] {
   flex-wrap: wrap;
   align-content: center;

@@ -11,10 +11,12 @@ import { imageType } from '../diff/imageType'
 import ImageDiff from '../diff/ImageDiff.vue'
 import { fetchFileBytes } from '../review/pull'
 import { cardsExpandKey, useExpandCommand } from '../tree/expandContext'
+import type { Side } from '../nav/halves'
 import CodeLines from './CodeLines.vue'
 import CodePath from './CodePath.vue'
 import MarkdownView from './MarkdownView.vue'
 import { isMarkdown } from './markdown'
+import type { SideRows } from './compare'
 import type { Mark, PickedName, Place } from './place'
 import { codeUrl, readFile, type CodeTree, type FileContent, type RepoRef } from './source'
 
@@ -30,6 +32,8 @@ const {
   asCode = false,
   alone = false,
   under,
+  rows,
+  side,
 } = defineProps<{
   file: PrFile
   repo: RepoRef
@@ -46,6 +50,9 @@ const {
   alone?: boolean
   /** The folder on screen that the card is in. */
   under?: string
+  /** What differs from the file beside it. */
+  rows?: SideRows
+  side?: Side
 }>()
 const emit = defineEmits<{ openFolder: [path: string]; open: [place: Place]; pick: [name: PickedName] }>()
 
@@ -142,11 +149,13 @@ async function copy(text: string) {
           <ChevronDown class="transition-transform" :class="collapsed ? '-rotate-90' : ''" />
         </Button>
         <slot name="start" />
-        <CodePath :path="file.filename" :root="repo.repo" :under="under" @open="emit('openFolder', $event)" />
-        <span v-if="content?.kind === 'text'" class="ml-2 shrink-0 text-xs text-muted-foreground tabular-nums"
-          >{{ content.lines.length.toLocaleString() }} {{ content.lines.length === 1 ? 'line' : 'lines' }}</span
-        >
-        <Skeleton v-else-if="near && readable && !content && !failed" class="ml-2 h-2.5 w-12 shrink-0" />
+        <slot name="path">
+          <CodePath :path="file.filename" :root="repo.repo" :under="under" @open="emit('openFolder', $event)" />
+          <span v-if="content?.kind === 'text'" class="ml-2 shrink-0 text-xs text-muted-foreground tabular-nums"
+            >{{ content.lines.length.toLocaleString() }} {{ content.lines.length === 1 ? 'line' : 'lines' }}</span
+          >
+          <Skeleton v-else-if="near && readable && !content && !failed" class="ml-2 h-2.5 w-12 shrink-0" />
+        </slot>
         <span class="min-w-2 flex-1" />
         <slot name="tools" />
         <div v-if="markdown" role="group" aria-label="Show" class="mr-1 flex shrink-0" :class="TRACK">
@@ -179,6 +188,7 @@ async function copy(text: string) {
         <Button variant="ghost" size="icon" :class="HEAD_ICON" as-child title="Open on GitHub" aria-label="Open on GitHub">
           <a :href="url" target="_blank" rel="noreferrer"><ExternalLink /></a>
         </Button>
+        <slot name="end" />
       </div>
     </div>
 
@@ -201,6 +211,8 @@ async function copy(text: string) {
           :focus="focus"
           :nudge="nudge"
           :marks="marks"
+          :rows="rows"
+          :side="side"
           @pick="emit('pick', $event)"
         />
         <p v-else-if="content" class="p-4 text-xs text-muted-foreground">

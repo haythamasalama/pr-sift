@@ -44,7 +44,7 @@ them. Switch branches, read a README as GitHub shows it, and open any file of a 
 ### Press a function to see where it is used
 
 Press a function or a class for where it is defined and every place that uses it, then press a line to go there. Press
-Cmd/Ctrl+F to find words in the open file. An arrow before the path takes you back.
+Cmd/Ctrl+F to find words in the open file. An arrow before the tabs takes you back.
 
 <img src="media/readme/function.jpg" alt="A card for the function apply: defined in Cart.php and used 3 times in 2 files" />
 

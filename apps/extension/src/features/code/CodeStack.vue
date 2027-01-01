@@ -7,11 +7,10 @@ import { Button } from '@/components/ui/button'
 import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { cardsExpandKey, type ExpandCommand } from '../tree/expandContext'
 import CodeCard from './CodeCard.vue'
-import CodePath from './CodePath.vue'
 import type { PickedName, Place } from './place'
 import type { CodeTree, RepoRef } from './source'
 
-const { path, files, repo, tree } = defineProps<{ path: string; files: PrFile[]; repo: RepoRef; tree: CodeTree }>()
+const { path, files, repo, tree } = defineProps<{ path: string; files: readonly PrFile[]; repo: RepoRef; tree: CodeTree }>()
 const emit = defineEmits<{ openFolder: [path: string]; open: [place: Place]; pick: [path: string, name: PickedName] }>()
 
 // More cards are added as the end comes near, so a folder with thousands of files does not read them all.
@@ -49,11 +48,8 @@ onBeforeUnmount(() => observer?.disconnect())
 <template>
   <div>
     <div class="sticky top-0 z-20 gap-2 bg-background" :class="PAGE_HEAD">
-      <CodePath :path="path" :root="repo.repo" @open="emit('openFolder', $event)" />
-      <span class="shrink-0 text-xs text-muted-foreground tabular-nums"
-        >{{ files.length.toLocaleString() }} {{ files.length === 1 ? 'file' : 'files' }}</span
-      >
-      <span class="ml-auto flex shrink-0">
+      <slot name="path" />
+      <span class="ml-auto flex shrink-0 items-center">
         <Button
           variant="ghost"
           size="icon-xs"
@@ -72,6 +68,7 @@ onBeforeUnmount(() => observer?.disconnect())
           @click="setAll(false)"
           ><ChevronsDownUp
         /></Button>
+        <slot name="end" />
       </span>
     </div>
     <div class="flex flex-col gap-3 px-5 pb-5">

@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { nextTick, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import PageBox from './PageBox.vue'
+import PairTab from './PairTab.vue'
 import RepoName from './RepoName.vue'
 import ReviewTab from './ReviewTab.vue'
-import type { TabsEmits, TabsProps } from './tabItems'
+import { rowsOf, type TabsEmits, type TabsProps } from './tabItems'
 import { useTabInView } from './useTabInView'
 
-const { repo, back, fixed, open, current, narrow } = defineProps<TabsProps & { narrow: boolean }>()
+const { repo, back, fixed, open, pair, current, narrow } = defineProps<TabsProps & { narrow: boolean }>()
 const emit = defineEmits<TabsEmits>()
 
 // The row of tabs scrolls once they no longer fit. Before that nothing cuts the curves of the chosen one.
+const rows = computed(() => rowsOf(open, pair))
 const row = useTemplateRef<HTMLElement>('row')
 const { width } = useElementSize(row)
 const crowded = shallowRef(false)
@@ -19,7 +21,7 @@ async function measure() {
   if (row.value) crowded.value = row.value.scrollWidth > row.value.clientWidth + 1
 }
 onMounted(measure)
-watch([width, () => open.map((tab) => tab.number + tab.title).join(), () => current], measure)
+watch([width, () => open.map((tab) => tab.number + tab.title).join(), () => current, () => pair], measure)
 useTabInView(row, () => [current, open.length, crowded.value])
 </script>
 
@@ -47,14 +49,29 @@ useTabInView(row, () => [current, open.length, crowded.value])
         class="flex min-w-0 flex-1 items-end gap-0.5 px-2.5 [&::-webkit-scrollbar]:hidden"
         :class="crowded ? 'overflow-x-auto overflow-y-hidden' : ''"
       >
-        <ReviewTab
-          v-for="tab in open"
-          :key="tab.key"
-          :tab="tab"
-          :on="tab.key === current"
-          @pick="emit('pick', tab)"
-          @close="emit('close', tab)"
-        />
+        <template v-for="tab in rows" :key="'on' in tab ? 'pair' : tab.key">
+          <PairTab
+            v-if="'on' in tab"
+            :pair="tab"
+            :current="current"
+            @pick="emit('pick', $event)"
+            @close="emit('close', $event)"
+            @grab="(event, half) => emit('grab', event, half)"
+            @swap="emit('swap')"
+            @apart="emit('apart')"
+          />
+          <ReviewTab
+            v-else
+            :tab="tab"
+            :on="tab.key === current"
+            :splits="splits"
+            :away="dragging"
+            @pick="emit('pick', tab)"
+            @close="emit('close', tab)"
+            @grab="emit('grab', $event, tab)"
+            @split="emit('split', tab, $event)"
+          />
+        </template>
       </div>
     </nav>
     <div class="flex h-[46px] shrink-0 items-center gap-0.5 pt-0.5"><slot name="tools" /></div>

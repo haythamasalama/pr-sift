@@ -26,9 +26,11 @@ const openSettings = useSettingsOpener()
 </script>
 
 <template>
+  <slot v-if="!side" />
   <StartButton v-if="reviewing" :class="side ? 'w-full justify-start' : ''" />
   <NewsButton :side="side ? 'top' : 'bottom'" />
   <span v-if="side" class="flex-1" />
+  <slot v-if="side" />
   <McpButton :reviewing="reviewing" />
   <AppearanceMenu :places="!narrow" :side="side ? 'top' : 'bottom'" />
   <Button

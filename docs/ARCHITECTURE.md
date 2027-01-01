@@ -82,7 +82,7 @@ updates) and `apps/extension/src/background` (network), so everything else can b
 - `features/story` tells what PR Sift does on real screens of it, on What's new and in the welcome. `scenes.json` holds the
   screens as the review's own markup, with the place of everything that is pressed on them. It has no color: `LiveWindow.vue`
   puts on it any theme, light or dark. `play.ts` says what there is to see at a time, `PlayedWindow.vue` moves the pointer by
-  it, and `ScrollStory.vue` takes the time from the page's scroll. The words and the order are in `features/news/everything.ts`.
+  it (with `carry`, also the tab it holds), and `ScrollStory.vue` takes the time from the page's scroll. The words and the order are in `features/news/everything.ts`.
   `ThemeNames.vue` is the themes by their names. Take the screens again when the review's look changes.
 - `media/clips`, at the top of the repository, holds the short films of the real review, one for light and one for dark. They
   are not in the package: `lib/clips.ts` plays them from GitHub at one commit (`CLIPS_AT`), so an older version keeps the films
@@ -103,7 +103,8 @@ updates) and `apps/extension/src/background` (network), so everything else can b
   install. Its card comes up once (`newsShown`), and the mark stays until it is read (`newsSeen`). Leave fixes out.
   The dot on What's new in the tabs' bar also marks a version with no entry (`newsVersion` is the last one read).
   Whoever comes from a version older than the welcome (`background/welcome.ts`) gets that once instead of the card: a tab behind
-  the first pull request page they look at (`welcomeDue`).
+  the first pull request page they look at (`welcomeDue`). A version worth showing to everyone sets `SHOWN_SINCE` there, and
+  What's new opens once the same way.
   `NewsPage.vue` has two tabs. What's new is the newest version as a story (see `features/story`), then the small
   things and the earlier versions (`stories.ts`), each with a page of clips at its own address.
   Changelog (`releases.ts`) has every version of `CHANGELOG.md` in a few words, and a test fails when one is missing.
@@ -176,6 +177,10 @@ Build it with `pnpm --filter pr-sift-mcp build` and try it with
 6. The column with the files is one for all tabs. `createPane` in `pane.ts` holds its width and whether it is hidden. With the
    tabs on top each page draws it beside itself (`SidePane`). With the tabs on the side, `SideBar` gives it a place in its own
    column, and `SidePane` and the pull request list teleport into it.
+7. `useSplit` says which two reviews share the page; the one pressed last is the view, so the address and the keys follow it. Both
+   panels stay where they are in the page and only get a column, since a panel that moves loses its scroll. Moving the line
+   changes that one style and renders nothing. `halves.ts`, `SplitLine.vue` and `SplitDrop.vue` (dragging a tab, the line, the
+   grey half) know nothing about reviews.
 
 The greys that themes start from stand once at the top of `content/themes.css`. A theme adds its own tones, ink, status colours,
 corners and fonts, and `--edge`, the line round a grey thing, which only PR Sift draws. `components/controls.ts` holds the shapes
@@ -212,6 +217,14 @@ the code share.
    how each family of languages writes them. There is no compiler behind it, so two functions with one name are found
    together. To support a language, add its extension to `FAMILIES` and a case to `symbols.test.ts`. A jump adds a step to the
    history; walking from use to use replaces it.
+8. `useFileTabs` holds what is open, for each repository, in the browser tab's session storage. At most one tab is not kept,
+   and it follows what is on screen, so Back and Forward need nothing of their own.
+9. The code is one half or two, and each is a `CodePane` with its own tabs, find bar and way back. The one pressed last is in
+   use: the address, the keys and the sidebar follow it. `SplitLine` and `useTabDrag` in `features/nav` know nothing about code.
+   While the line moves only the area's columns change, so nothing inside the halves renders.
+10. `CodeLines` draws blocks of 100 lines. A block is bare text until it is near the screen, which the browser can still search
+    and copy, and then gets its colours and names. `colours.ts` keeps the colours of the last files. `compare.ts` finds what
+    differs by lines that stand once, as `git diff --patience` does, so two long files do not hold the page up.
 
 It opens from the button only, never by itself, and nothing is read before the pointer is on the button.
 

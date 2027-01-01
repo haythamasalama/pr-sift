@@ -3,6 +3,18 @@
 // room; fewer are a fix or two and take one row.
 export const RELEASES = [
   {
+    version: '1.15.0',
+    title: 'Two at a time',
+    text: 'Files are tabs now, and a tab dragged to the side puts two files or two reviews beside each other.',
+    items: [
+      ['panel-top', 'Tabs for files', 'Double-click a file to keep its tab. Alt+1 to Alt+9 move between them.'],
+      ['columns-2', 'Two files', 'Drag a tab onto a half, right-click it, or press the split button.'],
+      ['file-diff', 'Show differences', 'It colors the lines that are not the same, and both files scroll together.'],
+      ['git-merge', 'Two reviews', 'Each side keeps its own files, Approve and Merge.'],
+      ['zap', 'Lighter on long files', 'Only the lines near your screen are drawn in full.'],
+    ],
+  },
+  {
     version: '1.14.0',
     title: 'Search every change',
     text: 'Look for a word in a pull request, and walk from match to match across its files.',

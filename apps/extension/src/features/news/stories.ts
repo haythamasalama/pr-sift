@@ -17,13 +17,19 @@ export interface Story {
 
 /** The newest version. Its large things are told by the window in everything.ts, and these need no more than a line. */
 export const LATEST = {
-  version: '1.12',
+  version: '1.15',
   title: 'Everything in one place',
   text: 'The code, the pull requests and every review you open, side by side.',
+  /** The part of the story that is new in it. */
+  fresh: { part: 'side-by-side', name: 'two at a time' },
   /** What a smaller version brought since. */
   since: {
-    version: '1.13 and 1.14',
+    version: '1.13 to 1.15',
     items: [
+      { name: 'Tabs for files', text: 'Double-click a file to keep its tab. Alt+1 to Alt+9 move between them.' },
+      { name: 'Two sides', text: 'Drag a tab, right-click it, or press the split button.' },
+      { name: 'Show differences', text: 'Under two files, it colors the lines that are not the same.' },
+      { name: 'Lighter on long files', text: 'Only the lines near your screen are drawn in full.' },
       { name: 'Search a review', text: 'The same box finds words in the changes, in viewed and hidden files too.' },
       { name: 'Nothing missed in silence', text: 'When a file could not be searched, it is named.' },
       { name: 'Find in a file', text: 'Cmd/Ctrl+F marks every match, and Enter walks them.' },
