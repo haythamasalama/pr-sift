@@ -48,6 +48,15 @@ export interface Release {
 // from that file.
 export const RELEASES: readonly Release[] = [
   {
+    version: '1.14.0',
+    title: 'Search every change',
+    text: 'Look for a word in a pull request, and walk from match to match across its files.',
+    items: [
+      { icon: Search, name: 'Search a review', text: 'The same box finds words in the changes, in viewed and hidden files too.' },
+      { icon: FileCheck, name: 'Nothing missed in silence', text: 'When a file could not be searched, it is named.' },
+    ],
+  },
+  {
     version: '1.13.0',
     title: 'Find your way in the code',
     text: 'Look for a word in the open file, and go from a function to every place that uses it.',

@@ -1,7 +1,7 @@
 {
   "name": "@pr-sift/capture",
   "private": true,
-  "version": "1.13.0",
+  "version": "1.14.0",
   "type": "module",
   "description": "Films the extension on a demo pull request, and renders the social image.",
   "author": "Haytham A. Salama (https://haythamasalama.me/)",
