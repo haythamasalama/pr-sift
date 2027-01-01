@@ -9,7 +9,8 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 - Review: The search box over the files now looks inside the changes too: file names first, then every added, deleted or
   nearby line with the words. Press a line to go there, also in a file you already viewed. Cmd/Ctrl+F finds in the changes
-  and walks the matches from file to file.
+  and walks the matches from file to file. Words in files that your filters hide are listed apart, and files that GitHub
+  sent without their text are named, so a search that finds nothing tells you where it could not look.
 
 ### Changed
 

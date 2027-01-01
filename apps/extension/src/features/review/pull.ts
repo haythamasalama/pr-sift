@@ -1,5 +1,5 @@
 import { GhError, ReloadedError, backgroundText, gh, hasToken } from './github'
-import { avatarUrl, descriptionFrom, hashText, infoFromPagePayload, parseDiff, prState } from '@pr-sift/core'
+import { avatarUrl, descriptionFrom, hashText, infoFromPagePayload, lacksPatch, parseDiff, prState } from '@pr-sift/core'
 import { takeEarlyDiff } from '../../lib/earlyDiff'
 import { ConnectionError, readBytes, readText } from '../../lib/net'
 import { prKey, type PrFile, type PrInfo, type PrRef, type Via } from '../../lib/types'
@@ -163,6 +163,7 @@ async function loadViaApi(pr: PrRef): Promise<Omit<Loaded, 'via'>> {
     hash: f.patch ? hashText(f.patch.replace(/\n$/, '')) : f.sha,
     blob_url: f.blob_url,
     ...(f.previous_filename ? { previous: f.previous_filename } : {}),
+    ...(lacksPatch(f, f.sha) ? { unread: true as const } : {}),
   }))
   const info: PrInfo = {
     title: data.title,
@@ -171,6 +172,7 @@ async function loadViaApi(pr: PrRef): Promise<Omit<Loaded, 'via'>> {
     base: data.base?.ref,
     head: data.head.ref,
     commits: data.commits,
+    changedFiles: data.changed_files,
     state: prState(data.state, { merged: data.merged, draft: data.draft }),
     descriptionHtml: descriptionFrom(data.body_html),
   }

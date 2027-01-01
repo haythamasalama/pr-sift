@@ -184,8 +184,9 @@ that the review, the code and the list share.
 ## Searching a review
 
 `useDiffSearch` finds names and words in the patches that are already here, so GitHub is asked nothing. That is the added and deleted
-lines and those around them, not the rest of a file. The box over the files looks in every file the filters let through, viewed ones
-too, and `FindBar` walks the files on the page. `DiffTable` marks the matches it gets through `foundKey`; which one is walked to
+lines and those around them, not the rest of a file. The box over the files looks in every file: viewed ones too, and those that a filter
+hides stand apart under their own heading. Files whose text GitHub did not send (`PrFile.unread`: binary, or too large for the API)
+are counted and named, so "No results" never hides them. `FindBar` walks the files on the page, and says beside it when the words are in others. `DiffTable` marks the matches it gets through `foundKey`; which one is walked to
 is kept apart from them, so a step draws two files again and not all of them. `useFindKeys` holds the keys that the review and
 the code share.
 

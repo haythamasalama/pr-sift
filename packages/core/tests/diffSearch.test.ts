@@ -21,4 +21,17 @@ describe('findInDiff', () => {
     expect(findInDiff(rows, '@@')).toEqual([])
     expect(findInDiff(rows, '')).toEqual([])
   })
+
+  it('keeps its place after letters that lower case would lengthen, and takes every space for a space', () => {
+    const odd = parsePatch('@@ -0,0 +1,4 @@\n+İİ TAX\n+ΦΟΡΟΣ tax\n+return\u00a0tax\n+ضريبة tax')
+    expect(findInDiff(odd, 'tax').map(({ line, col }) => [line, col])).toEqual([
+      [1, 3],
+      [2, 6],
+      [3, 7],
+      [4, 6],
+    ])
+    expect(findInDiff(odd, 'φορος')).toHaveLength(1)
+    expect(findInDiff(odd, 'return tax')).toHaveLength(1)
+    expect(findInDiff(odd, 'ضريبة')).toHaveLength(1)
+  })
 })

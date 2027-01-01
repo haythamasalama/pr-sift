@@ -124,5 +124,7 @@ review they are behind the gear. Every change applies at once.
   falls back to the API, which lists at most 3000 files.
 - New-commit detection looks for GitHub's own refresh control, which GitHub may change. Periodic checking is the
   fallback.
+- Searching a review covers the changed lines and those around them, not the rest of a file. Files that GitHub sends without their
+  text, binary or very large ones, are counted as "could not be searched".
 - Code search is GitHub's: the default branch only, files under 384 KB, and about ten searches a minute.
 - GitHub Enterprise Server is not supported yet.

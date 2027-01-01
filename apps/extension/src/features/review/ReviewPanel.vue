@@ -603,11 +603,10 @@ async function bringBack(name: string) {
     if (files.value.some((f) => f.filename === name && isViewed(f))) filter.reviewMode.value = false
     if (!shown()) filter.setScopes([])
   }
+  if (!shown()) filter.showHidden.value = true
   if (!shown()) await filter.resetFilters({ persist: false })
-  if (!shown()) {
-    filter.reviewMode.value = false
-    filter.showHidden.value = true
-  }
+  if (!shown()) filter.showHidden.value = true
+  if (!shown()) filter.reviewMode.value = false
   await nextTick()
 }
 
@@ -616,7 +615,26 @@ async function goToFile(name: string) {
   await list.value?.scrollTo(name)
 }
 
-const search = useDiffSearch(filter.candidates, filter.inScope)
+const search = useDiffSearch(files, filter.candidates, filter.inScope)
+/** GitHub lists this many files of a pull request and no more. */
+const MOST_LISTED = 3000
+const unlisted = computed(() => {
+  const listed = prFiles.value.length
+  return commitFiles.value || listed < MOST_LISTED ? 0 : Math.max(0, (info.value?.changedFiles ?? 0) - listed)
+})
+/** What the bar can't walk to, said beside it, so "No results" is never the whole answer when it isn't. */
+const beyondBar = computed(() => {
+  if (search.findingFor.value.trim().length < 2) return ''
+  const more = search.elsewhere.value
+  const on = search.found.value.length
+  if (more) return `${more.toLocaleString()} ${on ? 'more ' : ''}in files not shown`
+  const unread = search.unread.value.length + unlisted.value
+  return !on && unread ? `${unread.toLocaleString()} ${unread === 1 ? 'file' : 'files'} could not be searched` : ''
+})
+function searchEverywhere() {
+  search.words.value = findWords.value
+  pane.show(true)
+}
 const sidebar = useTemplateRef('sidebar')
 const bar = useTemplateRef('bar')
 const onArrows = (event: KeyboardEvent) => walkResults(event, sidebar.value?.el)
@@ -680,7 +698,7 @@ function openFound(name: string) {
 }
 function onEnter() {
   const first = search.named.value[0]
-  const match = search.hits.value?.[0]?.matches[0]
+  const match = (search.hits.value?.[0] ?? search.hiddenHits.value[0])?.matches[0]
   if (first) void openFound(first.filename)
   else if (match) void openMatch(match)
 }
@@ -1017,6 +1035,10 @@ watch(
           :words="search.settled.value"
           :named="search.named.value"
           :hits="search.hits.value"
+          :hidden-hits="search.hiddenHits.value"
+          :unread="search.unread.value"
+          :unlisted="unlisted"
+          :only="commitFiles ? commitBanner?.what : ''"
           :now="search.now.value"
           @keydown="onArrows"
           @open="openFound"
@@ -1059,7 +1081,16 @@ watch(
         </template>
       </SidePane>
       <div class="flex min-w-0 flex-1 flex-col">
-        <div v-if="search.finding.value" class="flex shrink-0 justify-end pt-2 pr-3 pl-4">
+        <div v-if="search.finding.value" class="flex shrink-0 items-center justify-end gap-2 pt-2 pr-3 pl-4">
+          <Button
+            v-if="beyondBar"
+            variant="ghost"
+            size="xs"
+            class="h-6 min-w-0 text-xs font-normal text-muted-foreground"
+            data-beyond
+            @click="searchEverywhere"
+            ><span class="truncate">{{ beyondBar }}</span></Button
+          >
           <FindBar
             ref="bar"
             v-model="findWords"

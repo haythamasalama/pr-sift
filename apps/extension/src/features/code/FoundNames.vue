@@ -19,15 +19,16 @@ const {
 const emit = defineEmits<{ open: [path: string] }>()
 
 const FIRST = 6
-const everyName = shallowRef(false)
+const MORE = 200
+const most = shallowRef(FIRST)
 watch(
   () => words,
-  () => (everyName.value = false),
+  () => (most.value = FIRST),
 )
 const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1)
 const folderOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf('/')))
 const names = computed(() =>
-  files.slice(0, everyName.value ? 200 : FIRST).map(({ filename }) => ({
+  files.slice(0, most.value).map(({ filename }) => ({
     path: filename,
     ...excerpt(nameOf(filename), words.trim().split(/\s+/)[0]!),
   })),
@@ -57,10 +58,10 @@ const names = computed(() =>
       <span class="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">{{ folderOf(name.path) }}</span>
     </button>
     <button
-      v-if="files.length > names.length && !everyName"
+      v-if="files.length > names.length"
       type="button"
       class="flex h-7 items-center rounded-md pr-2 pl-8 text-xs text-muted-foreground hover:text-foreground"
-      @click="everyName = true"
+      @click="most += MORE"
     >
       {{ (files.length - names.length).toLocaleString() }} more
     </button>

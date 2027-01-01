@@ -10,6 +10,9 @@ export interface DiffHit {
   matches: FileMatch[]
 }
 
+// What these hold is not words, so nobody looks for any in them.
+const MEDIA = /\.(png|jpe?g|gif|webp|avif|ico|icns|bmp|tiff?|woff2?|ttf|otf|eot|mp[34]|webm|mov|wav|ogg|m4a)$/i
+
 const rowsOf = new WeakMap<PrFile, DiffRow[]>()
 function search(file: PrFile, words: string): FileMatch[] {
   if (!file.patch) return []
@@ -20,23 +23,36 @@ function search(file: PrFile, words: string): FileMatch[] {
 
 /**
  * Finds words in the changes of a review. Everything is here already, so GitHub is asked nothing. The box over the files looks in
- * `all`, viewed files too, and the bar walks the files `shown` on the page.
+ * `all`, whatever is viewed or filtered out, and keeps the files that the filters leave, `kept`, apart from the rest. The bar walks
+ * the files `shown` on the page. A word that is somewhere else, or may be, is never just "No results".
  */
-export function useDiffSearch(all: Ref<PrFile[]>, shown: Ref<PrFile[]>) {
+export function useDiffSearch(all: Ref<PrFile[]>, kept: Ref<PrFile[]>, shown: Ref<PrFile[]>) {
   const words = shallowRef('')
   const settled = refDebounced(words, 120)
   const searching = computed(() => !!settled.value.trim())
   const named = computed(() => (searching.value ? findNames(all.value, settled.value) : []))
-  const hits = computed<DiffHit[] | null>(() => {
+  const everyHit = computed<DiffHit[] | null>(() => {
     const wanted = settled.value.trim()
     if (wanted.length < MIN_QUERY) return null
     return all.value.map((file) => ({ path: file.filename, matches: search(file, wanted) })).filter((hit) => hit.matches.length)
   })
+  const names = (files: PrFile[]) => new Set(files.map((file) => file.filename))
+  const keptNames = computed(() => names(kept.value))
+  const hits = computed(() => everyHit.value?.filter((hit) => keptNames.value.has(hit.path)) ?? null)
+  const hiddenHits = computed(() => everyHit.value?.filter((hit) => !keptNames.value.has(hit.path)) ?? [])
+  /** Files that changed and whose text GitHub did not send, or not all of it. */
+  const unread = computed(() => all.value.filter((file) => file.unread && !MEDIA.test(file.filename)).map((file) => file.filename))
 
   /** What the bar looks for, and where its walk stands. Null while it is closed. */
   const finding = shallowRef<{ words: string; path: string; row: number; col: number } | null>(null)
   const findingFor = computed(() => finding.value?.words ?? '')
   const found = computed(() => (findingFor.value ? shown.value.flatMap((file) => search(file, findingFor.value)) : []))
+  /** How often the words stand in files that are not on the page. */
+  const elsewhere = computed(() => {
+    if (findingFor.value.trim().length < MIN_QUERY) return 0
+    const onPage = names(shown.value)
+    return all.value.reduce((sum, file) => sum + (onPage.has(file.filename) ? 0 : search(file, findingFor.value).length), 0)
+  })
   const order = computed(() => new Map(all.value.map((file, i) => [file.filename, i])))
   /** The first match from where the walk stands, which is another one once its file has left the page. */
   const at = computed(() => {
@@ -78,5 +94,5 @@ export function useDiffSearch(all: Ref<PrFile[]>, shown: Ref<PrFile[]>) {
     now,
   })
 
-  return { words, settled, searching, named, hits, finding, found, at, now, start, step, stop }
+  return { words, settled, searching, named, hits, hiddenHits, unread, finding, findingFor, found, elsewhere, at, now, start, step, stop }
 }
