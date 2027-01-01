@@ -269,6 +269,18 @@
   text-align: start;
   transition: color 0.2s;
 }
+.story-parts i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-start: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 2px;
+}
+.story [data-drop] {
+  transition: opacity 0.15s;
+}
 .story-parts button:hover {
   color: var(--word);
 }

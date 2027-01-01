@@ -39,6 +39,7 @@ function show(time: number, seen = 1) {
   act.value = at.act
   if (shown.value !== at.shown) shown.value = at.shown
   typed.value = at.typed
+  const { carry } = acts[at.act]!
 
   const box = live.value?.$el as HTMLElement | undefined
   const scale = (box?.offsetWidth || SCENE.width) / SCENE.width
@@ -49,12 +50,19 @@ function show(time: number, seen = 1) {
   const curve = Math.sin(at.way * Math.PI) * Math.min(46, Math.abs(to[0] - from[0]) * 0.12)
   const y = (from[1] + (to[1] - from[1]) * at.way - curve) * scale + SCENE.bar
   if (pointer.value) {
-    pointer.value.style.transform = `translate(${x}px, ${y}px) scale(${1 - Math.sin(at.press * Math.PI) * 0.16})`
+    pointer.value.style.transform = `translate(${x}px, ${y}px) scale(${1 - (carry ? 1 - at.press : Math.sin(at.press * Math.PI)) * 0.16})`
     pointer.value.style.opacity = String(seen)
   }
   if (ripple.value) {
     ripple.value.style.transform = `translate(${x}px, ${y}px) scale(${0.3 + at.press * 1.1})`
     ripple.value.style.opacity = String(at.press ? (1 - at.press) * 0.5 : 0)
+  }
+  // What is carried was taken where it is let go, so until then it stands as far from there as the pointer does.
+  if (carry && at.shown === at.act && box) {
+    const held = box.querySelector<HTMLElement>('[data-carried]')
+    const half = box.querySelector<HTMLElement>('[data-drop]')
+    if (held) held.style.transform = `translate(${x / scale - to[0]}px, ${(y - SCENE.bar) / scale - to[1]}px)`
+    if (half) half.style.opacity = at.way > 0.5 ? '1' : '0'
   }
   return { act: at.act, x, to: { x: to[0] * scale, y: to[1] * scale + SCENE.bar } }
 }

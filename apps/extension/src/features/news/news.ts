@@ -43,6 +43,13 @@ export const NEWS: readonly NewsItem[] = [
     text: 'The code, the pull requests and your reviews are tabs.',
     action: { label: 'Try it', href: PULLS_URL },
   },
+  {
+    id: 'split',
+    since: '1.15.0',
+    name: 'Two at a time',
+    text: 'Files are tabs now. Drag a tab to the side to see two files, or two reviews.',
+    action: { label: 'Try it', href: PULLS_URL },
+  },
 ]
 
 /** `from` is the version a person started from: what came later is new to them. */

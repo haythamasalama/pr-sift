@@ -17,8 +17,8 @@ describe('the page an update has to show', () => {
   })
 
   it('is the welcome for whoever never had one, and what’s new for the rest', () => {
-    expect(welcomeAfter('1.10.1', '1.12.0')[WELCOME_DUE]).toBe('welcome')
-    expect(welcomeAfter('1.11.2', '1.12.0')[WELCOME_DUE]).toBe('whats-new')
+    expect(welcomeAfter('1.10.1', '1.15.0')[WELCOME_DUE]).toBe('welcome')
+    expect(welcomeAfter('1.14.0', '1.15.0')[WELCOME_DUE]).toBe('whats-new')
   })
 
   it('is none when the new look is there already, or not there yet', () => {
