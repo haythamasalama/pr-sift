@@ -228,4 +228,16 @@ describe('going to a function', () => {
     expect(file()).toBe(CART_PATH)
     expect(button('Back').attributes('title')).toBe('Back to app')
   })
+
+  it('keeps the file a jump came from open, and only that one', async () => {
+    sessionStorage.clear()
+    fakeGithub({ main: SHOP })
+    await open()
+    await press('6:20')
+    await settled()
+    await inCard('$cart->apply($coupon)')
+    const tabs = () => wrapper.findAll('nav[aria-label="Open files"] button[title]:not([aria-label])')
+    await vi.waitFor(() => expect(tabs().map((tab) => tab.text())).toEqual(['Cart.php', 'CartController.php']))
+    expect(tabs().map((tab) => tab.attributes('data-kept'))).toEqual(['true', undefined])
+  })
 })

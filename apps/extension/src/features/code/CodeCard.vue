@@ -142,11 +142,13 @@ async function copy(text: string) {
           <ChevronDown class="transition-transform" :class="collapsed ? '-rotate-90' : ''" />
         </Button>
         <slot name="start" />
-        <CodePath :path="file.filename" :root="repo.repo" :under="under" @open="emit('openFolder', $event)" />
-        <span v-if="content?.kind === 'text'" class="ml-2 shrink-0 text-xs text-muted-foreground tabular-nums"
-          >{{ content.lines.length.toLocaleString() }} {{ content.lines.length === 1 ? 'line' : 'lines' }}</span
-        >
-        <Skeleton v-else-if="near && readable && !content && !failed" class="ml-2 h-2.5 w-12 shrink-0" />
+        <slot name="path">
+          <CodePath :path="file.filename" :root="repo.repo" :under="under" @open="emit('openFolder', $event)" />
+          <span v-if="content?.kind === 'text'" class="ml-2 shrink-0 text-xs text-muted-foreground tabular-nums"
+            >{{ content.lines.length.toLocaleString() }} {{ content.lines.length === 1 ? 'line' : 'lines' }}</span
+          >
+          <Skeleton v-else-if="near && readable && !content && !failed" class="ml-2 h-2.5 w-12 shrink-0" />
+        </slot>
         <span class="min-w-2 flex-1" />
         <slot name="tools" />
         <div v-if="markdown" role="group" aria-label="Show" class="mr-1 flex shrink-0" :class="TRACK">

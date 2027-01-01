@@ -1,7 +1,7 @@
-import { onBeforeUnmount, onMounted, type Ref } from 'vue'
+import type { Ref } from 'vue'
+import { isInside, usePanelKeys } from './usePanelKeys'
 
 const isFindKey = (e: KeyboardEvent) => (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.code === 'KeyF'
-const isInside = (e: Event, selector: string) => e.composedPath().some((el) => el instanceof Element && el.matches(selector))
 
 /** Cmd/Ctrl+F opens PR Sift's own find, and Escape puts it away. */
 export function useFindKeys(
@@ -19,19 +19,7 @@ export function useFindKeys(
       close()
     }
   }
-  // A key pressed inside PR Sift can only be kept from the browser there (lib/isolate.ts), and one on GitHub's page only outside.
-  let scope: Node | undefined
-  const onKeyInside = (e: Event) => onKey(e as KeyboardEvent)
-  const onKeyOutside = (e: KeyboardEvent) => scope && !e.composedPath().includes(scope) && onKey(e)
-  onMounted(() => {
-    scope = panel.value!.getRootNode()
-    scope.addEventListener('keydown', onKeyInside, true)
-    window.addEventListener('keydown', onKeyOutside, true)
-  })
-  onBeforeUnmount(() => {
-    scope?.removeEventListener('keydown', onKeyInside, true)
-    window.removeEventListener('keydown', onKeyOutside, true)
-  })
+  usePanelKeys(panel, onKey)
 }
 
 /** The arrow keys walk from the search box through its results and back. */

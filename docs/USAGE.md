@@ -85,6 +85,9 @@ review.
 | Action                       | How                                                                                                                       |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Read a file                  | Click it in the tree                                                                                                      |
+| Keep a file open             | Double click it, or press it with Cmd/Ctrl. Without that, the next file takes its tab                                     |
+| Move between open files      | Press a tab, or Alt+1 to Alt+9. The path of the file is in the bar under the code                                         |
+| Close a file                 | The X on its tab, a middle click, or Alt+W                                                                                |
 | Read a whole folder          | Click the folder: its files come one under the other. The repository's name shows every file                              |
 | Go up to a folder            | Click its name in the path above the file                                                                                 |
 | Find a file                  | Type its name in the search box. The arrow keys walk the results, and Enter opens the first one                           |

@@ -3,6 +3,19 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Code, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## Unreleased
+
+### Added
+
+- Code: Keep several files open as tabs. A file you only look at opens in one tab with a slanted name, and the next file takes
+  its place. Double click a file, or press it with Cmd/Ctrl, to keep it. Going to where a function is used keeps the file you
+  came from. Each file comes back where you left it, also after a reload. Alt+W closes a tab and Alt+1 to Alt+9 move between
+  them.
+
+### Changed
+
+- Code: With two files open or more, the path and the number of lines stand in a thin bar under the code.
+
 ## 1.14.0 - 2027-01-01
 
 ### Added
