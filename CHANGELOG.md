@@ -3,6 +3,18 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Code, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## Unreleased
+
+### Added
+
+- Review: The search box over the files now looks inside the changes too: file names first, then every added, deleted or
+  nearby line with the words. Press a line to go there, also in a file you already viewed. Cmd/Ctrl+F finds in the changes
+  and walks the matches from file to file.
+
+### Changed
+
+- Review: Typing in the search box lists what was found in place of the file tree, and no longer hides files from the page.
+
 ## 1.13.0 - 2027-01-01
 
 ### Added
