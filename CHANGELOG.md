@@ -14,7 +14,7 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 ### Changed
 
-- Code: With two files open or more, the path and the number of lines stand in a thin bar under the code.
+- Code: The path and the number of lines now stand in a thin bar under the code.
 
 ## 1.14.0 - 2027-01-01
 

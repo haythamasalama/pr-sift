@@ -608,7 +608,7 @@ onMounted(async () => {
                 ><ArrowLeft
               /></Button>
             </template>
-            <template v-if="many" #path
+            <template #path
               ><FileTabs :tabs="tabs.tabs.value" :place="place" :root="page.repo" @pick="pickTab" @close="closeTab"
             /></template>
             <template #tools>
@@ -634,7 +634,7 @@ onMounted(async () => {
             </template>
           </CodeCard>
           <template v-else-if="place.kind === 'file'">
-            <div v-if="many" class="sticky top-0 z-10 bg-background" :class="PAGE_HEAD">
+            <div class="sticky top-0 z-10 bg-background" :class="PAGE_HEAD">
               <FileTabs :tabs="tabs.tabs.value" :place="place" :root="page.repo" @pick="pickTab" @close="closeTab" />
             </div>
             <Empty class="mx-auto mt-16 max-w-sm border-0">
@@ -655,7 +655,7 @@ onMounted(async () => {
             @open-folder="openFolder"
             @pick="pick"
           >
-            <template v-if="many" #path
+            <template #path
               ><FileTabs :tabs="tabs.tabs.value" :place="place" :root="page.repo" @pick="pickTab" @close="closeTab"
             /></template>
           </CodeStack>
@@ -679,9 +679,10 @@ onMounted(async () => {
             />
           </Popover>
         </main>
-        <footer v-if="open && many" class="flex h-[34px] shrink-0 items-center gap-2 border-t px-5 text-xs">
-          <CodePath :path="place.path" :root="page.repo" @open="openFolder" />
-          <span v-if="place.kind === 'folder' || text" class="shrink-0 text-muted-foreground tabular-nums">{{ size }}</span>
+        <footer class="flex h-[34px] shrink-0 items-center gap-2 border-t px-5 text-xs">
+          <Skeleton v-if="!open" class="h-2.5 w-48" />
+          <CodePath v-else :path="place.path" :root="page.repo" @open="openFolder" />
+          <span v-if="open && (place.kind === 'folder' || text)" class="shrink-0 text-muted-foreground tabular-nums">{{ size }}</span>
           <Skeleton v-else-if="reading" class="h-2.5 w-12 shrink-0" />
         </footer>
       </div>

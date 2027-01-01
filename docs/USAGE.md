@@ -89,14 +89,14 @@ review.
 | Move between open files      | Press a tab, or Alt+1 to Alt+9. The path of the file is in the bar under the code                                         |
 | Close a file                 | The X on its tab, a middle click, or Alt+W                                                                                |
 | Read a whole folder          | Click the folder: its files come one under the other. The repository's name shows every file                              |
-| Go up to a folder            | Click its name in the path above the file                                                                                 |
+| Go up to a folder            | Click its name in the path under the code                                                                                 |
 | Find a file                  | Type its name in the search box. The arrow keys walk the results, and Enter opens the first one                           |
 | Find words in the files      | The same box. The open file comes first, then the others. Those need a token, and GitHub searches the default branch only |
 | Find in the open file        | Cmd/Ctrl+F, or the icon in the file's header. Enter and Shift+Enter move between the matches, and Escape closes it        |
 | See where a function is used | Press a function or a class: where it is defined, and every use. Press a line to go there                                 |
 | Walk the uses                | The arrows in the file's header go from use to use, also into other files                                                 |
 | Go to the definition         | Cmd/Ctrl and press the name                                                                                               |
-| Go back after a jump         | The arrow before the path                                                                                                 |
+| Go back after a jump         | The arrow before the tabs                                                                                                 |
 | Read a README                | It opens on **Preview**. **Code** shows its Markdown                                                                      |
 | Filter                       | **Filter** over the tree: types, saved filters and folders                                                                |
 | Switch branch                | The branch name over the tree                                                                                             |

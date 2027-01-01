@@ -8,7 +8,7 @@ import { useTabInView } from '../nav/useTabInView'
 import type { Place } from './place'
 import type { FileTab } from './useFileTabs'
 
-/** The open files, in the header of the one on screen, where its path stands while it is alone. */
+/** The open files, in the header of the one on screen. The last one has nothing to go to, so it does not close. */
 const { tabs, place, root } = defineProps<{ tabs: FileTab[]; place: Place; root: string }>()
 const emit = defineEmits<{ pick: [tab: FileTab]; close: [tab: FileTab] }>()
 
@@ -81,6 +81,7 @@ function onWheel(event: WheelEvent) {
         <span v-if="where" class="truncate text-[11px] font-normal text-muted-foreground">{{ where }}</span>
       </button>
       <Button
+        v-if="tabs.length > 1"
         variant="ghost"
         size="icon-xs"
         class="size-5 shrink-0 text-muted-foreground hover:bg-foreground/10"

@@ -63,7 +63,7 @@ describe('tabs in the code', () => {
   let wrapper: VueWrapper
   const open = async (path: string) => {
     wrapper = mount(CodePanel, { props: { spot: { page: codeFromPath(path)! } }, attachTo: document.documentElement })
-    await vi.waitFor(() => expect(wrapper.find('main section, main h2').exists()).toBe(true))
+    await vi.waitFor(() => expect(wrapper.find('main section, main nav').exists()).toBe(true))
     await flushPromises()
   }
   const row = (path: string) => wrapper.find(`[data-row="${path}"] button[title="${path}"]`)
@@ -83,14 +83,14 @@ describe('tabs in the code', () => {
     document.body.innerHTML = ''
   })
 
-  it('keeps the path over a file that is alone, and moves it to the foot for more', async () => {
+  it('keeps the path under the code, for one file or more', async () => {
     fakeGithub()
     await open(`/acme/shop/blob/main/${CART}`)
-    expect(tabs()).toEqual([])
-    expect(wrapper.find('main h2').text()).toContain('Cart.php')
-    expect(wrapper.find('footer').exists()).toBe(false)
+    expect(tabs()).toEqual(['*Cart.php~'])
+    expect(wrapper.find('footer h2').text()).toContain('Cart.php')
+    expect(wrapper.find('button[aria-label="Close Cart.php"]').exists()).toBe(false)
     await row(COUPON).trigger('click')
-    expect(tabs()).toEqual([])
+    expect(tabs()).toEqual(['*Coupon.php~'])
     await row(CART).trigger('click', { metaKey: true })
     expect(tabs()).toEqual(['Coupon.php~', '*Cart.php'])
     expect(wrapper.find('main h2').exists()).toBe(false)
@@ -125,8 +125,8 @@ describe('tabs in the code', () => {
     expect(moves()).toHaveLength(before)
     await wrapper.find('button[aria-label="Close Cart.php"]').trigger('click')
     expect(moves().at(-1)).toMatchObject([{ place: { path: COUPON } }, { replace: true }])
-    expect(tabs()).toEqual([])
-    expect(wrapper.find('main h2').text()).toContain('Coupon.php')
+    expect(tabs()).toEqual(['*Coupon.php'])
+    expect(wrapper.find('footer h2').text()).toContain('Coupon.php')
   })
 
   it('moves between the tabs and closes them with Alt, but not while typing', async () => {
@@ -143,10 +143,10 @@ describe('tabs in the code', () => {
     expect(tabs()).toHaveLength(2)
     key('KeyW')
     await flushPromises()
-    expect(wrapper.find('main h2').text()).toContain('Coupon.php')
+    expect(wrapper.find('footer h2').text()).toContain('Coupon.php')
     key('KeyW')
     await flushPromises()
-    expect(wrapper.find('main h2').text()).toContain('Coupon.php')
+    expect(wrapper.find('footer h2').text()).toContain('Coupon.php')
   })
 
   it('says the folder of two files with one name', async () => {

@@ -213,8 +213,8 @@ the code share.
    together. To support a language, add its extension to `FAMILIES` and a case to `symbols.test.ts`. A jump adds a step to the
    history; walking from use to use replaces it.
 8. `useFileTabs` holds what is open, for each repository, in the browser tab's session storage. At most one tab is not kept,
-   and it follows what is on screen, so Back and Forward need nothing of their own. `FileTabs` takes the place of the path in
-   the header once there are two, and `CodePanel` then shows the path under the code.
+   and it follows what is on screen, so Back and Forward need nothing of their own. `FileTabs` is in the header, and
+   `CodePanel` shows the path under the code.
 
 It opens from the button only, never by itself, and nothing is read before the pointer is on the button.
 
