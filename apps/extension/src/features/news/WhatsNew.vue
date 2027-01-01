@@ -7,7 +7,7 @@ import { CHAPTERS } from './everything'
 import { LATEST, STORIES } from './stories'
 
 defineProps<{ dark: boolean }>()
-const toThemes = () => document.getElementById('themes')?.scrollIntoView({ behavior: 'smooth' })
+const goTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
 </script>
 
 <template>
@@ -16,10 +16,21 @@ const toThemes = () => document.getElementById('themes')?.scrollIntoView({ behav
       <p>PR Sift {{ LATEST.version }}</p>
       <h1>{{ LATEST.title }}</h1>
       <p>{{ LATEST.text }}</p>
-      <template #parts><button type="button" @click="toThemes">Themes</button></template>
+      <button type="button" class="fresh-since" @click="goTo('since')">New in {{ LATEST.since.version }} <ArrowRight /></button>
+      <template #parts><button type="button" @click="goTo('themes')">Themes</button></template>
     </ScrollStory>
 
     <ThemeNames play><h2>Nine ways to wear it.</h2></ThemeNames>
+
+    <section id="since" class="fresh-small">
+      <h2>New in {{ LATEST.since.version }}</h2>
+      <dl>
+        <div v-for="item in LATEST.since.items" :key="item.name">
+          <dt>{{ item.name }}</dt>
+          <dd>{{ item.text }}</dd>
+        </div>
+      </dl>
+    </section>
 
     <section class="fresh-small">
       <h2>And the small things</h2>

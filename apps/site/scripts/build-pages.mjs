@@ -426,9 +426,12 @@ function whatsNewPage() {
   }
   const line = (version) =>
     `<p class="version-line"><span class="version">${version}</span><time datetime="${dateOf(version)}">${longDate(dateOf(version))}, ${dateOf(version).slice(0, 4)}</time></p>`
+  const rows = (title, items) =>
+    `<section class="wrap also-rows"><h2>${esc(title)}</h2><dl>${items.map(([name, text]) => `<div><dt>${esc(name)}</dt><dd>${esc(text)}</dd></div>`).join('')}</dl></section>`
   const [latest, ...older] = STORIES
   const body = `${story('h1')}
-    <section class="wrap also-rows"><h2>And the small things</h2><dl>${latest.also.map(([name, text]) => `<div><dt>${esc(name)}</dt><dd>${esc(text)}</dd></div>`).join('')}</dl></section>
+    ${rows(`New in ${latest.since.version}`, latest.since.items)}
+    ${rows('And the small things', latest.also)}
     ${older.map((s) => `<div class="older" id="${releaseId(s.version)}"><div class="wrap">${line(s.version)}<h2>${esc(s.title)}</h2></div>${s.scenes.map((x) => scene(x)).join('')}</div>`).join('')}
     <p class="wrap mt-24 text-center"><a class="soft-button" href="${link('changelog/')}">See every version</a></p>`
   return layout({

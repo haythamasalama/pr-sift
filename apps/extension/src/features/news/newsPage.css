@@ -101,6 +101,25 @@
   justify-self: start;
 }
 /* The newest version: the story and the themes take the whole page, and the rest is plain rows. */
+.fresh-since {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 22px;
+  border-radius: 8px;
+  color: var(--word);
+  font-size: 17px;
+  font-weight: 600;
+  pointer-events: auto;
+}
+.fresh-since:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.fresh-since svg {
+  width: 17px;
+  height: 17px;
+}
 .fresh-small,
 .fresh-end {
   max-width: 1180px;

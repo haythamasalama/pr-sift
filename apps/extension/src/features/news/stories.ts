@@ -20,6 +20,17 @@ export const LATEST = {
   version: '1.12',
   title: 'Everything in one place',
   text: 'The code, the pull requests and every review you open, side by side.',
+  /** What a smaller version brought since. */
+  since: {
+    version: '1.13',
+    items: [
+      { name: 'Find in a file', text: 'Cmd/Ctrl+F marks every match, and Enter walks them.' },
+      { name: 'Go to a function', text: 'Press its name to see where it is defined and used.' },
+      { name: 'A smaller merge window', text: 'The method and the title. The rest is one press away.' },
+      { name: 'What’s new, beside your tabs', text: 'A dot marks a version you have not read about.' },
+      { name: 'A clear file tree', text: 'The scrollbar no longer covers the icons of changed files.' },
+    ],
+  },
   also: [
     { name: 'Back', text: 'One arrow takes you to where you came from.' },
     { name: 'Open in Code', text: 'See the whole file, right from a review.' },
