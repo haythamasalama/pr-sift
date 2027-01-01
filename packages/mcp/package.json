@@ -1,7 +1,7 @@
 {
   "name": "pr-sift-mcp",
   "private": true,
-  "version": "1.13.0",
+  "version": "1.14.0",
   "type": "module",
   "description": "MCP server that lets an assistant read and act on the pull request open in PR Sift.",
   "author": "Haytham A. Salama (https://haythamasalama.me/)",

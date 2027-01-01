@@ -3,6 +3,15 @@
 // room; fewer are a fix or two and take one row.
 export const RELEASES = [
   {
+    version: '1.14.0',
+    title: 'Search every change',
+    text: 'Look for a word in a pull request, and walk from match to match across its files.',
+    items: [
+      ['search', 'Search a review', 'The same box finds words in the changes, in viewed and hidden files too.'],
+      ['file-check', 'Nothing missed in silence', 'When a file could not be searched, it is named.'],
+    ],
+  },
+  {
     version: '1.13.0',
     title: 'Find your way in the code',
     text: 'Look for a word in the open file, and go from a function to every place that uses it.',
@@ -260,8 +269,10 @@ export const STORIES = [
     title: 'Everything in one place',
     // What a smaller version brought since, over the small things.
     since: {
-      version: '1.13',
+      version: '1.13 and 1.14',
       items: [
+        ['Search a review', 'The same box finds words in the changes, in viewed and hidden files too.'],
+        ['Nothing missed in silence', 'When a file could not be searched, it is named.'],
         ['Find in a file', 'Cmd/Ctrl+F marks every match, and Enter walks them.'],
         ['Go to a function', 'Press its name to see where it is defined and used.'],
         ['A smaller merge window', 'The method and the title. The rest is one press away.'],

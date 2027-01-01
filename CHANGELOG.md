@@ -3,7 +3,7 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Code, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
-## Unreleased
+## 1.14.0 - 2027-01-01
 
 ### Added
 

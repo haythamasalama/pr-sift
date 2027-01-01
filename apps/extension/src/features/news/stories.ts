@@ -22,8 +22,10 @@ export const LATEST = {
   text: 'The code, the pull requests and every review you open, side by side.',
   /** What a smaller version brought since. */
   since: {
-    version: '1.13',
+    version: '1.13 and 1.14',
     items: [
+      { name: 'Search a review', text: 'The same box finds words in the changes, in viewed and hidden files too.' },
+      { name: 'Nothing missed in silence', text: 'When a file could not be searched, it is named.' },
       { name: 'Find in a file', text: 'Cmd/Ctrl+F marks every match, and Enter walks them.' },
       { name: 'Go to a function', text: 'Press its name to see where it is defined and used.' },
       { name: 'A smaller merge window', text: 'The method and the title. The rest is one press away.' },
