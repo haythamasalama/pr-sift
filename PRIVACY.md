@@ -15,17 +15,18 @@ Everything is stored locally with `chrome.storage.local`:
 Uninstalling the extension deletes all of it.
 
 To open a pull request again faster, the last four you opened, and the last five pull request lists, are kept in `chrome.storage.session`. That is memory
-only: the extension alone can read it, and Chrome clears it when it closes.
+only: the extension alone can read it, and Chrome clears it when it closes. The reviews you have open as tabs are remembered in
+the browser tab itself, with their titles, until you close it.
 
 ## Network access
 
-| Host                               | Why                                                                                               |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `github.com`                       | Read the pull request's diff, title and description with your login                               |
-| `patch-diff.githubusercontent.com` | GitHub redirects some `.diff` downloads here                                                      |
-| `api.github.com`                   | Only with a token: fallback reading, comments, posting, approving, merging and pull request lists |
-| `avatars.githubusercontent.com`    | Profile pictures of the author and commenters, as GitHub shows them                               |
-| `raw.githubusercontent.com`        | The short clips of the welcome and What’s new pages, from PR Sift’s own public repository         |
+| Host                               | Why                                                                                                                                           |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `github.com`                       | Read the pull request's diff, title and description, and a repository's files when you open its code, with your login                         |
+| `patch-diff.githubusercontent.com` | GitHub redirects some `.diff` downloads here                                                                                                  |
+| `api.github.com`                   | Only with a token: fallback reading, comments, posting, approving, merging, pull request lists, and reading and searching a repository's code |
+| `avatars.githubusercontent.com`    | Profile pictures of the author and commenters, as GitHub shows them                                                                           |
+| `raw.githubusercontent.com`        | The short clips of the welcome and What’s new pages, from PR Sift’s own public repository                                                     |
 
 Unless you connect an assistant, PR Sift never sends your notes or code anywhere else. Your token only ever goes to GitHub. Notes are posted to GitHub only when you press
 **Post to GitHub** and confirm. A pull request is approved or merged only when you press **Approve** or the merge button
@@ -34,6 +35,9 @@ menu.
 
 **Export** in Settings saves your notes, viewed files and settings to a file on your computer. Your token is not in it, and
 the file is not sent anywhere.
+
+Words you search for in a repository's code, and the names of functions you press there, go to GitHub's own search and nowhere
+else.
 
 **Copy prompt** puts your notes on the clipboard. You paste them yourself.
 

@@ -41,6 +41,7 @@ updates) and `apps/extension/src/background` (network), so everything else can b
 | `range`        | Multi-line note ranges                                                |
 | `reviews`      | Each reviewer's latest verdict, approvals and your own review         |
 | `savedFilters` | Saved filter examples and the clean-up applied before they are stored |
+| `symbols`      | Functions and classes in a file: definitions, imports and uses        |
 | `testing`      | Fixtures shared by tests (`@pr-sift/core/testing`)                    |
 
 ## apps/extension
