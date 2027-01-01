@@ -1,4 +1,4 @@
-import { unseenNews, type News } from '@pr-sift/core'
+import { compareVersions, unseenNews, type News } from '@pr-sift/core'
 import { PULLS_URL } from '../../lib/links'
 import type { Settings } from '../../lib/types'
 import type { SettingsSectionId } from '../settings/sections'
@@ -51,12 +51,20 @@ export interface NewsState {
   newsSeen?: string[]
   /** Its card already came up by itself. */
   newsShown?: string[]
+  /** The version whose news was read last. */
+  newsVersion?: string
   settings?: Partial<Settings>
 }
 
-export const NEWS_KEYS = ['newsShown', 'newsFrom', 'newsSeen', 'settings'] as const
+export const NEWS_KEYS = ['newsShown', 'newsFrom', 'newsSeen', 'newsVersion', 'settings'] as const
 
 export function newsFor({ newsFrom, newsSeen, settings }: NewsState, current: string): NewsItem[] {
   const assistantAccess = settings?.assistantAccess === true
   return unseenNews(NEWS, { from: newsFrom, current, seen: newsSeen }).filter((item) => !item.known?.({ assistantAccess }))
+}
+
+/** A version nobody has read about yet, also one that only fixes things. A new install starts with nothing to read. */
+export function isNewVersion({ newsFrom, newsVersion }: NewsState, current: string): boolean {
+  const read = newsVersion ?? newsFrom
+  return !!read && compareVersions(current, read) > 0
 }

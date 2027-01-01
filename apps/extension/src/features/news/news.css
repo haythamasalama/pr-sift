@@ -1,16 +1,3 @@
-/* What an update brought, in PR Sift's bar: the one filled button there, so it reads as marked in every theme. */
-.news-button {
-  cursor: pointer;
-  transition: opacity 0.16s;
-}
-.news-button:hover {
-  opacity: 0.85;
-}
-.news-button:focus-visible {
-  outline: 2px solid var(--foreground);
-  outline-offset: 2px;
-}
-
 /* What the new thing is, in a few flat shapes on grey. Own colors: it also stands on GitHub's page. */
 .news-art {
   --ground: #f8f8f8;

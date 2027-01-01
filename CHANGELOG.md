@@ -13,6 +13,13 @@ goes under `## Unreleased` until the next release moves it under its version and
   arrows in the header walk the uses from file to file, and the arrow before the path takes you back. Cmd/Ctrl and a press
   go straight to the definition. Uses are found by name, so functions with the same name show together.
 
+### Changed
+
+- Views: What's new stands beside the tabs wherever they are, on top or on the side, with the version you have. A dot marks a
+  new version until you open it.
+- Review: Merge opens a small window under its button instead of a tall panel. The commit message and the co-authors are one
+  press away, and the line over them says who is left off the commit.
+
 ### Fixed
 
 - Tree: The scrollbar no longer covers the icons that say whether a file was added, changed or deleted. It stands at the edge

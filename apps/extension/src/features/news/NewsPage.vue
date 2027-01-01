@@ -24,8 +24,8 @@ onMounted(() => window.addEventListener('hashchange', onHash))
 onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
 
 // This page is where it is read, so the marks on the buttons go.
-const { news, markSeen } = useNews()
-watch(news, (items) => items.length && void markSeen(), { immediate: true })
+const { fresh, markSeen } = useNews()
+watch(fresh, (is) => is && void markSeen(), { immediate: true })
 </script>
 
 <template>

@@ -100,6 +100,7 @@ updates) and `apps/extension/src/background` (network), so everything else can b
   two or three words and where to try it, and a drawing in `NewsArt.vue`. The button, the top bar, the toolbar icon
   and the What's new page read the same list, and `newsFrom` (the version a person started from) keeps it silent for a new
   install. Its card comes up once (`newsShown`), and the mark stays until it is read (`newsSeen`). Leave fixes out.
+  What's new in the tabs' bar always shows the version. Its dot also marks a version with no entry (`newsVersion` is the last one read).
   Whoever comes from a version older than the welcome (`background/welcome.ts`) gets that once instead of the card: a tab behind
   the first pull request page they look at (`welcomeDue`).
   `NewsPage.vue` has two tabs. What's new is the newest version as a story (see `features/story`), then the small
