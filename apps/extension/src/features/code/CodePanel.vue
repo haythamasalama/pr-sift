@@ -1,31 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, shallowReactive, shallowRef, useTemplateRef, watch } from 'vue'
 import { refDebounced } from '@vueuse/core'
-import {
-  ArrowLeft,
-  ChevronsDownUp,
-  ChevronsUpDown,
-  FileQuestionMark,
-  FolderOpen,
-  Hourglass,
-  KeyRound,
-  TextSearch,
-  WifiOff,
-} from '@lucide/vue'
-import {
-  buildTree,
-  cleanSavedFilters,
-  findMatches,
-  findNames,
-  folderChip,
-  nameSpots,
-  normalizeExtension,
-  patternsFromView,
-} from '@pr-sift/core'
-import { HEAD_ICON, TOOL_ICON } from '@/components/controls'
+import { ChevronsDownUp, ChevronsUpDown, FolderOpen, Hourglass, KeyRound, WifiOff } from '@lucide/vue'
+import { buildTree, cleanSavedFilters, findMatches, findNames, folderChip, normalizeExtension, patternsFromView } from '@pr-sift/core'
+import { TOOL_ICON } from '@/components/controls'
 import { Button } from '@/components/ui/button'
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
-import { Popover, PopoverAnchor } from '@/components/ui/popover'
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import FilesSkeleton from '../../components/FilesSkeleton.vue'
 import NoticeBar from '../../components/NoticeBar.vue'
@@ -33,6 +13,10 @@ import SearchField from '../../components/SearchField.vue'
 import { openOptions } from '../../lib/extension'
 import { DEFAULTS, getSettings, onSettingsChange, saveSetting } from '../../lib/settings'
 import type { Settings } from '../../lib/types'
+import FileIcon from '../icons/FileIcon.vue'
+import SplitDrop from '../nav/SplitDrop.vue'
+import SplitLine from '../nav/SplitLine.vue'
+import { halfStyle, useTabDrag, type Side } from '../nav/halves'
 import SidePane from '../nav/SidePane.vue'
 import { usePane } from '../nav/pane'
 import { usePanelFiles } from '../nav/shell'
@@ -42,20 +26,18 @@ import LoadProblem from '../review/LoadProblem.vue'
 import { tokenRejected, watchToken } from '../review/github'
 import { useConnection } from '../review/useConnection'
 import BranchMenu from './BranchMenu.vue'
-import CodeCard from './CodeCard.vue'
+import CodePane from './CodePane.vue'
 import CodeFilter from './CodeFilter.vue'
 import CodeSearch from './CodeSearch.vue'
-import CodeSkeleton from './CodeSkeleton.vue'
-import CodeStack from './CodeStack.vue'
-import FindBar from './FindBar.vue'
 import RepoTree from './RepoTree.vue'
-import UsesCard from './UsesCard.vue'
-import type { Mark, PickedName, Place } from './place'
-import { readFile } from './source'
+import { compareFiles } from './compare'
+import type { Place } from './place'
 import { useCode } from './useCode'
 import { MIN_QUERY, useCodeSearch } from './useCodeSearch'
+import { samePath, useFileTabs, type FileTab, type Spot } from './useFileTabs'
 import { useFindKeys, walkResults } from './useFindKeys'
-import { useUses, type Use } from './useUses'
+import { isInside, usePanelKeys } from './usePanelKeys'
+import { useScrollTogether } from './useScrollTogether'
 
 const { spot, active = true } = defineProps<{
   /** Where to go. The panel moves by itself after that, and says so. */
@@ -94,7 +76,7 @@ const search = useCodeSearch(page, repoTree, words)
 const searching = computed(() => !!settledWords.value.trim())
 const visible = computed(() => new Set(filter.inScope.value.map((f) => f.filename)))
 const hits = computed(() =>
-  search.hits.value.filter((hit) => visible.value.has(hit.path) && !(text.value && hit.path === place.value.path)),
+  search.hits.value.filter((hit) => visible.value.has(hit.path) && !(view.value?.text && hit.path === place.value.path)),
 )
 
 const tree = computed(() => buildTree(filter.inScope.value))
@@ -102,197 +84,168 @@ const narrowed = computed(
   () => filter.scopes.value.length > 0 || !!filter.activePreset.value || filter.chips.value.some((chip) => chip.state === 'include'),
 )
 
-const current = computed(() => (place.value.kind === 'file' ? files.value.find((f) => f.filename === place.value.path) : undefined))
-const inFolder = computed(() => {
-  const { path } = place.value
-  return path ? filter.inScope.value.filter((f) => f.filename.startsWith(path + '/')) : filter.inScope.value
-})
-
 /** The repository once it can be read. */
 const open = computed(() => (status.value === 'loading' ? null : repoTree.value))
 
-const main = useTemplateRef<HTMLElement>('main')
-const samePath = (a: Place, b: Place) => a.kind === b.kind && a.path === b.path
-const toTop = () => void nextTick(() => main.value?.scrollTo({ top: 0 }))
+const tabs = useFileTabs(page)
+const { halves, now, at, isSplit } = tabs
+// What is on screen in the half in use is where the Code tab is.
+watch([place, status], () => status.value === 'ready' && tabs.show(place.value), { flush: 'sync' })
+
+const pane = usePane()
+/** The halves that fit. A narrow window has room for the one in use. */
+const shown = computed(() => isSplit.value && !pane.compact.value)
+const sideOf = (id: number): Side | undefined => (shown.value ? (halves.value[0]!.id === id ? 'left' : 'right') : undefined)
+const views = shallowReactive(new Map<number, InstanceType<typeof CodePane>>())
+const setView = (id: number, view: unknown) => (view ? views.set(id, view as InstanceType<typeof CodePane>) : views.delete(id))
+const view = computed(() => views.get(now.value))
+
+const tops = new Map<string, number>()
 const tell = (how: { replace?: boolean } = {}) =>
   repoTree.value && emit('moved', { page, ref: repoTree.value.ref, place: place.value }, how)
-
-/** What is looked for in the open file, and where in it the walk stands. */
-const finding = shallowRef<{ words: string; line: number; col: number } | null>(null)
-/** The use of a function on screen, while the bar walks them. */
-const walking = shallowRef<Use | null>(null)
-/** The name whose card is open. */
-const picked = shallowRef<{ path: string; line: number; col: number } | null>(null)
-/** Where the jumps started, for the arrow before the path. */
-const trail = shallowRef<Place[]>([])
-const nudge = shallowRef(0)
-
-function endWalk() {
-  finding.value = walking.value = picked.value = null
-}
-
-function go(next: Place, { replace = false, jump = false } = {}) {
-  endWalk()
-  const before = place.value
+/** After the halves changed by themselves: the address follows, without a step in the history. */
+function follow() {
+  const { place: next } = tabs.half()
+  if (samePath(next, place.value)) return
   code.open(next)
-  nudge.value++
+  tell({ replace: true })
+}
+function use(id: number) {
+  if (now.value === id) return
+  now.value = id
+  follow()
+}
+
+function openIn(id: number, next: Place, { replace = false, keep = false }) {
+  use(id)
+  const before = place.value
+  if (keep) tabs.keep(next)
+  code.open(next)
   pane.done()
-  if (samePath(before, next)) return void (next.line !== before.line && tell({ replace: replace || !jump }))
-  if (!next.line) toTop()
-  tell({ replace })
+  if (!samePath(before, next) || before.line !== next.line) tell({ replace })
 }
-/** Goes on from a place in the code, which the arrow leads back to. */
-function jump(next: Place, from: Place = place.value) {
-  if (!samePath(from, next) || from.line !== next.line) trail.value = [...trail.value, from]
-  go(next, { jump: true })
+/** From the files in the sidebar. With Alt it opens on the other side. */
+function go(next: Place) {
+  const press = held.value
+  if (!press?.altKey || pane.compact.value) return view.value?.go(next, { keep: !!press && (press.metaKey || press.ctrlKey) })
+  const other = tabs.other()
+  if (!other) return splitOff(next, 'right')
+  use(other.id)
+  view.value?.go(next, { keep: true })
 }
-function goBack() {
-  const last = trail.value.at(-1)
-  if (!last) return
-  trail.value = trail.value.slice(0, -1)
-  go(last, { jump: true })
+
+/** The halves are about to change, and a file that moves should not lose its place. */
+const leaveAll = () => views.forEach((each) => each.leave())
+function closeTab(id: number, tab: Spot) {
+  use(id)
+  const { tabs: row, place: on } = tabs.half()
+  if (row.length < 2 && !isSplit.value) return
+  const isOn = samePath(tab, on)
+  if (isOn) view.value?.depart()
+  tabs.take(tab, id)
+  if (!halves.value.some((half) => half.tabs.some((other) => samePath(other, tab)))) tops.delete(`${tab.kind}:${tab.path}`)
+  follow()
+  if (isOn && now.value === id) void view.value?.arrive()
 }
-const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1)
-const backTo = computed(() => {
-  const last = trail.value.at(-1)
-  return last && `Back to ${nameOf(last.path) || page.repo}`
+function splitOff(tab: Spot, side: Side, how: { copy?: boolean } = {}) {
+  rearrange(() => tabs.split(tab, side, how))
+}
+function moveTab(tab: Spot, from: number, to: number, index?: number) {
+  rearrange(() => tabs.move(tab, from, to, index))
+}
+function rearrange(change: () => void) {
+  leaveAll()
+  const before = new Map(halves.value.map((half) => [half.id, half.place]))
+  change()
+  follow()
+  for (const { id, place: on } of halves.value) {
+    const was = before.get(id)
+    if (!was || samePath(was, on)) continue
+    views.get(id)?.endWalk()
+    void views.get(id)?.arrive()
+  }
+}
+
+const area = useTemplateRef<HTMLElement>('area')
+interface RowPlace {
+  id: number
+  index: number
+}
+let lastPlace: RowPlace | undefined
+/** Where in a row of tabs the pointer is. */
+function rowPlace(event: PointerEvent): RowPlace | undefined {
+  for (const [id, { $el }] of views) {
+    const row = ($el as HTMLElement).querySelector('[aria-label="Open files"]')
+    const head = row?.getBoundingClientRect()
+    const half = ($el as HTMLElement).getBoundingClientRect()
+    if (!row || !head || event.clientY > head.bottom + 8 || event.clientX < half.left || event.clientX > half.right) continue
+    const index = [...row.children].filter((tab) => {
+      const box = tab.getBoundingClientRect()
+      return event.clientX > box.left + box.width / 2
+    }).length
+    if (lastPlace?.id !== id || lastPlace.index !== index) lastPlace = { id, index }
+    return lastPlace
+  }
+}
+const { dragged, grab } = useTabDrag<{ tab: FileTab; from: number }, RowPlace>({
+  area: () => area.value,
+  at: () => (shown.value ? at.value : 50),
+  place: rowPlace,
+  dropAt: ({ tab, from }, to) => moveTab(tab, from, to.id, to.index),
+  drop({ tab, from }, side) {
+    if (!shown.value) return isSplit.value || pane.compact.value ? undefined : splitOff(tab, side)
+    const target = halves.value[side === 'left' ? 0 : 1]!
+    if (target.id !== from) moveTab(tab, from, target.id)
+  },
 })
 
-/** The open file as lines. Null for a picture, a folder, or while it is read. */
-const text = shallowRef<string[] | null>(null)
-watch(
-  [current, repoTree],
-  async ([file, from]) => {
-    text.value = null
-    if (!file || !from) return
-    const content = await readFile(page, from, file.filename).catch(() => null)
-    if (current.value === file && repoTree.value === from) text.value = content?.kind === 'text' ? content.lines : null
-  },
-  { immediate: true },
+/** The two files level with each other, and what only one of them has. */
+const wantsDifferences = shallowRef(false)
+const texts = computed(() => {
+  const [left, right] = halves.value.map((half) => half.place.kind === 'file' && views.get(half.id)?.text)
+  return shown.value && left && right ? ([left, right] as const) : null
+})
+const compared = computed(() => (wantsDifferences.value && texts.value ? compareFiles(...texts.value) : null))
+const rowsOf = (id: number) => compared.value?.[halves.value[0]!.id === id ? 0 : 1]
+watch(isSplit, (on) => on || (wantsDifferences.value = false))
+useScrollTogether(
+  () => (compared.value ? halves.value.map((half) => views.get(half.id)?.main) : []),
+  () => view.value?.main,
 )
 
 const here = computed(() => {
   const wanted = settledWords.value.trim()
-  return text.value && (wanted.length < MIN_QUERY ? [] : findMatches(text.value, wanted))
+  const text = view.value?.text
+  return text ? (wanted.length < MIN_QUERY ? [] : findMatches(text, wanted)) : null
 })
-const found = computed(() => (finding.value && text.value ? findMatches(text.value, finding.value.words) : []))
-/** The first match from where the walk stands, as the words change under it. */
-const foundAt = computed(() => {
-  const from = finding.value
-  if (!from) return -1
-  const at = found.value.findIndex((m) => m.line > from.line || (m.line === from.line && m.col >= from.col))
-  return at < 0 && found.value.length ? 0 : at
-})
-const findWords = computed({
-  get: () => finding.value?.words ?? '',
-  set: (next) => finding.value && (finding.value = { ...finding.value, words: next }),
-})
-
-const names = useUses(page, repoTree)
-const walkAt = computed(() => {
-  const at = walking.value
-  return at ? names.uses.value.findIndex((use) => use.path === at.path && use.line === at.line && use.col === at.col) : -1
-})
-
-const marks = computed(() => {
-  const byLine = new Map<number, Mark[]>()
-  const add = (line: number, mark: Mark) => byLine.set(line, [...(byLine.get(line) ?? []), mark])
-  if (finding.value) {
-    const { length } = finding.value.words
-    found.value.forEach((m, i) => add(m.line, { from: m.col, to: m.col + length, kind: i === foundAt.value ? 'now' : 'hit' }))
-  } else if (current.value && text.value && (walking.value || picked.value)) {
-    const { value: name } = names.name
-    for (const { line, col } of nameSpots(text.value, current.value.filename, name)) {
-      const isNow = walking.value?.line === line && walking.value.col === col
-      add(line, { from: col, to: col + name.length, kind: isNow ? 'now' : 'same' })
-    }
-  }
-  return byLine
-})
-const foundLine = computed(() => found.value[foundAt.value]?.line)
-const focus = computed(() => foundLine.value ?? place.value.line ?? 0)
-const lit = computed(() => (foundLine.value && foundLine.value !== place.value.line ? 0 : place.value.line))
-
-const bar = useTemplateRef('bar')
-function startFind() {
-  if (finding.value) return void bar.value?.focus()
-  walking.value = picked.value = null
-  finding.value = { words: '', line: place.value.line ?? 1, col: 0 }
-}
-function step(by: 1 | -1) {
-  if (finding.value) {
-    const all = found.value
-    const next = all[(foundAt.value + by + all.length) % all.length]
-    if (next) finding.value = { ...finding.value, line: next.line, col: next.col }
-    nudge.value++
-  } else if (walking.value) {
-    const all = names.uses.value
-    const next = all[(walkAt.value + by + all.length) % all.length]
-    if (next) walk(next, { replace: true })
-  }
-}
-
-/** A result of the search box: its words stay marked, and the bar walks them from there. */
+const foundNow = computed(() => (view.value?.finding?.words === settledWords.value.trim() ? view.value.foundAt : -1))
 function openHit(to: Place, col = 0) {
   const words = (to.path === place.value.path ? settledWords.value : search.searched.value).trim()
-  if (samePath(to, place.value)) go(to)
-  else jump(to)
-  finding.value = { words, line: to.line ?? 1, col }
-}
-
-function walk(use: Use, how: { replace?: boolean } = {}) {
-  const to: Place = { kind: 'file', path: use.path, line: use.line }
-  if (how.replace) go(to, how)
-  else jump(to, pickedPlace())
-  walking.value = use
-}
-/** Where the name was pressed. A folder is a page of its own, so the way back leads to it. */
-function pickedPlace(): Place {
-  const at = picked.value
-  return at && place.value.kind === 'file' ? { kind: 'file', path: at.path, line: at.line } : place.value
-}
-
-async function pick(path: string, { name, line, col, direct }: PickedName) {
-  const again = picked.value?.path === path && picked.value.line === line && picked.value.col === col
-  endWalk()
-  if (again && !direct) return
-  const spot = { path, line, col }
-  picked.value = spot
-  await names.look(name, path)
-  if (!direct || picked.value !== spot) return
-  const [only, more] = names.definitions.value
-  if (only && !more && !(only.path === path && only.line === line)) define(only)
-}
-const define = (use: Use) => jump({ kind: 'file', path: use.path, line: use.line }, pickedPlace())
-
-// The code is drawn again while the card is open, so its anchor is looked up each time and not kept.
-const symbolAt = ({ path, line, col }: { path: string; line: number; col: number }) =>
-  main.value?.querySelector(`[data-file="${CSS.escape(path)}"] [data-at="${line}:${col}"]`)
-let lastRect = new DOMRect()
-const anchor = {
-  getBoundingClientRect: () => (lastRect = (picked.value && symbolAt(picked.value)?.getBoundingClientRect()) || lastRect),
-  get contextElement() {
-    return main.value ?? undefined
-  },
-}
-/** A press on the same name closes the card by itself. */
-function onOutside(event: Event) {
-  const press = (event as CustomEvent<{ originalEvent: Event }>).detail.originalEvent.composedPath()[0]
-  if (picked.value && press instanceof Element && press.closest('[data-at]') === symbolAt(picked.value)) event.preventDefault()
+  view.value?.openHit(to, words, col, !!held.value && (held.value.metaKey || held.value.ctrlKey))
 }
 
 const panel = useTemplateRef<HTMLElement>('panel')
 useFindKeys(panel, {
-  canFind: () => active && !!text.value,
-  isOpen: () => active && !!(finding.value || walking.value),
-  open: startFind,
-  close: endWalk,
+  canFind: () => active && !!view.value?.text,
+  isOpen: () => active && !!view.value?.isWalking,
+  open: () => view.value?.startFind(),
+  close: () => view.value?.endWalk(),
 })
-const FIND_KEYS = /Mac|iP/.test(navigator.platform) ? '⌘F' : 'Ctrl+F'
+usePanelKeys(panel, (e) => {
+  if (!active || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+  const { tabs: row } = tabs.half()
+  if (row.length < 2 && !isSplit.value) return
+  // On a Mac these keys type a letter, and a box is for typing.
+  if (isInside(e, 'input, textarea, [role="dialog"], [role="menu"]')) return
+  const tab = /^Digit[1-9]$/.test(e.code) ? row[+e.code.slice(5) - 1] : undefined
+  if (!tab && e.code !== 'KeyW') return
+  e.preventDefault()
+  if (!tab) closeTab(now.value, place.value)
+  else if (!samePath(tab, place.value)) view.value?.pickTab(tab)
+})
 
 async function switchBranch(name: string) {
-  endWalk()
-  trail.value = []
+  views.forEach((each) => each.reset())
   await code.switchBranch(name)
   if (repoTree.value?.ref === name) tell()
 }
@@ -301,23 +254,31 @@ watch(
   () => spot,
   async (next) => {
     const before = place.value
-    endWalk()
+    view.value?.depart()
     await code.visit(next)
-    // The browser's Back took the step that the arrow offers.
-    const last = trail.value.at(-1)
-    if (last) trail.value = samePath(last, place.value) ? trail.value.slice(0, -1) : []
-    if (!samePath(before, place.value) && !place.value.line) toTop()
+    await nextTick()
+    view.value?.visited(before)
   },
 )
-const openFolder = (path: string) => go({ kind: 'folder', path })
-
 function onEnter() {
   const first = findNames(filter.inScope.value, words.value)[0]
   if (first) go({ kind: 'file', path: first.filename })
   else void search.search()
 }
 
+// The corner buttons of the page lie over the halves that touch its edges.
+const styleOf = (id: number) => {
+  const side = sideOf(id)
+  if (!side) return { gridColumn: '1 / 3' }
+  return { ...halfStyle(side), ...(side === 'left' ? { '--shell-end': '0px' } : { '--page-start': '20px' }) }
+}
+
 const sidebar = useTemplateRef('sidebar')
+/** The press in the files. With Cmd or Ctrl it asks for a tab that stays. */
+const held = shallowRef<MouseEvent | null>(null)
+function onTwice(event: MouseEvent) {
+  if ((event.target as Element).closest('[aria-current], [data-results] button')) tabs.keep(place.value)
+}
 const onArrows = (event: KeyboardEvent) => walkResults(event, sidebar.value?.el)
 
 function resetFilters() {
@@ -347,7 +308,6 @@ function addExtension(raw: string) {
 }
 const removeExtension = (ext: string) => setCustomExtensions(settings.value.customExtensions.filter((e) => e !== ext))
 
-const pane = usePane()
 const treeView = useTemplateRef('treeView')
 
 const { online, slow } = useConnection({
@@ -461,7 +421,7 @@ onMounted(async () => {
               ><ChevronsDownUp
             /></Button>
           </div>
-          <div class="min-h-0 flex-1" @keydown="onArrows">
+          <div class="min-h-0 flex-1" @keydown="onArrows" @click.capture="held = $event" @dblclick="onTwice">
             <RepoTree
               v-show="!searching"
               ref="treeView"
@@ -479,7 +439,7 @@ onMounted(async () => {
               v-if="searching"
               :words="settledWords"
               :here="here"
-              :at="finding?.words === settledWords.trim() ? foundAt : -1"
+              :at="foundNow"
               :named="named"
               :hits="hits"
               :status="search.status.value"
@@ -496,96 +456,48 @@ onMounted(async () => {
         </template>
       </SidePane>
 
-      <main ref="main" class="min-h-0 min-w-0 flex-1 overflow-auto" :style="{ '--page-start': pane.beside.value ? '20px' : '52px' }">
-        <CodeSkeleton v-if="!open" />
-        <CodeCard
-          v-else-if="current"
-          :key="current.filename"
-          alone
-          :file="current"
+      <div
+        ref="area"
+        class="relative grid min-w-0 flex-1 grid-cols-2"
+        :class="dragged ? 'pointer-events-none select-none' : ''"
+        :style="{ '--page-start': pane.beside.value ? '20px' : '52px' }"
+      >
+        <CodePane
+          v-for="half in halves"
+          v-show="!isSplit || shown || half.id === now"
+          :key="half.id"
+          :ref="(view) => setView(half.id, view)"
+          class="absolute inset-0"
+          :style="styleOf(half.id)"
           :repo="page"
-          :tree="open"
-          :line="lit"
-          :focus="focus"
-          :nudge="nudge"
-          :marks="marks"
-          :as-code="!!finding || !!walking"
-          :heading="place.heading"
-          @open="go"
-          @open-folder="openFolder"
-          @pick="pick(current.filename, $event)"
-        >
-          <template #start>
-            <Button
-              v-if="backTo"
-              variant="ghost"
-              size="icon"
-              :class="[HEAD_ICON, '-ml-2']"
-              :title="backTo"
-              aria-label="Back"
-              @click="goBack"
-              ><ArrowLeft
-            /></Button>
-          </template>
-          <template #tools>
-            <FindBar v-if="finding" ref="bar" v-model="findWords" :at="foundAt + 1" :total="found.length" @step="step" @close="endWalk" />
-            <FindBar
-              v-else-if="walking"
-              :name="names.name.value"
-              :at="walkAt + 1"
-              :total="names.uses.value.length"
-              @step="step"
-              @close="endWalk"
-            />
-            <Button
-              v-else-if="text"
-              variant="ghost"
-              size="icon"
-              :class="HEAD_ICON"
-              :title="`Find in this file  ${FIND_KEYS}`"
-              aria-label="Find in this file"
-              @click="startFind"
-              ><TextSearch
-            /></Button>
-          </template>
-        </CodeCard>
-        <Empty v-else-if="place.kind === 'file'" class="mx-auto mt-16 max-w-sm border-0">
-          <EmptyHeader>
-            <EmptyMedia variant="icon"><FileQuestionMark class="text-muted-foreground" /></EmptyMedia>
-            <EmptyTitle class="text-sm">This file is not on {{ open.ref }}</EmptyTitle>
-            <EmptyDescription class="font-mono text-xs break-all">{{ place.path }}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-        <CodeStack
-          v-else
-          :path="place.path"
-          :files="inFolder"
-          :repo="page"
-          :tree="open"
-          @open="go"
-          @open-folder="openFolder"
-          @pick="pick"
+          :half="half"
+          :open="open"
+          :listed="filter.inScope.value"
+          :tops="tops"
+          :side="sideOf(half.id)"
+          :in-use="half.id === now"
+          :splits="!isSplit && !pane.compact.value"
+          :rows="rowsOf(half.id)"
+          :comparing="texts && sideOf(half.id) === 'right' ? wantsDifferences : undefined"
+          :drop-at="dragged?.place?.id === half.id ? dragged.place.index : undefined"
+          @pointerdown.capture="use(half.id)"
+          @focusin="use(half.id)"
+          @open="(next, how) => openIn(half.id, next, how)"
+          @keep="(spot) => tabs.keep(spot, half.id)"
+          @close="(tab) => closeTab(half.id, tab)"
+          @grab="(event, tab) => grab(event, { tab, from: half.id })"
+          @split="(tab, side) => splitOff(tab, side)"
+          @move="(tab) => moveTab(tab, half.id, tabs.other(half.id)!.id)"
+          @copy="splitOff(half.place, 'right', { copy: true })"
+          @join="rearrange(() => tabs.join(half.id))"
+          @compare="wantsDifferences = !wantsDifferences"
         />
-        <Popover :open="!!picked" @update:open="(on: boolean) => on || (picked = null)">
-          <PopoverAnchor :reference="anchor" />
-          <UsesCard
-            v-if="picked && open"
-            :key="`${picked.path}:${picked.line}:${picked.col}`"
-            :name="names.name.value"
-            :from="picked"
-            :definitions="names.definitions.value"
-            :uses="names.uses.value"
-            :status="names.status.value"
-            :problem="names.problem.value"
-            :beyond="names.beyond.value"
-            :only-on="open.ref === open.defaultBranch ? '' : open.defaultBranch"
-            @define="define"
-            @use="walk"
-            @retry="names.retry"
-            @outside="onOutside"
-          />
-        </Popover>
-      </main>
+        <SplitLine v-if="shown" v-model="at" />
+        <SplitDrop v-if="dragged" :dragged="dragged">
+          <FileIcon :path="dragged.tab.tab.path" :folder="dragged.tab.tab.kind === 'folder'" />
+          <span class="truncate">{{ dragged.tab.tab.path.split('/').at(-1) || page.repo }}</span>
+        </SplitDrop>
+      </div>
     </div>
   </div>
 </template>

@@ -216,6 +216,14 @@ the code share.
    how each family of languages writes them. There is no compiler behind it, so two functions with one name are found
    together. To support a language, add its extension to `FAMILIES` and a case to `symbols.test.ts`. A jump adds a step to the
    history; walking from use to use replaces it.
+8. `useFileTabs` holds what is open, for each repository, in the browser tab's session storage. At most one tab is not kept,
+   and it follows what is on screen, so Back and Forward need nothing of their own.
+9. The code is one half or two, and each is a `CodePane` with its own tabs, find bar and way back. The one pressed last is in
+   use: the address, the keys and the sidebar follow it. `SplitLine` and `useTabDrag` in `features/nav` know nothing about code.
+   While the line moves only the area's columns change, so nothing inside the halves renders.
+10. `CodeLines` draws blocks of 100 lines. A block is bare text until it is near the screen, which the browser can still search
+    and copy, and then gets its colours and names. `colours.ts` keeps the colours of the last files. `compare.ts` finds what
+    differs by lines that stand once, as `git diff --patience` does, so two long files do not hold the page up.
 
 It opens from the button only, never by itself, and nothing is read before the pointer is on the button.
 

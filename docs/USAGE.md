@@ -83,21 +83,29 @@ token.
 Press **PR Sift** on a repository's front page, or on one of its folders or files, to read its code in the same view as a
 review.
 
-| Action                       | How                                                                                                                       |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Read a file                  | Click it in the tree                                                                                                      |
-| Read a whole folder          | Click the folder: its files come one under the other. The repository's name shows every file                              |
-| Go up to a folder            | Click its name in the path above the file                                                                                 |
-| Find a file                  | Type its name in the search box. The arrow keys walk the results, and Enter opens the first one                           |
-| Find words in the files      | The same box. The open file comes first, then the others. Those need a token, and GitHub searches the default branch only |
-| Find in the open file        | Cmd/Ctrl+F, or the icon in the file's header. Enter and Shift+Enter move between the matches, and Escape closes it        |
-| See where a function is used | Press a function or a class: where it is defined, and every use. Press a line to go there                                 |
-| Walk the uses                | The arrows in the file's header go from use to use, also into other files                                                 |
-| Go to the definition         | Cmd/Ctrl and press the name                                                                                               |
-| Go back after a jump         | The arrow before the path                                                                                                 |
-| Read a README                | It opens on **Preview**. **Code** shows its Markdown                                                                      |
-| Filter                       | **Filter** over the tree: types, saved filters and folders                                                                |
-| Switch branch                | The branch name over the tree                                                                                             |
+| Action                        | How                                                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Read a file                   | Click it in the tree                                                                                                      |
+| Keep a file open              | Double click it, or press it with Cmd/Ctrl. Without that, the next file takes its tab                                     |
+| Move between open files       | Press a tab, or Alt+1 to Alt+9. The path of the file is in the bar under the code                                         |
+| Close a file                  | The X on its tab, a middle click, or Alt+W                                                                                |
+| See two files side by side    | Drag a tab onto the left or the right half, or right-click it. The button at the end of the header does it too            |
+| Open a file on the other side | Press it in the tree with Alt                                                                                             |
+| Arrange the tabs              | Drag them along the row, or into the other one                                                                            |
+| Compare the two files         | **Show differences**, under the right one                                                                                 |
+| Go back to one file           | The X at the end of a side. Its tabs go to the other                                                                      |
+| Read a whole folder           | Click the folder: its files come one under the other. The repository's name shows every file                              |
+| Go up to a folder             | Click its name in the path under the code                                                                                 |
+| Find a file                   | Type its name in the search box. The arrow keys walk the results, and Enter opens the first one                           |
+| Find words in the files       | The same box. The open file comes first, then the others. Those need a token, and GitHub searches the default branch only |
+| Find in the open file         | Cmd/Ctrl+F, or the icon in the file's header. Enter and Shift+Enter move between the matches, and Escape closes it        |
+| See where a function is used  | Press a function or a class: where it is defined, and every use. Press a line to go there                                 |
+| Walk the uses                 | The arrows in the file's header go from use to use, also into other files                                                 |
+| Go to the definition          | Cmd/Ctrl and press the name                                                                                               |
+| Go back after a jump          | The arrow before the tabs                                                                                                 |
+| Read a README                 | It opens on **Preview**. **Code** shows its Markdown                                                                      |
+| Filter                        | **Filter** over the tree: types, saved filters and folders                                                                |
+| Switch branch                 | The branch name over the tree                                                                                             |
 
 Uses are found by name, not by a compiler, so two functions with the same name show together. Uses in other files need a
 token.

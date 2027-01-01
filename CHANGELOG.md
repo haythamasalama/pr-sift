@@ -11,6 +11,22 @@ goes under `## Unreleased` until the next release moves it under its version and
   Split right or Split left. The split button on top does the same and asks for the other tab. Each side is a whole review with
   its own files, Approve and Merge, and the two can come from different repositories. They stand together as one tab. Drag the
   line between them to resize, double-click it for two equal sides, and close a side with its cross.
+- Code: Keep several files open as tabs. A file you only look at opens in one tab with a slanted name, and the next file takes
+  its place. Double click a file, or press it with Cmd/Ctrl, to keep it. Going to where a function is used keeps the file you
+  came from. Each file comes back where you left it, also after a reload. Alt+W closes a tab and Alt+1 to Alt+9 move between
+  them.
+- Code: Two files beside each other. Drag a tab onto the left or the right half of the code, or right-click it and pick Split
+  right or Split left. The split button in the header opens the same file on both sides, and Alt with a press in the tree opens
+  a file on the other one. Drag tabs to put them in order or to move them across, drag the line between the sides to resize
+  them, and double-click it for two equal sides. Closing a side takes its tabs to the other.
+- Code: Show differences, under two files that stand beside each other, colours the lines that differ, keeps the equal ones
+  level and scrolls both files together.
+
+### Changed
+
+- Code: The path and the number of lines now stand in a thin bar under the code.
+- Code: Long files are much lighter. Only the lines near the screen are drawn in full, and a file that was open keeps its
+  colours, so going back to it takes about half the work.
 
 ## 1.14.0 - 2027-01-01
 
