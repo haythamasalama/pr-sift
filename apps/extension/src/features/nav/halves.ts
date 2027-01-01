@@ -1,4 +1,4 @@
-import { onBeforeUnmount, shallowRef } from 'vue'
+import { onBeforeUnmount, shallowRef, type ShallowRef } from 'vue'
 
 export type Side = 'left' | 'right'
 
@@ -6,14 +6,17 @@ export type Side = 'left' | 'right'
 const LEAST = 34
 export const keepBoth = (at: number) => Math.min(100 - LEAST, Math.max(LEAST, at))
 
-/** Where a half stands in the page, with the line `at` percent from the left. */
-export const halfStyle = (side: Side, at: number) => (side === 'left' ? { right: `${100 - at}%` } : { left: `${at}%` })
+/**
+ * The page is a grid of two columns, and a half is an absolute element that stands in one of them. So a move of the line
+ * changes one style on the page, and nothing inside the halves renders again or has its styles worked out again.
+ */
+export const halfStyle = (side: Side) => ({ gridColumn: side === 'left' ? '1 / 2' : '2 / 3' })
+export const columns = (at: number) => `minmax(0, ${at}fr) minmax(0, ${100 - at}fr)`
 
 export interface Dragged<T> {
   tab: T
-  /** In percent of the area, so the page's zoom does not matter. */
-  x: number
-  y: number
+  /** In percent of the area, so the page's zoom does not matter. Only what draws the tab under the pointer reads it. */
+  spot: ShallowRef<{ x: number; y: number }>
   /** The half under the pointer. */
   side?: Side
 }
@@ -31,15 +34,19 @@ export function useTabDrag<T>(options: { area: () => HTMLElement | null; at: () 
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
     stop()
     const from = { x: event.clientX, y: event.clientY }
+    const spot = shallowRef({ x: 0, y: 0 })
+    let box: DOMRect | undefined
 
     const move = (e: PointerEvent) => {
       if (!dragged.value && Math.hypot(e.clientX - from.x, e.clientY - from.y) < SLACK) return
-      const box = options.area()?.getBoundingClientRect()
+      box ??= options.area()?.getBoundingClientRect()
       if (!box?.width || !box.height) return
       const x = ((e.clientX - box.left) / box.width) * 100
       const y = ((e.clientY - box.top) / box.height) * 100
       const over = x >= 0 && x <= 100 && y >= 0 && y <= 100
-      dragged.value = { tab, x, y, side: over ? (x < options.at() ? 'left' : 'right') : undefined }
+      const side = over ? (x < options.at() ? 'left' : 'right') : undefined
+      spot.value = { x, y }
+      if (!dragged.value || dragged.value.side !== side) dragged.value = { tab, spot, side }
     }
     const up = () => {
       const last = dragged.value

@@ -158,7 +158,7 @@ const { dragged, grab } = useTabDrag<OpenTab>({
 const sideFor = (pr: PrRef) => (halved.value ? split.sideOf(pr) : undefined)
 function placeOf(pr: PrRef) {
   const side = sideFor(pr)
-  return behind(!isShown(keyOf(pr))) ?? (side && halfStyle(side, split.at.value))
+  return behind(!isShown(keyOf(pr))) ?? (side && halfStyle(side))
 }
 /** A press anywhere in a half makes it the one in use. */
 const use = (pr: PrRef) => halved.value && split.sideOf(pr) && split.show(pr)
@@ -338,7 +338,7 @@ onBeforeUnmount(() => uncover())
     <div class="flex min-h-0 min-w-0 flex-1" :class="beside ? 'bg-toolbar' : ''">
       <div
         ref="panel"
-        class="relative isolate min-w-0 flex-1 overflow-clip bg-background"
+        class="relative isolate grid min-w-0 flex-1 grid-cols-2 overflow-clip bg-background"
         :class="[beside ? 'rounded-l-(--page-radius) border-l border-(--tab-line)' : '', dragged ? 'pointer-events-none' : '']"
       >
         <CodePanel
@@ -418,7 +418,7 @@ onBeforeUnmount(() => uncover())
         <template v-if="halved">
           <EmptyHalf
             v-if="split.gap.value"
-            :style="halfStyle(split.gap.value, split.at.value)"
+            :style="halfStyle(split.gap.value)"
             :tabs="unpaired"
             @choose="(tab) => split.put(tab.pr, split.gap.value!)"
             @pulls="nav.toPulls"
@@ -426,7 +426,7 @@ onBeforeUnmount(() => uncover())
           />
           <SplitLine v-model="split.at.value" />
         </template>
-        <SplitDrop v-if="dragged" :dragged="dragged" :at="halved ? split.at.value : 50">
+        <SplitDrop v-if="dragged" :dragged="dragged">
           <ProgressRing small :done="dragged.tab.done" :total="dragged.tab.total" />
           <span class="shrink-0 tabular-nums">{{ dragged.tab.number }}</span>
           <span class="truncate font-normal">{{ shortTitle(dragged.tab.title) }}</span>

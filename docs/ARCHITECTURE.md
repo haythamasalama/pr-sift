@@ -177,8 +177,9 @@ Build it with `pnpm --filter pr-sift-mcp build` and try it with
    tabs on top each page draws it beside itself (`SidePane`). With the tabs on the side, `SideBar` gives it a place in its own
    column, and `SidePane` and the pull request list teleport into it.
 7. `useSplit` says which two reviews share the page; the one pressed last is the view, so the address and the keys follow it. Both
-   panels stay where they are in the page and only get a width, since a panel that moves loses its scroll. `halves.ts`,
-   `SplitLine.vue` and `SplitDrop.vue` (dragging a tab, the line, the grey half) know nothing about reviews.
+   panels stay where they are in the page and only get a column, since a panel that moves loses its scroll. Moving the line
+   changes that one style and renders nothing. `halves.ts`, `SplitLine.vue` and `SplitDrop.vue` (dragging a tab, the line, the
+   grey half) know nothing about reviews.
 
 The greys that themes start from stand once at the top of `content/themes.css`. A theme adds its own tones, ink, status colours,
 corners and fonts, and `--edge`, the line round a grey thing, which only PR Sift draws. `components/controls.ts` holds the shapes

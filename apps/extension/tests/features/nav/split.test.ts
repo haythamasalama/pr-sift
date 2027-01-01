@@ -222,4 +222,21 @@ describe('the line between the halves', () => {
     await wrapper.trigger('dblclick')
     expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([50])
   })
+
+  it('only changes the columns of the page while it is dragged, and says where it stands once let go', async () => {
+    const wrapper = mount(SplitLine, { props: { modelValue: 50 }, attachTo: document.body })
+    const line = wrapper.element as HTMLElement
+    const page = line.parentElement!
+    page.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 500)
+    line.setPointerCapture = () => {}
+    const send = (type: string, clientX: number) => line.dispatchEvent(new MouseEvent(type, { clientX, bubbles: true }))
+    send('pointerdown', 500)
+    send('pointermove', 600)
+    expect(page.style.gridTemplateColumns).toContain('60fr')
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    send('pointerup', 600)
+    expect(wrapper.emitted('update:modelValue')).toEqual([[60]])
+    wrapper.unmount()
+    expect(page.style.gridTemplateColumns).toBe('')
+  })
 })
