@@ -137,6 +137,7 @@ describe('loadPr', () => {
       base: 'main',
       head: 'feat/x',
       commits: 2,
+      changedFiles: 1,
       state: 'merged',
       descriptionHtml: '<p>Body</p>',
     })

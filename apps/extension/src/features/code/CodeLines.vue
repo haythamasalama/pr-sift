@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { codeText, namesInLine, wrapRanges } from '@pr-sift/core'
+import { MARKED } from '@/components/controls'
 import { highlighterReady, loadHighlighter, plainSnippet } from '../diff/highlight'
 import type { Mark, PickedName } from './place'
 
@@ -101,8 +102,7 @@ onMounted(goToLine)
 watch(() => [goalLine.value, lines, nudge] as const, goToLine)
 
 const CODE = [
-  '[&_mark]:rounded-[min(var(--radius),2px)] [&_mark]:bg-attention/30 [&_mark]:text-inherit',
-  '[&_mark[data-now]]:bg-attention/42 [&_mark[data-now]]:shadow-[0_0_0_1.5px_var(--attention)]',
+  MARKED,
   '[&_mark[data-same]]:bg-foreground/11',
   '[&_[data-symbol]:hover]:cursor-pointer [&_[data-symbol]:hover]:underline [&_[data-symbol]:hover]:underline-offset-3',
 ]

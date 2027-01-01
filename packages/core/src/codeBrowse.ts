@@ -92,13 +92,27 @@ const README = /^readme(\.[a-z]+)?$/i
 export const frontFile = (files: readonly PrFile[]): string | undefined =>
   (files.find((f) => README.test(f.filename)) ?? files.find((f) => !f.filename.includes('/')) ?? files[0])?.filename
 
+/**
+ * A text to compare without case, as long as the one it came from, so a place in one is the same place in the other. Plain lower
+ * case makes `İ` two characters and gives the last sigma of a word its own letter. Every kind of space looks the same, so it is.
+ */
+export function fold(text: string): string {
+  const lower = text.toLowerCase().replace(/[\t\u00a0]/g, ' ')
+  if (!/\P{ASCII}/u.test(text)) return lower
+  return [...text]
+    .map((char) => char.toLowerCase().slice(0, char.length))
+    .join('')
+    .replace(/[\t\u00a0\u2007\u202f]/g, ' ')
+    .replace(/ς/g, 'σ')
+}
+
 /** Files whose path holds every word of the query, the ones named that way first. */
 export function findNames(files: readonly PrFile[], query: string): PrFile[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const words = fold(query).split(/\s+/).filter(Boolean)
   if (!words.length) return []
   const ranked: { file: PrFile; rank: number }[] = []
   for (const file of files) {
-    const path = file.filename.toLowerCase()
+    const path = fold(file.filename)
     if (!words.every((word) => path.includes(word))) continue
     const at = path.slice(path.lastIndexOf('/') + 1).indexOf(words[0]!)
     ranked.push({ file, rank: at === 0 ? 0 : at > 0 ? 1 : 2 })
@@ -112,8 +126,8 @@ export interface LineMatch {
 }
 
 export function matchingLines(lines: readonly string[], query: string): LineMatch[] {
-  const q = query.toLowerCase()
-  return q ? lines.flatMap((text, i) => (text.toLowerCase().includes(q) ? [{ line: i + 1, text }] : [])) : []
+  const q = fold(query)
+  return q ? lines.flatMap((text, i) => (fold(text).includes(q) ? [{ line: i + 1, text }] : [])) : []
 }
 
 export interface Excerpt {
@@ -128,7 +142,7 @@ const KEEP = 14
 /** One matching line for a narrow list: no indent, and cut in front when the match sits far to the right. `col` says which match. */
 export function excerpt(text: string, query: string, col?: number): Excerpt {
   const line = text.trimStart()
-  const at = col === undefined ? line.toLowerCase().indexOf(query.toLowerCase()) : col - (text.length - line.length)
+  const at = col === undefined ? fold(line).indexOf(fold(query)) : col - (text.length - line.length)
   if (at < 0) return { before: line, match: '', after: '' }
   const from = at > LEAD ? at - KEEP : 0
   return {
@@ -145,10 +159,10 @@ export interface Range {
 
 /** Every place in the lines that holds the words, in order. */
 export function findMatches(lines: readonly string[], query: string): { line: number; col: number; text: string }[] {
-  const q = query.toLowerCase()
+  const q = fold(query)
   if (!q) return []
   return lines.flatMap((text, i) => {
-    const line = text.toLowerCase()
+    const line = fold(text)
     const found = []
     for (let col = line.indexOf(q); col >= 0; col = line.indexOf(q, col + q.length)) found.push({ line: i + 1, col, text })
     return found

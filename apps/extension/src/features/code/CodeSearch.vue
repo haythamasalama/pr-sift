@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue'
-import { excerpt, type PrFile } from '@pr-sift/core'
+import type { PrFile } from '@pr-sift/core'
 import CountBadge from '@/components/CountBadge.vue'
-import { ROW } from '@/components/controls'
 import { Skeleton } from '@/components/ui/skeleton'
-import FileIcon from '../icons/FileIcon.vue'
 import type { Problem } from '../review/problem'
 import FoundFile from './FoundFile.vue'
 import FoundLine from './FoundLine.vue'
+import FoundNames from './FoundNames.vue'
 import SearchTrouble from './SearchTrouble.vue'
 import type { Place } from './place'
 import type { CodeHit } from './useCodeSearch'
@@ -53,30 +52,19 @@ const {
 const emit = defineEmits<{ open: [place: Place]; openHit: [place: Place, col?: number]; retry: [] }>()
 
 const LINES_EACH = 3
-const NAMES_FIRST = 6
 const HERE_FIRST = 50
 const HERE_MOST = 2000
 
-const everyName = shallowRef(false)
 const everyMatch = shallowRef(false)
 watch(
   () => words,
-  () => (everyName.value = everyMatch.value = false),
+  () => (everyMatch.value = false),
 )
-const names = computed(() =>
-  named.slice(0, everyName.value ? 200 : NAMES_FIRST).map(({ filename }) => ({
-    path: filename,
-    ...excerpt(nameOf(filename), words.trim().split(/\s+/)[0]!),
-  })),
-)
-
 const matches = computed(() => (here ?? []).slice(0, everyMatch.value ? HERE_MOST : HERE_FIRST))
 
 const reading = computed(() => hits.some((hit) => !hit.matches))
 const results = computed(() => hits.reduce((sum, hit) => sum + (hit.matches?.length ?? 0), 0))
 const plural = (n: number, one: string) => `${n.toLocaleString()} ${one}${n === 1 ? '' : 's'}`
-const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1)
-const folderOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf('/')))
 </script>
 
 <template>
@@ -110,36 +98,7 @@ const folderOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf('/
       </button>
     </section>
 
-    <section v-if="named.length" aria-label="Files">
-      <h2 class="flex h-9 items-center gap-1.5 px-2.5 pt-1 text-xs font-medium text-muted-foreground">
-        Files <CountBadge :count="named.length.toLocaleString()" />
-      </h2>
-      <button
-        v-for="name in names"
-        :key="name.path"
-        type="button"
-        data-name
-        :class="[ROW, 'gap-2 px-2.5', place.path === name.path ? 'ps-chosen hover:bg-chosen' : '']"
-        :title="name.path"
-        @click="emit('open', { kind: 'file', path: name.path })"
-      >
-        <FileIcon :path="name.path" />
-        <span class="max-w-[75%] shrink-0 truncate"
-          >{{ name.before
-          }}<mark v-if="name.match" class="rounded-[min(var(--radius),2px)] bg-attention/30 text-inherit">{{ name.match }}</mark
-          >{{ name.after }}</span
-        >
-        <span class="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">{{ folderOf(name.path) }}</span>
-      </button>
-      <button
-        v-if="named.length > names.length && !everyName"
-        type="button"
-        class="flex h-7 items-center rounded-md pr-2 pl-8 text-xs text-muted-foreground hover:text-foreground"
-        @click="everyName = true"
-      >
-        {{ (named.length - names.length).toLocaleString() }} more
-      </button>
-    </section>
+    <FoundNames :words="words" :files="named" :current="place.path" @open="emit('open', { kind: 'file', path: $event })" />
 
     <section :aria-label="here ? 'In other files' : 'In the code'">
       <h2 class="flex h-9 items-center gap-1.5 px-2.5 pt-1 text-xs font-medium text-muted-foreground">

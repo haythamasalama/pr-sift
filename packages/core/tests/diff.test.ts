@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSplitRows, parseDiff, parsePatch } from '../src/diff'
+import { buildSplitRows, lacksPatch, parseDiff, parsePatch } from '../src/diff'
 import { SAMPLE_DIFF } from '../src/testing'
 
 describe('parseDiff', () => {
@@ -28,6 +28,34 @@ describe('parseDiff', () => {
 
   it('leaves binary files without a patch', () => {
     expect(byName['img/logo.png']!.patch).toBeUndefined()
+  })
+
+  it('tells a file whose text is missing from one that has none', () => {
+    const part = (name: string, rest: string) => `diff --git a/${name} b/${name}\n${rest}\n`
+    const diff = [
+      part('data.bin', 'index 1a2b..3c4d 100644\nBinary files a/data.bin and b/data.bin differ'),
+      part('huge.json', 'index 1a2b..3c4d 100644'),
+      part('empty.py', 'new file mode 100644\nindex 0000000..e69de29'),
+      part('run.sh', 'old mode 100644\nnew mode 100755'),
+      part('b.ts', 'similarity index 100%\nrename from a.ts\nrename to b.ts'),
+      part('c.ts', 'index 1a2b..3c4d 100644\n--- a/c.ts\n+++ b/c.ts\n@@ -1 +1 @@\n-a\n+b'),
+    ].join('')
+    expect(
+      parseDiff(diff, '/x')
+        .filter((f) => f.unread)
+        .map((f) => f.filename),
+    ).toEqual(['data.bin', 'huge.json'])
+  })
+
+  it('notices a patch that the API left out or cut short', () => {
+    const SHA = 'be6d4115aa'
+    const of = (status: string, additions: number, deletions: number, patch?: string) => ({ status, additions, deletions, patch })
+    expect(lacksPatch(of('added', 1, 0), SHA)).toBe(true)
+    expect(lacksPatch(of('modified', 0, 0), SHA)).toBe(true)
+    expect(lacksPatch(of('modified', 3, 1, '@@ -1 +1,3 @@\n-a\n+b'), SHA)).toBe(true)
+    expect(lacksPatch(of('modified', 1, 1, '@@ -1 +1 @@\n-a\n+b'), SHA)).toBe(false)
+    expect(lacksPatch(of('renamed', 0, 0), SHA)).toBe(false)
+    expect(lacksPatch(of('added', 0, 0), 'e69de29bb2')).toBe(false)
   })
 
   it('computes a content hash that changes with the patch', () => {

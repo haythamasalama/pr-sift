@@ -42,6 +42,24 @@ function filenameOf(part: string): string {
   return plain ? plain[2]! : first
 }
 
+const NO_CONTENT = /^(0+|e69de29[0-9a-f]*)$/
+
+/** Whether a file's part of a diff names a change and has none of its lines. */
+function lacksText(part: string): boolean {
+  const blobs = /^index ([0-9a-f]+)\.\.([0-9a-f]+)/m.exec(part)
+  return /^(Binary files |GIT binary patch)/m.test(part) || (!!blobs && !blobs.slice(1).every((blob) => NO_CONTENT.test(blob)))
+}
+
+/** The same for a file from the API, which leaves out large ones and says nothing. */
+export function lacksPatch(file: Pick<PrFile, 'status' | 'additions' | 'deletions' | 'patch'>, sha: string): boolean {
+  const { status, additions, deletions, patch } = file
+  if (patch) {
+    const signs = patch.split('\n').map((line) => line[0])
+    return signs.filter((sign) => sign === '+').length < additions || signs.filter((sign) => sign === '-').length < deletions
+  }
+  return additions + deletions > 0 || (!['renamed', 'copied', 'unchanged'].includes(status) && !NO_CONTENT.test(sha))
+}
+
 export function parseDiff(text: string, base: string): PrFile[] {
   return text
     .split(/^diff --git /m)
@@ -72,6 +90,7 @@ export function parseDiff(text: string, base: string): PrFile[] {
         hash: hashText(patch || (/^index (\S+)/m.exec(part)?.[1] ?? `${status}:${additions}:${deletions}`)),
         blob_url: base + '/files',
         ...(previous ? { previous: unquotePath(previous) } : {}),
+        ...(!patch && lacksText(part) ? { unread: true as const } : {}),
       }
     })
 }

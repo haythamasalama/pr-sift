@@ -14,6 +14,8 @@ export interface PrFile {
   blob_url: string
   /** The path before a rename. */
   previous?: string
+  /** Its content changed, and GitHub sent none or only a part of it: a binary file, or one too large. */
+  unread?: true
 }
 
 export type PrState = 'open' | 'draft' | 'merged' | 'closed'
@@ -25,6 +27,8 @@ export interface PrInfo {
   base?: string
   head?: string
   commits?: number
+  /** How many files GitHub says it changes, which can be more than it lists. */
+  changedFiles?: number
   state?: PrState
   /** Empty when the pull request has no description, and absent when that could not be read. */
   descriptionHtml?: string
