@@ -19,7 +19,8 @@ saved settings or notes a major (`2.0.0`).
    If its clips changed, `CLIPS_AT` in `lib/clips.ts` must be a commit that is on GitHub and holds them.
 5. `pnpm release:notes <version>` prints the notes the release will get. It fails if the section is missing.
 6. `pnpm package` creates `apps/extension/pr-sift-<version>.zip`. Load the unpacked build and try a real pull request.
-7. Open a pull request titled `chore(release): v<version>`, merge it, then tag the merge commit `v<version>` and push the
-   tag. The Release workflow checks the tag against the manifest, builds the zip and publishes the GitHub release.
-8. Upload the same zip in the Chrome Web Store dashboard (see `docs/STORE_LISTING.md`).
+7. Open a pull request titled `chore(release): v<version>`, merge it, then run the Release workflow on `main` (or push the
+   tag `v<version>`). It builds the zip, tags the version and publishes the GitHub release.
+8. The workflow also uploads the zip to the Chrome Web Store and submits it for review. Check its last step. The store takes one
+   submission at a time (see `docs/RELEASING.md`).
 9. Start the next cycle with an empty `## Unreleased` heading only when there is something to put under it.
