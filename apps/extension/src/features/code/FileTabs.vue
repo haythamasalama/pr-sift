@@ -54,7 +54,7 @@ function onWheel(event: WheelEvent) {
   <nav
     ref="row"
     aria-label="Open files"
-    class="-ml-2 flex min-w-0 gap-0.5 overflow-x-auto overflow-y-hidden text-[13px] [scrollbar-width:none]"
+    class="-ml-2 flex min-w-0 gap-1.5 overflow-x-auto overflow-y-hidden text-[13px] [scrollbar-width:none]"
     :class="[more.before ? 'mask-l-from-[calc(100%-20px)]' : '', more.after ? 'mask-r-from-[calc(100%-20px)]' : '']"
     @scroll.passive="measure"
     @wheel="onWheel"
@@ -62,14 +62,13 @@ function onWheel(event: WheelEvent) {
     <div
       v-for="{ tab, name, where, on } in shown"
       :key="`${tab.kind}:${tab.path}`"
-      class="group/file relative flex h-8 max-w-[220px] shrink-0 items-center rounded-lg"
-      :class="on ? 'ps-chosen pr-1.5 font-medium' : 'text-muted-foreground hover:bg-accent hover:text-foreground'"
+      class="group/file flex h-8 max-w-[220px] shrink-0 items-center rounded-lg pr-1.5"
+      :class="on ? 'ps-chosen font-medium' : 'text-muted-foreground inset-ring inset-ring-border hover:bg-accent hover:text-foreground'"
       :data-on="on || undefined"
     >
       <button
         type="button"
-        class="flex h-full min-w-0 items-center gap-1.5 rounded-lg pl-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
-        :class="on ? 'pr-1' : 'pr-2.5'"
+        class="flex h-full min-w-0 items-center gap-1.5 rounded-lg pr-1 pl-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
         :title="tab.path || root"
         :aria-current="on ? 'page' : undefined"
         :data-kept="tab.kept || undefined"
@@ -84,8 +83,8 @@ function onWheel(event: WheelEvent) {
       <Button
         variant="ghost"
         size="icon-xs"
-        class="size-5 shrink-0 text-muted-foreground"
-        :class="on ? '' : 'absolute right-1.5 bg-accent opacity-0 group-hover/file:opacity-100 focus-visible:opacity-100 hover:bg-accent'"
+        class="size-5 shrink-0 text-muted-foreground hover:bg-foreground/10"
+        :class="on ? '' : 'opacity-60 group-hover/file:opacity-100 focus-visible:opacity-100'"
         :aria-label="`Close ${name}`"
         :title="on ? `Close tab  ${CLOSE_KEYS}` : 'Close tab'"
         @click="emit('close', tab)"
