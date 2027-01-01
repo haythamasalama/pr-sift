@@ -32,5 +32,5 @@ export function useNews() {
       news.value.map((item) => item.id),
     )
 
-  return { version, news, fresh, unannounced, markSeen, markShown }
+  return { news, fresh, unannounced, markSeen, markShown }
 }

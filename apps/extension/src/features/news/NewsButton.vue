@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, watch } from 'vue'
+import { shallowRef, watch } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { openPage } from '../../lib/extension'
@@ -8,18 +8,15 @@ import type { NewsItem } from './news'
 import NewsArt from './NewsArt.vue'
 import { useNews } from './useNews'
 
-const { narrow = false, side = 'bottom' } = defineProps<{
-  /** No room for its name, so the version stands alone. */
-  narrow?: boolean
+const { side = 'bottom' } = defineProps<{
   /** Where its card opens. */
   side?: 'top' | 'bottom'
 }>()
 
 const openSettings = useSettingsOpener()
-const { version, news, fresh, unannounced, markSeen, markShown } = useNews()
+const { news, fresh, unannounced, markSeen, markShown } = useNews()
 const open = shallowRef(false)
 const byHand = shallowRef(false)
-const label = computed(() => `What’s new in PR Sift ${version}${fresh.value ? ', not read yet' : ''}`)
 
 // With PR Sift opening by itself, the button on GitHub's page and its card are never seen, so the card comes up here, once.
 watch(
@@ -57,25 +54,14 @@ function readAll() {
 <template>
   <Popover :open="open" @update:open="onOpen">
     <PopoverTrigger as-child>
-      <!-- The same words and version as at the foot of Settings. -->
       <Button
         variant="ghost"
-        class="h-8 shrink-0 gap-2 px-2 text-[13px] font-normal text-muted-foreground hover:text-foreground"
-        :aria-label="label"
-        :title="narrow ? 'What’s new' : undefined"
+        class="h-8 shrink-0 gap-1.5 px-2 text-[13px] font-normal text-muted-foreground hover:text-foreground"
+        :aria-label="fresh ? 'What’s new, not read yet' : undefined"
         data-news-button
       >
-        <template v-if="!narrow">What’s new</template>
-        <span
-          class="relative inline-flex h-[18px] items-center rounded-[min(var(--radius),6px)] bg-(--count) px-1.5 font-sans text-[11px] leading-none font-(--count-weight) tracking-normal text-(--count-ink) tabular-nums"
-        >
-          {{ version }}
-          <span
-            v-if="fresh"
-            data-news-dot
-            class="absolute -top-[3px] -right-[3px] size-2 rounded-full bg-(--link,var(--primary)) ring-2 ring-toolbar"
-          />
-        </span>
+        What’s new
+        <span v-if="fresh" data-news-dot class="size-1.5 shrink-0 rounded-full bg-(--link,var(--primary))" />
       </Button>
     </PopoverTrigger>
     <PopoverContent

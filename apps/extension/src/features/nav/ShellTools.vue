@@ -27,7 +27,7 @@ const openSettings = useSettingsOpener()
 
 <template>
   <StartButton v-if="reviewing" :class="side ? 'w-full justify-start' : ''" />
-  <NewsButton :narrow="narrow" :side="side ? 'top' : 'bottom'" />
+  <NewsButton :side="side ? 'top' : 'bottom'" />
   <span v-if="side" class="flex-1" />
   <McpButton :reviewing="reviewing" />
   <AppearanceMenu :places="!narrow" :side="side ? 'top' : 'bottom'" />

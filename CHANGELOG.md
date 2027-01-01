@@ -15,8 +15,8 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 ### Changed
 
-- Views: What's new stands beside the tabs wherever they are, on top or on the side, with the version you have. A dot marks a
-  new version until you open it.
+- Views: What's new stands beside the tabs wherever they are, on top or on the side. A dot marks a new version
+  until you open it.
 - Review: Merge opens a small window under its button instead of a tall panel. The commit message and the co-authors are one
   press away, and the line over them says who is left off the commit.
 

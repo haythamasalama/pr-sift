@@ -15,13 +15,12 @@ const inPage = (label: string) => [...document.body.querySelectorAll('button')].
 
 const dot = (wrapper: VueWrapper) => wrapper.find('[data-news-dot]')
 
-async function mountButton(stored: Record<string, unknown> = {}, props: { narrow?: boolean } = {}) {
+async function mountButton(stored: Record<string, unknown> = {}) {
   const fake = installChrome()
   Object.assign(fake.store, stored)
   fake.chrome.runtime.getManifest.mockReturnValue({ version: '1.11.0', action: { default_title: 'PR Sift' } })
   const openSettings = vi.fn()
   const wrapper = mount(NewsButton, {
-    props,
     attachTo: document.body,
     global: { provide: { [settingsOpenerKey as symbol]: openSettings } },
   })
@@ -30,17 +29,12 @@ async function mountButton(stored: Record<string, unknown> = {}, props: { narrow
 }
 
 describe('NewsButton', () => {
-  it('always shows the version and leads to what every version brought', async () => {
+  it('always leads to what every version brought', async () => {
     const { wrapper, sent } = await mountButton({ newsFrom: '1.11.0' })
-    expect(wrapper.text()).toBe('What’s new1.11.0')
+    expect(wrapper.text()).toBe('What’s new')
     expect(dot(wrapper).exists()).toBe(false)
     await wrapper.find('[data-news-button]').trigger('click')
     expect(sent).toContainEqual({ type: 'page', page: 'whats-new' })
-  })
-
-  it('keeps the version where there is no room for words', async () => {
-    const { wrapper } = await mountButton({ newsFrom: '1.11.0' }, { narrow: true })
-    expect(wrapper.text()).toBe('1.11.0')
   })
 
   it('has a dot for every new version, also one that only fixes things, until it is opened', async () => {
@@ -53,7 +47,7 @@ describe('NewsButton', () => {
 
     const later = await mountButton(store)
     expect(dot(later.wrapper).exists()).toBe(false)
-    expect(later.wrapper.text()).toBe('What’s new1.11.0')
+    expect(later.wrapper.text()).toBe('What’s new')
   })
 
   it('explains an update by itself once, and stays marked until it is read', async () => {
