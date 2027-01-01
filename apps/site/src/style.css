@@ -655,59 +655,85 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* As the review shows a changed picture: a name above, a thin red or green line around it, its size below. The two lie on each
-   other until it is their turn, then they come apart. */
+/* The old picture is only a dotted outline. The new one steps out of it, lands beside it, and its sun lights up. */
 .art-pictures {
   flex-direction: row;
   align-items: center;
-  gap: 12px;
-  padding-bottom: 10px;
+  justify-content: center;
+  gap: 34px;
 }
-.art-pictures figure {
-  --side: var(--del);
-  --from: 53%;
-  --lean: -5deg;
+.art-pictures p {
   display: grid;
-  flex: 1;
-  gap: 6px;
-  min-width: 0;
-  max-width: 154px;
-  margin: 0;
-  text-align: center;
-  translate: var(--from);
-  rotate: var(--lean);
-  transition:
-    translate 0.6s cubic-bezier(0.2, 0.7, 0.1, 1) 0.12s,
-    rotate 0.6s cubic-bezier(0.2, 0.7, 0.1, 1) 0.12s;
-}
-.art-pictures .after {
-  --side: var(--add);
-  --from: -53%;
-  --lean: 5deg;
-}
-.show.is-now > .art-pictures figure {
-  translate: 0;
-  rotate: 0deg;
-}
-.art-pictures figcaption {
-  color: var(--side);
-  font-size: 12px;
+  justify-items: center;
+  color: var(--muted);
+  font-size: 15px;
   font-weight: 500;
 }
-.art-pictures svg {
-  width: 100%;
-  border-radius: 6px;
-  box-shadow: 0 0 0 1px var(--side);
-}
-.art-pictures small {
+.art-pictures em {
   color: var(--muted);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 400;
 }
-.art-pictures .off {
-  transform-origin: 165px 31px;
-  rotate: 9deg;
+.art-pictures svg {
+  width: 92px;
+  height: 92px;
+  margin-bottom: 8px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.art-pictures p:not(.after) svg {
+  opacity: 0.6;
+  stroke-dasharray: 0.01 1.9;
+}
+.art-pictures .after {
+  color: var(--ink);
+}
+.art-pictures .after circle {
+  fill: #ffd04a;
+  stroke: #ffd04a;
+  transform-origin: 8.7px 8.7px;
+}
+.art-pictures .after svg {
+  stroke: var(--ink);
+}
+.is-seen .show.is-now > .art-pictures .after,
+.is-seen .show.is-now > .art-pictures .after em {
+  animation: step-words 0.4s 0.75s backwards;
+}
+.is-seen .show.is-now > .art-pictures .after svg {
+  animation: step-out 0.95s cubic-bezier(0.6, 0, 0.15, 1) 0.15s backwards;
+}
+.is-seen .show.is-now > .art-pictures .after circle {
+  animation: light-up 0.6s ease-out 1s backwards;
+}
+@keyframes step-out {
+  from {
+    translate: calc(-100% - 34px);
+  }
+  55% {
+    rotate: 7deg;
+  }
+}
+@keyframes light-up {
+  from {
+    scale: 0.55;
+    fill: transparent;
+    stroke: var(--ink);
+  }
+  45% {
+    scale: 1.35;
+    fill: #ffd04a;
+    stroke: #ffd04a;
+  }
+}
+@keyframes step-words {
+  from {
+    color: transparent;
+  }
 }
 .art-comments code {
   background: var(--add-bg);
