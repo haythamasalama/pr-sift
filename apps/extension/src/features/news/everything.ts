@@ -9,12 +9,15 @@ export interface Beat {
 export interface Chapter {
   id: string
   name: string
-  field: 'yellow' | 'blue' | 'coral'
+  field: 'yellow' | 'blue' | 'purple' | 'coral'
+  /** What the newest version brought. Its name gets the dot. */
+  fresh?: true
   beats: readonly Beat[]
 }
 
 const PULL = 'github.com/acme/storefront/pull'
 const CART = 'github.com/acme/storefront/blob/main/app/Cart/Cart.php'
+const GUEST = 'github.com/acme/storefront/blob/main/app/Cart/GuestCart.php'
 
 // One sitting with PR Sift, from the code to a merge, and the tab of the browser never changes.
 export const CHAPTERS: readonly Chapter[] = [
@@ -83,6 +86,45 @@ export const CHAPTERS: readonly Chapter[] = [
     ],
   },
   {
+    id: 'side-by-side',
+    name: 'Side by side',
+    field: 'purple',
+    fresh: true,
+    beats: [
+      {
+        say: 'Files are tabs now, too.',
+        more: 'Open another, and the first one stays.',
+        acts: [{ scene: 'look', spot: 'guest', address: CART }],
+      },
+      {
+        say: 'Drag one to the side.',
+        more: 'Left or right. Two files share the page.',
+        acts: [
+          { scene: 'files', spot: 'lift', address: GUEST },
+          { scene: 'lifted', spot: 'half', carry: true, address: GUEST },
+        ],
+      },
+      {
+        say: 'See what differs.',
+        more: 'Equal lines stay level, and both files scroll together.',
+        acts: [
+          { scene: 'pair', spot: 'differ', address: GUEST },
+          { scene: 'differs', address: GUEST },
+        ],
+      },
+      {
+        say: 'Reviews do it too.',
+        more: 'Drag a review next to another. Each keeps its own files, Approve and Merge.',
+        acts: [
+          { scene: 'differs', spot: '482', address: GUEST },
+          { scene: 'alone', spot: '476', address: `${PULL}/482/files` },
+          { scene: 'lifted2', spot: 'half', carry: true, address: `${PULL}/482/files` },
+          { scene: 'reviews', address: `${PULL}/476/files` },
+        ],
+      },
+    ],
+  },
+  {
     id: 'one-place',
     name: 'One place',
     field: 'coral',
@@ -91,7 +133,7 @@ export const CHAPTERS: readonly Chapter[] = [
         say: 'What is it waiting for?',
         more: 'Press its state. It says what stands in the way, and what settles it.',
         acts: [
-          { scene: 'look', spot: '476', address: CART },
+          { scene: 'reviews', spot: 'shut', address: `${PULL}/476/files` },
           { scene: 'waits', spot: 'state', address: `${PULL}/476/files` },
         ],
       },

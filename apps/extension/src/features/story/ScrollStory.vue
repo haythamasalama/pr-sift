@@ -23,8 +23,16 @@ const acts = computed(() => beats.value.flatMap((beat, b) => beat.acts.map((act)
 const PILE = [
   { scene: 'list', address: 'github.com/acme/storefront/pulls', x: -0.43, y: -0.16, turn: -9, size: 0.44, depth: 26 },
   { scene: 'who', address: 'github.com/acme/storefront/pull/482', x: 0.44, y: -0.2, turn: 8, size: 0.46, depth: 34 },
-  { scene: 'search', address: 'github.com/acme/storefront', x: -0.4, y: 0.42, turn: 7, size: 0.5, depth: 18 },
-  { scene: 'noted', address: 'github.com/acme/storefront/pull/482', x: 0.41, y: 0.44, turn: -6, size: 0.48, depth: 22 },
+  {
+    scene: 'differs',
+    address: 'github.com/acme/storefront/blob/main/app/Cart/GuestCart.php',
+    x: -0.4,
+    y: 0.42,
+    turn: 7,
+    size: 0.5,
+    depth: 18,
+  },
+  { scene: 'reviews', address: 'github.com/acme/storefront/pull/482', x: 0.41, y: 0.44, turn: -6, size: 0.48, depth: 22 },
 ]
 const FIRST = { x: 0, y: 0.43, turn: -1.5, size: 0.6 }
 
@@ -152,6 +160,8 @@ function goTo(index: number, smooth = true) {
   window.scrollTo({ top: top + (GATHER + index + 0.06) * window.innerHeight * ACT, behavior: smooth && !calm ? 'smooth' : 'auto' })
 }
 const startOf = (chapter: Chapter) => acts.value.findIndex((one) => one.chapter === chapter)
+/** For a button outside that leads to one part. */
+defineExpose({ open: (id: string) => goTo(acts.value.findIndex((one) => one.chapter.id === id)) })
 const onward = () => goTo(goal < 0 ? 0 : Math.floor(goal) + 1)
 
 watch(scenes, () => requestAnimationFrame(draw))
@@ -203,7 +213,7 @@ onBeforeUnmount(() => {
           :aria-current="told.chapter === chapter ? 'true' : undefined"
           @click="goTo(startOf(chapter))"
         >
-          {{ chapter.name }}
+          {{ chapter.name }}<i v-if="chapter.fresh" role="img" aria-label="New" />
         </button>
         <slot name="parts" />
       </nav>

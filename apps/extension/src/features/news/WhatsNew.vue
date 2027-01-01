@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTemplateRef } from 'vue'
 import { ArrowRight } from '@lucide/vue'
 import { PULLS_URL } from '../../lib/links'
 import ScrollStory from '../story/ScrollStory.vue'
@@ -7,16 +8,19 @@ import { CHAPTERS } from './everything'
 import { LATEST, STORIES } from './stories'
 
 defineProps<{ dark: boolean }>()
+const told = useTemplateRef<InstanceType<typeof ScrollStory>>('told')
 const goTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
 </script>
 
 <template>
   <main class="fresh">
-    <ScrollStory :chapters="CHAPTERS" :dark="dark">
+    <ScrollStory ref="told" :chapters="CHAPTERS" :dark="dark">
       <p>PR Sift {{ LATEST.version }}</p>
       <h1>{{ LATEST.title }}</h1>
       <p>{{ LATEST.text }}</p>
-      <button type="button" class="fresh-since" @click="goTo('since')">New in {{ LATEST.since.version }} <ArrowRight /></button>
+      <button type="button" class="fresh-since" @click="told?.open(LATEST.fresh.part)">
+        New in {{ LATEST.version }}: {{ LATEST.fresh.name }} <ArrowRight />
+      </button>
       <template #parts><button type="button" @click="goTo('themes')">Themes</button></template>
     </ScrollStory>
 

@@ -8,8 +8,10 @@ import {
   Braces,
   CircleDot,
   Code,
+  Columns2,
   Download,
   FileCheck,
+  FileDiff,
   Folder,
   GitCommitHorizontal,
   GitMerge,
@@ -29,6 +31,7 @@ import {
   Settings2,
   SquareCheck,
   Undo2,
+  Zap,
 } from '@lucide/vue'
 import McpMark from '../../components/McpMark.vue'
 import type { ClipId } from '../../lib/clips'
@@ -47,6 +50,18 @@ export interface Release {
 // CHANGELOG.md in short, newest first: every version there has its entry here, and a test keeps it so. The dates are read
 // from that file.
 export const RELEASES: readonly Release[] = [
+  {
+    version: '1.15.0',
+    title: 'Two at a time',
+    text: 'Files are tabs now, and a tab dragged to the side puts two files or two reviews beside each other.',
+    items: [
+      { icon: PanelTop, name: 'Tabs for files', text: 'Double-click a file to keep its tab. Alt+1 to Alt+9 move between them.' },
+      { icon: Columns2, name: 'Two files', text: 'Drag a tab onto a half, right-click it, or press the split button.' },
+      { icon: FileDiff, name: 'Show differences', text: 'It colors the lines that are not the same, and both files scroll together.' },
+      { icon: GitMerge, name: 'Two reviews', text: 'Each side keeps its own files, Approve and Merge.' },
+      { icon: Zap, name: 'Lighter on long files', text: 'Only the lines near your screen are drawn in full.' },
+    ],
+  },
   {
     version: '1.14.0',
     title: 'Search every change',

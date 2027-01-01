@@ -82,7 +82,7 @@ updates) and `apps/extension/src/background` (network), so everything else can b
 - `features/story` tells what PR Sift does on real screens of it, on What's new and in the welcome. `scenes.json` holds the
   screens as the review's own markup, with the place of everything that is pressed on them. It has no color: `LiveWindow.vue`
   puts on it any theme, light or dark. `play.ts` says what there is to see at a time, `PlayedWindow.vue` moves the pointer by
-  it, and `ScrollStory.vue` takes the time from the page's scroll. The words and the order are in `features/news/everything.ts`.
+  it (with `carry`, also the tab it holds), and `ScrollStory.vue` takes the time from the page's scroll. The words and the order are in `features/news/everything.ts`.
   `ThemeNames.vue` is the themes by their names. Take the screens again when the review's look changes.
 - `media/clips`, at the top of the repository, holds the short films of the real review, one for light and one for dark. They
   are not in the package: `lib/clips.ts` plays them from GitHub at one commit (`CLIPS_AT`), so an older version keeps the films
@@ -103,7 +103,8 @@ updates) and `apps/extension/src/background` (network), so everything else can b
   install. Its card comes up once (`newsShown`), and the mark stays until it is read (`newsSeen`). Leave fixes out.
   The dot on What's new in the tabs' bar also marks a version with no entry (`newsVersion` is the last one read).
   Whoever comes from a version older than the welcome (`background/welcome.ts`) gets that once instead of the card: a tab behind
-  the first pull request page they look at (`welcomeDue`).
+  the first pull request page they look at (`welcomeDue`). A version worth showing to everyone sets `SHOWN_SINCE` there, and
+  What's new opens once the same way.
   `NewsPage.vue` has two tabs. What's new is the newest version as a story (see `features/story`), then the small
   things and the earlier versions (`stories.ts`), each with a page of clips at its own address.
   Changelog (`releases.ts`) has every version of `CHANGELOG.md` in a few words, and a test fails when one is missing.

@@ -27,6 +27,17 @@ const AIS = ['Claude Code', 'Codex', 'Cursor'].map((name) => AI_LOGOS.find((ai) 
     <span class="news-tab" data-on="true"><GitPullRequest />Pull requests</span>
     <span class="news-tab"><b />#482</span>
   </div>
+  <div v-else-if="id === 'split'" class="news-art" data-art="split" aria-hidden="true">
+    <span
+      v-for="half in [
+        [62, 40, 54, 30],
+        [48, 62, 34, 52],
+      ]"
+      :key="half[0]"
+      class="news-half"
+      ><b /><i v-for="width in half" :key="width" :style="{ width: `${width}px` }"
+    /></span>
+  </div>
   <div v-else-if="id === 'looks'" class="news-art" data-art="looks" aria-hidden="true">
     <ThemeSwatch v-for="t in THEME_STYLES" :key="t.value" :name="t.value" :dark="dark ?? own" />
   </div>
