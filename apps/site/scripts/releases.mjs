@@ -3,6 +3,18 @@
 // room; fewer are a fix or two and take one row.
 export const RELEASES = [
   {
+    version: '1.13.0',
+    title: 'Find your way in the code',
+    text: 'Look for a word in the open file, and go from a function to every place that uses it.',
+    items: [
+      ['search', 'Find in a file', 'Cmd/Ctrl+F marks every match, and Enter walks them.'],
+      ['braces', 'Go to a function', 'Press its name to see where it is defined and used.'],
+      ['git-merge', 'A smaller merge window', 'The method and the title. The rest is one press away.'],
+      ['bell', 'What’s new, beside your tabs', 'A dot marks a version you have not read about.'],
+      ['file-check', 'A clear file tree', 'The scrollbar no longer covers the icons of changed files.'],
+    ],
+  },
+  {
     version: '1.12.0',
     title: 'Everything in one place',
     text: 'A repository’s code, its pull requests and every review you open are tabs now.',
@@ -246,6 +258,17 @@ export const STORIES = [
   {
     version: '1.12.0',
     title: 'Everything in one place',
+    // What a smaller version brought since, over the small things.
+    since: {
+      version: '1.13',
+      items: [
+        ['Find in a file', 'Cmd/Ctrl+F marks every match, and Enter walks them.'],
+        ['Go to a function', 'Press its name to see where it is defined and used.'],
+        ['A smaller merge window', 'The method and the title. The rest is one press away.'],
+        ['What’s new, beside your tabs', 'A dot marks a version you have not read about.'],
+        ['A clear file tree', 'The scrollbar no longer covers the icons of changed files.'],
+      ],
+    },
     also: [
       ['Back', 'One arrow takes you where you came from.'],
       ['Open in Code', 'See the whole file, right from a review.'],
