@@ -51,16 +51,17 @@ Approving, merging and closing need a GitHub token.
 
 The code, the pull requests and each review you open are tabs in PR Sift, on top or on the side. A tab stays where you left it.
 
-| Action                     | How                                                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Go to another tab          | Click it. Back and Forward in the browser work too                                                     |
-| Tell reviews apart         | Each tab has the number, and a ring for how much you have viewed. Rest the pointer on it for the title |
-| Close a review             | The cross on its tab                                                                                   |
-| Put them on the side       | The palette icon: **Top bar** or **Sidebar**                                                           |
-| Change how it looks        | The palette icon: the theme, the code colors and the file icons, in one menu                           |
-| Go back                    | The arrow before the repository's name. It says where it leads                                         |
-| See what an update brought | **What's new**, beside the tabs. A dot marks a new version until you open it                           |
-| Leave                      | The cross at the top right, or Escape. GitHub's page is where it was                                   |
+| Action                     | How                                                                                                       |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Go to another tab          | Click it. Back and Forward in the browser work too                                                        |
+| Tell reviews apart         | Each tab has the number, and a ring for how much you have viewed. Rest the pointer on it for the title    |
+| See two reviews at once    | Drag a tab onto one half of the page, or right-click it and pick **Split right**. The cross closes a side |
+| Close a review             | The cross on its tab                                                                                      |
+| Put them on the side       | The palette icon: **Top bar** or **Sidebar**                                                              |
+| Change how it looks        | The palette icon: the theme, the code colors and the file icons, in one menu                              |
+| Go back                    | The arrow before the repository's name. It says where it leads                                            |
+| See what an update brought | **What's new**, beside the tabs. A dot marks a new version until you open it                              |
+| Leave                      | The cross at the top right, or Escape. GitHub's page is where it was                                      |
 
 ## The pull request list
 

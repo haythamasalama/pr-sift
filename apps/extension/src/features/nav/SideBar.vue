@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import PageBox from './PageBox.vue'
+import PairTab from './PairTab.vue'
 import PaneResizer from './PaneResizer.vue'
 import RepoName from './RepoName.vue'
 import ReviewTab from './ReviewTab.vue'
 import { usePane } from './pane'
-import type { TabsEmits, TabsProps } from './tabItems'
+import { rowsOf, type TabsEmits, type TabsProps } from './tabItems'
 import { useTabInView } from './useTabInView'
 
 /** The tabs on the side, in one column with the files of the tab on screen. */
-const { repo, back, fixed, open, current } = defineProps<TabsProps>()
+const { repo, back, fixed, open, pair, current } = defineProps<TabsProps>()
 const emit = defineEmits<TabsEmits>()
 
 const pane = usePane()
@@ -19,7 +20,8 @@ onBeforeUnmount(() => (pane.host.value = null))
 
 // Past this many the open reviews scroll, so the files keep their room.
 const ROWS = 6
-const crowded = computed(() => open.length > ROWS)
+const rows = computed(() => rowsOf(open, pair))
+const crowded = computed(() => rows.value.length > ROWS)
 useTabInView(useTemplateRef<HTMLElement>('row'), () => [current, open.length])
 </script>
 
@@ -43,16 +45,31 @@ useTabInView(useTemplateRef<HTMLElement>('row'), () => [current, open.length])
         class="-mr-[13px] flex flex-col gap-0.5 pt-3 pb-2.5 [&::-webkit-scrollbar]:hidden"
         :class="crowded ? 'max-h-64 overflow-x-hidden overflow-y-auto' : '-mb-2.5'"
       >
-        <ReviewTab
-          v-for="tab in open"
-          :key="tab.key"
-          side
-          :tab="tab"
-          :on="tab.key === current"
-          :away="pane.hidden.value"
-          @pick="emit('pick', tab)"
-          @close="emit('close', tab)"
-        />
+        <template v-for="tab in rows" :key="'on' in tab ? 'pair' : tab.key">
+          <PairTab
+            v-if="'on' in tab"
+            side
+            :pair="tab"
+            :current="current"
+            @pick="emit('pick', $event)"
+            @close="emit('close', $event)"
+            @grab="(event, half) => emit('grab', event, half)"
+            @swap="emit('swap')"
+            @apart="emit('apart')"
+          />
+          <ReviewTab
+            v-else
+            side
+            :tab="tab"
+            :on="tab.key === current"
+            :splits="splits"
+            :away="pane.hidden.value || dragging"
+            @pick="emit('pick', tab)"
+            @close="emit('close', tab)"
+            @grab="emit('grab', $event, tab)"
+            @split="emit('split', tab, $event)"
+          />
+        </template>
       </div>
     </nav>
     <div ref="host" class="flex min-h-0 flex-1 flex-col pt-1" />
