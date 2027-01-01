@@ -23,6 +23,9 @@ export const HEAD_ICON = 'size-[30px] text-muted-foreground [&_svg:not([class*=s
 /** The box over a list of files, pull requests or code. */
 export const SEARCH =
   'h-9 rounded-lg border-(--edge) bg-field pl-[35px] text-[13px] shadow-none focus-visible:border-foreground/30 focus-visible:ring-0 md:text-[13px] dark:bg-field'
+/** Around code where something was found: each match, and the one that is walked to. */
+export const MARKED =
+  '[&_mark]:rounded-[min(var(--radius),2px)] [&_mark]:bg-attention/30 [&_mark]:text-inherit [&_mark[data-now]]:bg-attention/42 [&_mark[data-now]]:shadow-[0_0_0_1.5px_var(--attention)]'
 /** One line in the column beside a page. */
 export const ROW = 'flex h-[30px] w-full items-center rounded-md text-left hover:bg-accent'
 /** The line at the top of a page. It leaves room for the buttons that lie over its corners while a column is away. */

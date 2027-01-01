@@ -149,15 +149,21 @@ function markViewed(file: PrFile, value: boolean) {
   emit('setViewed', file, value)
 }
 
-async function scrollTo(filename: string) {
+/** Draws a file's card and opens it, however far down it is. */
+async function reveal(filename: string) {
   const index = files.findIndex((f) => f.filename === filename)
   if (index < 0) return
   if (index >= limit.value) limit.value = index + 1
   await nextTick()
   const card = cardFor(filename)
-  if (!card) return
-  card.reveal()
+  card?.reveal()
   await nextTick()
+  return card
+}
+
+async function scrollTo(filename: string) {
+  const card = await reveal(filename)
+  if (!card) return
   card.el?.scrollIntoView({ block: 'start' })
   setTimeout(() => {
     card.el?.scrollIntoView({ block: 'start' })
@@ -170,7 +176,7 @@ function scrollToFolder(path: string) {
   if (first) return scrollTo(first.filename)
 }
 
-defineExpose({ scrollTo, scrollToFolder })
+defineExpose({ reveal, scrollTo, scrollToFolder })
 </script>
 
 <template>
