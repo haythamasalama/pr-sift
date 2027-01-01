@@ -1,6 +1,7 @@
 import { computed, shallowRef, triggerRef } from 'vue'
 import { prKey, type PrRef } from '../../lib/types'
 import { useReviewTabs } from './reviewTabs'
+import { useSplit } from './useSplit'
 import type { RepoRef } from '../code/source'
 import { addressOf, baseAt, samePlace, sameRepo, tabKey, type Base, type CodeSpot, type View } from './views'
 
@@ -33,6 +34,7 @@ export function useNavigation() {
   const base = shallowRef<Base | null>(null)
   const open = shallowRef(false)
   const view = shallowRef<View | null>(null)
+  const split = useSplit(view, reviews.tabs, (to, how) => go(to, how))
   /** Where the Code tab is told to go. It moves by itself after that. */
   const spot = shallowRef<CodeSpot | null>(null)
   const ours = new Map<string, Entry>()
@@ -159,10 +161,13 @@ export function useNavigation() {
     // Previous and Next walk the list that was on screen last, so that is where the next one comes from too.
     if (instead) reviews.replace(instead, pr, title, listed.value)
     else reviews.open(pr, title, listed.value)
+    if (split.gap.value && !split.on.value) return split.put(pr, split.gap.value)
     go({ kind: 'review', pr }, { replace: !!instead })
   }
 
   function closeReview(pr: PrRef) {
+    const side = split.on.value && split.sideOf(pr)
+    if (side) split.leave(side)
     const key = tabKey({ kind: 'review', pr })
     const at = shown.value.findIndex((tab) => tabKey({ kind: 'review', pr: tab.pr }) === key)
     if (tabKey(view.value) === key) {
@@ -175,7 +180,7 @@ export function useNavigation() {
   /** The open reviews of the repository PR Sift was opened on, or all of them once the person looked further. */
   const shown = computed(() => {
     const repo = base.value?.repo
-    return repo && !beyond.value ? reviews.tabs.value.filter((tab) => sameRepo(tab.pr, repo)) : reviews.tabs.value
+    return repo && !beyond.value ? reviews.tabs.value.filter((tab) => sameRepo(tab.pr, repo) || split.sideOf(tab.pr)) : reviews.tabs.value
   })
 
   function start() {
@@ -259,6 +264,7 @@ export function useNavigation() {
     view,
     spot,
     reviews,
+    split,
     shown,
     pullsRepo,
     codeRepo,

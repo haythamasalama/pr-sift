@@ -7,6 +7,10 @@ goes under `## Unreleased` until the next release moves it under its version and
 
 ### Added
 
+- Review: Two pull requests beside each other. Drag a tab onto the left or the right half of the page, or right-click it and pick
+  Split right or Split left. The split button on top does the same and asks for the other tab. Each side is a whole review with
+  its own files, Approve and Merge, and the two can come from different repositories. They stand together as one tab. Drag the
+  line between them to resize, double-click it for two equal sides, and close a side with its cross.
 - Code: Keep several files open as tabs. A file you only look at opens in one tab with a slanted name, and the next file takes
   its place. Double click a file, or press it with Cmd/Ctrl, to keep it. Going to where a function is used keeps the file you
   came from. Each file comes back where you left it, also after a reload. Alt+W closes a tab and Alt+1 to Alt+9 move between
