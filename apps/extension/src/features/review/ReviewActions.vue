@@ -141,7 +141,8 @@ function onReviewed(event: ReviewEvent) {
           @click="mergeOpen ? (mergeOpen = merging) : showMerge()"
         >
           <GitMerge />
-          <span class="hidden sm:inline lg:hidden">Merge</span><span class="hidden lg:inline">{{ mergeLabel }}</span>
+          <span class="hidden @min-[400px]:inline @min-[740px]:hidden">Merge</span
+          ><span class="hidden @min-[740px]:inline">{{ mergeLabel }}</span>
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>

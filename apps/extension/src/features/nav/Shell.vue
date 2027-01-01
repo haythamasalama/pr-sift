@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, shallowReactive, shallowRef, useTemplateRef, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
-import { ChevronDown, ChevronUp, X } from '@lucide/vue'
+import { ChevronDown, ChevronUp, Columns2, X } from '@lucide/vue'
 import type { PullItem } from '@pr-sift/core'
 import { Button } from '@/components/ui/button'
 import CodeMark from '../../components/CodeMark.vue'
@@ -22,13 +22,18 @@ import { hasToken } from '../review/github'
 import SettingsDialog from '../settings/SettingsDialog.vue'
 import type { SettingsSectionId } from '../settings/sections'
 import { settingsOpenerKey } from '../settings/useSettingsOpener'
+import EmptyHalf from './EmptyHalf.vue'
 import PaneToggle from './PaneToggle.vue'
 import ShellTools from './ShellTools.vue'
 import SideBar from './SideBar.vue'
+import SplitDrop from './SplitDrop.vue'
+import SplitLine from './SplitLine.vue'
 import TabStrip from './TabStrip.vue'
+import { halfStyle, useTabDrag, type Side } from './halves'
 import { createPane, paneKey } from './pane'
 import { shellKey } from './shell'
-import type { BackTo, FixedTab, OpenTab } from './tabItems'
+import ProgressRing from '../review/ProgressRing.vue'
+import { shortTitle, type BackTo, type FixedTab, type OpenTab, type PairOfTabs } from './tabItems'
 import type { Navigation } from './useNavigation'
 import { addressOf, listOf, sameRepo, tabKey, type View } from './views'
 
@@ -38,6 +43,12 @@ const emit = defineEmits<{ refreshed: [] }>()
 const base = nav.base.value!
 const current = computed(() => tabKey(nav.view.value))
 const kind = computed(() => nav.view.value?.kind)
+const keyOf = (pr: PrRef) => tabKey({ kind: 'review', pr })
+const narrow = useMediaQuery('(max-width: 900px)')
+
+const { split } = nav
+/** Two reviews share the page. A narrow window shows the one in use, and its tab leads to the other. */
+const halved = computed(() => split.on.value && !narrow.value)
 
 /** The list the Pull requests tab shows, or leads to from the other tabs. */
 const list = computed(() => listOf(nav.pullsRepo.value))
@@ -47,8 +58,19 @@ const listKey = computed(() => pullListKey(list.value))
  * What the page under the tabs shows. It follows them one frame later: a press marks its tab at once, also where a big
  * review needs a moment to come back.
  */
-const at = computed(() => (kind.value === 'pulls' ? `list:${listKey.value}` : current.value))
+const at = computed(() => {
+  if (kind.value === 'pulls') return `list:${listKey.value}`
+  const { left, right } = (halved.value && split.pair.value) || {}
+  // Both halves are on screen, whichever is in use and on whatever side.
+  return left || right
+    ? [left, right]
+        .map((pr) => pr && keyOf(pr))
+        .sort()
+        .join(' ')
+    : current.value
+})
 const shownAt = shallowRef(at.value)
+const isShown = (key: string) => shownAt.value.split(' ').includes(key)
 watch(at, (next) => void afterPaint(() => at.value === next && (shownAt.value = next)), { flush: 'post' })
 
 // The tab that comes on screen fades in, so a move reads as one place turning into another and not as a jump.
@@ -56,14 +78,14 @@ const panel = useTemplateRef<HTMLElement>('panel')
 watch(
   shownAt,
   () => {
-    const shown = [...(panel.value?.children ?? [])].find((el) => (el as HTMLElement).style.contentVisibility !== 'hidden')
-    if (shown && canAnimate(shown)) shown.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: FADE, easing: EASE })
+    for (const el of panel.value?.querySelectorAll<HTMLElement>(':scope > [data-page]') ?? [])
+      if (el.style.contentVisibility !== 'hidden' && canAnimate(el))
+        el.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: FADE, easing: EASE })
   },
   { flush: 'post' },
 )
 
 const { tabPlace } = useAppearance()
-const narrow = useMediaQuery('(max-width: 900px)')
 const side = computed(() => tabPlace.value === 'side' && !narrow.value)
 
 const pane = createPane()
@@ -122,6 +144,25 @@ const openTabs = computed<OpenTab[]>(() =>
   }),
 )
 
+const pair = computed<PairOfTabs | undefined>(() => {
+  const { left, right } = split.pair.value ?? {}
+  const tabOf = (pr?: PrRef | null) => (pr && openTabs.value.find((tab) => tab.key === keyOf(pr))) || null
+  return split.pair.value ? { on: split.on.value, left: tabOf(left), right: tabOf(right) } : undefined
+})
+const unpaired = computed(() => openTabs.value.filter((tab) => !split.sideOf(tab.pr)))
+const { dragged, grab } = useTabDrag<OpenTab>({
+  area: () => panel.value,
+  at: () => (halved.value ? split.at.value : 50),
+  drop: (tab, side) => split.put(tab.pr, side),
+})
+const sideFor = (pr: PrRef) => (halved.value ? split.sideOf(pr) : undefined)
+function placeOf(pr: PrRef) {
+  const side = sideFor(pr)
+  return behind(!isShown(keyOf(pr))) ?? (side && halfStyle(side, split.at.value))
+}
+/** A press anywhere in a half makes it the one in use. */
+const use = (pr: PrRef) => halved.value && split.sideOf(pr) && split.show(pr)
+
 /** The arrow says where it goes, since that depends on where the person came from. */
 const back = computed<BackTo | undefined>(() => {
   const to = nav.back.value
@@ -155,8 +196,8 @@ const lists = shallowRef<PullListRef[]>([])
 const alive = shallowRef<PrRef[]>([])
 let recent: string[] = []
 watch(
-  () => nav.view.value,
-  (view) => {
+  [nav.view, split.pair],
+  ([view]) => {
     if (!view) return
     if (view.kind === 'code') return void (codeSeen.value = true)
     if (view.kind === 'pulls') {
@@ -164,11 +205,12 @@ watch(
       if (!lists.value.some((l) => pullListKey(l) === walked.value)) lists.value = [...lists.value, list.value]
       return
     }
-    const key = prKey(view.pr)
-    recent = [key, ...recent.filter((other) => other !== key)].slice(0, KEEP)
+    const { left, right } = (split.on.value && split.pair.value) || {}
+    for (const pr of [left, right, view.pr]) if (pr) recent = [prKey(pr), ...recent.filter((other) => other !== prKey(pr))].slice(0, KEEP)
     // The order stays as it is: a panel that moves in the page loses its scroll.
     const kept = alive.value.filter((pr) => recent.includes(prKey(pr)))
-    alive.value = kept.some((pr) => prKey(pr) === key) ? kept : [...kept, view.pr]
+    const isNew = (pr?: PrRef | null): pr is PrRef => !!pr && !kept.some((other) => prKey(other) === prKey(pr))
+    alive.value = [...kept, ...(split.on.value ? [left, right] : [view.pr]).filter(isNew)]
   },
   { immediate: true },
 )
@@ -229,7 +271,7 @@ onBeforeUnmount(() => uncover())
     ref="root"
     tabindex="-1"
     class="fixed inset-0 z-40 flex bg-background text-foreground outline-none"
-    :class="[side ? '' : 'flex-col', pane.dragging.value ? 'select-none' : '']"
+    :class="[side ? '' : 'flex-col', pane.dragging.value || dragged ? 'select-none' : '']"
     :style="{ '--shell-start': away ? '38px' : '0px', '--shell-end': away ? '36px' : '0px' }"
   >
     <component
@@ -238,15 +280,35 @@ onBeforeUnmount(() => uncover())
       :back="back"
       :fixed="fixed"
       :open="openTabs"
+      :pair="pair"
+      :splits="!narrow"
+      :dragging="!!dragged"
       :current="current"
       v-bind="side ? {} : { narrow }"
       @pick="pick"
       @close="(tab: OpenTab) => nav.closeReview(tab.pr)"
       @back="nav.goBack"
       @near="near"
+      @grab="grab"
+      @split="(tab: OpenTab, side: Side) => split.put(tab.pr, side)"
+      @swap="split.swap"
+      @apart="split.apart"
     >
       <template #tools>
-        <ShellTools :narrow="narrow" :side="side" :reviewing="kind === 'review'" />
+        <ShellTools :narrow="narrow" :side="side" :reviewing="kind === 'review'">
+          <Button
+            v-if="kind === 'review' && !narrow"
+            variant="ghost"
+            size="icon"
+            class="size-8 text-muted-foreground"
+            :class="halved ? 'bg-accent text-foreground' : ''"
+            :aria-label="halved ? 'Back to one page' : 'Split the page'"
+            :title="halved ? 'Back to one page' : 'Split the page'"
+            :aria-pressed="halved"
+            @click="halved ? split.apart() : split.open()"
+            ><Columns2
+          /></Button>
+        </ShellTools>
         <Button
           v-if="!side"
           variant="ghost"
@@ -277,11 +339,12 @@ onBeforeUnmount(() => uncover())
       <div
         ref="panel"
         class="relative isolate min-w-0 flex-1 overflow-clip bg-background"
-        :class="beside ? 'rounded-l-(--page-radius) border-l border-(--tab-line)' : ''"
+        :class="[beside ? 'rounded-l-(--page-radius) border-l border-(--tab-line)' : '', dragged ? 'pointer-events-none' : '']"
       >
         <CodePanel
           v-if="codeSeen && nav.spot.value"
           :key="repoKey(nav.spot.value.page)"
+          data-page
           :style="behind(shownAt !== 'code')"
           :spot="nav.spot.value"
           :active="shownAt === 'code'"
@@ -290,6 +353,7 @@ onBeforeUnmount(() => uncover())
         <PullListPanel
           v-for="l in lists"
           :key="pullListKey(l)"
+          data-page
           :style="behind(shownAt !== `list:${pullListKey(l)}`)"
           :list="l"
           :active="shownAt === `list:${pullListKey(l)}`"
@@ -300,16 +364,21 @@ onBeforeUnmount(() => uncover())
         <ReviewPanel
           v-for="pr in alive"
           :key="prKey(pr)"
-          :style="behind(shownAt !== tabKey({ kind: 'review', pr }))"
+          data-page
+          :style="placeOf(pr)"
           :pr="pr"
-          :active="shownAt === tabKey({ kind: 'review', pr })"
+          :active="isShown(keyOf(pr))"
+          :in-use="!sideFor(pr) || keyOf(pr) === current"
+          :half="!!sideFor(pr)"
           :external-update="externalUpdate && isBase(pr)"
           @refreshed="isBase(pr) && emit('refreshed')"
           @facts="nav.reviews.update(pr, $event)"
+          @pointerdown.capture="use(pr)"
+          @focusin="use(pr)"
         >
           <template #lead>
             <div
-              v-if="position >= 0"
+              v-if="position >= 0 && !sideFor(pr)"
               class="order-1 -ml-1.5 flex shrink-0 items-center text-xs text-muted-foreground @min-[640px]:order-none"
             >
               <Button
@@ -333,7 +402,35 @@ onBeforeUnmount(() => uncover())
               /></Button>
             </div>
           </template>
+          <template #end>
+            <Button
+              v-if="sideFor(pr)"
+              variant="ghost"
+              size="icon"
+              class="-ml-1 size-[30px] shrink-0 text-muted-foreground"
+              aria-label="Close this side"
+              title="Close this side · the tab stays"
+              @click="split.leave(split.sideOf(pr)!)"
+              ><X
+            /></Button>
+          </template>
         </ReviewPanel>
+        <template v-if="halved">
+          <EmptyHalf
+            v-if="split.gap.value"
+            :style="halfStyle(split.gap.value, split.at.value)"
+            :tabs="unpaired"
+            @choose="(tab) => split.put(tab.pr, split.gap.value!)"
+            @pulls="nav.toPulls"
+            @close="split.leave(split.gap.value)"
+          />
+          <SplitLine v-model="split.at.value" />
+        </template>
+        <SplitDrop v-if="dragged" :dragged="dragged" :at="halved ? split.at.value : 50">
+          <ProgressRing small :done="dragged.tab.done" :total="dragged.tab.total" />
+          <span class="shrink-0 tabular-nums">{{ dragged.tab.number }}</span>
+          <span class="truncate font-normal">{{ shortTitle(dragged.tab.title) }}</span>
+        </SplitDrop>
 
         <!-- With the sidebar put away nothing runs along the top, so each view's own bar leaves this corner free. -->
         <Button

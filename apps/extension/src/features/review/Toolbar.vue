@@ -18,6 +18,8 @@ defineProps<{
   loading?: boolean
   /** Nothing loaded, so there is no progress to show. */
   failed?: boolean
+  /** Another review beside this one is in use. */
+  quiet?: boolean
 }>()
 
 const emit = defineEmits<{ openNotes: []; toggleSidebar: [] }>()
@@ -44,7 +46,12 @@ const emit = defineEmits<{ openNotes: []; toggleSidebar: [] }>()
       </Button>
       <div class="order-1 min-w-0 flex-1 @min-[640px]:order-none">
         <div v-if="loading" class="flex h-[22px] items-center"><Skeleton class="h-3 w-[min(30rem,60vw)]" /></div>
-        <h2 v-else class="truncate text-[15px] leading-[22px] font-medium" :title="`${title} #${number}`.trim()">
+        <h2
+          v-else
+          class="truncate text-[15px] leading-[22px] font-medium"
+          :class="quiet ? 'text-muted-foreground' : ''"
+          :title="`${title} #${number}`.trim()"
+        >
           {{ title }} <span class="font-normal text-muted-foreground" :class="title ? 'ml-1' : ''">#{{ number }}</span>
         </h2>
       </div>
@@ -85,6 +92,7 @@ const emit = defineEmits<{ openNotes: []; toggleSidebar: [] }>()
             >{{ noteCount }}</Badge
           >
         </Button>
+        <slot name="end" />
       </div>
     </header>
     <div class="px-3 pb-2 empty:hidden"><slot name="meta" /></div>

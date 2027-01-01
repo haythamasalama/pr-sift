@@ -3,6 +3,15 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Code, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## Unreleased
+
+### Added
+
+- Review: Two pull requests beside each other. Drag a tab onto the left or the right half of the page, or right-click it and pick
+  Split right or Split left. The split button on top does the same and asks for the other tab. Each side is a whole review with
+  its own files, Approve and Merge, and the two can come from different repositories. They stand together as one tab. Drag the
+  line between them to resize, double-click it for two equal sides, and close a side with its cross.
+
 ## 1.14.0 - 2027-01-01
 
 ### Added

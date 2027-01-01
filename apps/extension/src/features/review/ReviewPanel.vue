@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from 'vue'
-import { refDebounced, useMediaQuery } from '@vueuse/core'
+import { refDebounced, useElementSize, useMediaQuery } from '@vueuse/core'
 import { CheckCircle2, CircleX, GitCommitHorizontal, Hourglass, KeyRound, RefreshCw, WifiOff, X } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
@@ -73,7 +73,7 @@ import { REVIEWS_URL } from '../../lib/updates'
 import AssistantNotice from '../assistant/AssistantNotice.vue'
 import { useAssistant } from '../assistant/useAssistant'
 import SidePane from '../nav/SidePane.vue'
-import { usePane } from '../nav/pane'
+import { halfPane, usePane } from '../nav/pane'
 import type { ReviewFacts } from '../nav/reviewTabs'
 import { useOpenCode, usePanelFiles } from '../nav/shell'
 import FindBar from '../code/FindBar.vue'
@@ -86,11 +86,17 @@ import { useDiffSearch } from './useDiffSearch'
 const {
   pr,
   active = true,
+  inUse = true,
+  half = false,
   externalUpdate = false,
 } = defineProps<{
   pr: PrRef
   /** False while another tab is on screen. The review then keeps its place and asks GitHub nothing. */
   active?: boolean
+  /** False while the review beside this one takes the keys. */
+  inUse?: boolean
+  /** It shares the page with another review. */
+  half?: boolean
   externalUpdate?: boolean
 }>()
 const emit = defineEmits<{ refreshed: []; facts: [facts: ReviewFacts] }>()
@@ -174,9 +180,13 @@ const list = useTemplateRef<InstanceType<typeof FileList>>('list')
 const main = useTemplateRef<HTMLElement>('main')
 
 const diffMode = settingRef(settings, 'diffView')
-const pane = usePane()
+const pane = halfPane(usePane(), () => half)
+const keys = computed(() => active && inUse)
 // Below this a split diff has no room for two columns.
-const narrow = useMediaQuery('(max-width: 760px)')
+const SPLIT_ROOM = 760
+const small = useMediaQuery(`(max-width: ${SPLIT_ROOM}px)`)
+const { width } = useElementSize(useTemplateRef<HTMLElement>('page'))
+const narrow = computed(() => small.value || (half && width.value <= SPLIT_ROOM))
 provide(
   diffModeKey,
   computed<DiffMode>(() => (narrow.value ? 'unified' : diffMode.value)),
@@ -578,7 +588,7 @@ function dismissAfterRefresh() {
 
 // R refreshes while a push is waiting; U moves through the updated files. Read by the key's place, so any layout works.
 function onPushKey(e: KeyboardEvent) {
-  if (!active || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return
+  if (!keys.value || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return
   if (isEditable(e.composedPath()[0]) || notesOpen.value) return
   if (e.code === 'KeyR' && pushWaiting.value) {
     e.preventDefault()
@@ -678,8 +688,8 @@ function step(by: 1 | -1) {
   void showMatch()
 }
 useFindKeys(main, {
-  canFind: () => active && status.value === 'ready' && !notesOpen.value,
-  isOpen: () => active && !!search.finding.value,
+  canFind: () => keys.value && status.value === 'ready' && !notesOpen.value,
+  isOpen: () => keys.value && !!search.finding.value,
   open: startFind,
   close: search.stop,
 })
@@ -710,7 +720,7 @@ async function goToNote(file: string, id?: string) {
 
 const reviewActions = useTemplateRef('actions')
 const assistant = useAssistant({
-  enabled: computed(() => active && settings.value.assistantAccess),
+  enabled: computed(() => keys.value && settings.value.assistantAccess),
   pr,
   ready: computed(() => status.value === 'ready'),
   files: prFiles,
@@ -767,7 +777,7 @@ function isEditable(target: EventTarget | undefined) {
 const isUndoLetter = (e: KeyboardEvent) => (/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === 'z' : e.code === 'KeyZ')
 
 async function onUndoKey(e: KeyboardEvent) {
-  if (!active || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || !isUndoLetter(e)) return
+  if (!keys.value || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || !isUndoLetter(e)) return
   if (isEditable(e.composedPath()[0]) || notesOpen.value) return
   const restored = undo()
   if (!restored) return
@@ -806,7 +816,7 @@ watch(
   () => [status.value, ...Object.values(facts.value), facts.value.state?.label],
   () => status.value === 'ready' && emit('facts', facts.value),
 )
-usePanelFiles(() => active, files)
+usePanelFiles(() => keys.value, files)
 
 onMounted(() => {
   window.addEventListener('keydown', onUndoKey, true)
@@ -852,7 +862,7 @@ watch(
 </script>
 
 <template>
-  <div class="absolute inset-0 flex flex-col bg-background text-foreground">
+  <div ref="page" class="absolute inset-0 flex flex-col bg-background text-foreground">
     <Toolbar
       :title="info?.title ?? ''"
       :number="pr.number"
@@ -863,10 +873,12 @@ watch(
       :compact="pane.compact.value"
       :loading="status === 'loading'"
       :failed="status === 'error'"
+      :quiet="!inUse"
       @toggle-sidebar="pane.toggle"
       @open-notes="notesOpen = true"
     >
       <template #lead><slot name="lead" /></template>
+      <template #end><slot name="end" /></template>
       <template #meta>
         <PrSummary
           v-if="status === 'ready'"
@@ -1017,7 +1029,7 @@ watch(
     />
 
     <div v-else class="relative flex min-h-0 flex-1">
-      <SidePane ref="sidebar" :pane="pane" :active="active" :toggle="!pane.compact.value">
+      <SidePane ref="sidebar" :pane="pane" :active="active && (inUse || !pane.host.value)" :toggle="!pane.compact.value">
         <template #search>
           <Skeleton v-if="status === 'loading'" class="h-9 rounded-lg" />
           <SearchField
@@ -1148,7 +1160,7 @@ watch(
       </div>
     </div>
 
-    <GetStarted v-if="status === 'ready'" :prepare="prepareStep" />
+    <GetStarted v-if="status === 'ready' && inUse" :prepare="prepareStep" />
 
     <ClosePullDialog v-if="closing" :pulls="[closing]" @closed="onClosed" @cancel="closing = null" @done="closing = null" />
     <NotesDialog
