@@ -39,7 +39,7 @@ const STEP = 'size-[26px] shrink-0 rounded-md text-muted-foreground hover:text-f
 <template>
   <div
     class="mr-1 flex h-8 min-w-0 shrink items-center rounded-lg border border-(--edge) bg-field pr-[3px] pl-2.5 text-muted-foreground focus-within:border-foreground/30"
-    :class="name ? '' : 'w-[300px]'"
+    :class="name ? '' : 'w-[300px] min-w-[220px]'"
     :role="name ? 'group' : 'search'"
     :aria-label="name ? `Uses of ${name}` : label"
     @keydown.esc.stop="emit('close')"
