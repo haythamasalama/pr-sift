@@ -12,7 +12,7 @@ export const home = {
   description:
     'Free Chrome extension for large GitHub pull requests. Hide the noise, read only what a new push changed, merge without AI co-authors and ask your own AI.',
   hero: {
-    lead: 'AI writes more files than anyone can read. PR Sift hides the noise, so you see what matters, right on GitHub.',
+    lead: 'The code, your pull requests and every review, in one window on GitHub. PR Sift hides the noise, so you see what matters.',
     cta: 'Add to Chrome',
     install: 'Add to Chrome, it’s free',
     secondary: 'Star on GitHub',

@@ -4,6 +4,17 @@ import { STORIES, THEME_LENGTH, lengthOf } from '../src/story/shots.js'
 
 export const CHAPTERS = [
   {
+    id: 'one',
+    field: 'sand',
+    title: 'Three pages, now one window',
+    // The three parts of the window, as big names. Each says what it is for while it is on the screen.
+    names: [
+      ['Code', 'Read and search the whole repository.'],
+      ['Pull requests', 'What waits for you comes first.'],
+      ['Review', 'Read, leave a note, approve, merge.'],
+    ],
+  },
+  {
     id: 'code',
     field: 'blue',
     title: 'Your code, right in the browser.',
@@ -14,6 +25,12 @@ export const CHAPTERS = [
     field: 'yellow',
     title: 'Open a pull request. Then another.',
     steps: ['Each one is a tab', 'Write a note on a line', 'Look at the code, then come back'],
+  },
+  {
+    id: 'side',
+    field: 'purple',
+    title: 'Two at a time, side by side.',
+    steps: ['Open another file, the first stays', 'Drag one to the side', 'See what differs', 'Reviews do it too'],
   },
   {
     id: 'place',
@@ -84,9 +101,9 @@ export function githubWindows({ icon }) {
 
 // Without scripts the words stand one under the other, on a colour.
 const PLAIN = `<noscript><style>.story{height:auto}.story-stage{position:static;height:auto;padding-bottom:80px}.story-opening{position:static}.story-inner{display:block;height:auto;padding-top:60px}.gh,.story-window{display:none}.story-words{gap:48px}.chapter{grid-area:auto;opacity:1;visibility:visible;translate:none}.names li{opacity:1}.show{position:static;opacity:1;visibility:visible;margin-top:20px}</style></noscript>`
-const chapter = (esc, heading, { id, field, title, steps }) =>
-  `<div class="chapter" data-chapter="${id}" data-field="${field}"><${heading}>${esc(title)}</${heading}>
-        <ol>${steps.map((step) => `<li>${esc(step)}</li>`).join('')}</ol></div>`
+const chapter = (esc, heading, { id, field, title, steps, names }) =>
+  `<div class="chapter${names ? ' chapter-parts' : ''}" data-chapter="${id}" data-field="${field}"><${heading}>${esc(title)}</${heading}>
+        <ol>${names ? names.map(([name, text]) => `<li><b>${esc(name)}</b><span><i>${esc(text)}</i></span></li>`).join('') : steps.map((step) => `<li>${esc(step)}</li>`).join('')}</ol></div>`
 const appWindow = (logo, address) =>
   `<div class="window story-window" aria-hidden="true"><div class="window-bar"><i></i><i></i><i></i><span>${address}</span>${logo('')}</div><div class="window-view"><div class="bones"></div><div class="story-screens"></div><svg class="story-pointer" viewBox="0 0 28 28"><path d="M6 3.5v18.2l4.7-4.4 3 6.9 3.4-1.5-3-6.8h6.6L6 3.5z"/></svg><i class="story-press"></i></div></div>`
 const anchor = (id, from) => `<span id="${id}" class="story-anchor" style="--from:${from.toFixed(2)}"></span>`
