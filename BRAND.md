@@ -63,19 +63,20 @@ A rounded square tile with a funnel drawn as one stroke.
 
 ### Site
 
-| Token            | Light                 | Dark                                 | Use                                               |
-| :--------------- | :-------------------- | :----------------------------------- | :------------------------------------------------ |
-| `paper`          | `#ffffff`             | `#1a1b1d`                            | Page                                              |
-| `bar`            | `#f9f9f9`             | `#131416`                            | The footer and the bands between sections         |
-| `well` / hover   | `#fbfbfb` / `#f6f6f6` | `#222325` / `#2a2b2d`                | Cards and panels, always with a `line` round them |
-| `badge`          | `#f2f2f2`             | `#2a2b2d`                            | Counts and small round buttons                    |
-| `ink`            | `#000000`             | `#f5f5f5`                            | Headings, body, the black button                  |
-| `muted`          | `#4a4a4a`             | `#bdbdbd`                            | Descriptions, footer links                        |
-| `line`           | `#ebebeb`             | `#29292b`                            | Lines round panels and inside tables              |
-| `edge`           | `#e6e6e6`             | `#2d2e30`                            | The line round a button                           |
-| `window-bar`     | `#efefef`             | `#2c2d2f`                            | The browser bar of a window                       |
-| `add` / `add-bg` | `#1a7f37` / `#e6f6ea` | `#4ade80` / `rgb(74 222 128 / .13)`  | Added lines                                       |
-| `del` / `del-bg` | `#c8252f` / `#fdeced` | `#ff7b72` / `rgb(255 123 114 / .14)` | Removed lines                                     |
+| Token            | Light                  | Dark                                 | Use                                                                      |
+| :--------------- | :--------------------- | :----------------------------------- | :----------------------------------------------------------------------- |
+| `paper`          | `#ffffff`              | `#1a1b1d`                            | Page                                                                     |
+| `bar`            | `#f9f9f9`              | `#131416`                            | The footer and the bands between sections                                |
+| `well` / hover   | `#fbfbfb` / `#f6f6f6`  | `#222325` / `#2a2b2d`                | Cards and panels, always with a `line` round them                        |
+| `badge`          | `#f2f2f2`              | `#2a2b2d`                            | Counts and small round buttons                                           |
+| `ink`            | `#000000`              | `#f5f5f5`                            | Headings, body, the black button                                         |
+| `muted`          | `#4a4a4a`              | `#bdbdbd`                            | Descriptions, footer links                                               |
+| `line`           | `#ebebeb`              | `#29292b`                            | Lines round panels and inside tables                                     |
+| `edge`           | `#e6e6e6`              | `#2d2e30`                            | The line round a button                                                  |
+| `window-bar`     | `#efefef`              | `#2c2d2f`                            | The browser bar of a window                                              |
+| `add` / `add-bg` | `#1a7f37` / `#e6f6ea`  | `#4ade80` / `rgb(74 222 128 / .13)`  | Added lines                                                              |
+| `add-word`       | `rgb(47 203 95 / .33)` | `rgb(18 160 63 / .34)`               | Over `add-bg`, the words that changed in the line. `del-word` is its red |
+| `del` / `del-bg` | `#c8252f` / `#fdeced`  | `#ff7b72` / `rgb(255 123 114 / .14)` | Removed lines                                                            |
 
 - The browser `theme-color` is `#f9f9f9` in light and `#131416` in dark, and follows the page when the visitor picks a mode.
 - Greys are neutral, with no blue, brown or green in them. Dark is a deep grey page on a darker bar, never a warm charcoal.

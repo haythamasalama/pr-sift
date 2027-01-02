@@ -79,7 +79,9 @@ async function copy(text: string) {
   copied.value = true
   setTimeout(() => (copied.value = false), 1500)
 }
-const estimatedHeight = computed(() => (file.patch ? Math.min(file.patch.split('\n').length * 21 + 8, 40000) : 64))
+// A long line goes on under itself, about 120 letters at a time.
+const linesOf = (patch: string) => patch.split('\n').reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 120)), 0)
+const estimatedHeight = computed(() => (file.patch ? Math.min(linesOf(file.patch) * 21 + 8, 40000) : 64))
 // The code is built when the card comes near the screen, or else when the browser is idle, and then it stays, so the
 // browser's find (Ctrl+F or Cmd+F) can reach every file. Off screen it costs little: content-visibility skips its
 // layout and paint until it is scrolled to. A collapsed card keeps its code hidden until found: find still matches

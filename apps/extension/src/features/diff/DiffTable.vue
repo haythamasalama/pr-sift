@@ -2,7 +2,17 @@
 import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { MessageSquarePlus } from '@lucide/vue'
 import { useNotesContext } from '../notes/useNotes'
-import { anchorOf, buildSplitRows, expandPatch, lineText, parsePatch, revealMore, wrapRanges, type Reveal } from '@pr-sift/core'
+import {
+  anchorOf,
+  buildSplitRows,
+  changedWords,
+  expandPatch,
+  lineText,
+  parsePatch,
+  revealMore,
+  wrapRanges,
+  type Reveal,
+} from '@pr-sift/core'
 import { MARKED } from '@/components/controls'
 import { lineKey, useFound, type FileMatch } from './found'
 import { highlightRows, plainSnippet } from './highlight'
@@ -117,10 +127,14 @@ watch(
 )
 const isNow = (match: FileMatch) => match.row === now.value?.row && match.col === now.value.col
 
-/** A line as HTML: in its colours, with what was found in it marked. Undefined while it is only text. */
+const changes = computed(() => changedWords(rows.value))
+
+/** A line as HTML: in its colours, with the words that changed and what was found in it marked. Undefined while it is only text. */
 function codeOf(index: number): string | undefined {
-  const colored = highlighted.value.get(index)
   const row = rows.value[index]!
+  const changed = changes.value.get(index)
+  let colored = highlighted.value.get(index)
+  if (changed) colored = wrapRanges(colored ?? plainSnippet(row.text), changed, () => `<span data-word="${row.kind}">`, '</span>')
   const anchor = matches.value && anchorOf(row)
   const here = anchor && matches.value!.get(lineKey(anchor))
   if (!here) return colored
@@ -331,17 +345,17 @@ function cellClass(index: number | null, side: 'left' | 'right') {
                 @expand="expand(controls.get(i)!.gap, $event)"
               />
             </td>
-            <td class="pr-3 whitespace-pre">{{ row.text }}</td>
+            <td class="pr-3 align-top whitespace-pre-wrap wrap-anywhere">{{ row.text }}</td>
           </tr>
           <tr v-else :data-i="i" class="group" :class="[rowClass[row.kind], isActive(i) ? lit : '']">
-            <td class="w-5 pr-0 pl-1 text-center select-none" :data-noted="notedRows.has(i) || undefined">
+            <td class="w-5 pr-0 pl-1 text-center align-top select-none" :data-noted="notedRows.has(i) || undefined">
               <AddNoteButton v-if="anchorOf(row)" class="invisible group-hover:visible" @drag="startDrag(i)" @open="openRange(i, i, '')" />
             </td>
             <td
               v-if="hasOld"
               data-line
               :data-noted="notedRows.has(i) || undefined"
-              class="w-px min-w-8 px-1.5 text-right text-muted-foreground select-none"
+              class="w-px min-w-8 px-1.5 text-right align-top text-muted-foreground select-none"
             >
               {{ row.oldNo }}
             </td>
@@ -349,13 +363,15 @@ function cellClass(index: number | null, side: 'left' | 'right') {
               v-if="hasNew"
               data-line
               :data-noted="notedRows.has(i) || undefined"
-              class="w-px min-w-8 px-1.5 text-right text-muted-foreground select-none"
+              class="w-px min-w-8 px-1.5 text-right align-top text-muted-foreground select-none"
             >
               {{ row.newNo }}
             </td>
-            <td class="w-4 text-center select-none" :class="row.kind === 'add' ? 'text-add-fg' : 'text-del-fg'">{{ sign[row.kind] }}</td>
-            <td v-if="codeOf(i) !== undefined" class="pr-3 whitespace-pre" v-html="codeOf(i)" />
-            <td v-else class="pr-3 whitespace-pre">{{ row.text }}</td>
+            <td class="w-4 text-center align-top select-none" :class="row.kind === 'add' ? 'text-add-fg' : 'text-del-fg'">
+              {{ sign[row.kind] }}
+            </td>
+            <td v-if="codeOf(i) !== undefined" class="pr-3 align-top whitespace-pre-wrap wrap-anywhere" v-html="codeOf(i)" />
+            <td v-else class="pr-3 align-top whitespace-pre-wrap wrap-anywhere">{{ row.text }}</td>
           </tr>
           <tr v-for="t in threadsFor(i)" :key="`thread-${t.id}`">
             <td :colspan="unifiedColumns" class="p-0">
