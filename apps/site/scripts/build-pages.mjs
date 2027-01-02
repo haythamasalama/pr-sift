@@ -874,7 +874,7 @@ ${mdPoints(home.small.items)}
 ${mdFaq(home.faq)}
 `
 const newsMarkdown = () =>
-  `${mdHead('What’s new in PR Sift', 'The newest things in PR Sift and where to find each one.', 'whats-new/')}${STORIES.map((s) => `## ${s.version}: ${s.title}\n\nReleased ${dateOf(s.version)}.\n\n${(s.scenes ?? [...CHAPTERS.map((c) => ({ title: c.title, text: `${c.steps.join('. ')}.` })), ...s.also.map(([title, text]) => ({ title, text }))]).map((c) => `- **${c.title}.** ${c.text} Where to find it: ${c.where}.`).join('\n')}`).join('\n\n')}\n\nEvery version: ${mdLink('changelog/')}\n`
+  `${mdHead('What’s new in PR Sift', 'The newest things in PR Sift and where to find each one.', 'whats-new/')}${STORIES.map((s) => `## ${s.version}: ${s.title}\n\nReleased ${dateOf(s.version)}.\n\n${(s.scenes ?? [...CHAPTERS.map((c) => ({ title: c.title, text: c.names ? c.names.map(([name, text]) => `${name}: ${text}`).join(' ') : `${c.steps.join('. ')}.` })), ...s.also.map(([title, text]) => ({ title, text }))]).map((c) => `- **${c.title.replace(/\.$/, '')}.** ${c.text}${c.where ? ` Where to find it: ${c.where}.` : ''}`).join('\n')}`).join('\n\n')}\n\nEvery version: ${mdLink('changelog/')}\n`
 const guideMarkdown = (g) =>
   `${mdHead(g.title, g.description, `guides/${g.slug}/`)}${g.sections.map(([, h, p], i) => `${i + 1}. **${h}.** ${p}`).join('\n')}\n${g.setup ? `\n## Commands\n\n${mcpMarkdown()}\n` : ''}`
 const compareMarkdown = (

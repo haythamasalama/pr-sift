@@ -277,14 +277,27 @@ class Story {
     const start = before?.spot ?? [760, 520]
     const end = shot.spot ?? start
     const go = soft(clamp(shot.type ? (p - 0.5) / 0.34 : (p - 0.24) / 0.56))
-    const hold = shot.look || !shot.spot ? 0 : Math.sin(clamp((p - 0.84) / 0.16) * Math.PI)
+    let hold = shot.look || !shot.spot ? 0 : Math.sin(clamp((p - 0.84) / 0.16) * Math.PI)
+    // What is taken stays held until it is let go on the next screen.
+    if (this.shots[index + 1]?.carry) hold = clamp((p - 0.84) / 0.08)
+    if (shot.carry) hold = 1 - clamp((p - 0.9) / 0.1)
     const x = mix(start[0], end[0], go) * this.scale
     const y = mix(start[1], end[1], go) * this.scale
     this.pointer.style.transform = `translate(${x}px, ${y}px) scale(${mix(1, 0.82, hold)})`
     this.pointer.style.opacity = String(opening ? 0 : starts ? clamp((t - starts) / 0.06) : 1)
+    if (shot.carry) this.carry(shot, [mix(start[0], end[0], go), mix(start[1], end[1], go)], go)
     const ripple = clamp((t - shot.from) / 0.16)
     this.ring.style.transform = `translate(${start[0] * this.scale}px, ${start[1] * this.scale}px) scale(${mix(0.3, 1.5, out(ripple))})`
-    this.ring.style.opacity = String(before?.spot && !before.look && ripple < 1 ? 0.2 * (1 - ripple) : 0)
+    this.ring.style.opacity = String(before?.spot && !before.look && !shot.carry && ripple < 1 ? 0.2 * (1 - ripple) : 0)
+  }
+
+  // What is carried was taken where it is let go, so until then it stands as far from there as the pointer does.
+  carry({ spot }, [x, y], go) {
+    const root = this.screens.get(this.shown)?.shadowRoot
+    const held = root?.querySelector('[data-carried]')
+    const half = root?.querySelector('[data-drop]')
+    if (held) held.style.transform = `translate(${x - spot[0]}px, ${y - spot[1]}px)`
+    if (half) half.style.opacity = String(clamp((go - 0.45) / 0.15))
   }
 
   // The words of a search or a note come one letter at a time, and go again on the way back.
