@@ -277,12 +277,16 @@ export const RELEASES = [
 // told with films, each on its colour.
 export const STORIES = [
   {
-    version: '1.12.0',
+    version: '1.15.0',
     title: 'Everything in one place',
     // What a smaller version brought since, over the small things.
     since: {
-      version: '1.13 and 1.14',
+      version: '1.13 to 1.15',
       items: [
+        ['Tabs for files', 'Double-click a file to keep its tab. Alt+1 to Alt+9 move between them.'],
+        ['Two sides', 'Drag a tab, right-click it, or press the split button.'],
+        ['Show differences', 'Under two files, it colors the lines that are not the same.'],
+        ['Lighter on long files', 'Only the lines near your screen are drawn in full.'],
         ['Search a review', 'The same box finds words in the changes, in viewed and hidden files too.'],
         ['Nothing missed in silence', 'When a file could not be searched, it is named.'],
         ['Find in a file', 'Cmd/Ctrl+F marks every match, and Enter walks them.'],

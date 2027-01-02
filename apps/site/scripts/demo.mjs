@@ -169,7 +169,7 @@ const SEED = {
 
 // Stands in for the extension's chrome.* APIs inside the page. Storage lives in memory, so every load starts from the
 // same example, and GitHub calls are answered from the fixtures above and in demo-repo.mjs. Nothing leaves the browser.
-function chromeShim({ seed, api, version, installUrl }) {
+function chromeShim({ seed, api, version, installUrl, ext }) {
   // The demo is one component on the website, so only the install link may leave it.
   const leaves = (href) => new URL(href, location.href).origin !== location.origin
   const allowed = (href) => href.startsWith(installUrl)
@@ -442,6 +442,8 @@ function chromeShim({ seed, api, version, installUrl }) {
       id: 'pr-sift-demo',
       lastError: undefined,
       getManifest: () => ({ version }),
+      // The code colors and the file icons are files of their own, and the extension reads them once it needs them.
+      getURL: (file) => `${location.origin}${ext}${file.replace('dist/', '')}`,
       sendMessage: (m, cb) => {
         const res = respond(m)
         if (cb) setTimeout(() => cb(res), 120)
@@ -516,12 +518,12 @@ export function buildDemo({ dist, pages, assets, version }) {
   }
   const ext = '/demo/ext/'
   // The Vue files of the example hold script tags, which would end this one.
-  const example = JSON.stringify({ seed: SEED, api: API, version, installUrl: INSTALL_URL }).replaceAll('<', '\\u003c')
+  const example = JSON.stringify({ seed: SEED, api: API, version, installUrl: INSTALL_URL, ext }).replaceAll('<', '\\u003c')
   const shim = `<script>(${chromeShim})(${example})</script>`
   const root = `${pages}${PR_BASE}`
   mkdirSync(`${root}/files`, { recursive: true })
   mkdirSync(`${assets}/demo/ext`, { recursive: true })
-  cpSync(`${dist}/content.js`, `${assets}/demo/ext/content.js`)
+  for (const file of ['content', 'highlighter', 'icons']) cpSync(`${dist}/${file}.js`, `${assets}/demo/ext/${file}.js`)
   writeFileSync(`${root}/index.html`, pullPage({ shim, ext }))
   writeFileSync(`${root}.html`, pullPage({ shim, ext }))
   writeFileSync(`${root}/files/index.html`, pullPage({ shim, ext }))
