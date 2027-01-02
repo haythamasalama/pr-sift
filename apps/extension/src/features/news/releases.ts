@@ -51,6 +51,14 @@ export interface Release {
 // from that file.
 export const RELEASES: readonly Release[] = [
   {
+    version: '1.15.1',
+    title: 'The word that changed',
+    items: [
+      { name: 'Changed words', text: 'In a line that changed, the words that changed stand out.' },
+      { name: 'Long lines', text: 'They wrap in Unified too, so nothing hides off the screen.' },
+    ],
+  },
+  {
     version: '1.15.0',
     title: 'Two at a time',
     text: 'Files are tabs now, and a tab dragged to the side puts two files or two reviews beside each other.',

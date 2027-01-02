@@ -3,6 +3,14 @@
 // room; fewer are a fix or two and take one row.
 export const RELEASES = [
   {
+    version: '1.15.1',
+    title: 'The word that changed',
+    items: [
+      ['', 'Changed words', 'In a line that changed, the words that changed stand out.'],
+      ['', 'Long lines', 'They wrap in Unified too, so nothing hides off the screen.'],
+    ],
+  },
+  {
     version: '1.15.0',
     title: 'Two at a time',
     text: 'Files are tabs now, and a tab dragged to the side puts two files or two reviews beside each other.',
