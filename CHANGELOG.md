@@ -3,6 +3,17 @@
 Each entry starts with the area it touches: Filters, Tree, Review, Code, Notes, AI, Views, Appearance, Security or License. New work
 goes under `## Unreleased` until the next release moves it under its version and date.
 
+## Unreleased
+
+### Added
+
+- Review: The words that changed inside a line stand out in a deeper red or green, in Unified and Split and in every theme. A
+  line that was written anew keeps one colour, and a change of spaces alone colours only the spaces.
+
+### Changed
+
+- Review: A long line in Unified goes on under itself, as in Split, so what changed at its end is on the screen.
+
 ## 1.15.0 - 2027-01-02
 
 ### Added

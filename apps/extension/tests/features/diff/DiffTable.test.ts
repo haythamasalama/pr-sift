@@ -18,6 +18,16 @@ const mountTable = (mode: 'unified' | 'split', notes: Note[] = [], context = not
 }
 
 describe('DiffTable', () => {
+  it.each(['unified', 'split'] as const)('colours the words that changed in a line, in %s', (mode) => {
+    const wrapper = mount(DiffTable, {
+      props: { filename: 'a.txt', patch: '@@ -1,2 +1,2 @@\n-pay <b>now</b> please\n+pay <b>later</b> please\n same', mode },
+      global: { provide: provideContext(notesContext(), mode) },
+    })
+    expect(wrapper.findAll('[data-word="del"]').map((word) => word.text())).toEqual(['now'])
+    expect(wrapper.findAll('[data-word="add"]').map((word) => word.text())).toEqual(['later'])
+    expect(wrapper.text()).toContain('pay <b>later</b> please')
+  })
+
   it('hides resolved notes unless asked to show them', async () => {
     const resolved = {
       id: 'r',

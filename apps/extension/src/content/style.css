@@ -619,3 +619,14 @@
 .ps-markdown .pl-c {
   color: var(--hl-comment);
 }
+
+/* The words that changed in a changed line: a deeper step of its colour, and more ink, so every code colour reads on it. */
+.ps-root [data-word] {
+  color: color-mix(in srgb, currentColor 65%, var(--foreground));
+}
+.ps-root [data-word='add'] {
+  background: var(--add-word);
+}
+.ps-root [data-word='del'] {
+  background: var(--del-word);
+}
